@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"dhub/internal/driver/mysqlmeta"
+	"koda-db/internal/driver/mysqlmeta"
 )
 
 type QueryExecer interface {
@@ -54,26 +54,26 @@ func wrapSelectForPaging(stmt string, limit, offset int, dialect string) (string
 			trimmed = strings.TrimSpace(trimmed[:idx])
 		}
 		if offset <= 0 {
-			return fmt.Sprintf("SELECT * FROM (%s) AS dhub_page LIMIT %d%s", trimmed, limit+1, settingsSuffix), true
+			return fmt.Sprintf("SELECT * FROM (%s) AS koda_db_page LIMIT %d%s", trimmed, limit+1, settingsSuffix), true
 		}
-		return fmt.Sprintf("SELECT * FROM (%s) AS dhub_page LIMIT %d OFFSET %d%s", trimmed, limit+1, offset, settingsSuffix), true
+		return fmt.Sprintf("SELECT * FROM (%s) AS koda_db_page LIMIT %d OFFSET %d%s", trimmed, limit+1, offset, settingsSuffix), true
 	}
 	if dialect == "mssql" || dialect == "sqlserver" {
 		if strings.Contains(upper, " TOP ") || strings.Contains(upper, " ORDER BY ") {
 			return "", false
 		}
-		return fmt.Sprintf("SELECT * FROM (%s) AS dhub_page ORDER BY (SELECT NULL) OFFSET %d ROWS FETCH NEXT %d ROWS ONLY", trimmed, offset, limit+1), true
+		return fmt.Sprintf("SELECT * FROM (%s) AS koda_db_page ORDER BY (SELECT NULL) OFFSET %d ROWS FETCH NEXT %d ROWS ONLY", trimmed, offset, limit+1), true
 	}
 	if dialect == "oracle" {
 		if strings.Contains(upper, "ROWNUM") {
 			return "", false
 		}
 		if offset <= 0 {
-			return fmt.Sprintf("SELECT * FROM (%s) dhub_page FETCH NEXT %d ROWS ONLY", trimmed, limit+1), true
+			return fmt.Sprintf("SELECT * FROM (%s) koda_db_page FETCH NEXT %d ROWS ONLY", trimmed, limit+1), true
 		}
-		return fmt.Sprintf("SELECT * FROM (%s) dhub_page OFFSET %d ROWS FETCH NEXT %d ROWS ONLY", trimmed, offset, limit+1), true
+		return fmt.Sprintf("SELECT * FROM (%s) koda_db_page OFFSET %d ROWS FETCH NEXT %d ROWS ONLY", trimmed, offset, limit+1), true
 	}
-	return fmt.Sprintf("SELECT * FROM (%s) AS dhub_page LIMIT %d OFFSET %d", trimmed, limit+1, offset), true
+	return fmt.Sprintf("SELECT * FROM (%s) AS koda_db_page LIMIT %d OFFSET %d", trimmed, limit+1, offset), true
 }
 
 // appendLimitMySQL appends LIMIT/OFFSET to the end of a plain SELECT so MySQL and MariaDB stop

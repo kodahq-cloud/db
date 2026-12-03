@@ -108,6 +108,12 @@ export interface IndexMeta {
      * MySQL invisible index / MariaDB ignored index
      */
     "isVisible"?: boolean | null;
+
+    /**
+     * MSSQL index details.
+     */
+    "includedColumns"?: string[] | null;
+    "filter"?: string;
 }
 
 export interface ObjectSummary {
@@ -169,6 +175,7 @@ export interface QueryRequest {
      * activity monitor refresh and account management set it.
      */
     "skipHistory"?: boolean;
+    "timeoutSeconds"?: number;
 }
 
 export interface QueryResult {
@@ -275,4 +282,6 @@ export interface TriggerMeta {
     "timing": string;
     "event": string;
     "statement": string;
+    "definition"?: string;
+    "condition"?: string;
 }

@@ -3,7 +3,7 @@ package mariadb
 import (
 	"testing"
 
-	"dhub/internal/driver"
+	"koda-db/internal/driver"
 )
 
 func TestFormatSQLVal_EscapesLikeMariaDB(t *testing.T) {

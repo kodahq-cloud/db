@@ -3,7 +3,7 @@ import { CheckCircle2, AlertTriangle, Download, Upload, RefreshCw, Search, Table
 import { Events } from '@wailsio/runtime';
 import { ConnectionConfig, resolveConnectionEnv } from '../../types/domain';
 import { useSettingsStore } from '../../stores/useSettingsStore';
-import { SchemaService, BackupToolStatus } from '../../../bindings/dhub/internal/services';
+import { SchemaService, BackupToolStatus } from '../../../bindings/koda-db/internal/services';
 import { alertSuccess, alertError } from '../../stores/useAlertStore';
 
 export interface BackupRestoreModalState {

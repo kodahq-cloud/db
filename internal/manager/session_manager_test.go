@@ -8,19 +8,19 @@ import (
 	"strings"
 	"testing"
 
-	"dhub/internal/store"
+	"koda-db/internal/store"
 	"github.com/microsoft/go-mssqldb/msdsn"
 	_ "modernc.org/sqlite"
 )
 
 func setupTestStore(t *testing.T) (*store.LocalStore, func()) {
 	t.Helper()
-	tmpDir, err := os.MkdirTemp("", "dhub-mgr-test-*")
+	tmpDir, err := os.MkdirTemp("", "koda-db-mgr-test-*")
 	if err != nil {
 		t.Fatalf("failed to create temp dir: %v", err)
 	}
 
-	t.Setenv("DHUB_CONFIG_DIR", tmpDir)
+	t.Setenv("KODA_DB_CONFIG_DIR", tmpDir)
 
 	s, err := store.NewLocalStore()
 	if err != nil {

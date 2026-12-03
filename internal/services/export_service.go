@@ -17,11 +17,11 @@ import (
 	"sync"
 	"time"
 
-	"dhub/internal/app"
-	"dhub/internal/driver"
-	"dhub/internal/driver/postgres"
-	"dhub/internal/manager"
-	"dhub/internal/store"
+	"koda-db/internal/app"
+	"koda-db/internal/driver"
+	"koda-db/internal/driver/postgres"
+	"koda-db/internal/manager"
+	"koda-db/internal/store"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"go.mongodb.org/mongo-driver/bson"

@@ -3,7 +3,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { useWorkbenchStore } from './stores/useWorkbenchStore';
 import { useConnectionStore } from './stores/useConnectionStore';
 import { useGridEditStore } from './stores/useGridEditStore';
-import { QueryService, SchemaService, ConnectionService, WorkspaceService } from '../bindings/dhub/internal/services';
+import { QueryService, SchemaService, ConnectionService, WorkspaceService } from '../bindings/koda-db/internal/services';
 import { Call } from '@wailsio/runtime';
 import { LeftSidebar, LeftSidebarTab } from './components/layout/LeftSidebar';
 import { DatabaseExplorer } from './components/layout/DatabaseExplorer';
@@ -509,7 +509,7 @@ export function App() {
       const requestedLimit = limitMatch ? Math.max(100, Number(limitMatch[1]) || 100) : 100;
       const res: any =
         sessionParams && Object.keys(sessionParams).length > 0
-          ? await Call.ByName('dhub/internal/services.QueryService.ExecutePgVectorSearch', {
+          ? await Call.ByName('koda-db/internal/services.QueryService.ExecutePgVectorSearch', {
               executionId: 'vec-search-' + Date.now(),
               connectionId: tab.connectionId,
               database: targetDb,
@@ -669,7 +669,7 @@ export function App() {
 
   const [activeLeftSidebarTab, setActiveLeftSidebarTab] = useState<LeftSidebarTab>(() => {
     if (typeof localStorage !== 'undefined') {
-      const saved = localStorage.getItem('dhub_left_sidebar_tab');
+      const saved = localStorage.getItem('koda_db_left_sidebar_tab');
       if (saved === 'explorer' || saved === 'workspaces') return saved as LeftSidebarTab;
     }
     return 'explorer';
@@ -677,7 +677,7 @@ export function App() {
 
   const handleLeftSidebarTabChange = (tab: LeftSidebarTab) => {
     setActiveLeftSidebarTab(tab);
-    localStorage.setItem('dhub_left_sidebar_tab', tab);
+    localStorage.setItem('koda_db_left_sidebar_tab', tab);
   };
 
   // Hovered workbench tab popover state
@@ -1966,8 +1966,8 @@ export function App() {
       }
     };
 
-    window.addEventListener('dhub:open-table', handleAiOpenTable);
-    return () => window.removeEventListener('dhub:open-table', handleAiOpenTable);
+    window.addEventListener('koda-db:open-table', handleAiOpenTable);
+    return () => window.removeEventListener('koda-db:open-table', handleAiOpenTable);
   }, []);
 
   // Free cached rows and query results of closed tabs so they can be garbage collected
@@ -2223,7 +2223,7 @@ export function App() {
 
     try {
       const conn = useConnectionStore.getState().connections.find((c) => c.id === queryPagination.connectionId);
-      let countSql = `SELECT COUNT(*) FROM (${cleanSql}) _dhub_count_subq`;
+      let countSql = `SELECT COUNT(*) FROM (${cleanSql}) _koda_db_count_subq`;
       if (conn?.driver === 'qdrant') {
         const fromMatch = cleanSql.match(/\bFROM\s+[`"\[]?([a-zA-Z0-9_.-]+)[`"\]]?/i);
         const restMatch = cleanSql.match(/\/collections\/([^\/\s?]+)/i);
@@ -2620,8 +2620,8 @@ export function App() {
               onDoubleClick={() => {
                 const defaultW = 256;
                 setLeftSidebarWidth(defaultW);
-                localStorage.setItem('dhub_left_sidebar_w', String(defaultW));
-                WorkspaceService.SaveSetting('dhub_left_sidebar_w', String(defaultW)).catch(() => {});
+                localStorage.setItem('koda_db_left_sidebar_w', String(defaultW));
+                WorkspaceService.SaveSetting('koda_db_left_sidebar_w', String(defaultW)).catch(() => {});
               }}
               className={`group w-1.5 h-full bg-[#191a20] hover:bg-blue-600/90 cursor-col-resize transition-colors relative z-20 shrink-0 flex items-center justify-center border-r border-[#272932] ${
                 isDraggingLeftResizer ? 'bg-blue-600' : ''
@@ -3421,7 +3421,7 @@ export function App() {
                                 useSettingsStore.getState().setShowAiChat(true);
                               }
                               window.dispatchEvent(
-                                new CustomEvent('dhub:open-ai-chat', {
+                                new CustomEvent('koda-db:open-ai-chat', {
                                   detail: {
                                     connectionId: activeTab.connectionId,
                                     database: targetDb,
@@ -4015,8 +4015,8 @@ export function App() {
                     onDoubleClick={() => {
                       const defaultH = 280;
                       setBottomPanelHeight(defaultH);
-                      localStorage.setItem('dhub_bottom_panel_h', String(defaultH));
-                      WorkspaceService.SaveSetting('dhub_bottom_panel_h', String(defaultH)).catch(() => {});
+                      localStorage.setItem('koda_db_bottom_panel_h', String(defaultH));
+                      WorkspaceService.SaveSetting('koda_db_bottom_panel_h', String(defaultH)).catch(() => {});
                     }}
                     className={`group h-2 w-full bg-[#1e2027] hover:bg-blue-600/90 cursor-row-resize transition-colors relative z-20 shrink-0 flex items-center justify-center border-t border-b border-[#272932] ${
                       isDraggingBottomResizer ? 'bg-blue-600' : ''
@@ -4626,8 +4626,8 @@ export function App() {
               onDoubleClick={() => {
                 const defaultW = 280;
                 setRightSidebarWidth(defaultW);
-                localStorage.setItem('dhub_right_sidebar_w', String(defaultW));
-                WorkspaceService.SaveSetting('dhub_right_sidebar_w', String(defaultW)).catch(() => {});
+                localStorage.setItem('koda_db_right_sidebar_w', String(defaultW));
+                WorkspaceService.SaveSetting('koda_db_right_sidebar_w', String(defaultW)).catch(() => {});
               }}
               className={`group w-1.5 h-full bg-[#191a20] hover:bg-blue-600/90 cursor-col-resize transition-colors relative z-20 shrink-0 flex items-center justify-center border-l border-[#272932] ${
                 isDraggingRightResizer ? 'bg-blue-600' : ''

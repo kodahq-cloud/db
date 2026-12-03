@@ -8,13 +8,13 @@ import (
 )
 
 func GetConfigDir() (string, error) {
-	if env := os.Getenv("DHUB_CONFIG_DIR"); env != "" {
+	if env := os.Getenv("KODA_DB_CONFIG_DIR"); env != "" {
 		if err := os.MkdirAll(env, 0755); err != nil {
 			return "", err
 		}
 		return env, nil
 	}
-	dir := filepath.Join(xdg.ConfigHome, "dhub")
+	dir := filepath.Join(xdg.ConfigHome, "koda-db")
 	if err := os.MkdirAll(dir, 0755); err != nil {
 		return "", err
 	}
@@ -26,7 +26,7 @@ func GetDBPath() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(dir, "dhub_meta.db"), nil
+	return filepath.Join(dir, "koda_db_meta.db"), nil
 }
 
 func GetToolsDir() (string, error) {

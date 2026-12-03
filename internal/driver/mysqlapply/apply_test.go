@@ -11,7 +11,7 @@ import (
 	"sync"
 	"testing"
 
-	drv "dhub/internal/driver"
+	drv "koda-db/internal/driver"
 )
 
 // fakeDB is a tiny database/sql driver that records statements and replies from a script.

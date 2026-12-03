@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"dhub/internal/driver"
+	"koda-db/internal/driver"
 	goredis "github.com/redis/go-redis/v9"
 )
 

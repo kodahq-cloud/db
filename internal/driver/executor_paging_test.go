@@ -7,13 +7,13 @@ import (
 )
 
 func TestWrapSelectForPaging_Dialects(t *testing.T) {
-	if got, ok := wrapSelectForPaging("SELECT * FROM emp", 50, 0, "oracle"); !ok || got != "SELECT * FROM (SELECT * FROM emp) dhub_page FETCH NEXT 51 ROWS ONLY" {
+	if got, ok := wrapSelectForPaging("SELECT * FROM emp", 50, 0, "oracle"); !ok || got != "SELECT * FROM (SELECT * FROM emp) koda_db_page FETCH NEXT 51 ROWS ONLY" {
 		t.Fatalf("oracle offset 0 = (%q, %v)", got, ok)
 	}
-	if got, ok := wrapSelectForPaging("SELECT * FROM emp", 50, 100, "oracle"); !ok || got != "SELECT * FROM (SELECT * FROM emp) dhub_page OFFSET 100 ROWS FETCH NEXT 51 ROWS ONLY" {
+	if got, ok := wrapSelectForPaging("SELECT * FROM emp", 50, 100, "oracle"); !ok || got != "SELECT * FROM (SELECT * FROM emp) koda_db_page OFFSET 100 ROWS FETCH NEXT 51 ROWS ONLY" {
 		t.Fatalf("oracle offset 100 = (%q, %v)", got, ok)
 	}
-	if got, ok := wrapSelectForPaging("-- comment\nWITH x AS (SELECT 1) SELECT * FROM x", 25, 0, "clickhouse"); !ok || got != "SELECT * FROM (WITH x AS (SELECT 1) SELECT * FROM x) AS dhub_page LIMIT 26" {
+	if got, ok := wrapSelectForPaging("-- comment\nWITH x AS (SELECT 1) SELECT * FROM x", 25, 0, "clickhouse"); !ok || got != "SELECT * FROM (WITH x AS (SELECT 1) SELECT * FROM x) AS koda_db_page LIMIT 26" {
 		t.Fatalf("clickhouse CTE = (%q, %v)", got, ok)
 	}
 }
@@ -50,7 +50,7 @@ func TestWrapSelectForPaging(t *testing.T) {
 		want   string
 	}{
 		{"plain select", "SELECT * FROM users;", 100, 200, true,
-			"SELECT * FROM (SELECT * FROM users) AS dhub_page LIMIT 101 OFFSET 200"},
+			"SELECT * FROM (SELECT * FROM users) AS koda_db_page LIMIT 101 OFFSET 200"},
 		{"no offset needs no wrap", "SELECT * FROM users", 100, 0, false, ""},
 		{"already has limit", "SELECT * FROM users LIMIT 10", 100, 50, false, ""},
 		{"already has offset", "SELECT * FROM users OFFSET 5", 100, 50, false, ""},

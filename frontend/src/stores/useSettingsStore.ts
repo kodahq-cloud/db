@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { WorkspaceService } from '../../bindings/dhub/internal/services';
+import { WorkspaceService } from '../../bindings/koda-db/internal/services';
 import { APP_DEFAULTS } from '../config/defaults';
 
 export type ThemeMode = 'dark' | 'light';
@@ -61,7 +61,7 @@ interface SettingsState extends SettingsValues {
   reloadSettings: () => Promise<void>;
 }
 
-const SETTINGS_STORAGE_KEY = 'dhub_settings_v1';
+const SETTINGS_STORAGE_KEY = 'koda_db_settings_v1';
 
 const DEFAULT_SETTINGS: SettingsValues = {
   theme: APP_DEFAULTS.theme,

@@ -6,11 +6,11 @@ import (
 	"fmt"
 	"strings"
 
-	"dhub/internal/driver"
-	"dhub/internal/driver/mysqlapply"
-	"dhub/internal/driver/mysqlmeta"
-	"dhub/internal/driver/mysqlschema"
-	"dhub/internal/driver/mysqlsession"
+	"koda-db/internal/driver"
+	"koda-db/internal/driver/mysqlapply"
+	"koda-db/internal/driver/mysqlmeta"
+	"koda-db/internal/driver/mysqlschema"
+	"koda-db/internal/driver/mysqlsession"
 	mysqldriver "github.com/go-sql-driver/mysql"
 )
 

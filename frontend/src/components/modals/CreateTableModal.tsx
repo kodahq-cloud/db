@@ -35,8 +35,8 @@ import { ConnectionConfig, ColumnMeta, CheckConstraintMeta, ForeignKeyMeta, Trig
 import { quoteSqlIdentifier } from '../../utils/sqlIdentifier';
 import { sqliteQuoteIdentifier } from '../../utils/sqliteSql';
 import { detectPgVectorColumnKind, getOpclassFor, getMaxIndexDimsForKind } from '../../utils/pgvector';
-import { IndexMeta } from '../../../bindings/dhub/internal/driver/models';
-import { QueryService, SchemaService } from '../../../bindings/dhub/internal/services';
+import { IndexMeta } from '../../../bindings/koda-db/internal/driver/models';
+import { QueryService, SchemaService } from '../../../bindings/koda-db/internal/services';
 import { alertSuccess, alertError, alertWarning } from '../../stores/useAlertStore';
 import { useWorkbenchStore } from '../../stores/useWorkbenchStore';
 import { useConnectionStore } from '../../stores/useConnectionStore';

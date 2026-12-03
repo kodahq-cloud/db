@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"dhub/internal/driver"
+	"koda-db/internal/driver"
 )
 
 func newTestDriver(t *testing.T) *SQLiteDriver {

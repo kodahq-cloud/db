@@ -1,21 +1,21 @@
 # Local databases for development and integration testing.
 #   docker compose up -d
-#   PostgreSQL: postgres://dhub:dhub@localhost:55432/dhub   (also database "dhub_extra")
-#   MySQL:      dhub:dhub@tcp(localhost:53306)/dhub
-#   MariaDB:    dhub:dhub@tcp(localhost:53307)/dhub
+#   PostgreSQL: postgres://koda_db:koda_db@localhost:55432/koda_db   (also database "koda_db_extra")
+#   MySQL:      koda_db:koda_db@tcp(localhost:53306)/koda_db
+#   MariaDB:    koda_db:koda_db@tcp(localhost:53307)/koda_db
 services:
   postgres:
     image: postgres:17
     environment:
-      POSTGRES_USER: dhub
-      POSTGRES_PASSWORD: dhub
-      POSTGRES_DB: dhub
+      POSTGRES_USER: koda_db
+      POSTGRES_PASSWORD: koda_db
+      POSTGRES_DB: koda_db
     ports:
       - "55432:5432"
     volumes:
       - ./scripts/dev-db/postgres-init.sql:/docker-entrypoint-initdb.d/init.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U dhub"]
+      test: ["CMD-SHELL", "pg_isready -U koda_db"]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -24,9 +24,9 @@ services:
     image: mysql:8.4
     environment:
       MYSQL_ROOT_PASSWORD: root
-      MYSQL_USER: dhub
-      MYSQL_PASSWORD: dhub
-      MYSQL_DATABASE: dhub
+      MYSQL_USER: koda_db
+      MYSQL_PASSWORD: koda_db
+      MYSQL_DATABASE: koda_db
     ports:
       - "53306:3306"
     healthcheck:
@@ -39,9 +39,9 @@ services:
     image: mariadb:11.4
     environment:
       MARIADB_ROOT_PASSWORD: root
-      MARIADB_USER: dhub
-      MARIADB_PASSWORD: dhub
-      MARIADB_DATABASE: dhub
+      MARIADB_USER: koda_db
+      MARIADB_PASSWORD: koda_db
+      MARIADB_DATABASE: koda_db
     ports:
       - "53307:3306"
     healthcheck:

@@ -3,7 +3,7 @@ package mysql
 import (
 	"testing"
 
-	"dhub/internal/driver"
+	"koda-db/internal/driver"
 )
 
 func TestQuoteIdent(t *testing.T) {

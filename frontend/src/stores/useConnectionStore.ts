@@ -1,12 +1,12 @@
 import { create } from 'zustand';
 import { ConnectionConfig, ConnectionFolder, ObjectSummary, TableGroup } from '../types/domain';
-import { ConnectionService, WorkspaceService } from '../../bindings/dhub/internal/services';
+import { ConnectionService, WorkspaceService } from '../../bindings/koda-db/internal/services';
 
-const LEGACY_FOLDERS_KEY = 'dhub_connection_folders_v1';
-const LEGACY_CONN_FOLDER_MAP_KEY = 'dhub_connection_folder_map_v1';
-const LEGACY_CONN_ORDER_KEY = 'dhub_connection_order_v1';
-const VISIBLE_DATABASES_STORAGE_KEY = 'dhub_visible_databases_v1';
-const TABLE_GROUPS_STORAGE_KEY = 'dhub_table_groups_v1';
+const LEGACY_FOLDERS_KEY = 'koda_db_connection_folders_v1';
+const LEGACY_CONN_FOLDER_MAP_KEY = 'koda_db_connection_folder_map_v1';
+const LEGACY_CONN_ORDER_KEY = 'koda_db_connection_order_v1';
+const VISIBLE_DATABASES_STORAGE_KEY = 'koda_db_visible_databases_v1';
+const TABLE_GROUPS_STORAGE_KEY = 'koda_db_table_groups_v1';
 
 interface VisibleDbConfig {
   selected: string[];

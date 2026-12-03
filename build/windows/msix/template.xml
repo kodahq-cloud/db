@@ -8,7 +8,7 @@
         AllowPromptForPassword="false">
     </Settings>
     <Installer
-        Path="dhub"
+        Path="koda-db"
         Arguments=""
         InstallLocation="C:\Program Files\Koda\Koda DB">
     </Installer>
@@ -28,7 +28,7 @@
                 Id="cloud.kodahq.db"
                 Description="Unified Database Studio for Cloud &amp; Local Clusters"
                 DisplayName="Koda DB"
-                ExecutableName="dhub"
+                ExecutableName="koda-db"
                 EntryPoint="Windows.FullTrustApplication">
                 
             </Application>
@@ -47,7 +47,7 @@
             <Logo>Assets\AppIcon.png</Logo>
         </Properties>
     </PackageInformation>
-    <SaveLocation PackagePath="dhub.msix" />
+    <SaveLocation PackagePath="koda-db.msix" />
     <PackageIntegrity>
         <CertificatePath></CertificatePath>
     </PackageIntegrity>

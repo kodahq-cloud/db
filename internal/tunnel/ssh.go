@@ -13,7 +13,7 @@ import (
 	"sync"
 	"time"
 
-	"dhub/internal/config"
+	"koda-db/internal/config"
 
 	"golang.org/x/crypto/ssh"
 	"golang.org/x/crypto/ssh/agent"
@@ -42,7 +42,7 @@ type Tunnel struct {
 
 var knownHostsMu sync.Mutex
 
-// knownHostsPath returns DHub's own known_hosts file (<user config dir>/known_hosts).
+// knownHostsPath returns Koda DB's own known_hosts file (<user config dir>/known_hosts).
 func knownHostsPath() (string, error) {
 	dir, err := config.GetConfigDir()
 	if err != nil {
@@ -60,7 +60,7 @@ func knownHostsPath() (string, error) {
 	return path, nil
 }
 
-// trustOnFirstUseCallback verifies SSH host keys against DHub's known_hosts file.
+// trustOnFirstUseCallback verifies SSH host keys against Koda DB's known_hosts file.
 // Unknown hosts are trusted and recorded on first connection (TOFU); a changed key for a
 // known host is rejected to protect against man-in-the-middle attacks.
 func trustOnFirstUseCallback() ssh.HostKeyCallback {
@@ -105,7 +105,7 @@ func trustOnFirstUseCallback() ssh.HostKeyCallback {
 	}
 }
 
-// RemoveKnownHost removes any stored host key entries matching host[:port] from DHub's known_hosts file.
+// RemoveKnownHost removes any stored host key entries matching host[:port] from Koda DB's known_hosts file.
 func RemoveKnownHost(host string, port int) error {
 	knownHostsMu.Lock()
 	defer knownHostsMu.Unlock()

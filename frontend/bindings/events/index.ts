@@ -29,6 +29,11 @@ export const ConnectionState = "connection:state";
 export const ExportProgress = "export:progress";
 
 /**
+ * Name of the custom event "mongo:changestream".
+ */
+export const MongoChangestream = "mongo:changestream";
+
+/**
  * Name of the custom event "query:status".
  */
 export const QueryStatus = "query:status";

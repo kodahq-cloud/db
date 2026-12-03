@@ -10,9 +10,9 @@ import (
 	"sync"
 	"time"
 
-	"dhub/internal/driver"
-	"dhub/internal/driver/mysqlconn"
-	"dhub/internal/driver/mysqlmeta"
+	"koda-db/internal/driver"
+	"koda-db/internal/driver/mysqlconn"
+	"koda-db/internal/driver/mysqlmeta"
 )
 
 const (

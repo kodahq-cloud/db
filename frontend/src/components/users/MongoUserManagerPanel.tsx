@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Users, UserPlus, Trash2, RefreshCw, Shield, Key, Loader2, X } from 'lucide-react';
 import { ConnectionConfig } from '../../types/domain';
-import { QueryService } from '../../../bindings/dhub/internal/services';
+import { QueryService } from '../../../bindings/koda-db/internal/services';
 import { alertError, alertSuccess, confirmDialog } from '../../stores/useAlertStore';
 
 interface MongoUserManagerPanelProps {

@@ -1,7 +1,7 @@
 -- Second database to exercise multi-database browsing on a single PostgreSQL connection.
-CREATE DATABASE dhub_extra OWNER dhub;
+CREATE DATABASE koda_db_extra OWNER koda_db;
 
-\connect dhub
+\connect koda_db
 CREATE TABLE users (
     id    SERIAL PRIMARY KEY,
     email TEXT NOT NULL UNIQUE,
@@ -40,7 +40,7 @@ BEGIN
     END IF;
 END $$;
 
-\connect dhub_extra
+\connect koda_db_extra
 CREATE TABLE only_in_extra (id SERIAL PRIMARY KEY, note TEXT);
-INSERT INTO only_in_extra (note) VALUES ('hello from dhub_extra');
+INSERT INTO only_in_extra (note) VALUES ('hello from koda_db_extra');
 

@@ -138,7 +138,7 @@ export const ResultChartPanel: React.FC<ResultChartPanelProps> = ({ columns, row
   }, [columns.length, rows, safeXIdx, safeYIdx, aggMode, maxPoints]);
 
   const handleExportSvg = () => {
-    const svg = document.getElementById('dhub-result-chart-svg');
+    const svg = document.getElementById('koda-db-result-chart-svg');
     if (!svg) return;
     const source = new XMLSerializer().serializeToString(svg);
     const blob = new Blob([source], { type: 'image/svg+xml;charset=utf-8' });
@@ -320,7 +320,7 @@ export const ResultChartPanel: React.FC<ResultChartPanelProps> = ({ columns, row
           return (
             <div className="flex items-center gap-6 h-full w-full justify-center overflow-auto">
               <svg
-                id="dhub-result-chart-svg"
+                id="koda-db-result-chart-svg"
                 viewBox="0 0 360 300"
                 className="h-full max-h-[290px] w-auto shrink-0"
               >
@@ -396,7 +396,7 @@ export const ResultChartPanel: React.FC<ResultChartPanelProps> = ({ columns, row
           );
         })() : (
           <svg
-            id="dhub-result-chart-svg"
+            id="koda-db-result-chart-svg"
             viewBox={`0 0 ${svgWidth} ${svgHeight}`}
             className="w-full h-full max-h-full"
             preserveAspectRatio="xMidYMid meet"

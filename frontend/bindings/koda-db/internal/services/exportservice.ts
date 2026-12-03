@@ -13,26 +13,26 @@ import * as $models from "./models.js";
  * CancelExportImport cancels an active export or import operation by ID (or all active ops if empty).
  */
 export function CancelExportImport(operationID: string): $CancellablePromise<boolean> {
-    return $Call.ByID(2103711971, operationID);
+    return $Call.ByID(1907654822, operationID);
 }
 
 /**
  * ExportToFile streams query or table rows directly into a file on disk.
  */
 export function ExportToFile(req: $models.ExportRequest): $CancellablePromise<$models.ExportResult | null> {
-    return $Call.ByID(2816116151, req);
+    return $Call.ByID(977203058, req);
 }
 
 /**
  * ImportFileToTable imports CSV rows into a database table using batch inserts.
  */
 export function ImportFileToTable(req: $models.ImportRequest): $CancellablePromise<$models.ImportResult | null> {
-    return $Call.ByID(3443859660, req);
+    return $Call.ByID(124615251, req);
 }
 
 /**
  * PreviewImportFile parses the first rows of a CSV, JSON, or JSONL file for column mapping preview.
  */
 export function PreviewImportFile(filePath: string, delimiter: string, hasHeader: boolean): $CancellablePromise<$models.FilePreview | null> {
-    return $Call.ByID(4004112981, filePath, delimiter, hasHeader);
+    return $Call.ByID(726790542, filePath, delimiter, hasHeader);
 }

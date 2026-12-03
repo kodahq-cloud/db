@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, GitCompare, Play, Copy, Check, AlertCircle, Plus, Minus, RefreshCw } from 'lucide-react';
 import { useConnectionStore } from '../../stores/useConnectionStore';
-import { SchemaService } from '../../../bindings/dhub/internal/services';
+import { SchemaService } from '../../../bindings/koda-db/internal/services';
 import { alertError, alertSuccess } from '../../stores/useAlertStore';
 
 interface SchemaDiffModalProps {

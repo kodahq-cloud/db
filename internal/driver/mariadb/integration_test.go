@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"dhub/internal/driver/mysqlsuite"
+	"koda-db/internal/driver/mysqlsuite"
 )
 
 // withAppOptions adds the connection options the application always sets, so the suite
@@ -21,9 +21,9 @@ func withAppOptions(dsn string) string {
 }
 
 func TestIntegration(t *testing.T) {
-	dsn := os.Getenv("DHUB_MARIADB_DSN")
+	dsn := os.Getenv("KODA_DB_MARIADB_DSN")
 	if dsn == "" {
-		dsn = "dhub:dhub@tcp(localhost:53307)/dhub"
+		dsn = "koda_db:koda_db@tcp(localhost:53307)/koda_db"
 	}
 	dsn = withAppOptions(dsn)
 	drv, err := NewMariaDBDriver(dsn)
@@ -39,5 +39,5 @@ func TestIntegration(t *testing.T) {
 		t.Fatalf("open read-only driver: %v", err)
 	}
 	defer ro.Close()
-	mysqlsuite.RunWithReadOnly(t, drv, ro, "dhub")
+	mysqlsuite.RunWithReadOnly(t, drv, ro, "koda_db")
 }

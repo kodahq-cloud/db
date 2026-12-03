@@ -8,11 +8,11 @@ import (
 	"sync"
 	"time"
 
-	"dhub/internal/app"
-	"dhub/internal/driver"
-	"dhub/internal/driver/postgres"
-	"dhub/internal/manager"
-	"dhub/internal/store"
+	"koda-db/internal/app"
+	"koda-db/internal/driver"
+	"koda-db/internal/driver/postgres"
+	"koda-db/internal/manager"
+	"koda-db/internal/store"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
@@ -550,7 +550,7 @@ func (q *QueryService) RollbackTransaction(tabID string) error {
 func (q *QueryService) Savepoint(tabID, name string) error {
 	name = strings.TrimSpace(name)
 	if name == "" {
-		name = "dhub_sp"
+		name = "koda_db_sp"
 	}
 	q.mu.Lock()
 	session, ok := q.activeTx[tabID]
@@ -593,7 +593,7 @@ func (q *QueryService) Savepoint(tabID, name string) error {
 func (q *QueryService) RollbackToSavepoint(tabID, name string) error {
 	name = strings.TrimSpace(name)
 	if name == "" {
-		name = "dhub_sp"
+		name = "koda_db_sp"
 	}
 	q.mu.Lock()
 	session, ok := q.activeTx[tabID]

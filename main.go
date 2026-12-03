@@ -6,10 +6,10 @@ import (
 	"os"
 	"runtime/debug"
 
-	"dhub/internal/app"
-	"dhub/internal/manager"
-	"dhub/internal/services"
-	"dhub/internal/store"
+	"koda-db/internal/app"
+	"koda-db/internal/manager"
+	"koda-db/internal/services"
+	"koda-db/internal/store"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
@@ -66,7 +66,7 @@ func main() {
 		Description: "Unified Database Studio for Cloud & Local Clusters",
 		Icon:        appIcon,
 		Linux: application.LinuxOptions{
-			ProgramName:   "dhub",
+			ProgramName:   "koda-db",
 			ApplicationID: "cloud.kodahq.db",
 		},
 		Services: []application.Service{

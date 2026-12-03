@@ -16,7 +16,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { ConnectionConfig } from '../../types/domain';
-import { QueryService, SchemaService } from '../../../bindings/dhub/internal/services';
+import { QueryService, SchemaService } from '../../../bindings/koda-db/internal/services';
 import { alertError, alertSuccess, confirmDialog } from '../../stores/useAlertStore';
 import { useConnectionStore } from '../../stores/useConnectionStore';
 import { ES_FIELD_TYPES, ESFieldType, VectorSimilarity } from './ElasticsearchCreateIndexModal';

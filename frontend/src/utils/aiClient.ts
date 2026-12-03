@@ -1,5 +1,5 @@
 import type { AiProvider } from '../stores/useSettingsStore';
-import { WorkspaceService } from '../../bindings/dhub/internal/services';
+import { WorkspaceService } from '../../bindings/koda-db/internal/services';
 
 export interface AiChatHistoryItem {
   role: 'user' | 'assistant';
@@ -48,22 +48,22 @@ function resolveOpenAiEndpoint(baseUrl?: string): string {
   return `${clean}/chat/completions`;
 }
 
-export interface DhubOpenTableAction {
+export interface KodaDbOpenTableAction {
   action: 'open_table';
   table: string;
   where?: string;
   sort?: { column: string; direction: 'asc' | 'desc' }[];
 }
 
-export interface DhubOpenConsoleAction {
+export interface KodaDbOpenConsoleAction {
   action: 'open_console';
   title?: string;
   sql: string;
 }
 
-export type DhubAiAction = DhubOpenTableAction | DhubOpenConsoleAction;
+export type KodaDbAiAction = KodaDbOpenTableAction | KodaDbOpenConsoleAction;
 
-function normalizeSingleAction(parsed: any): DhubAiAction | null {
+function normalizeSingleAction(parsed: any): KodaDbAiAction | null {
   if (!parsed || typeof parsed !== 'object') return null;
   if (
     parsed.action === 'open_table' &&
@@ -102,11 +102,11 @@ function normalizeSingleAction(parsed: any): DhubAiAction | null {
   return null;
 }
 
-function tryParseActionJson(jsonBody: string): DhubAiAction[] {
+function tryParseActionJson(jsonBody: string): KodaDbAiAction[] {
   try {
     const parsed = JSON.parse(jsonBody.trim());
     if (Array.isArray(parsed)) {
-      return parsed.map(normalizeSingleAction).filter((a): a is DhubAiAction => a !== null);
+      return parsed.map(normalizeSingleAction).filter((a): a is KodaDbAiAction => a !== null);
     }
     const single = normalizeSingleAction(parsed);
     return single ? [single] : [];
@@ -118,13 +118,13 @@ function tryParseActionJson(jsonBody: string): DhubAiAction[] {
 export function parseAiResponse(text: string): {
   displayText: string;
   sqlSnippet?: string;
-  actions: DhubAiAction[];
+  actions: KodaDbAiAction[];
 } {
   let working = text;
-  const actions: DhubAiAction[] = [];
+  const actions: KodaDbAiAction[] = [];
 
-  // Extract ```dhub-action ... ``` or ```json ... ``` blocks containing valid DHub actions
-  working = working.replace(/```(?:dhub-action|json)?\s*([\s\S]*?)```/gi, (fullMatch, body: string) => {
+  // Extract ```koda-db-action ... ``` or ```json ... ``` blocks containing valid Koda DB actions
+  working = working.replace(/```(?:koda-db-action|json)?\s*([\s\S]*?)```/gi, (fullMatch, body: string) => {
     const parsedActions = tryParseActionJson(body);
     if (parsedActions.length > 0) {
       actions.push(...parsedActions);
@@ -197,7 +197,7 @@ export async function sendAiChatMessage(params: SendAiChatParams): Promise<strin
       })),
     };
 
-    logAiToTerminal('[DHub AI] Request (gemini):', {
+    logAiToTerminal('[Koda DB AI] Request (gemini):', {
       model: effectiveModel,
       endpoint: endpoint.replace(/key=[^&]+/, 'key=***'),
       payload,
@@ -210,7 +210,7 @@ export async function sendAiChatMessage(params: SendAiChatParams): Promise<strin
     });
 
     const data = await res.json().catch(() => ({}));
-    logAiToTerminal('[DHub AI] Response (gemini):', { status: res.status, data });
+    logAiToTerminal('[Koda DB AI] Response (gemini):', { status: res.status, data });
     if (!res.ok) {
       const msg = data?.error?.message || `Gemini API error (${res.status})`;
       throw new Error(msg);
@@ -244,7 +244,7 @@ export async function sendAiChatMessage(params: SendAiChatParams): Promise<strin
     ],
   };
 
-  logAiToTerminal(`[DHub AI] Request (${provider}):`, {
+  logAiToTerminal(`[Koda DB AI] Request (${provider}):`, {
     model: effectiveModel,
     endpoint,
     payload,
@@ -257,7 +257,7 @@ export async function sendAiChatMessage(params: SendAiChatParams): Promise<strin
   });
 
   const data = await res.json().catch(() => ({}));
-  logAiToTerminal(`[DHub AI] Response (${provider}):`, { status: res.status, data });
+  logAiToTerminal(`[Koda DB AI] Response (${provider}):`, { status: res.status, data });
   if (!res.ok) {
     const msg = data?.error?.message || data?.message || `API error (${res.status})`;
     throw new Error(msg);

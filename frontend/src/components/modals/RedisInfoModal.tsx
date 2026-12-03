@@ -11,7 +11,7 @@ import {
   Search,
   SlidersHorizontal,
 } from 'lucide-react';
-import { QueryService } from '../../../bindings/dhub/internal/services';
+import { QueryService } from '../../../bindings/koda-db/internal/services';
 import { alertError } from '../../stores/useAlertStore';
 
 interface RedisInfoModalProps {

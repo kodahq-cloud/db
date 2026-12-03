@@ -17,8 +17,8 @@ import (
 	"sync"
 	"time"
 
-	"dhub/internal/app"
-	"dhub/internal/version"
+	"koda-db/internal/app"
+	"koda-db/internal/version"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
@@ -72,7 +72,7 @@ func NewUpdateService(appGetter func() *application.App) *UpdateService {
 	return &UpdateService{
 		appGetter: appGetter,
 		repoOwner: "tss182",
-		repoName:  "dhub",
+		repoName:  "koda-db",
 	}
 }
 
@@ -200,7 +200,7 @@ func (u *UpdateService) CheckForUpdate() (*UpdateInfo, error) {
 	if err != nil {
 		return nil, fmt.Errorf("failed to create update request: %w", err)
 	}
-	req.Header.Set("User-Agent", "DHub-Desktop/"+version.CurrentVersion)
+	req.Header.Set("User-Agent", "Koda-DB-Desktop/"+version.CurrentVersion)
 	req.Header.Set("Accept", "application/vnd.github.v3+json")
 
 	resp, err := http.DefaultClient.Do(req)
@@ -275,7 +275,7 @@ func (u *UpdateService) cacheReleaseChecksums(ctx context.Context, assets []Rele
 	if err != nil {
 		return
 	}
-	req.Header.Set("User-Agent", "DHub-Desktop/"+version.CurrentVersion)
+	req.Header.Set("User-Agent", "Koda-DB-Desktop/"+version.CurrentVersion)
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil || resp.StatusCode != http.StatusOK {
 		if resp != nil {
@@ -382,7 +382,7 @@ func (u *UpdateService) DownloadAndStage(downloadURL, assetFileName string) (str
 		u.emitProgress("error", 0, 0, 0, err.Error())
 		return "", fmt.Errorf("failed to create request: %w", err)
 	}
-	req.Header.Set("User-Agent", "DHub-Desktop/"+version.CurrentVersion)
+	req.Header.Set("User-Agent", "Koda-DB-Desktop/"+version.CurrentVersion)
 	req.Header.Set("Accept", "application/octet-stream")
 
 	resp, err := http.DefaultClient.Do(req)
@@ -402,7 +402,7 @@ func (u *UpdateService) DownloadAndStage(downloadURL, assetFileName string) (str
 	tempDir := os.TempDir()
 	cleanName := filepath.Base(assetFileName)
 	if cleanName == "" || cleanName == "." || cleanName == "/" {
-		cleanName = "dhub-update"
+		cleanName = "koda-db-update"
 	}
 	destPath := filepath.Join(tempDir, cleanName)
 
@@ -461,7 +461,7 @@ func (u *UpdateService) CancelDownload() {
 	u.isDownloading = false
 }
 
-// ApplyUpdate launches the installer/package and terminates the current DHub process.
+// ApplyUpdate launches the installer/package and terminates the current Koda DB process.
 func (u *UpdateService) ApplyUpdate(filePath string) error {
 	u.mu.Lock()
 	targetPath := filePath
@@ -484,7 +484,7 @@ func (u *UpdateService) ApplyUpdate(filePath string) error {
 	switch runtime.GOOS {
 	case "windows":
 		// Windows: Launch NSIS installer in the background
-		// We launch without waiting so DHub can quit cleanly
+		// We launch without waiting so Koda DB can quit cleanly
 		cmd = exec.Command(targetPath)
 	case "darwin":
 		if strings.HasSuffix(strings.ToLower(targetPath), ".dmg") {

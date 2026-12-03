@@ -15,7 +15,7 @@ import (
 	"sync"
 	"time"
 
-	"dhub/internal/driver"
+	"koda-db/internal/driver"
 	pgx "github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/stdlib"
 )
@@ -304,7 +304,7 @@ func (p *PostgresDriver) ServerInfo(ctx context.Context) (*driver.ServerInfo, er
 }
 
 // CloseDatabasePool closes and evicts any cached connection pool for the given database
-// so administrative operations such as DROP DATABASE are not blocked by DHub's own pool.
+// so administrative operations such as DROP DATABASE are not blocked by Koda DB's own pool.
 func (p *PostgresDriver) CloseDatabasePool(database string) {
 	database = strings.TrimSpace(database)
 	if database == "" || database == p.defaultDB {

@@ -26,7 +26,7 @@ import {
   parsePgBitVec,
   parsePgSparseVec,
 } from '../../utils/pgvector';
-import { QueryService } from '../../../bindings/dhub/internal/services';
+import { QueryService } from '../../../bindings/koda-db/internal/services';
 import { EmbeddingBackfillModal } from '../modals/EmbeddingBackfillModal';
 import { quoteRedisArg } from '../../utils/redisQuote';
 
@@ -48,7 +48,7 @@ interface EmbeddingConfig {
   dimensions?: number;
 }
 
-const EMBEDDING_CFG_KEY = 'dhub_vector_embedding_cfg';
+const EMBEDDING_CFG_KEY = 'koda_db_vector_embedding_cfg';
 
 function loadEmbeddingConfig(): EmbeddingConfig {
   try {
@@ -616,8 +616,8 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
     if (driver !== 'postgres' || !isExpanded || !connectionId || !tableName) return;
     let cancelled = false;
     Promise.all([
-      Call.ByName('dhub/internal/services.SchemaService.GetPgVectorStatus', connectionId, database || 'postgres').catch(() => null),
-      Call.ByName('dhub/internal/services.SchemaService.GetTableVectorOverview', connectionId, database || 'postgres', schema || 'public', tableName).catch(() => null),
+      Call.ByName('koda-db/internal/services.SchemaService.GetPgVectorStatus', connectionId, database || 'postgres').catch(() => null),
+      Call.ByName('koda-db/internal/services.SchemaService.GetTableVectorOverview', connectionId, database || 'postgres', schema || 'public', tableName).catch(() => null),
     ]).then(([st, ov]) => {
       if (cancelled) return;
       if (st) setPgVecStatus(st);
@@ -1501,7 +1501,7 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
       };
 
       const [annExplainRes, exactExplainRes, annRowsRes, exactRowsRes]: any[] = await Promise.all([
-        Call.ByName('dhub/internal/services.QueryService.ExecutePgVectorSearch', {
+        Call.ByName('koda-db/internal/services.QueryService.ExecutePgVectorSearch', {
           executionId: `pgvec-bench-ann-exp-${Date.now()}`,
           connectionId,
           database: database || 'postgres',
@@ -1510,7 +1510,7 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
           limit: 10,
           sessionParams: annParams,
         }),
-        Call.ByName('dhub/internal/services.QueryService.ExecutePgVectorSearch', {
+        Call.ByName('koda-db/internal/services.QueryService.ExecutePgVectorSearch', {
           executionId: `pgvec-bench-ex-exp-${Date.now()}`,
           connectionId,
           database: database || 'postgres',
@@ -1519,7 +1519,7 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
           limit: 10,
           sessionParams: exactParams,
         }),
-        Call.ByName('dhub/internal/services.QueryService.ExecutePgVectorSearch', {
+        Call.ByName('koda-db/internal/services.QueryService.ExecutePgVectorSearch', {
           executionId: `pgvec-bench-ann-row-${Date.now()}`,
           connectionId,
           database: database || 'postgres',
@@ -1528,7 +1528,7 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
           limit: Math.max(1, topK),
           sessionParams: annParams,
         }),
-        Call.ByName('dhub/internal/services.QueryService.ExecutePgVectorSearch', {
+        Call.ByName('koda-db/internal/services.QueryService.ExecutePgVectorSearch', {
           executionId: `pgvec-bench-ex-row-${Date.now()}`,
           connectionId,
           database: database || 'postgres',

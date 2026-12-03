@@ -17,13 +17,13 @@ import {
 import { useSettingsStore } from '../../stores/useSettingsStore';
 import { useConnectionStore } from '../../stores/useConnectionStore';
 import { useWorkbenchStore } from '../../stores/useWorkbenchStore';
-import { SchemaService, WorkspaceService } from '../../../bindings/dhub/internal/services';
+import { SchemaService, WorkspaceService } from '../../../bindings/koda-db/internal/services';
 import {
   AI_PROVIDER_DEFAULTS,
   logAiToTerminal,
   parseAiResponse,
   sendAiChatMessage,
-  type DhubAiAction,
+  type KodaDbAiAction,
 } from '../../utils/aiClient';
 
 interface ChatMessage {
@@ -31,7 +31,7 @@ interface ChatMessage {
   role: 'user' | 'assistant';
   content: string;
   sqlSnippet?: string;
-  actions?: DhubAiAction[];
+  actions?: KodaDbAiAction[];
   isError?: boolean;
   needsConfig?: boolean;
   timestamp: string;
@@ -50,7 +50,7 @@ interface TableStructureSummary {
   foreignKeys: { column: string; refTable: string; refColumn: string }[];
 }
 
-const AI_CHAT_HISTORY_KEY = 'dhub_ai_chat_history_v1';
+const AI_CHAT_HISTORY_KEY = 'koda_db_ai_chat_history_v1';
 const MAX_CHAT_HISTORY = 100;
 
 function formatTime(): string {
@@ -62,7 +62,7 @@ function createWelcomeMessage(): ChatMessage {
     id: 'welcome',
     role: 'assistant',
     content:
-      'Halo! Saya DHub AI Assistant. Saya bisa langsung menempel ke tabel aktif, membuatkan SQL, atau membuka tabel langsung dengan filter WHERE.',
+      'Halo! Saya Koda DB AI Assistant. Saya bisa langsung menempel ke tabel aktif, membuatkan SQL, atau membuka tabel langsung dengan filter WHERE.',
     timestamp: formatTime(),
   };
 }
@@ -323,8 +323,8 @@ export const AiChatBubble: React.FC = () => {
       setIsDbPickerOpen(false);
       setIsTablePickerOpen(false);
     };
-    window.addEventListener('dhub:open-ai-chat', handleOpenAiChat);
-    return () => window.removeEventListener('dhub:open-ai-chat', handleOpenAiChat);
+    window.addEventListener('koda-db:open-ai-chat', handleOpenAiChat);
+    return () => window.removeEventListener('koda-db:open-ai-chat', handleOpenAiChat);
   }, [effectiveDb, effectiveSchema]);
 
   useEffect(() => {
@@ -417,14 +417,14 @@ export const AiChatBubble: React.FC = () => {
     handleInsertSql(payload);
   };
 
-  const executeAiAction = (act: DhubAiAction) => {
+  const executeAiAction = (act: KodaDbAiAction) => {
     if (act.action === 'open_table') {
       const targetConnId =
         attachedTable?.connectionId || effectiveConnId || connections[0]?.id || '';
       const targetDb = attachedTable?.database || effectiveDb;
       const targetSchema = attachedTable?.schema || effectiveSchema;
       window.dispatchEvent(
-        new CustomEvent('dhub:open-table', {
+        new CustomEvent('koda-db:open-table', {
           detail: {
             connectionId: targetConnId,
             database: targetDb,
@@ -448,20 +448,20 @@ export const AiChatBubble: React.FC = () => {
 
   const buildSystemPrompt = (): string => {
     const parts = [
-      'You are DHub AI Assistant, an expert database & SQL/NoSQL assistant embedded in the DHub desktop IDE.',
+      'You are Koda DB AI Assistant, an expert database & SQL/NoSQL assistant embedded in the Koda DB desktop IDE.',
       'Reply concisely in the same language the user uses (Indonesian or English).',
       'When providing SQL or database queries, put the query inside a single fenced ```sql code block.',
-      `CRITICAL UI ACTION RULE: You CANNOT open or filter a table by only writing text. Whenever the user asks to open, show, filter, search, or sort a table, or open a query in console, you MUST include a \`\`\`dhub-action fenced JSON block in your response — otherwise the UI will NOT perform the action.
+      `CRITICAL UI ACTION RULE: You CANNOT open or filter a table by only writing text. Whenever the user asks to open, show, filter, search, or sort a table, or open a query in console, you MUST include a \`\`\`koda-db-action fenced JSON block in your response — otherwise the UI will NOT perform the action.
 
-Format 1 — Open or filter a table in DHub's Data Grid (omit the "WHERE" keyword in "where"):
-\`\`\`dhub-action
+Format 1 — Open or filter a table in Koda DB's Data Grid (omit the "WHERE" keyword in "where"):
+\`\`\`koda-db-action
 {"action":"open_table","table":"users","where":"name LIKE '%agus%'","sort":[{"column":"created_at","direction":"desc"}]}
 \`\`\`
 Format 2 — Open a new SQL Console tab with a query:
-\`\`\`dhub-action
+\`\`\`koda-db-action
 {"action":"open_console","title":"active_users.sql","sql":"SELECT * FROM users WHERE status = 'active';"}
 \`\`\`
-Always include the \`\`\`dhub-action block when the user asks to open, show, filter, or sort a table.`,
+Always include the \`\`\`koda-db-action block when the user asks to open, show, filter, or sort a table.`,
     ];
 
     if (activeConn) {
@@ -571,7 +571,7 @@ Always include the \`\`\`dhub-action block when the user asks to open, show, fil
           }
           if (m.actions && m.actions.length > 0) {
             m.actions.forEach((act) => {
-              parts.push(`\`\`\`dhub-action\n${JSON.stringify(act)}\n\`\`\``);
+              parts.push(`\`\`\`koda-db-action\n${JSON.stringify(act)}\n\`\`\``);
             });
           }
           return {
@@ -591,7 +591,7 @@ Always include the \`\`\`dhub-action block when the user asks to open, show, fil
 
       const { displayText, sqlSnippet, actions } = parseAiResponse(rawReply);
 
-      // Fallback: if AI returned a single-table SELECT with WHERE/ORDER BY without a dhub-action block
+      // Fallback: if AI returned a single-table SELECT with WHERE/ORDER BY without a koda-db-action block
       // when the user asked to open/show/filter a table, infer the open_table action.
       if (
         actions.length === 0 &&
@@ -622,9 +622,9 @@ Always include the \`\`\`dhub-action block when the user asks to open, show, fil
         }
       }
 
-      logAiToTerminal('[DHub AI] Parsed Response:', { displayText, sqlSnippet, actions });
+      logAiToTerminal('[Koda DB AI] Parsed Response:', { displayText, sqlSnippet, actions });
 
-      // Automatically execute DHub UI actions (open_table / open_console)
+      // Automatically execute Koda DB UI actions (open_table / open_console)
       actions.forEach(executeAiAction);
 
       setMessages((prev) => [

@@ -15,11 +15,11 @@ import (
 	"sync"
 	"time"
 
-	"dhub/internal/app"
-	"dhub/internal/driver"
-	"dhub/internal/manager"
-	"dhub/internal/store"
-	"dhub/internal/tunnel"
+	"koda-db/internal/app"
+	"koda-db/internal/driver"
+	"koda-db/internal/manager"
+	"koda-db/internal/store"
+	"koda-db/internal/tunnel"
 )
 
 // GetDefaultBackupPath returns the default .sql backup file path for a database.
@@ -598,7 +598,7 @@ func (s *SchemaService) BackupDatabase(connectionID, database, filePath, options
 			return "", emitErr(err)
 		}
 
-		if isDHubPortableTool(binPath) {
+		if isKodaDBPortableTool(binPath) {
 			if err := s.backupDatabaseNativeSQL(ctx, connectionID, conn.Driver, database, filePath, opts); err != nil {
 				_ = os.Remove(filePath)
 				return "", emitErr(err)
@@ -770,7 +770,7 @@ func (s *SchemaService) BackupDatabase(connectionID, database, filePath, options
 		if err != nil {
 			return "", emitErr(err)
 		}
-		if isDHubPortableTool(binPath) {
+		if isKodaDBPortableTool(binPath) {
 			if err := s.backupDatabaseNativeSQL(ctx, connectionID, conn.Driver, database, filePath, opts); err != nil {
 				_ = os.Remove(filePath)
 				return "", emitErr(err)
@@ -900,7 +900,7 @@ func (s *SchemaService) BackupDatabase(connectionID, database, filePath, options
 			return "", emitErr(fmt.Errorf("SQLite file path is empty"))
 		}
 		if binPath, _, err := resolveBackupToolPathWithDriver("sqlite", opts.ToolPath, "", "sqlite3"); err == nil {
-			if isDHubPortableTool(binPath) {
+			if isKodaDBPortableTool(binPath) {
 				if err := s.backupDatabaseNativeSQL(ctx, connectionID, conn.Driver, database, filePath, opts); err != nil {
 					_ = os.Remove(filePath)
 					return "", emitErr(err)
@@ -1053,7 +1053,7 @@ func (s *SchemaService) BackupDatabase(connectionID, database, filePath, options
 			return "", emitErr(err)
 		}
 		isBak := strings.HasSuffix(strings.ToLower(filePath), ".bak")
-		if isDHubPortableTool(binPath) {
+		if isKodaDBPortableTool(binPath) {
 			if isBak {
 				return "", emitErr(fmt.Errorf("creating binary .bak backups requires the real Microsoft sqlcmd/mssql-tools binary; portable fallback only supports .sql files"))
 			}
@@ -1227,7 +1227,7 @@ func (s *SchemaService) RestoreDatabaseWithOptions(connectionID, database, fileP
 		if err != nil {
 			return "", emitErr(err)
 		}
-		if isDHubPortableTool(binPath) {
+		if isKodaDBPortableTool(binPath) {
 			if err := s.restoreDatabaseNativeSQL(ctx, connectionID, conn.Driver, database, filePath, totalBytes); err != nil {
 				return "", emitErr(err)
 			}
@@ -1355,8 +1355,8 @@ func (s *SchemaService) RestoreDatabaseWithOptions(connectionID, database, fileP
 			if err != nil {
 				return "", emitErr(err)
 			}
-			if isDHubPortableTool(binPath) {
-				return "", emitErr(fmt.Errorf("binary backup formats (.dump/.tar/.backup) require a native pg_restore executable; DHub Portable SQL Engine only supports plain .sql/.sql.gz files"))
+			if isKodaDBPortableTool(binPath) {
+				return "", emitErr(fmt.Errorf("binary backup formats (.dump/.tar/.backup) require a native pg_restore executable; Koda DB Portable SQL Engine only supports plain .sql/.sql.gz files"))
 			}
 			s.emitRestoreProgress(app.BackupProgressEvent{
 				ConnectionID: connectionID,
@@ -1405,7 +1405,7 @@ func (s *SchemaService) RestoreDatabaseWithOptions(connectionID, database, fileP
 			if err != nil {
 				return "", emitErr(err)
 			}
-			if isDHubPortableTool(binPath) {
+			if isKodaDBPortableTool(binPath) {
 				if err := s.restoreDatabaseNativeSQL(ctx, connectionID, conn.Driver, database, filePath, totalBytes); err != nil {
 					return "", emitErr(err)
 				}
@@ -1510,7 +1510,7 @@ func (s *SchemaService) RestoreDatabaseWithOptions(connectionID, database, fileP
 		}
 		isBak := strings.HasSuffix(strings.ToLower(filePath), ".bak")
 		isGzip := strings.HasSuffix(strings.ToLower(filePath), ".gz")
-		if isDHubPortableTool(binPath) || isGzip {
+		if isKodaDBPortableTool(binPath) || isGzip {
 			if isBak {
 				return "", emitErr(fmt.Errorf("restoring binary .bak backups requires the real Microsoft sqlcmd/mssql-tools binary; portable fallback only supports .sql files"))
 			}
@@ -1599,7 +1599,7 @@ func buildMongoToolsCommonArgs(conn *store.ConnectionConfig, database string) ([
 		}
 	}
 	writeMongoConfig := func(key, val string) {
-		if tmpFile, err := os.CreateTemp("", "dhub-mongo-*.yaml"); err == nil {
+		if tmpFile, err := os.CreateTemp("", "koda-db-mongo-*.yaml"); err == nil {
 			_ = tmpFile.Chmod(0600)
 			encoded, _ := json.Marshal(val)
 			_, _ = tmpFile.WriteString(fmt.Sprintf("%s: %s\n", key, string(encoded)))
@@ -1664,7 +1664,7 @@ func writeMySQLDefaultsExtraFile(password string) (string, func(), error) {
 	if password == "" {
 		return "", noop, nil
 	}
-	tmpFile, tmpErr := os.CreateTemp("", "dhub-my-*.cnf")
+	tmpFile, tmpErr := os.CreateTemp("", "koda-db-my-*.cnf")
 	if tmpErr != nil {
 		return "", noop, fmt.Errorf("failed to create credentials file: %w", tmpErr)
 	}

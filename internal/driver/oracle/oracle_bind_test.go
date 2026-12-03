@@ -41,27 +41,27 @@ func TestRewriteOracle11gPaging(t *testing.T) {
 		wantOK  bool
 	}{
 		{
-			name:    "dhub_page fetch only",
-			query:   "SELECT * FROM (SELECT * FROM emp) dhub_page FETCH NEXT 51 ROWS ONLY",
-			wantSQL: "SELECT * FROM (SELECT dhub_q.*, ROWNUM AS dhub_rn FROM (SELECT * FROM emp) dhub_q WHERE ROWNUM <= 51) WHERE dhub_rn > 0",
+			name:    "koda_db_page fetch only",
+			query:   "SELECT * FROM (SELECT * FROM emp) koda_db_page FETCH NEXT 51 ROWS ONLY",
+			wantSQL: "SELECT * FROM (SELECT koda_db_q.*, ROWNUM AS koda_db_rn FROM (SELECT * FROM emp) koda_db_q WHERE ROWNUM <= 51) WHERE koda_db_rn > 0",
 			wantOK:  true,
 		},
 		{
-			name:    "dhub_page offset and fetch with parens",
-			query:   "SELECT * FROM (SELECT id, (a + b) AS total FROM emp ORDER BY id) dhub_page OFFSET 100 ROWS FETCH NEXT 51 ROWS ONLY",
-			wantSQL: "SELECT * FROM (SELECT dhub_q.*, ROWNUM AS dhub_rn FROM (SELECT id, (a + b) AS total FROM emp ORDER BY id) dhub_q WHERE ROWNUM <= 151) WHERE dhub_rn > 100",
+			name:    "koda_db_page offset and fetch with parens",
+			query:   "SELECT * FROM (SELECT id, (a + b) AS total FROM emp ORDER BY id) koda_db_page OFFSET 100 ROWS FETCH NEXT 51 ROWS ONLY",
+			wantSQL: "SELECT * FROM (SELECT koda_db_q.*, ROWNUM AS koda_db_rn FROM (SELECT id, (a + b) AS total FROM emp ORDER BY id) koda_db_q WHERE ROWNUM <= 151) WHERE koda_db_rn > 100",
 			wantOK:  true,
 		},
 		{
 			name:    "standalone 12c offset fetch",
 			query:   "SELECT id, name FROM users ORDER BY id OFFSET 20 ROWS FETCH NEXT 10 ROWS ONLY;",
-			wantSQL: "SELECT * FROM (SELECT dhub_q.*, ROWNUM AS dhub_rn FROM (SELECT id, name FROM users ORDER BY id) dhub_q WHERE ROWNUM <= 30) WHERE dhub_rn > 20",
+			wantSQL: "SELECT * FROM (SELECT koda_db_q.*, ROWNUM AS koda_db_rn FROM (SELECT id, name FROM users ORDER BY id) koda_db_q WHERE ROWNUM <= 30) WHERE koda_db_rn > 20",
 			wantOK:  true,
 		},
 		{
 			name:    "standalone fetch first row only",
 			query:   "select * from dual fetch first 5 row only",
-			wantSQL: "SELECT * FROM (SELECT dhub_q.*, ROWNUM AS dhub_rn FROM (select * from dual) dhub_q WHERE ROWNUM <= 5) WHERE dhub_rn > 0",
+			wantSQL: "SELECT * FROM (SELECT koda_db_q.*, ROWNUM AS koda_db_rn FROM (select * from dual) koda_db_q WHERE ROWNUM <= 5) WHERE koda_db_rn > 0",
 			wantOK:  true,
 		},
 		{

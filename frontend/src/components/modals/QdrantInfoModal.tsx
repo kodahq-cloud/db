@@ -12,7 +12,7 @@ import {
   Download,
 } from 'lucide-react';
 import { Dialogs } from '@wailsio/runtime';
-import { QueryService, SchemaService } from '../../../bindings/dhub/internal/services';
+import { QueryService, SchemaService } from '../../../bindings/koda-db/internal/services';
 import { alertError, alertSuccess, confirmDialog } from '../../stores/useAlertStore';
 
 interface QdrantInfoModalProps {

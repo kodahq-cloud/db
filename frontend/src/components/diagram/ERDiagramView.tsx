@@ -12,8 +12,8 @@ import {
   ExternalLink,
   Layers,
 } from 'lucide-react';
-import * as SchemaService from '../../../bindings/dhub/internal/services/schemaservice';
-import { TableStructure, ColumnMeta, ForeignKeyMeta } from '../../../bindings/dhub/internal/driver/models';
+import * as SchemaService from '../../../bindings/koda-db/internal/services/schemaservice';
+import { TableStructure, ColumnMeta, ForeignKeyMeta } from '../../../bindings/koda-db/internal/driver/models';
 
 export interface ERDiagramViewProps {
   connectionId: string;

@@ -27,7 +27,7 @@ func TestWrapSelectForPagingMSSQL(t *testing.T) {
 			offset:  100,
 			dialect: "",
 			wantOK:  true,
-			wantSQL: "SELECT * FROM (SELECT * FROM users) AS dhub_page LIMIT 51 OFFSET 100",
+			wantSQL: "SELECT * FROM (SELECT * FROM users) AS koda_db_page LIMIT 51 OFFSET 100",
 		},
 		{
 			name:    "mssql without order by",
@@ -36,7 +36,7 @@ func TestWrapSelectForPagingMSSQL(t *testing.T) {
 			offset:  50,
 			dialect: "mssql",
 			wantOK:  true,
-			wantSQL: "SELECT * FROM (SELECT id, name FROM users) AS dhub_page ORDER BY (SELECT NULL) OFFSET 50 ROWS FETCH NEXT 26 ROWS ONLY",
+			wantSQL: "SELECT * FROM (SELECT id, name FROM users) AS koda_db_page ORDER BY (SELECT NULL) OFFSET 50 ROWS FETCH NEXT 26 ROWS ONLY",
 		},
 		{
 			name:    "mssql with order by skips wrapper",
@@ -152,12 +152,12 @@ func TestExecuteMSSQLBatches_PagingRetryAndOrdering(t *testing.T) {
 		{
 			name:      "join duplicate column error 8156",
 			sql:       "SELECT * FROM sys.objects o JOIN sys.schemas s ON o.schema_id = s.schema_id",
-			errOnWrap: "mssql: The column 'name' was specified multiple times for 'dhub_page'.",
+			errOnWrap: "mssql: The column 'name' was specified multiple times for 'koda_db_page'.",
 		},
 		{
 			name:      "unnamed column error 8155",
 			sql:       "SELECT 1, COUNT(*) FROM sys.objects",
-			errOnWrap: "mssql: No column name was specified for column 1 of 'dhub_page'.",
+			errOnWrap: "mssql: No column name was specified for column 1 of 'koda_db_page'.",
 		},
 	}
 
@@ -167,7 +167,7 @@ func TestExecuteMSSQLBatches_PagingRetryAndOrdering(t *testing.T) {
 			db := sql.OpenDB(&fakeMSSQLConnector{
 				queryFn: func(q string) ([]fakeResultSet, error) {
 					queries = append(queries, q)
-					if strings.Contains(q, "dhub_page") {
+					if strings.Contains(q, "koda_db_page") {
 						return nil, errors.New(tc.errOnWrap)
 					}
 					return []fakeResultSet{{

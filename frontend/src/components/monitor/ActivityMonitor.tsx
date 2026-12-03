@@ -9,7 +9,7 @@ import {
   Pause,
 } from 'lucide-react';
 import { ConnectionConfig, WorkbenchTab, resolveConnectionEnv } from '../../types/domain';
-import { QueryService } from '../../../bindings/dhub/internal/services';
+import { QueryService } from '../../../bindings/koda-db/internal/services';
 import { alertSuccess, alertError, confirmDialog } from '../../stores/useAlertStore';
 
 interface ActivityMonitorProps {

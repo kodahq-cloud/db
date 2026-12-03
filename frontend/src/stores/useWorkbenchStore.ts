@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { WorkbenchTab } from '../types/domain';
-import { WorkspaceService } from '../../bindings/dhub/internal/services';
+import { WorkspaceService } from '../../bindings/koda-db/internal/services';
 
 export interface ConsoleRecord {
   id: string;
@@ -42,10 +42,10 @@ function debouncedSaveWorksheet(record: ConsoleRecord, delayMs = 400) {
   }, delayMs);
 }
 
-const TAB_STORAGE_KEY = 'dhub_open_tabs';
-const ACTIVE_TAB_STORAGE_KEY = 'dhub_active_tab_id';
-const LEFT_SIDEBAR_OPEN_KEY = 'dhub_left_sidebar_open';
-const RIGHT_SIDEBAR_OPEN_KEY = 'dhub_right_sidebar_open';
+const TAB_STORAGE_KEY = 'koda_db_open_tabs';
+const ACTIVE_TAB_STORAGE_KEY = 'koda_db_active_tab_id';
+const LEFT_SIDEBAR_OPEN_KEY = 'koda_db_left_sidebar_open';
+const RIGHT_SIDEBAR_OPEN_KEY = 'koda_db_right_sidebar_open';
 
 function getSavedBoolean(key: string, defaultValue: boolean): boolean {
   if (typeof localStorage !== 'undefined') {
@@ -268,7 +268,7 @@ export const useWorkbenchStore = create<WorkbenchState>((set, get) => ({
   activeRightSidebarTab: (() => {
     if (typeof localStorage !== 'undefined') {
       try {
-        const saved = localStorage.getItem('dhub_right_sidebar_tab');
+        const saved = localStorage.getItem('koda_db_right_sidebar_tab');
         if (saved === 'views' || saved === 'consoles') return saved as RightSidebarTab;
       } catch {}
     }
@@ -702,7 +702,7 @@ export const useWorkbenchStore = create<WorkbenchState>((set, get) => ({
   setActiveRightSidebarTab: (activeRightSidebarTab) => {
     if (typeof localStorage !== 'undefined') {
       try {
-        localStorage.setItem('dhub_right_sidebar_tab', activeRightSidebarTab);
+        localStorage.setItem('koda_db_right_sidebar_tab', activeRightSidebarTab);
       } catch {}
     }
     set({ activeRightSidebarTab });

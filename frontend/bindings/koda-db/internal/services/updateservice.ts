@@ -10,30 +10,30 @@ import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wails
 import * as $models from "./models.js";
 
 /**
- * ApplyUpdate launches the installer/package and terminates the current DHub process.
+ * ApplyUpdate launches the installer/package and terminates the current Koda DB process.
  */
 export function ApplyUpdate(filePath: string): $CancellablePromise<void> {
-    return $Call.ByID(1522270514, filePath);
+    return $Call.ByID(309122965, filePath);
 }
 
 /**
  * CancelDownload cancels an in-progress download.
  */
 export function CancelDownload(): $CancellablePromise<void> {
-    return $Call.ByID(869968119);
+    return $Call.ByID(544913066);
 }
 
 export function CheckForUpdate(): $CancellablePromise<$models.UpdateInfo | null> {
-    return $Call.ByID(3646453635);
+    return $Call.ByID(394637558);
 }
 
 /**
  * DownloadAndStage downloads the update asset directly in-app, emitting progress events.
  */
 export function DownloadAndStage(downloadURL: string, assetFileName: string): $CancellablePromise<string> {
-    return $Call.ByID(1417421636, downloadURL, assetFileName);
+    return $Call.ByID(4216030097, downloadURL, assetFileName);
 }
 
 export function OpenURL(targetURL: string): $CancellablePromise<void> {
-    return $Call.ByID(2300841282, targetURL);
+    return $Call.ByID(1666260249, targetURL);
 }

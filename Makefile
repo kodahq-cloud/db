@@ -1,100 +1,172 @@
-# ==============================================================================
-# Koda DB - Makefile for Development & Multi-Platform Builds (Wails v3)
-# ==============================================================================
+.PHONY: help dev dev-app app desktop build build-app \
+	build\:all build-all build\:windows build-windows build\:macos build-macos build\:mac build-mac build\:mac\:dmg build-mac-dmg build\:deb build-deb build\:rpm build-rpm build\:appimage build-appimage \
+	migrate\:up migrate\:down migrate\:reset migrate\:force \
+	migrate-up migrate-down migrate-reset migrate-force \
+	app\:migrate\:up app\:migrate\:down app\:migrate\:reset app\:migrate\:force \
+	app-migrate-up app-migrate-down app-migrate-reset app-migrate-force \
+	tidy bindings update-assets update-asset sync-version reset\:sqlite reset-sqlite db\:reset reset-db clean
 
+STEPS ?= 1
 WAILS ?= wails3
-APP_NAME ?= dhub
+APP_NAME ?= koda-db
 BIN_DIR ?= bin
 INSTALL_SCOPE ?= user
 
-.DEFAULT_GOAL := help
-
-.PHONY: help dev build\:mac build\:mac\:bin build\:mac\:dmg build\:deb build\:rpm build\:appimage build\:windows build\:windows\:installer clean bindings update-assets update-asset sync-version reset\:sqlite
-.PHONY: build-mac build-mac-bin build-mac-dmg build-deb build-rpm build-appimage build-windows build-windows-installer reset-sqlite db\:reset reset-db update-asset
+# Default target
+all: help
 
 help:
-	@echo "========================================================================"
-	@echo "                   $(APP_NAME) Development & Build Commands"
-	@echo "========================================================================"
-	@echo "  make dev                    Run application in development mode (hot reload)"
-	@echo ""
-	@echo "Build Targets (OS Packaging):"
-	@echo "  make build:mac              Build macOS .app bundle (bin/$(APP_NAME).app)"
-	@echo "  make build:deb              Build Linux Debian package (.deb in bin/)"
-	@echo "  make build:rpm              Build Linux RedHat/Fedora package (.rpm in bin/)"
-	@echo "  make build:windows          Build Windows executable (bin/$(APP_NAME).exe)"
-	@echo ""
-	@echo "Additional Targets:"
-	@echo "  make build:appimage         Build Linux AppImage (bin/)"
-	@echo "  make build:mac:dmg          Build macOS DMG installer"
-	@echo "  make build:windows:installer Build Windows NSIS installer (scope: $(INSTALL_SCOPE))"
-	@echo "  make bindings               Generate Go-TypeScript bindings"
-	@echo "  make update-assets          Update build assets & sync version everywhere"
-	@echo "  make sync-version           Sync version from build/config.yml across project"
-	@echo "  make reset:sqlite           Reset local SQLite metadata database (dhub_meta.db)"
-	@echo "  make clean                  Remove build artifacts and output directory"
-	@echo "========================================================================"
+	@echo "Available commands:"
+	@echo "  make dev                 - Run desktop app with live reload (wails3 dev)"
+	@echo "  make build               - Build desktop application (wails3 build)"
+	@echo "  make build:all           - Build desktop app for all OS (Windows, macOS, Linux deb/rpm)"
+	@echo "  make build:windows       - Build desktop app for Windows (per-user NSIS installer)"
+	@echo "  make build:macos         - Build desktop app for macOS (universal binary)"
+	@echo "  make build:mac:dmg       - Build desktop app for macOS (DMG installer)"
+	@echo "  make build:deb           - Build desktop app for Linux (.deb package)"
+	@echo "  make build:rpm           - Build desktop app for Linux (.rpm package)"
+	@echo "  make build:appimage      - Build desktop app for Linux (AppImage)"
+	@echo "  make tidy                - Run go mod tidy"
+	@echo "  make bindings            - Generate Go-TypeScript bindings (wails3 task common:generate:bindings)"
+	@echo "  make update-assets       - Update build assets & sync version everywhere"
+	@echo "  make sync-version        - Sync version from build/config.yml across project"
+	@echo "  make reset:sqlite        - Reset local SQLite metadata database (koda_db_meta.db)"
+	@echo "  make clean               - Remove temporary build files"
+	@echo "  make migrate:up          - Run SQLite migrations up"
+	@echo "  make migrate:down        - Rollback SQLite migrations (default: STEPS=1, e.g. STEPS=2)"
+	@echo "  make migrate:reset       - Reset SQLite migrations (rollback all and re-run up)"
+	@echo "  make migrate:force       - Force SQLite migration version (e.g. VERSION=1)"
 
-# Development mode (Wails v3 dev server + Vite hot reload)
-dev:
-	$(WAILS) dev
+## Development
+dev-app:
+	@echo "Starting desktop application with Wails..."
+	@WEBKIT_DISABLE_DMABUF_RENDERER=1 GDK_BACKEND=x11 XCURSOR_THEME=Adwaita XCURSOR_SIZE=24 $(WAILS) dev
 
-# macOS Builds
-build\:mac:
-	@echo "==> Building macOS application bundle (.app)..."
-	$(WAILS) task darwin:package
+dev: dev-app
+app: dev-app
+desktop: dev-app
 
-build\:mac\:bin:
-	@echo "==> Building macOS binary only..."
-	$(WAILS) task darwin:build
+## Build
+build-app:
+	@echo "Building desktop app with Wails..."
+	@$(WAILS) build
 
-build\:mac\:dmg:
-	@echo "==> Building macOS DMG package..."
-	$(WAILS) task darwin:package:dmg
+build: build-app
 
-# Linux Package Builds
-build\:deb:
-	@echo "==> Building Linux Debian package (.deb)..."
-	$(WAILS) task linux:create:deb
+build-all: build\:all
+build\:all:
+	@echo "Building desktop app for all platforms..."
+	@$(MAKE) build:windows
+	@$(MAKE) build:macos
+	@$(MAKE) build:deb
+	@$(MAKE) build:rpm
+	@echo "All builds completed! Artifacts saved in builds/"
 
-build\:rpm:
-	@echo "==> Building Linux RPM package (.rpm)..."
-	$(WAILS) task linux:create:rpm
-
-build\:appimage:
-	@echo "==> Building Linux AppImage..."
-	$(WAILS) task linux:create:appimage
-
-# Windows Builds
-build\:windows:
-	@echo "==> Building Windows executable (.exe)..."
-	$(WAILS) task windows:build
-
-build\:windows\:installer:
-	@echo "==> Building Windows NSIS installer (scope: $(INSTALL_SCOPE))..."
-	$(WAILS) task windows:package INSTALL_SCOPE=$(INSTALL_SCOPE)
-
-# Aliases with hyphens for standard Makefile conventions
-build-mac: build\:mac
-build-mac-bin: build\:mac\:bin
-build-mac-dmg: build\:mac\:dmg
-build-deb: build\:deb
-build-rpm: build\:rpm
-build-appimage: build\:appimage
 build-windows: build\:windows
-build-windows-installer: build\:windows\:installer
-reset-sqlite: reset\:sqlite
-db\:reset: reset\:sqlite
-reset-db: reset\:sqlite
+build\:windows:
+	@echo "Building desktop app for Windows (per-user NSIS installer)..."
+	@mkdir -p builds/windows
+	@$(WAILS) task windows:package GOOS=windows ARCH=amd64 INSTALL_SCOPE=$(INSTALL_SCOPE)
+	@cp -r $(BIN_DIR)/* builds/windows/ 2>/dev/null || true
+	@echo "Windows build saved to builds/windows/"
 
-# Utilities
+build-macos: build\:macos
+build\:macos:
+	@echo "Building desktop app for macOS (universal)..."
+	@mkdir -p builds/macos
+	@$(WAILS) task darwin:package:universal
+	@cp -r $(BIN_DIR)/* builds/macos/ 2>/dev/null || true
+	@echo "macOS build saved to builds/macos/"
+
+build-mac: build\:macos
+build\:mac: build\:macos
+
+build-mac-dmg: build\:mac\:dmg
+build\:mac\:dmg:
+	@echo "Building macOS DMG package..."
+	@$(WAILS) task darwin:package:dmg
+
+build-deb: build\:deb
+build\:deb:
+	@echo "Building desktop app for Linux (deb package)..."
+	@mkdir -p builds/linux
+	@if [ "$$(uname -s)" = "Linux" ]; then \
+		$(WAILS) task linux:create:deb && \
+		cp -f $(BIN_DIR)/*.deb builds/linux/ && \
+		echo "Linux .deb package created in builds/linux/"; \
+	else \
+		echo "ℹ️  Catatan: Wails memerlukan OS Linux / CGO Linux untuk meng-compile binary Linux."; \
+	fi
+
+build-rpm: build\:rpm
+build\:rpm:
+	@echo "Building desktop app for Linux (rpm package)..."
+	@mkdir -p builds/linux
+	@if [ "$$(uname -s)" = "Linux" ]; then \
+		$(WAILS) task linux:create:rpm && \
+		cp -f $(BIN_DIR)/*.rpm builds/linux/ && \
+		echo "Linux .rpm package created in builds/linux/"; \
+	else \
+		echo "ℹ️  Catatan: Wails memerlukan OS Linux / CGO Linux untuk meng-compile binary Linux."; \
+	fi
+
+build-appimage: build\:appimage
+build\:appimage:
+	@echo "Building desktop app for Linux (AppImage)..."
+	@mkdir -p builds/linux
+	@if [ "$$(uname -s)" = "Linux" ]; then \
+		$(WAILS) task linux:create:appimage && \
+		cp -f $(BIN_DIR)/*.AppImage builds/linux/ 2>/dev/null || true; \
+		echo "Linux AppImage created in builds/linux/"; \
+	else \
+		echo "ℹ️  Catatan: Wails memerlukan OS Linux / CGO Linux untuk meng-compile binary Linux."; \
+	fi
+
+## Database Migrations
+migrate\:up:
+	@echo "Running SQLite migrations (up)..."
+	@go run ./cmd/migrate up
+
+migrate\:down:
+	@echo "Running SQLite migrations (down, steps=$(STEPS))..."
+	@go run ./cmd/migrate -steps=$(STEPS) down
+
+migrate\:reset:
+	@echo "Resetting SQLite migrations (down all -> up)..."
+	@go run ./cmd/migrate reset
+
+migrate\:force:
+	@echo "Forcing SQLite migration version to $(VERSION)..."
+	@go run ./cmd/migrate -version=$(VERSION) force
+
+# Aliases with hyphens & app: prefix
+migrate-up: migrate\:up
+migrate-down: migrate\:down
+migrate-reset: migrate\:reset
+migrate-force: migrate\:force
+
+app\:migrate\:up: migrate\:up
+app\:migrate\:down: migrate\:down
+app\:migrate\:reset: migrate\:reset
+app\:migrate\:force: migrate\:force
+
+app-migrate-up: migrate\:up
+app-migrate-down: migrate\:down
+app-migrate-reset: migrate\:reset
+app-migrate-force: migrate\:force
+
+## Code Generation & Tooling
+tidy:
+	@echo "Tidying Go dependencies..."
+	@go mod tidy
+
 bindings:
 	@echo "==> Generating Wails bindings..."
-	$(WAILS) task common:generate:bindings
+	@$(WAILS) task common:generate:bindings
 
 update-assets:
 	@echo "==> Updating build assets from build/config.yml..."
-	$(WAILS) task common:update:build-assets
+	@$(WAILS) task common:update:build-assets
 	@echo "==> Syncing version across frontend and packaging manifests..."
 	@./scripts/sync-version.sh
 
@@ -103,16 +175,22 @@ update-asset: update-assets
 sync-version:
 	@./scripts/sync-version.sh
 
+## Utilities
 reset\:sqlite:
-	@echo "==> Resetting local SQLite metadata database..."
-	@rm -f "$${XDG_CONFIG_HOME:-$$HOME/.config}/dhub/dhub_meta.db" \
-	       "$${XDG_CONFIG_HOME:-$$HOME/.config}/dhub/dhub_meta.db-wal" \
-	       "$${XDG_CONFIG_HOME:-$$HOME/.config}/dhub/dhub_meta.db-shm" \
-	       "$$HOME/Library/Application Support/dhub/dhub_meta.db" \
-	       "$$HOME/Library/Application Support/dhub/dhub_meta.db-wal" \
-	       "$$HOME/Library/Application Support/dhub/dhub_meta.db-shm"
+	@echo "==> Resetting local SQLite database..."
+	@rm -f "$${XDG_CONFIG_HOME:-$$HOME/.config}/koda-db/koda_db_meta.db" \
+	       "$${XDG_CONFIG_HOME:-$$HOME/.config}/koda-db/koda_db_meta.db-wal" \
+	       "$${XDG_CONFIG_HOME:-$$HOME/.config}/koda-db/koda_db_meta.db-shm" \
+	       "$$HOME/Library/Application Support/koda-db/koda_db_meta.db" \
+	       "$$HOME/Library/Application Support/koda-db/koda_db_meta.db-wal" \
+	       "$$HOME/Library/Application Support/koda-db/koda_db_meta.db-shm"
 	@echo "==> SQLite database reset complete."
 
+reset-sqlite: reset\:sqlite
+db\:reset: reset\:sqlite
+reset-db: reset\:sqlite
+
+## Cleanup
 clean:
-	@echo "==> Cleaning build artifacts..."
-	@rm -rf $(BIN_DIR) *.syso frontend/dist build/linux/appimage/build
+	@echo "Cleaning temporary files..."
+	@rm -rf $(BIN_DIR) builds *.syso frontend/dist build/linux/appimage/build

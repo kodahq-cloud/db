@@ -1,11 +1,11 @@
 # Koda DB
 
-[![Version](https://img.shields.io/badge/version-v0.3.20-10b981.svg)](https://github.com/tss182/dhub/releases/latest)
+[![Version](https://img.shields.io/badge/version-v0.3.20-10b981.svg)](https://github.com/tss182/koda-db/releases/latest)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
 **Koda DB** (*Unified Database Studio for Cloud & Local Clusters*, part of [Koda](https://kodahq.cloud) — `db.kodahq.cloud`) is a lightweight, high-performance, keyboard-first multi-database desktop client and SQL/NoSQL IDE built with **Go + Wails v3** and **React + TypeScript + Tailwind CSS v4 + Monaco Editor**.
 
-Download the latest version (**v0.3.20**) for Windows, macOS, and Linux from [GitHub Releases](https://github.com/tss182/dhub/releases/latest).
+Download the latest version (**v0.3.20**) for Windows, macOS, and Linux from [GitHub Releases](https://github.com/tss182/koda-db/releases/latest).
 
 For full usage instructions, engine-specific query guides, and troubleshooting, see the [User Guide](docs/USER_GUIDE.md) or press **`Ctrl+H`** (`⌘H`) inside the app to open the interactive **Help & User Guide**.
 
@@ -147,11 +147,11 @@ go test ./...
 docker compose up -d
 
 # MySQL / MariaDB integration suite (skipped when the server is unreachable)
-# Override the DSN with DHUB_MYSQL_DSN / DHUB_MARIADB_DSN
+# Override the DSN with KODA_DB_MYSQL_DSN / KODA_DB_MARIADB_DSN
 go test -tags integration ./internal/driver/mysql/... ./internal/driver/mariadb/...
 ```
 
-`docker compose` provisions PostgreSQL with two databases (`dhub` and `dhub_extra`) to verify multi-database browsing within a single connection, along with MySQL (`dhub`) and MariaDB (`dhub`).
+`docker compose` provisions PostgreSQL with two databases (`koda_db` and `koda_db_extra`) to verify multi-database browsing within a single connection, along with MySQL (`koda_db`) and MariaDB (`koda_db`).
 
 ---
 

@@ -1,21 +1,21 @@
 import React, { useState, useEffect } from 'react';
-import { WorkspaceService } from '../../bindings/dhub/internal/services';
+import { WorkspaceService } from '../../bindings/koda-db/internal/services';
 
 export function usePanelResizers() {
   const [leftSidebarWidth, setLeftSidebarWidth] = useState<number>(() => {
-    const saved = localStorage.getItem('dhub_left_sidebar_w');
+    const saved = localStorage.getItem('koda_db_left_sidebar_w');
     return saved ? Math.max(180, Math.min(600, Number(saved))) : 256;
   });
   const [isDraggingLeftResizer, setIsDraggingLeftResizer] = useState(false);
 
   const [rightSidebarWidth, setRightSidebarWidth] = useState<number>(() => {
-    const saved = localStorage.getItem('dhub_right_sidebar_w');
+    const saved = localStorage.getItem('koda_db_right_sidebar_w');
     return saved ? Math.max(180, Math.min(1000, Number(saved))) : 280;
   });
   const [isDraggingRightResizer, setIsDraggingRightResizer] = useState(false);
 
   const [bottomPanelHeight, setBottomPanelHeight] = useState<number>(() => {
-    const saved = localStorage.getItem('dhub_bottom_panel_h');
+    const saved = localStorage.getItem('koda_db_bottom_panel_h');
     return saved ? Math.max(120, Math.min(800, Number(saved))) : 280;
   });
   const [isDraggingBottomResizer, setIsDraggingBottomResizer] = useState(false);
@@ -24,16 +24,16 @@ export function usePanelResizers() {
     WorkspaceService.GetSettings()
       .then((settings) => {
         if (!settings) return;
-        if (settings['dhub_left_sidebar_w']) {
-          const w = Math.max(180, Math.min(600, Number(settings['dhub_left_sidebar_w'])));
+        if (settings['koda_db_left_sidebar_w']) {
+          const w = Math.max(180, Math.min(600, Number(settings['koda_db_left_sidebar_w'])));
           if (!Number.isNaN(w)) setLeftSidebarWidth(w);
         }
-        if (settings['dhub_right_sidebar_w']) {
-          const w = Math.max(180, Math.min(1000, Number(settings['dhub_right_sidebar_w'])));
+        if (settings['koda_db_right_sidebar_w']) {
+          const w = Math.max(180, Math.min(1000, Number(settings['koda_db_right_sidebar_w'])));
           if (!Number.isNaN(w)) setRightSidebarWidth(w);
         }
-        if (settings['dhub_bottom_panel_h']) {
-          const h = Math.max(120, Math.min(800, Number(settings['dhub_bottom_panel_h'])));
+        if (settings['koda_db_bottom_panel_h']) {
+          const h = Math.max(120, Math.min(800, Number(settings['koda_db_bottom_panel_h'])));
           if (!Number.isNaN(h)) setBottomPanelHeight(h);
         }
       })
@@ -57,8 +57,8 @@ export function usePanelResizers() {
 
     const handleMouseUp = () => {
       setIsDraggingLeftResizer(false);
-      localStorage.setItem('dhub_left_sidebar_w', String(latestWidth));
-      WorkspaceService.SaveSetting('dhub_left_sidebar_w', String(latestWidth)).catch(() => {});
+      localStorage.setItem('koda_db_left_sidebar_w', String(latestWidth));
+      WorkspaceService.SaveSetting('koda_db_left_sidebar_w', String(latestWidth)).catch(() => {});
       window.removeEventListener('mousemove', handleMouseMove);
       window.removeEventListener('mouseup', handleMouseUp);
     };
@@ -84,8 +84,8 @@ export function usePanelResizers() {
 
     const handleMouseUp = () => {
       setIsDraggingRightResizer(false);
-      localStorage.setItem('dhub_right_sidebar_w', String(latestWidth));
-      WorkspaceService.SaveSetting('dhub_right_sidebar_w', String(latestWidth)).catch(() => {});
+      localStorage.setItem('koda_db_right_sidebar_w', String(latestWidth));
+      WorkspaceService.SaveSetting('koda_db_right_sidebar_w', String(latestWidth)).catch(() => {});
       window.removeEventListener('mousemove', handleMouseMove);
       window.removeEventListener('mouseup', handleMouseUp);
     };
@@ -111,8 +111,8 @@ export function usePanelResizers() {
 
     const handleMouseUp = () => {
       setIsDraggingBottomResizer(false);
-      localStorage.setItem('dhub_bottom_panel_h', String(latestHeight));
-      WorkspaceService.SaveSetting('dhub_bottom_panel_h', String(latestHeight)).catch(() => {});
+      localStorage.setItem('koda_db_bottom_panel_h', String(latestHeight));
+      WorkspaceService.SaveSetting('koda_db_bottom_panel_h', String(latestHeight)).catch(() => {});
       window.removeEventListener('mousemove', handleMouseMove);
       window.removeEventListener('mouseup', handleMouseUp);
     };

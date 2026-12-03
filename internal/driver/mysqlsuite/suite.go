@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"dhub/internal/driver"
+	"koda-db/internal/driver"
 )
 
 // Run executes the shared suite against drv. db is the database every test creates tables in.
@@ -77,7 +77,7 @@ func (s *suite) apply(table string, changes ...driver.RowChange) int64 {
 
 // D1: BIGINT above 2^53 must reach the UI as a string, and editing such a row must hit it.
 func (s *suite) bigIntKeepsPrecision(t *testing.T) {
-	tb := s.table("dhub_bigint", "id BIGINT UNSIGNED PRIMARY KEY, note VARCHAR(20)")
+	tb := s.table("koda_db_bigint", "id BIGINT UNSIGNED PRIMARY KEY, note VARCHAR(20)")
 	s.exec(fmt.Sprintf("INSERT INTO `%s` VALUES (9007199254740993,'a'),(18446744073709551615,'b')", tb))
 
 	res := s.exec(fmt.Sprintf("SELECT id FROM `%s` ORDER BY id", tb))
@@ -103,7 +103,7 @@ func (s *suite) bigIntKeepsPrecision(t *testing.T) {
 
 // P1: opening a big table must return one page and flag that more rows exist.
 func (s *suite) firstPageIsLimited(t *testing.T) {
-	tb := s.table("dhub_paging", "id INT PRIMARY KEY")
+	tb := s.table("koda_db_paging", "id INT PRIMARY KEY")
 	s.exec("SET SESSION cte_max_recursion_depth = 5000")
 	for i := 0; i < 5; i++ {
 		s.exec(fmt.Sprintf("INSERT INTO `%s` SELECT %d*1000+n FROM (SELECT (a.n*100+b.n*10+c.n) AS n FROM "+
@@ -131,7 +131,7 @@ func (s *suite) firstPageIsLimited(t *testing.T) {
 
 // D4: user text such as "null" or an ISO timestamp must be stored exactly as typed.
 func (s *suite) literalNullAndISOTextSurvive(t *testing.T) {
-	tb := s.table("dhub_text", "code VARCHAR(40) PRIMARY KEY, note VARCHAR(60) NULL")
+	tb := s.table("koda_db_text", "code VARCHAR(40) PRIMARY KEY, note VARCHAR(60) NULL")
 	iso := "2026-11-05T12:30:00+07:00"
 	s.apply(tb,
 		driver.RowChange{Type: "insert", Changes: map[string]any{"code": "null", "note": iso}},
@@ -154,7 +154,7 @@ func (s *suite) literalNullAndISOTextSurvive(t *testing.T) {
 
 // S4: the preview shown to the user must produce the same data as the applied change.
 func (s *suite) previewMatchesApplied(t *testing.T) {
-	tb := s.table("dhub_preview", "id INT PRIMARY KEY, v VARCHAR(80)")
+	tb := s.table("koda_db_preview", "id INT PRIMARY KEY, v VARCHAR(80)")
 	value := `C:\temp\it's` + "\nline2"
 	change := driver.RowChange{Type: "insert", Changes: map[string]any{"id": 1, "v": value}}
 	stmts, err := s.drv.GenerateDMLPreview(s.db, "", tb, []driver.RowChange{change})
@@ -170,7 +170,7 @@ func (s *suite) previewMatchesApplied(t *testing.T) {
 
 // S1: statements are split client-side, so each one runs on its own and in order.
 func (s *suite) statementsRunSeparately(t *testing.T) {
-	tb := s.table("dhub_multi", "id INT PRIMARY KEY")
+	tb := s.table("koda_db_multi", "id INT PRIMARY KEY")
 	res := s.exec(fmt.Sprintf("INSERT INTO `%s` VALUES (1); INSERT INTO `%s` VALUES (2); SELECT COUNT(*) FROM `%s`", tb, tb, tb))
 	if len(res.Results) != 3 {
 		t.Fatalf("got %d results, want 3", len(res.Results))
@@ -179,7 +179,7 @@ func (s *suite) statementsRunSeparately(t *testing.T) {
 
 // D2: a zero date and fractional seconds must come back exactly as stored.
 func (s *suite) zeroDateAndFractionKeptAsText(t *testing.T) {
-	tb := s.table("dhub_dates", "id INT PRIMARY KEY, d DATE NULL, dt DATETIME(3) NULL")
+	tb := s.table("koda_db_dates", "id INT PRIMARY KEY, d DATE NULL, dt DATETIME(3) NULL")
 	s.exec("SET SESSION sql_mode = ''")
 	s.exec(fmt.Sprintf("INSERT INTO `%s` VALUES (1, '0000-00-00', '2026-11-05 12:30:00.120')", tb))
 	res := s.exec(fmt.Sprintf("SELECT d, dt FROM `%s`", tb))
@@ -193,7 +193,7 @@ func (s *suite) zeroDateAndFractionKeptAsText(t *testing.T) {
 
 // D3: a BINARY primary key and a BIT column can be shown, edited and deleted.
 func (s *suite) binaryKeyAndBitRoundTrip(t *testing.T) {
-	tb := s.table("dhub_binary", "id BINARY(4) PRIMARY KEY, flag BIT(1) NOT NULL, note VARCHAR(20)")
+	tb := s.table("koda_db_binary", "id BINARY(4) PRIMARY KEY, flag BIT(1) NOT NULL, note VARCHAR(20)")
 	s.exec(fmt.Sprintf("INSERT INTO `%s` VALUES (0xDEADBEEF, b'1', 'x'), (0x00000001, b'0', 'y')", tb))
 	res := s.exec(fmt.Sprintf("SELECT id, flag, note FROM `%s` ORDER BY id", tb))
 	if len(res.Rows) != 2 || res.Rows[1][0] != "0xdeadbeef" {
@@ -216,7 +216,7 @@ func (s *suite) binaryKeyAndBitRoundTrip(t *testing.T) {
 
 // D6: writing the same value still counts as a matched row, and a vanished row fails the batch.
 func (s *suite) editRequiresExactlyOneRow(t *testing.T) {
-	tb := s.table("dhub_rows", "id INT PRIMARY KEY, v VARCHAR(10)")
+	tb := s.table("koda_db_rows", "id INT PRIMARY KEY, v VARCHAR(10)")
 	s.exec(fmt.Sprintf("INSERT INTO `%s` VALUES (1,'a'),(2,'b')", tb))
 	if n := s.apply(tb, driver.RowChange{Type: "update", PrimaryKey: map[string]any{"id": 1}, Changes: map[string]any{"v": "a"}}); n != 1 {
 		t.Errorf("same-value update reported %d, want 1", n)
@@ -236,7 +236,7 @@ func (s *suite) editRequiresExactlyOneRow(t *testing.T) {
 
 // D5: an update or delete without a key must never reach the server.
 func (s *suite) emptyKeyIsRefused(t *testing.T) {
-	tb := s.table("dhub_nokey", "a INT")
+	tb := s.table("koda_db_nokey", "a INT")
 	s.exec(fmt.Sprintf("INSERT INTO `%s` VALUES (1),(2),(3)", tb))
 	for _, typ := range []string{"update", "delete"} {
 		_, err := s.drv.ApplyChanges(context.Background(), s.db, "", tb, []driver.RowChange{{Type: typ, PrimaryKey: map[string]any{}, Changes: map[string]any{"a": 9}}})
@@ -251,20 +251,20 @@ func (s *suite) emptyKeyIsRefused(t *testing.T) {
 
 // D7/D8: generated columns, ON UPDATE, composite foreign keys and prefix/desc indexes are reported.
 func (s *suite) metadataIsComplete(t *testing.T) {
-	s.exec("DROP TABLE IF EXISTS dhub_child")
-	parent := s.table("dhub_parent", "a INT, b INT, PRIMARY KEY (a, b)")
+	s.exec("DROP TABLE IF EXISTS koda_db_child")
+	parent := s.table("koda_db_parent", "a INT, b INT, PRIMARY KEY (a, b)")
 	_ = parent
-	s.exec("CREATE TABLE dhub_child (" +
+	s.exec("CREATE TABLE koda_db_child (" +
 		"id INT PRIMARY KEY, a INT, b INT, name VARCHAR(50), " +
 		"gen INT GENERATED ALWAYS AS (id * 2) STORED, " +
 		"updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP, " +
 		"note VARCHAR(20) NULL DEFAULT NULL, label VARCHAR(20) NOT NULL DEFAULT 'abc', " +
 		"KEY idx_name (name(10) , a DESC), " +
-		"CONSTRAINT fk_ab FOREIGN KEY (a, b) REFERENCES dhub_parent (a, b))")
+		"CONSTRAINT fk_ab FOREIGN KEY (a, b) REFERENCES koda_db_parent (a, b))")
 	t.Cleanup(func() {
-		_, _ = s.drv.Execute(context.Background(), driver.QueryRequest{Database: s.db, SQL: "DROP TABLE IF EXISTS dhub_child", Limit: 1})
+		_, _ = s.drv.Execute(context.Background(), driver.QueryRequest{Database: s.db, SQL: "DROP TABLE IF EXISTS koda_db_child", Limit: 1})
 	})
-	st, err := s.drv.GetTableStructure(context.Background(), s.db, "", "dhub_child")
+	st, err := s.drv.GetTableStructure(context.Background(), s.db, "", "koda_db_child")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -314,7 +314,7 @@ func (s *suite) readOnlyBlocksWrites(t *testing.T) {
 	if !ok || s.readOnly == nil {
 		t.Skip("no read-only driver supplied")
 	}
-	tb := s.table("dhub_ro", "id INT PRIMARY KEY")
+	tb := s.table("koda_db_ro", "id INT PRIMARY KEY")
 	s.exec(fmt.Sprintf("INSERT INTO `%s` VALUES (1)", tb))
 	_ = ro
 	for _, q := range []string{
@@ -342,7 +342,7 @@ func (s *suite) sessionPinningAndIsolation(t *testing.T) {
 	if _, err := s.drv.Execute(context.Background(), driver.QueryRequest{
 		TabID:    "tab-a",
 		Database: s.db,
-		SQL:      "SET @dhub_var = 42; CREATE TEMPORARY TABLE dhub_tmp (v INT); INSERT INTO dhub_tmp VALUES (99);",
+		SQL:      "SET @koda_db_var = 42; CREATE TEMPORARY TABLE koda_db_tmp (v INT); INSERT INTO koda_db_tmp VALUES (99);",
 		Limit:    10,
 	}); err != nil {
 		t.Fatalf("tab-a setup failed: %v", err)
@@ -352,18 +352,18 @@ func (s *suite) sessionPinningAndIsolation(t *testing.T) {
 	resB, err := s.drv.Execute(context.Background(), driver.QueryRequest{
 		TabID:    "tab-b",
 		Database: s.db,
-		SQL:      "SELECT @dhub_var",
+		SQL:      "SELECT @koda_db_var",
 		Limit:    10,
 	})
 	if err != nil || len(resB.Rows) != 1 || resB.Rows[0][0] != nil {
-		t.Fatalf("tab-b saw @dhub_var = %v (err=%v), want nil", resB, err)
+		t.Fatalf("tab-b saw @koda_db_var = %v (err=%v), want nil", resB, err)
 	}
 
 	// Tab A still has both its variable and temporary table.
 	resA, err := s.drv.Execute(context.Background(), driver.QueryRequest{
 		TabID:    "tab-a",
 		Database: s.db,
-		SQL:      "SELECT @dhub_var, (SELECT v FROM dhub_tmp LIMIT 1)",
+		SQL:      "SELECT @koda_db_var, (SELECT v FROM koda_db_tmp LIMIT 1)",
 		Limit:    10,
 	})
 	if err != nil || len(resA.Rows) != 1 || fmt.Sprint(resA.Rows[0][0]) != "42" || fmt.Sprint(resA.Rows[0][1]) != "99" {
@@ -390,7 +390,7 @@ func (s *suite) manualTransactionAndCommit(t *testing.T) {
 	}
 	defer ts.CloseSession("tab-tx")
 
-	tb := s.table("dhub_tx", "id INT PRIMARY KEY")
+	tb := s.table("koda_db_tx", "id INT PRIMARY KEY")
 	tx, err := ts.BeginTxForTab(context.Background(), "tab-tx", s.db)
 	if err != nil {
 		t.Fatalf("BeginTxForTab failed: %v", err)
@@ -482,20 +482,20 @@ func (s *suite) cancelQueryPreservesSession(t *testing.T) {
 
 // D16/D18: CALL with multiple result sets returns all sets, and mid-script failure keeps prior results.
 func (s *suite) multipleResultSetsAndPartialFailure(t *testing.T) {
-	s.exec("DROP PROCEDURE IF EXISTS dhub_multi_proc")
-	s.exec("CREATE PROCEDURE dhub_multi_proc() BEGIN SELECT 1 AS a; SELECT 2 AS b; END")
+	s.exec("DROP PROCEDURE IF EXISTS koda_db_multi_proc")
+	s.exec("CREATE PROCEDURE koda_db_multi_proc() BEGIN SELECT 1 AS a; SELECT 2 AS b; END")
 	t.Cleanup(func() {
-		_, _ = s.drv.Execute(context.Background(), driver.QueryRequest{Database: s.db, SQL: "DROP PROCEDURE IF EXISTS dhub_multi_proc", Limit: 1})
+		_, _ = s.drv.Execute(context.Background(), driver.QueryRequest{Database: s.db, SQL: "DROP PROCEDURE IF EXISTS koda_db_multi_proc", Limit: 1})
 	})
 
-	res := s.exec("CALL dhub_multi_proc()")
+	res := s.exec("CALL koda_db_multi_proc()")
 	if len(res.Results) != 2 {
 		t.Fatalf("got %d result sets from CALL, want 2", len(res.Results))
 	}
 
 	partial, err := s.drv.Execute(context.Background(), driver.QueryRequest{
 		Database: s.db,
-		SQL:      "SELECT 1 AS ok; SELECT * FROM dhub_does_not_exist_xyz;",
+		SQL:      "SELECT 1 AS ok; SELECT * FROM koda_db_does_not_exist_xyz;",
 		Limit:    10,
 	})
 	if err != nil {

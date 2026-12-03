@@ -14,59 +14,59 @@ import * as driver$0 from "../driver/models.js";
 import * as $models from "./models.js";
 
 export function BeginTransaction(tabID: string, connectionID: string, database: string): $CancellablePromise<$models.TxStatus | null> {
-    return $Call.ByID(823115241, tabID, connectionID, database);
+    return $Call.ByID(4080491734, tabID, connectionID, database);
 }
 
 export function CancelQuery(executionID: string): $CancellablePromise<boolean> {
-    return $Call.ByID(1812827844, executionID);
+    return $Call.ByID(629569093, executionID);
 }
 
 /**
  * CleanupConnectionTransactions rolls back and removes all open manual transactions for a connection.
  */
 export function CleanupConnectionTransactions(connectionID: string): $CancellablePromise<void> {
-    return $Call.ByID(4263075083, connectionID);
+    return $Call.ByID(2398344566, connectionID);
 }
 
 /**
  * CloseTabSession rolls back any open transaction and releases the tab's pinned server session.
  */
 export function CloseTabSession(connectionID: string, tabID: string): $CancellablePromise<void> {
-    return $Call.ByID(3608555359, connectionID, tabID);
+    return $Call.ByID(335510362, connectionID, tabID);
 }
 
 export function CommitTransaction(tabID: string): $CancellablePromise<void> {
-    return $Call.ByID(1919003025, tabID);
+    return $Call.ByID(527210512, tabID);
 }
 
 export function ExecutePgVectorSearch(req: $models.PgVectorSearchRequest): $CancellablePromise<driver$0.QueryResult | null> {
-    return $Call.ByID(55847827, req);
+    return $Call.ByID(3783587118, req);
 }
 
 export function ExecuteQuery(req: driver$0.QueryRequest): $CancellablePromise<driver$0.QueryResult | null> {
-    return $Call.ByID(1999955655, req);
+    return $Call.ByID(749586624, req);
 }
 
 export function GetTransactionStatus(tabID: string): $CancellablePromise<$models.TxStatus | null> {
-    return $Call.ByID(3750451220, tabID);
+    return $Call.ByID(2277321071, tabID);
 }
 
 export function PreviewChanges(connectionID: string, database: string, schema: string, table: string, changes: driver$0.RowChange[] | null): $CancellablePromise<string[] | null> {
-    return $Call.ByID(1080152811, connectionID, database, schema, table, changes);
+    return $Call.ByID(2357835076, connectionID, database, schema, table, changes);
 }
 
 export function RollbackToSavepoint(tabID: string, name: string): $CancellablePromise<void> {
-    return $Call.ByID(1397023980, tabID, name);
+    return $Call.ByID(2397964265, tabID, name);
 }
 
 export function RollbackTransaction(tabID: string): $CancellablePromise<void> {
-    return $Call.ByID(2967145846, tabID);
+    return $Call.ByID(1004699263, tabID);
 }
 
 export function Savepoint(tabID: string, name: string): $CancellablePromise<void> {
-    return $Call.ByID(2793348663, tabID, name);
+    return $Call.ByID(2636057898, tabID, name);
 }
 
 export function SubmitChanges(connectionID: string, database: string, schema: string, table: string, changes: driver$0.RowChange[] | null): $CancellablePromise<number> {
-    return $Call.ByID(2611702279, connectionID, database, schema, table, changes);
+    return $Call.ByID(3839057598, connectionID, database, schema, table, changes);
 }

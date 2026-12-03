@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"dhub/internal/driver"
+	"koda-db/internal/driver"
 )
 
 func TestElasticsearchDriverLifecycleAndQueries(t *testing.T) {

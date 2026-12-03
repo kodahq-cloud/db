@@ -6,18 +6,19 @@ import (
 	"path/filepath"
 	"testing"
 
-	"dhub/internal/services"
-	"dhub/internal/store"
+	"koda-db/internal/services"
+	"koda-db/internal/store"
 )
 
 func TestWorkspaceService_ExportAndImportConfig(t *testing.T) {
-	tmpDir, err := os.MkdirTemp("", "dhub_test_workspace_*")
+	tmpDir, err := os.MkdirTemp("", "koda_db_test_workspace_*")
 	if err != nil {
 		t.Fatalf("failed to create temp dir: %v", err)
 	}
 	defer os.RemoveAll(tmpDir)
+	t.Setenv("KODA_DB_CONFIG_DIR", tmpDir)
 
-	dbPath := filepath.Join(tmpDir, "test_dhub.db")
+	dbPath := filepath.Join(tmpDir, "test_koda_db.db")
 	st, err := store.NewLocalStoreWithPath(dbPath)
 	if err != nil {
 		t.Fatalf("failed to create local store: %v", err)
@@ -27,7 +28,7 @@ func TestWorkspaceService_ExportAndImportConfig(t *testing.T) {
 	wsSvc := services.NewWorkspaceService(st)
 
 	// 1. Setup initial settings & connections
-	err = wsSvc.SaveSetting("dhub_settings_v1", `{"theme":"dark","defaultPageSize":150,"editorFontSize":14}`)
+	err = wsSvc.SaveSetting("koda_db_settings_v1", `{"theme":"dark","defaultPageSize":150,"editorFontSize":14}`)
 	if err != nil {
 		t.Fatalf("failed to save setting: %v", err)
 	}
@@ -65,8 +66,8 @@ func TestWorkspaceService_ExportAndImportConfig(t *testing.T) {
 		t.Fatalf("invalid export JSON: %v", err)
 	}
 
-	if exportData.Settings["dhub_settings_v1"] == "" {
-		t.Errorf("expected dhub_settings_v1 to be in export settings")
+	if exportData.Settings["koda_db_settings_v1"] == "" {
+		t.Errorf("expected koda_db_settings_v1 to be in export settings")
 	}
 	if len(exportData.Connections) != 1 {
 		t.Fatalf("expected 1 connection in export, got %d", len(exportData.Connections))
@@ -111,7 +112,7 @@ func TestWorkspaceService_ExportAndImportConfig(t *testing.T) {
 	}
 
 	// 6. Test Import into new clean store
-	dbPath2 := filepath.Join(tmpDir, "test_dhub2.db")
+	dbPath2 := filepath.Join(tmpDir, "test_koda_db2.db")
 	st2, err := store.NewLocalStoreWithPath(dbPath2)
 	if err != nil {
 		t.Fatalf("failed to create second store: %v", err)
@@ -136,8 +137,8 @@ func TestWorkspaceService_ExportAndImportConfig(t *testing.T) {
 
 	// Verify imported data in store 2
 	settings2, _ := wsSvc2.GetSettings()
-	if settings2["dhub_settings_v1"] != `{"theme":"dark","defaultPageSize":150,"editorFontSize":14}` {
-		t.Errorf("settings mismatch: %s", settings2["dhub_settings_v1"])
+	if settings2["koda_db_settings_v1"] != `{"theme":"dark","defaultPageSize":150,"editorFontSize":14}` {
+		t.Errorf("settings mismatch: %s", settings2["koda_db_settings_v1"])
 	}
 
 	conns2, _ := st2.ListConnections(t.Context())

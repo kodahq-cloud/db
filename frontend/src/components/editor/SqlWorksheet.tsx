@@ -21,8 +21,8 @@ import { useSettingsStore } from '../../stores/useSettingsStore';
 import { useConnectionStore } from '../../stores/useConnectionStore';
 import { useWorkbenchStore } from '../../stores/useWorkbenchStore';
 import { alertError, alertSuccess, confirmDialog } from '../../stores/useAlertStore';
-import { SchemaService } from '../../../bindings/dhub/internal/services';
-import * as QueryService from '../../../bindings/dhub/internal/services/queryservice';
+import { SchemaService } from '../../../bindings/koda-db/internal/services';
+import * as QueryService from '../../../bindings/koda-db/internal/services/queryservice';
 import { ParameterPromptModal } from '../modals/ParameterPromptModal';
 import { DangerousQueryModal } from '../modals/DangerousQueryModal';
 import { DbDriverIcon } from '../common/DbDriverIcon';
@@ -895,7 +895,7 @@ export const SqlWorksheet: React.FC<SqlWorksheetProps> = ({
 
   // Register SQL completion item provider with Monaco (singleton to prevent duplicate suggestions)
   useEffect(() => {
-    const GLOBAL_PROVIDER_KEY = '__dhub_sql_completion_provider__';
+    const GLOBAL_PROVIDER_KEY = '__koda_db_sql_completion_provider__';
     const prevProvider = (window as unknown as Record<string, MonacoTypes.IDisposable | undefined>)[GLOBAL_PROVIDER_KEY];
     if (prevProvider) {
       prevProvider.dispose();
@@ -2282,26 +2282,26 @@ export const SqlWorksheet: React.FC<SqlWorksheetProps> = ({
                     <button
                       type="button"
                       disabled={!isTxOpen || isRunning}
-                      onClick={() => onExecute('SAVEPOINT dhub_sp;', database)}
+                      onClick={() => onExecute('SAVEPOINT koda_db_sp;', database)}
                       className={`px-1.5 py-1 rounded border text-[10px] font-mono transition-colors ${
                         isTxOpen && !isRunning
                           ? 'bg-blue-600/15 hover:bg-blue-600/25 border-blue-500/40 text-blue-300 cursor-pointer'
                           : 'bg-[#22242c]/60 border-[#272932] text-zinc-500 cursor-not-allowed opacity-60'
                       }`}
-                      title="Create SAVEPOINT dhub_sp"
+                      title="Create SAVEPOINT koda_db_sp"
                     >
                       SP+
                     </button>
                     <button
                       type="button"
                       disabled={!isTxOpen || isRunning}
-                      onClick={() => onExecute('ROLLBACK TO SAVEPOINT dhub_sp;', database)}
+                      onClick={() => onExecute('ROLLBACK TO SAVEPOINT koda_db_sp;', database)}
                       className={`px-1.5 py-1 rounded border text-[10px] font-mono transition-colors ${
                         isTxOpen && !isRunning
                           ? 'bg-amber-600/15 hover:bg-amber-600/25 border-amber-500/40 text-amber-300 cursor-pointer'
                           : 'bg-[#22242c]/60 border-[#272932] text-zinc-500 cursor-not-allowed opacity-60'
                       }`}
-                      title="Rollback to SAVEPOINT dhub_sp"
+                      title="Rollback to SAVEPOINT koda_db_sp"
                     >
                       ↩SP
                     </button>

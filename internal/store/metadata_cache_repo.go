@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"time"
 
-	"dhub/internal/driver"
+	"koda-db/internal/driver"
 )
 
 type CachedObject struct {

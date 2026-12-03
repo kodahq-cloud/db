@@ -7,7 +7,7 @@ import type { Events } from "@wailsio/runtime";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import type * as app$0 from "../../../../../dhub/internal/app/models.js";
+import type * as app$0 from "../../../../../koda-db/internal/app/models.js";
 
 declare module "@wailsio/runtime" {
     namespace Events {
@@ -16,6 +16,7 @@ declare module "@wailsio/runtime" {
             "backup:tool-download": app$0.ToolDownloadProgressEvent;
             "connection:state": app$0.ConnectionStateEvent;
             "export:progress": app$0.ExportProgressEvent;
+            "mongo:changestream": any;
             "query:status": app$0.QueryStatusEvent;
             "restore:progress": app$0.BackupProgressEvent;
             "schema:sync": app$0.SchemaSyncEvent;

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useWorkbenchStore } from '../../stores/useWorkbenchStore';
 import { useConnectionStore } from '../../stores/useConnectionStore';
-import { ConnectionService } from '../../../bindings/dhub/internal/services';
+import { ConnectionService } from '../../../bindings/koda-db/internal/services';
 import { Dialogs } from '@wailsio/runtime';
 import { getDriverCapabilities, getDefaultDatabase, getDefaultSchema } from '../../utils/driverCapabilities';
 import {

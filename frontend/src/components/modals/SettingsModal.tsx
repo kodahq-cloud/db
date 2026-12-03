@@ -47,8 +47,8 @@ import { COPY_FORMAT_LABELS, COPY_FORMAT_OPTIONS } from '../grid/CopyFormatSelec
 import { KodaDBLogo } from '../common/KodaDBLogo';
 import { APP_VERSION } from '../../version';
 import { Dialogs } from '@wailsio/runtime';
-import { WorkspaceService } from '../../../bindings/dhub/internal/services';
-import type { ConfigImportSummary } from '../../../bindings/dhub/internal/services/models';
+import { WorkspaceService } from '../../../bindings/koda-db/internal/services';
+import type { ConfigImportSummary } from '../../../bindings/koda-db/internal/services/models';
 
 export const SettingsModal: React.FC = () => {
   const {
@@ -211,7 +211,7 @@ export const SettingsModal: React.FC = () => {
         throw new Error('Export generated empty content.');
       }
       const dateStr = new Date().toISOString().split('T')[0];
-      const defaultFilename = `dhub-config-${dateStr}.json`;
+      const defaultFilename = `koda-db-config-${dateStr}.json`;
 
       let savedPath: string | null = null;
       try {
@@ -1131,7 +1131,7 @@ export const SettingsModal: React.FC = () => {
                           )}
                         </div>
                         <p className="text-[11px] text-zinc-400 mt-0.5">
-                          GitHub Releases channel (`tss182/dhub`) • User Scope
+                          GitHub Releases channel (`tss182/koda-db`) • User Scope
                         </p>
                       </div>
                     </div>

@@ -141,7 +141,7 @@ export const useUpdateStore = create<UpdateStore>((set, get) => ({
     }
 
     try {
-      const savedPath = await downloadAndStageUpdate(url, updateInfo.assetFileName || 'dhub-update');
+      const savedPath = await downloadAndStageUpdate(url, updateInfo.assetFileName || 'koda-db-update');
       set({
         downloadedFilePath: savedPath,
         isDownloading: false,
@@ -204,7 +204,7 @@ export const useUpdateStore = create<UpdateStore>((set, get) => ({
 
   openReleasePage: async () => {
     const { updateInfo } = get();
-    const url = updateInfo?.releaseUrl || 'https://github.com/tss182/dhub/releases';
+    const url = updateInfo?.releaseUrl || 'https://github.com/tss182/koda-db/releases';
     await openUpdateURL(url);
   },
 }));

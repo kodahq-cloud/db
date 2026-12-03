@@ -15,7 +15,7 @@ import (
 	"sync"
 	"time"
 
-	"dhub/internal/driver"
+	"koda-db/internal/driver"
 	"github.com/redis/go-redis/v9"
 )
 
@@ -1668,9 +1668,9 @@ return redis.call('LREM', KEYS[1], 1, ARGV[2])
 func newDeleteSentinel() string {
 	var b [16]byte
 	if _, err := rand.Read(b[:]); err == nil {
-		return "__dhub_del_" + hex.EncodeToString(b[:]) + "__"
+		return "__koda_db_del_" + hex.EncodeToString(b[:]) + "__"
 	}
-	return fmt.Sprintf("__dhub_del_%d__", time.Now().UnixNano())
+	return fmt.Sprintf("__koda_db_del_%d__", time.Now().UnixNano())
 }
 
 func deleteListIndexAtomic(ctx context.Context, conn *redis.Client, key string, idx int64) (int64, error) {

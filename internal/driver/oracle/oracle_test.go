@@ -7,7 +7,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"dhub/internal/driver"
+	"koda-db/internal/driver"
 )
 
 func TestQuoteIdentAndQualifiedName(t *testing.T) {

@@ -12,7 +12,7 @@ import {
   Loader2,
   RefreshCw,
 } from 'lucide-react';
-import { QueryService, SchemaService } from '../../../bindings/dhub/internal/services';
+import { QueryService, SchemaService } from '../../../bindings/koda-db/internal/services';
 import { alertError, alertSuccess, confirmDialog } from '../../stores/useAlertStore';
 
 interface MongoCollectionModalProps {

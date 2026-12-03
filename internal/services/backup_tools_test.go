@@ -12,9 +12,9 @@ import (
 	"testing"
 	"time"
 
-	"dhub/internal/driver"
-	"dhub/internal/manager"
-	"dhub/internal/store"
+	"koda-db/internal/driver"
+	"koda-db/internal/manager"
+	"koda-db/internal/store"
 	_ "modernc.org/sqlite"
 )
 

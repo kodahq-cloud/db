@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { X, Plus, Loader2, Database, Eye } from 'lucide-react';
-import { QueryService } from '../../../bindings/dhub/internal/services';
+import { QueryService } from '../../../bindings/koda-db/internal/services';
 import { alertError, alertSuccess } from '../../stores/useAlertStore';
 
 interface MongoCreateCollectionModalProps {

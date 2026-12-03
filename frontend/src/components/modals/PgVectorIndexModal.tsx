@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Call } from '@wailsio/runtime';
-import * as QueryService from '../../../bindings/dhub/internal/services/queryservice';
+import * as QueryService from '../../../bindings/koda-db/internal/services/queryservice';
 import {
   X,
   Sparkles,
@@ -122,9 +122,9 @@ export const PgVectorIndexModal: React.FC<PgVectorIndexModalProps> = ({
     if (!silent) setLoading(true);
     try {
       const [st, ov] = await Promise.all([
-        Call.ByName('dhub/internal/services.SchemaService.GetPgVectorStatus', connectionId, database || 'postgres'),
+        Call.ByName('koda-db/internal/services.SchemaService.GetPgVectorStatus', connectionId, database || 'postgres'),
         Call.ByName(
-          'dhub/internal/services.SchemaService.GetTableVectorOverview',
+          'koda-db/internal/services.SchemaService.GetTableVectorOverview',
           connectionId,
           database || 'postgres',
           schema || 'public',
@@ -295,7 +295,7 @@ export const PgVectorIndexModal: React.FC<PgVectorIndexModalProps> = ({
     setBusyAction(action);
     try {
       const st = await Call.ByName(
-        'dhub/internal/services.SchemaService.InstallOrUpgradePgVector',
+        'koda-db/internal/services.SchemaService.InstallOrUpgradePgVector',
         connectionId,
         database || 'postgres',
         action

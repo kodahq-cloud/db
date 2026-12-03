@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 import { ConnectionConfig, WorkbenchTab, resolveConnectionEnv } from '../../types/domain';
 import { MongoUserManagerPanel } from './MongoUserManagerPanel';
-import { QueryService } from '../../../bindings/dhub/internal/services';
+import { QueryService } from '../../../bindings/koda-db/internal/services';
 import { useConnectionStore } from '../../stores/useConnectionStore';
 import { quoteMySqlAccount, quoteMySqlString, quoteSqlIdentifier } from '../../utils/sqlIdentifier';
 import { quoteRedisArg } from '../../utils/redisQuote';

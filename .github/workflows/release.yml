@@ -149,7 +149,7 @@ jobs:
         uses: tss182/action-wails3-linux-windows@v1.0.1
         with:
           skip-setup: "true"
-          app-name: dhub
+          app-name: koda-db
           version: ${{ needs.prepare-version.outputs.version }}
           pre-build-command: make update-asset
 
@@ -158,12 +158,12 @@ jobs:
         with:
           name: linux-windows-artifacts
           path: |
-            bin/dhub_${{ needs.prepare-version.outputs.version }}_linux_amd64.deb
-            bin/dhub-${{ needs.prepare-version.outputs.version }}-1.x86_64.rpm
-            bin/dhub-${{ needs.prepare-version.outputs.version }}-windows-amd64.exe
-            bin/dhub-${{ needs.prepare-version.outputs.version }}-windows-amd64-installer.exe
-            bin/dhub-${{ needs.prepare-version.outputs.version }}-windows-arm64.exe
-            bin/dhub-${{ needs.prepare-version.outputs.version }}-windows-arm64-installer.exe
+            bin/koda-db_${{ needs.prepare-version.outputs.version }}_linux_amd64.deb
+            bin/koda-db-${{ needs.prepare-version.outputs.version }}-1.x86_64.rpm
+            bin/koda-db-${{ needs.prepare-version.outputs.version }}-windows-amd64.exe
+            bin/koda-db-${{ needs.prepare-version.outputs.version }}-windows-amd64-installer.exe
+            bin/koda-db-${{ needs.prepare-version.outputs.version }}-windows-arm64.exe
+            bin/koda-db-${{ needs.prepare-version.outputs.version }}-windows-arm64-installer.exe
           if-no-files-found: error
 
   build-macos:
@@ -180,7 +180,7 @@ jobs:
       - name: Build macOS
         uses: tss182/action-wails3-macos@v1.0.1
         with:
-          app-name: dhub
+          app-name: koda-db
           version: ${{ needs.prepare-version.outputs.version }}
           pre-build-command: make update-asset
           universal: "true"
@@ -192,7 +192,7 @@ jobs:
         with:
           name: macos-artifacts
           path: |
-            bin/dhub-${{ needs.prepare-version.outputs.version }}-macos.dmg
+            bin/koda-db-${{ needs.prepare-version.outputs.version }}-macos.dmg
           if-no-files-found: error
 
   publish-release:

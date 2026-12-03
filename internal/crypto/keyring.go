@@ -11,11 +11,11 @@ import (
 	"path/filepath"
 	"strings"
 
-	"dhub/internal/config"
+	"koda-db/internal/config"
 	"github.com/zalando/go-keyring"
 )
 
-const serviceName = "dhub"
+const serviceName = "koda-db"
 
 func SaveSecret(key, secret string) error {
 	// Try OS Keyring first

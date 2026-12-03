@@ -6,7 +6,7 @@ import { APP_DEFAULTS } from '../../config/defaults';
 import { useWorkbenchStore } from '../../stores/useWorkbenchStore';
 import { useConnectionStore } from '../../stores/useConnectionStore';
 import { useAlertStore, alertWarning, alertSuccess, alertError, confirmDialog } from '../../stores/useAlertStore';
-import { SchemaService, QueryService } from '../../../bindings/dhub/internal/services';
+import { SchemaService, QueryService } from '../../../bindings/koda-db/internal/services';
 import { ForeignKeyMeta } from '../../types/domain';
 import { quoteSqlIdentifier } from '../../utils/sqlIdentifier';
 import { parseDisplayTtlToModal } from '../../utils/redisQuote';

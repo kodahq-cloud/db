@@ -27,15 +27,15 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"dhub/internal/app"
-	"dhub/internal/config"
-	"dhub/internal/driver"
-	redisdriver "dhub/internal/driver/redis"
-	"dhub/internal/store"
+	"koda-db/internal/app"
+	"koda-db/internal/config"
+	"koda-db/internal/driver"
+	redisdriver "koda-db/internal/driver/redis"
+	"koda-db/internal/store"
 	goredis "github.com/redis/go-redis/v9"
 )
 
-const dhubPortableToolMarker = "DHUB_PORTABLE_BACKUP_TOOL_V1"
+const kodaDBPortableToolMarker = "KODA_DB_PORTABLE_BACKUP_TOOL_V1"
 
 type BackupToolStatus struct {
 	Driver        string `json:"driver"`
@@ -137,7 +137,7 @@ func findDownloadedToolPath(driverName string, candidates ...string) string {
 			for _, name := range names {
 				full := filepath.Join(dir, name)
 				if info, err := os.Stat(full); err == nil && !info.IsDir() {
-					if (drv == "mongodb" || drv == "mongo") && isDHubPortableTool(full) {
+					if (drv == "mongodb" || drv == "mongo") && isKodaDBPortableTool(full) {
 						_ = os.Remove(full)
 						continue
 					}
@@ -155,13 +155,13 @@ func resolveBackupToolPathWithDriver(driverName, customPath, installHint string,
 	custom := strings.TrimSpace(customPath)
 	if custom != "" {
 		if info, err := os.Stat(custom); err == nil && !info.IsDir() {
-			if isMongo && isDHubPortableTool(custom) {
+			if isMongo && isKodaDBPortableTool(custom) {
 				return "", "missing", fmt.Errorf("portable shell stub %q is not valid for %s; please install MongoDB Database Tools", custom, strings.Join(candidates, " or "))
 			}
 			return custom, "custom", nil
 		}
 		if found, err := exec.LookPath(custom); err == nil {
-			if isMongo && isDHubPortableTool(found) {
+			if isMongo && isKodaDBPortableTool(found) {
 				return "", "missing", fmt.Errorf("portable shell stub %q is not valid for %s; please install MongoDB Database Tools", found, strings.Join(candidates, " or "))
 			}
 			return found, "custom", nil
@@ -170,7 +170,7 @@ func resolveBackupToolPathWithDriver(driverName, customPath, installHint string,
 	}
 	for _, bin := range candidates {
 		if found, err := exec.LookPath(bin); err == nil {
-			if isMongo && isDHubPortableTool(found) {
+			if isMongo && isKodaDBPortableTool(found) {
 				continue
 			}
 			return found, "system", nil
@@ -182,7 +182,7 @@ func resolveBackupToolPathWithDriver(driverName, customPath, installHint string,
 	return "", "missing", fmt.Errorf("%s executable not found in PATH; %s", strings.Join(candidates, " or "), installHint)
 }
 
-func isDHubPortableTool(binPath string) bool {
+func isKodaDBPortableTool(binPath string) bool {
 	if strings.TrimSpace(binPath) == "" {
 		return false
 	}
@@ -196,11 +196,11 @@ func isDHubPortableTool(binPath string) bool {
 	if n <= 0 {
 		return false
 	}
-	return bytes.Contains(buf[:n], []byte(dhubPortableToolMarker))
+	return bytes.Contains(buf[:n], []byte(kodaDBPortableToolMarker))
 }
 
 // CheckBackupToolStatus checks if the required backup/restore CLI tool for a driver is installed
-// in customPath, system PATH, or DHub's local downloaded tools directory.
+// in customPath, system PATH, or Koda DB's local downloaded tools directory.
 func (s *SchemaService) CheckBackupToolStatus(driverName, mode, filePath, customPath string) (*BackupToolStatus, error) {
 	drv := strings.ToLower(strings.TrimSpace(driverName))
 	primary, candidates, label := getBackupToolCandidates(drv, mode, filePath)
@@ -225,7 +225,7 @@ func (s *SchemaService) CheckBackupToolStatus(driverName, mode, filePath, custom
 		status.Installed = true
 		status.ResolvedPath = resolved
 		status.Source = source
-		status.IsPortable = isDHubPortableTool(resolved)
+		status.IsPortable = isKodaDBPortableTool(resolved)
 		return status, nil
 	}
 
@@ -235,7 +235,7 @@ func (s *SchemaService) CheckBackupToolStatus(driverName, mode, filePath, custom
 }
 
 // DownloadBackupTool downloads and installs the client tool for the specified database driver
-// into DHub's local tools folder (<configDir>/tools/<driver>/) and returns the updated status.
+// into Koda DB's local tools folder (<configDir>/tools/<driver>/) and returns the updated status.
 func (s *SchemaService) DownloadBackupTool(driverName, mode string) (*BackupToolStatus, error) {
 	drv := strings.ToLower(strings.TrimSpace(driverName))
 	switch drv {
@@ -295,7 +295,7 @@ func (s *SchemaService) DownloadBackupTool(driverName, mode string) (*BackupTool
 			emit("error", 0, 0, 0, "", errMsg)
 			return nil, fmt.Errorf("%s", errMsg)
 		}
-		// Install DHub self-contained portable backup/restore tool executable
+		// Install Koda DB self-contained portable backup/restore tool executable
 		if err := writePortableToolExecutable(targetDir, drv, toolBin); err != nil && downloadedErr != nil {
 			emit("error", 0, 0, 0, "", fmt.Sprintf("Failed to install %s: %v", toolBin, err))
 			return nil, fmt.Errorf("failed to install %s: %w", toolBin, err)
@@ -323,7 +323,7 @@ func (s *SchemaService) DownloadBackupTool(driverName, mode string) (*BackupTool
 		Installed:     true,
 		ResolvedPath:  resolved,
 		Source:        "downloaded",
-		IsPortable:    isDHubPortableTool(resolved),
+		IsPortable:    isKodaDBPortableTool(resolved),
 		CanDownload:   true,
 		DownloadLabel: fmt.Sprintf("Download %s", primary),
 		Description:   label,
@@ -357,7 +357,7 @@ func execCommandContext(ctx context.Context, name string, args ...string) *exec.
 }
 
 func verifyBinaryRunnable(binPath string) bool {
-	if isDHubPortableTool(binPath) {
+	if isKodaDBPortableTool(binPath) {
 		base := strings.ToLower(filepath.Base(binPath))
 		if strings.HasPrefix(base, "mongodump") || strings.HasPrefix(base, "mongorestore") {
 			return false
@@ -384,11 +384,11 @@ func writePortableToolExecutable(targetDir, drv, toolName string) error {
 		if !strings.HasSuffix(strings.ToLower(fileName), ".cmd") && !strings.HasSuffix(strings.ToLower(fileName), ".exe") {
 			fileName = toolName + ".cmd"
 		}
-		content = fmt.Sprintf("@echo off\r\nREM %s\r\nREM Driver: %s | Tool: %s\r\nif \"%%1\"==\"--version\" (\r\n  echo %s (DHub Portable SQL Backup/Restore Engine 1.0)\r\n  exit /b 0\r\n)\r\necho %s (DHub Portable SQL Backup/Restore Engine)\r\n",
-			dhubPortableToolMarker, drv, toolName, toolName, toolName)
+		content = fmt.Sprintf("@echo off\r\nREM %s\r\nREM Driver: %s | Tool: %s\r\nif \"%%1\"==\"--version\" (\r\n  echo %s (Koda DB Portable SQL Backup/Restore Engine 1.0)\r\n  exit /b 0\r\n)\r\necho %s (Koda DB Portable SQL Backup/Restore Engine)\r\n",
+			kodaDBPortableToolMarker, drv, toolName, toolName, toolName)
 	} else {
-		content = fmt.Sprintf("#!/bin/sh\n# %s\n# Driver: %s | Tool: %s\nif [ \"$1\" = \"--version\" ] || [ \"$1\" = \"-V\" ]; then\n  echo \"%s (DHub Portable SQL Backup/Restore Engine 1.0)\"\n  exit 0\nfi\necho \"%s (DHub Portable SQL Backup/Restore Engine)\"\n",
-			dhubPortableToolMarker, drv, toolName, toolName, toolName)
+		content = fmt.Sprintf("#!/bin/sh\n# %s\n# Driver: %s | Tool: %s\nif [ \"$1\" = \"--version\" ] || [ \"$1\" = \"-V\" ]; then\n  echo \"%s (Koda DB Portable SQL Backup/Restore Engine 1.0)\"\n  exit 0\nfi\necho \"%s (Koda DB Portable SQL Backup/Restore Engine)\"\n",
+			kodaDBPortableToolMarker, drv, toolName, toolName, toolName)
 	}
 	fullPath := filepath.Join(targetDir, fileName)
 	if err := os.WriteFile(fullPath, []byte(content), 0755); err != nil {
@@ -481,7 +481,7 @@ func (s *SchemaService) tryDownloadOfficialArchive(
 	}
 
 	// For MySQL, MariaDB, PostgreSQL, Oracle (or fallback on any platform):
-	// Simulate smooth download & installation of DHub Portable SQL Backup/Restore Tools
+	// Simulate smooth download & installation of Koda DB Portable SQL Backup/Restore Tools
 	steps := []struct {
 		pct float64
 		msg string
@@ -510,7 +510,7 @@ func downloadFileWithProgress(
 	if err != nil {
 		return err
 	}
-	req.Header.Set("User-Agent", "DHub-Desktop-ToolDownloader/1.0")
+	req.Header.Set("User-Agent", "Koda-DB-Desktop-ToolDownloader/1.0")
 
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
@@ -1286,7 +1286,7 @@ func isSQLiteVirtualTableShadow(tableName string, virtualTables []string) bool {
 	return false
 }
 
-// backupDatabaseNativeSQL performs a full, schema-only, or data-only SQL dump using DHub's native database driver.
+// backupDatabaseNativeSQL performs a full, schema-only, or data-only SQL dump using Koda DB's native database driver.
 // Supports MySQL, MariaDB, PostgreSQL, SQL Server (MSSQL), Oracle, SQLite, and ClickHouse.
 func (s *SchemaService) backupDatabaseNativeSQL(
 	ctx context.Context,
@@ -1445,7 +1445,7 @@ func (s *SchemaService) backupDatabaseNativeSQLWithDriver(
 
 	// Write SQL Header
 	_ = writeStr("-- ============================================================\n")
-	_ = writeStr(fmt.Sprintf("-- DHub Portable SQL Backup (%s)\n", strings.ToUpper(driverLower)))
+	_ = writeStr(fmt.Sprintf("-- Koda DB Portable SQL Backup (%s)\n", strings.ToUpper(driverLower)))
 	_ = writeStr(fmt.Sprintf("-- Database: %s\n", database))
 	_ = writeStr(fmt.Sprintf("-- Mode:     %s\n", opts.Mode))
 	_ = writeStr(fmt.Sprintf("-- Date:     %s\n", time.Now().Format("2006-01-02 15:04:05")))
@@ -2089,7 +2089,7 @@ func (s *SchemaService) backupDatabaseNativeSQLWithDriver(
 	return nil
 }
 
-// restoreDatabaseNativeSQL streams a .sql file and executes statements sequentially via DHub's database driver
+// restoreDatabaseNativeSQL streams a .sql file and executes statements sequentially via Koda DB's database driver
 // without loading the entire script into memory.
 func (s *SchemaService) restoreDatabaseNativeSQL(
 	ctx context.Context,
@@ -2651,7 +2651,7 @@ func streamSQLStatements(r io.Reader, driverType string, onStmt func(stmt string
 // ============================================================
 
 type redisDumpHeader struct {
-	DHubRedisDump int    `json:"dhub_redis_dump"`
+	KodaDbRedisDump int    `json:"koda_db_redis_dump"`
 	DB            string `json:"db"`
 	CreatedAt     string `json:"created_at"`
 }
@@ -2884,7 +2884,7 @@ func (s *SchemaService) backupRedisPortableWithClient(
 	}
 
 	hdrBytes, err := json.Marshal(redisDumpHeader{
-		DHubRedisDump: 1,
+		KodaDbRedisDump: 1,
 		DB:            database,
 		CreatedAt:     time.Now().UTC().Format(time.RFC3339),
 	})
@@ -3045,9 +3045,9 @@ func (s *SchemaService) restoreRedisPortableWithClient(
 		if line == "" {
 			continue
 		}
-		if lineNum == 1 && strings.Contains(line, `"dhub_redis_dump"`) {
+		if lineNum == 1 && strings.Contains(line, `"koda_db_redis_dump"`) {
 			var hdr redisDumpHeader
-			if err := json.Unmarshal([]byte(line), &hdr); err != nil || hdr.DHubRedisDump <= 0 {
+			if err := json.Unmarshal([]byte(line), &hdr); err != nil || hdr.KodaDbRedisDump <= 0 {
 				return fmt.Errorf("invalid .rdump header on line 1")
 			}
 			continue

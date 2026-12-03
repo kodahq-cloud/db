@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { X, Radio, Pause, Play, Trash2 } from 'lucide-react';
 import { Call, Events } from '@wailsio/runtime';
-import { QueryService } from '../../../bindings/dhub/internal/services';
+import { QueryService } from '../../../bindings/koda-db/internal/services';
 
 interface MongoChangeStreamModalProps {
   isOpen: boolean;
@@ -92,7 +92,7 @@ export const MongoChangeStreamModal: React.FC<MongoChangeStreamModalProps> = ({
     });
 
     Call.ByName(
-      'dhub/internal/services.SchemaService.StartMongoChangeStream',
+      'koda-db/internal/services.SchemaService.StartMongoChangeStream',
       connectionId,
       database,
       collectionName,
@@ -110,7 +110,7 @@ export const MongoChangeStreamModal: React.FC<MongoChangeStreamModalProps> = ({
       disposed = true;
       if (pollTimer) clearInterval(pollTimer);
       if (unsub) unsub();
-      Call.ByName('dhub/internal/services.SchemaService.StopMongoChangeStream', streamId).catch(() => {});
+      Call.ByName('koda-db/internal/services.SchemaService.StopMongoChangeStream', streamId).catch(() => {});
     };
   }, [isOpen, isTailing, connectionId, database, collectionName]);
 

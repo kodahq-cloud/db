@@ -1,6 +1,6 @@
-# DHub User Guide
+# Koda DB User Guide
 
-Welcome to **DHub**, a fast, keyboard-first multi-database desktop IDE for SQL and NoSQL workflows. This guide explains every feature, shortcut, and database-specific query convention available in DHub.
+Welcome to **Koda DB**, a fast, keyboard-first multi-database desktop IDE for SQL and NoSQL workflows. This guide explains every feature, shortcut, and database-specific query convention available in Koda DB.
 
 > **Tip inside the app:** Press **`Ctrl+H` / `⌘H`** at any time to open the interactive **Help & User Guide** modal, or click **Syntax & Help** inside any Query Console toolbar for driver-specific query examples.
 
@@ -44,7 +44,7 @@ Assign an environment type to every connection in the Connection Dialog:
 - **Production (`PROD`):** Rose-red accent across tabs, toolbars, table headers, and extra confirmation warnings when running potentially destructive queries.
 
 ### Security Tabs in Connection Dialog
-- **SSH Tunnel:** Enable SSH tunneling to reach private databases through a bastion server. Supports **Private Key**, **Password**, or **SSH Agent** authentication. DHub verifies SSH host keys using Trust-On-First-Use (`known_hosts`) stored locally.
+- **SSH Tunnel:** Enable SSH tunneling to reach private databases through a bastion server. Supports **Private Key**, **Password**, or **SSH Agent** authentication. Koda DB verifies SSH host keys using Trust-On-First-Use (`known_hosts`) stored locally.
 - **SSL / TLS:** Choose SSL modes (`disable`, `require`, `verify-ca`, `verify-full`, etc.) and attach custom CA, Client Certificate, and Client Key files.
 - **Advanced:**
   - **Read-Only Mode:** Blocks inline cell edits, row inserts/deletes, CSV imports, and mock data generation on that connection.
@@ -54,7 +54,7 @@ Assign an environment type to every connection in the Connection Dialog:
 
 ## 2. Navigating the Workbench
 
-DHub uses a clean four-zone layout:
+Koda DB uses a clean four-zone layout:
 
 ### Left Sidebar (`Ctrl+B` / `⌘B`)
 - **Explorer Tab:** Browse Folders, Connections, Databases, Schemas (PostgreSQL/MSSQL), Tables, Views, Materialized Views, Routines, Triggers, and Sequences.
@@ -89,7 +89,7 @@ DHub uses a clean four-zone layout:
 - Press **`Ctrl+Shift+D` / `⌘Shift+D`** (or click **Stop**) to cancel an active query.
 
 ### Context-Aware Autocomplete
-As you type in a SQL Console, DHub automatically suggests:
+As you type in a SQL Console, Koda DB automatically suggests:
 - Tables and views in the active database/schema
 - Column names and types (with primary-key indicators)
 - Columns scoped to table aliases (`SELECT u.email FROM users u`)
@@ -108,7 +108,7 @@ Click **`Tx: AUTO`** / **`Tx: MANUAL`** in the worksheet toolbar to toggle trans
 - The bottom status bar displays `Tx: MANUAL (ACTIVE: N)` whenever uncommitted statements exist. Closing a tab with an open transaction automatically rolls it back safely.
 
 ### Dangerous Query Protection
-If you execute an `UPDATE` or `DELETE` statement without a `WHERE` clause, DHub pauses and displays a confirmation dialog showing the exact statement and an extra **PRODUCTION** warning banner if applicable.
+If you execute an `UPDATE` or `DELETE` statement without a `WHERE` clause, Koda DB pauses and displays a confirmation dialog showing the exact statement and an extra **PRODUCTION** warning banner if applicable.
 
 ### Explain Plans & SQL Formatting
 - Click **Explain** (or use the split arrow for **Explain Analyze**) to inspect query plans in the **Explain Plan** bottom tab.
@@ -126,7 +126,7 @@ If you execute an `UPDATE` or `DELETE` statement without a `WHERE` clause, DHub 
 - Double-click any table in the Explorer to open its data grid, or right-click to inspect DDL, indexes, foreign keys, and constraints.
 
 ### MongoDB
-DHub lets you browse MongoDB collections like tables and query them using **Mongo Shell syntax**, **SQL-like syntax**, or **raw JSON commands**:
+Koda DB lets you browse MongoDB collections like tables and query them using **Mongo Shell syntax**, **SQL-like syntax**, or **raw JSON commands**:
 
 1. **Mongo Shell Syntax (`db.<collection>.<method>(...)`)**:
    ```javascript
@@ -157,7 +157,7 @@ DHub lets you browse MongoDB collections like tables and query them using **Mong
 - Opening a collection from the Explorer automatically infers fields and indexes from sampled documents, and allows inline inserting, updating (`_id` matching), and deleting with DML preview (`insertOne`, `updateOne`, `deleteOne`).
 
 ### Redis
-DHub maps Redis databases (`db0`–`db15`) and keys into an intuitive explorer and grid:
+Koda DB maps Redis databases (`db0`–`db15`) and keys into an intuitive explorer and grid:
 
 1. **Explorer & Key Types**:
    - Expand `db0`–`db15` to scan keys along with their data type (`string`, `hash`, `list`, `set`, `zset`) and TTL status.
@@ -271,11 +271,11 @@ Inline editing requires:
 You may have an active **Database Visibility Filter**. Look for the **`X of Y`** badge next to your connection name in the Explorer and click it to check/uncheck which databases are visible.
 
 ### How does SSH Host Key Verification work?
-DHub uses **Trust-On-First-Use (TOFU)** against its own local `known_hosts` file. The first time you connect through an SSH bastion host, its fingerprint is recorded. If the remote host key changes unexpectedly later, DHub blocks the connection to protect against MITM attacks.
+Koda DB uses **Trust-On-First-Use (TOFU)** against its own local `known_hosts` file. The first time you connect through an SSH bastion host, its fingerprint is recorded. If the remote host key changes unexpectedly later, Koda DB blocks the connection to protect against MITM attacks.
 
 ### Where are my connections, passwords, and worksheets stored?
-- Connection metadata, folders, worksheets, snippets, workspaces, and query history are stored locally in DHub's internal SQLite store.
+- Connection metadata, folders, worksheets, snippets, workspaces, and query history are stored locally in Koda DB's internal SQLite store.
 - Database passwords and SSH passphrases are stored in your system's native **OS Keyring** whenever available (with encrypted AES-GCM fallback).
 
 ### How do I run updates?
-Open **Settings -> Version** and click **Check for Updates**. DHub checks GitHub Releases for newer versions and lets you review the changelog before updating.
+Open **Settings -> Version** and click **Check for Updates**. Koda DB checks GitHub Releases for newer versions and lets you review the changelog before updating.

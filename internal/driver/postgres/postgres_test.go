@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"dhub/internal/driver"
+	"koda-db/internal/driver"
 )
 
 func TestQuoteIdentEscapesQuotes(t *testing.T) {

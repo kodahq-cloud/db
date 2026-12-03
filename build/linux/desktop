@@ -3,11 +3,11 @@ Version=1.0
 Name=Koda DB
 Comment=Unified Database Studio for Cloud & Local Clusters
 # The Exec line includes %u to pass the URL to the application
-Exec=/usr/local/bin/dhub %u
+Exec=/usr/local/bin/koda-db %u
 Terminal=false
 Type=Application
-Icon=dhub
+Icon=koda-db
 Categories=Utility;
-StartupWMClass=dhub
+StartupWMClass=koda-db
 
  

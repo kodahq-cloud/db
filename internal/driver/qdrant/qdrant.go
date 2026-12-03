@@ -21,7 +21,7 @@ import (
 	"sync"
 	"time"
 
-	"dhub/internal/driver"
+	"koda-db/internal/driver"
 )
 
 // QdrantDriver implements driver.DatabaseDriver over Qdrant's HTTP REST API.

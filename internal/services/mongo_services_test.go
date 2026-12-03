@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"dhub/internal/store"
+	"koda-db/internal/store"
 )
 
 func TestBuildMongoIndexKeysJSON(t *testing.T) {
@@ -70,7 +70,7 @@ func TestMongoPortableToolStubRejected(t *testing.T) {
 		}
 
 		fakePath := filepath.Join(tmpDir, tool)
-		stub := "#!/bin/sh\n# " + dhubPortableToolMarker + "\necho fake\n"
+		stub := "#!/bin/sh\n# " + kodaDBPortableToolMarker + "\necho fake\n"
 		if err := os.WriteFile(fakePath, []byte(stub), 0755); err != nil {
 			t.Fatalf("failed to write fake stub: %v", err)
 		}

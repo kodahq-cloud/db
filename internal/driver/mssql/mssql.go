@@ -12,7 +12,7 @@ import (
 	"time"
 	"unicode"
 
-	"dhub/internal/driver"
+	"koda-db/internal/driver"
 	_ "github.com/microsoft/go-mssqldb"
 )
 

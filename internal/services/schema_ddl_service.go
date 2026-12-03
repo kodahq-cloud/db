@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"dhub/internal/driver"
+	"koda-db/internal/driver"
 )
 
 // GetDatabaseDDL returns the combined DDL statements (schema only, no data) for a database or specific schema.
@@ -49,7 +49,7 @@ func (s *SchemaService) GetDatabaseDDL(connectionID, database, schema string) (s
 
 	var sb strings.Builder
 	sb.WriteString("-- ============================================================\n")
-	sb.WriteString("-- DHub DDL Export (Structure Only, No Data)\n")
+	sb.WriteString("-- Koda DB DDL Export (Structure Only, No Data)\n")
 	if database != "" {
 		sb.WriteString(fmt.Sprintf("-- Database: %s\n", database))
 	}

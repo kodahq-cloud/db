@@ -14,7 +14,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"dhub/internal/driver"
+	"koda-db/internal/driver"
 	chdriver "github.com/ClickHouse/clickhouse-go/v2"
 )
 
@@ -608,7 +608,7 @@ func (c *ClickHouseDriver) Execute(ctx context.Context, req driver.QueryRequest)
 	}
 
 	if req.ExecutionID != "" {
-		queryID := "dhub-" + strings.Map(func(r rune) rune {
+		queryID := "koda-db-" + strings.Map(func(r rune) rune {
 			if (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') || r == '-' || r == '_' {
 				return r
 			}

@@ -2,7 +2,7 @@ import React, { useEffect, useState, useRef } from 'react';
 import { useWorkbenchStore } from '../../stores/useWorkbenchStore';
 import { useConnectionStore } from '../../stores/useConnectionStore';
 import { useSettingsStore } from '../../stores/useSettingsStore';
-import { SchemaService } from '../../../bindings/dhub/internal/services';
+import { SchemaService } from '../../../bindings/koda-db/internal/services';
 import {
   Search,
   Table,
@@ -113,7 +113,7 @@ export const SearchEverywhere: React.FC = () => {
   const [selectedConnectionIds, setSelectedConnectionIds] = useState<string[]>(() => {
     if (typeof window !== 'undefined' && window.localStorage) {
       try {
-        const stored = localStorage.getItem('dhub_search_filtered_connections');
+        const stored = localStorage.getItem('koda_db_search_filtered_connections');
         if (stored) {
           const parsed = JSON.parse(stored);
           if (Array.isArray(parsed)) return parsed;
@@ -148,7 +148,7 @@ export const SearchEverywhere: React.FC = () => {
     }
     setSelectedConnectionIds(next);
     try {
-      localStorage.setItem('dhub_search_filtered_connections', JSON.stringify(next));
+      localStorage.setItem('koda_db_search_filtered_connections', JSON.stringify(next));
     } catch {}
   };
 
@@ -157,14 +157,14 @@ export const SearchEverywhere: React.FC = () => {
     const next = [connId];
     setSelectedConnectionIds(next);
     try {
-      localStorage.setItem('dhub_search_filtered_connections', JSON.stringify(next));
+      localStorage.setItem('koda_db_search_filtered_connections', JSON.stringify(next));
     } catch {}
   };
 
   const handleSelectAll = () => {
     setSelectedConnectionIds([]);
     try {
-      localStorage.setItem('dhub_search_filtered_connections', JSON.stringify([]));
+      localStorage.setItem('koda_db_search_filtered_connections', JSON.stringify([]));
     } catch {}
   };
 

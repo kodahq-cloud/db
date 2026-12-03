@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"dhub/internal/driver"
+	"koda-db/internal/driver"
 	"go.mongodb.org/mongo-driver/bson"
 )
 

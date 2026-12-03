@@ -12,7 +12,7 @@ import (
 	"sync"
 	"time"
 
-	"dhub/internal/driver"
+	"koda-db/internal/driver"
 	_ "github.com/sijms/go-ora/v2"
 )
 
@@ -730,12 +730,12 @@ func wrapOracle11gPaging(inner string, offset, maxRows int) string {
 		offset = 0
 	}
 	return fmt.Sprintf(
-		"SELECT * FROM (SELECT dhub_q.*, ROWNUM AS dhub_rn FROM (%s) dhub_q WHERE ROWNUM <= %d) WHERE dhub_rn > %d",
+		"SELECT * FROM (SELECT koda_db_q.*, ROWNUM AS koda_db_rn FROM (%s) koda_db_q WHERE ROWNUM <= %d) WHERE koda_db_rn > %d",
 		inner, offset+maxRows, offset,
 	)
 }
 
-// rewriteOracle11gPaging rewrites Oracle 12c+ OFFSET/FETCH queries (including dhub_page wrappers)
+// rewriteOracle11gPaging rewrites Oracle 12c+ OFFSET/FETCH queries (including koda_db_page wrappers)
 // into Oracle 11g ROWNUM pagination so 11g servers do not fail with ORA-00933.
 func rewriteOracle11gPaging(query string) (string, bool) {
 	trimmed := strings.TrimSpace(query)
@@ -760,7 +760,7 @@ func rewriteOracle11gPaging(query string) (string, bool) {
 	inner := base
 	upperBase := strings.ToUpper(base)
 	const prefix = "SELECT * FROM ("
-	const suffix = ") DHUB_PAGE"
+	const suffix = ") KODA_DB_PAGE"
 	if strings.HasPrefix(upperBase, prefix) && strings.HasSuffix(upperBase, suffix) {
 		inner = strings.TrimSpace(base[len(prefix) : len(base)-len(suffix)])
 	}

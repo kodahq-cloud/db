@@ -10,7 +10,7 @@ import (
 
 	mysqldriver "github.com/go-sql-driver/mysql"
 
-	"dhub/internal/store"
+	"koda-db/internal/store"
 )
 
 type mysqlOptions struct {
@@ -60,7 +60,7 @@ func newMySQLConfig(cfg store.ConnectionConfig, host string, port int) (*mysqldr
 	// client parses as one read-only statement run as several on the server.
 	mc.MultiStatements = false
 	mc.Timeout = 10 * time.Second
-	mc.ConnectionAttributes = "program_name:DHub"
+	mc.ConnectionAttributes = "program_name:Koda DB"
 
 	if strings.TrimSpace(cfg.OptionsJSON) != "" {
 		var opts mysqlOptions

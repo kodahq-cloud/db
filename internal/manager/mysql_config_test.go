@@ -3,7 +3,7 @@ package manager
 import (
 	"testing"
 
-	"dhub/internal/store"
+	"koda-db/internal/store"
 )
 
 func TestNewMySQLConfig_SafeDefaults(t *testing.T) {

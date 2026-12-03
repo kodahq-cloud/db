@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
 Name=Koda DB
-Exec=dhub
-Icon=dhub
+Exec=koda-db
+Icon=koda-db
 Categories=Development;
 Terminal=false
 Keywords=wails

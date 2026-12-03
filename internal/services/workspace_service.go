@@ -11,8 +11,8 @@ import (
 	"strings"
 	"time"
 
-	"dhub/internal/store"
-	"dhub/internal/version"
+	"koda-db/internal/store"
+	"koda-db/internal/version"
 
 	"github.com/google/uuid"
 )
@@ -131,8 +131,8 @@ func (w *WorkspaceService) ExportConfig(includeConnections bool, includePassword
 		Connections: make([]store.ConnectionConfig, 0),
 	}
 
-	// Provide readable preferences if dhub_settings_v1 exists
-	if rawPref, ok := settings["dhub_settings_v1"]; ok {
+	// Provide readable preferences if koda_db_settings_v1 exists
+	if rawPref, ok := settings["koda_db_settings_v1"]; ok {
 		var prefMap map[string]any
 		if err := json.Unmarshal([]byte(rawPref), &prefMap); err == nil {
 			exportData.Preferences = prefMap
@@ -278,12 +278,12 @@ func (w *WorkspaceService) ImportConfig(jsonContent string, opts ConfigImportOpt
 
 		if len(settingsToSave) == 0 {
 			if rawPref, ok := rawMap["preferences"]; ok {
-				settingsToSave["dhub_settings_v1"] = string(rawPref)
+				settingsToSave["koda_db_settings_v1"] = string(rawPref)
 			}
 		}
 
 		if len(settingsToSave) == 0 && (rawMap["theme"] != nil || rawMap["dataViewMode"] != nil || rawMap["editorFontSize"] != nil) {
-			settingsToSave["dhub_settings_v1"] = jsonContent
+			settingsToSave["koda_db_settings_v1"] = jsonContent
 		}
 
 		for k, v := range settingsToSave {

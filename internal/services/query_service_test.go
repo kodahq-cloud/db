@@ -9,21 +9,21 @@ import (
 	"testing"
 	"time"
 
-	"dhub/internal/driver"
-	"dhub/internal/manager"
-	"dhub/internal/store"
+	"koda-db/internal/driver"
+	"koda-db/internal/manager"
+	"koda-db/internal/store"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
 func setupTestStore(t *testing.T) (*store.LocalStore, func()) {
 	t.Helper()
-	tmpDir, err := os.MkdirTemp("", "dhub-test-*")
+	tmpDir, err := os.MkdirTemp("", "koda-db-test-*")
 	if err != nil {
 		t.Fatalf("failed to create temp dir: %v", err)
 	}
 
-	t.Setenv("DHUB_CONFIG_DIR", tmpDir)
+	t.Setenv("KODA_DB_CONFIG_DIR", tmpDir)
 
 	s, err := store.NewLocalStore()
 	if err != nil {

@@ -20,26 +20,26 @@ import * as store$0 from "../store/models.js";
 import * as $models from "./models.js";
 
 export function BackupDatabase(connectionID: string, database: string, filePath: string, optionsJSON: string): $CancellablePromise<string> {
-    return $Call.ByID(2971308220, connectionID, database, filePath, optionsJSON);
+    return $Call.ByID(189649901, connectionID, database, filePath, optionsJSON);
 }
 
 /**
  * CancelBackupRestore cancels an active backup or restore operation for the given connection and database.
  */
 export function CancelBackupRestore(connectionID: string, database: string): $CancellablePromise<boolean> {
-    return $Call.ByID(4278097271, connectionID, database);
+    return $Call.ByID(1971502488, connectionID, database);
 }
 
 /**
  * CheckBackupToolStatus checks if the required backup/restore CLI tool for a driver is installed
- * in customPath, system PATH, or DHub's local downloaded tools directory.
+ * in customPath, system PATH, or Koda DB's local downloaded tools directory.
  */
 export function CheckBackupToolStatus(driverName: string, mode: string, filePath: string, customPath: string): $CancellablePromise<$models.BackupToolStatus | null> {
-    return $Call.ByID(767039531, driverName, mode, filePath, customPath);
+    return $Call.ByID(1984572260, driverName, mode, filePath, customPath);
 }
 
 export function CompareSchemas(srcConnID: string, srcDB: string, srcSchema: string, dstConnID: string, dstDB: string, dstSchema: string): $CancellablePromise<$models.SchemaDiffResult | null> {
-    return $Call.ByID(372679082, srcConnID, srcDB, srcSchema, dstConnID, dstDB, dstSchema);
+    return $Call.ByID(2294379927, srcConnID, srcDB, srcSchema, dstConnID, dstDB, dstSchema);
 }
 
 /**
@@ -47,77 +47,77 @@ export function CompareSchemas(srcConnID: string, srcDB: string, srcSchema: stri
  * and generates dialect-accurate INSERT/UPDATE/DELETE sync statements for the target table.
  */
 export function CompareTableData(req: $models.DataDiffRequest): $CancellablePromise<$models.DataDiffResult | null> {
-    return $Call.ByID(1499356198, req);
+    return $Call.ByID(3081282159, req);
 }
 
 /**
  * DownloadBackupTool downloads and installs the client tool for the specified database driver
- * into DHub's local tools folder (<configDir>/tools/<driver>/) and returns the updated status.
+ * into Koda DB's local tools folder (<configDir>/tools/<driver>/) and returns the updated status.
  */
 export function DownloadBackupTool(driverName: string, mode: string): $CancellablePromise<$models.BackupToolStatus | null> {
-    return $Call.ByID(644414031, driverName, mode);
+    return $Call.ByID(2370490530, driverName, mode);
 }
 
 /**
  * DownloadQdrantSnapshot streams a Qdrant collection or full-instance snapshot to savePath.
  */
 export function DownloadQdrantSnapshot(connectionID: string, collectionName: string, snapshotName: string, savePath: string): $CancellablePromise<number> {
-    return $Call.ByID(1375614489, connectionID, collectionName, snapshotName, savePath);
+    return $Call.ByID(3307688904, connectionID, collectionName, snapshotName, savePath);
 }
 
 export function GetCachedSchema(connectionID: string, database: string, schema: string): $CancellablePromise<store$0.CachedObject[] | null> {
-    return $Call.ByID(2457967532, connectionID, database, schema);
+    return $Call.ByID(962905463, connectionID, database, schema);
 }
 
 /**
  * GetDatabaseDDL returns the combined DDL statements (schema only, no data) for a database or specific schema.
  */
 export function GetDatabaseDDL(connectionID: string, database: string, schema: string): $CancellablePromise<string> {
-    return $Call.ByID(2785162860, connectionID, database, schema);
+    return $Call.ByID(579573385, connectionID, database, schema);
 }
 
 export function GetDatabases(connectionID: string): $CancellablePromise<string[] | null> {
-    return $Call.ByID(3186786585, connectionID);
+    return $Call.ByID(2946317796, connectionID);
 }
 
 /**
  * GetDefaultBackupPath returns the default .sql backup file path for a database.
  */
 export function GetDefaultBackupPath(database: string): $CancellablePromise<string> {
-    return $Call.ByID(2922436839, database);
+    return $Call.ByID(1111282550, database);
 }
 
 /**
  * GetObjectDDL retrieves the live DDL definition for a routine, trigger, event, sequence, view, or table.
  */
 export function GetObjectDDL(connectionID: string, database: string, schema: string, objectType: string, objectName: string): $CancellablePromise<string> {
-    return $Call.ByID(9785882, connectionID, database, schema, objectType, objectName);
+    return $Call.ByID(1649048959, connectionID, database, schema, objectType, objectName);
 }
 
 export function GetObjects(connectionID: string, database: string, schema: string): $CancellablePromise<driver$0.ObjectSummary[] | null> {
-    return $Call.ByID(3990918739, connectionID, database, schema);
+    return $Call.ByID(1106573614, connectionID, database, schema);
 }
 
 /**
  * GetPgVectorStatus returns pgvector extension status and version capabilities for a PostgreSQL database.
  */
 export function GetPgVectorStatus(connectionID: string, database: string): $CancellablePromise<postgres$0.PgVectorStatus | null> {
-    return $Call.ByID(4168806281, connectionID, database);
+    return $Call.ByID(3988112690, connectionID, database);
 }
 
 export function GetSchemas(connectionID: string, database: string): $CancellablePromise<string[] | null> {
-    return $Call.ByID(2492156487, connectionID, database);
+    return $Call.ByID(3564703210, connectionID, database);
 }
 
 /**
  * GetServerInfo returns detected version, flavor, and runtime capabilities for supported drivers.
  */
 export function GetServerInfo(connectionID: string): $CancellablePromise<driver$0.ServerInfo | null> {
-    return $Call.ByID(2285997042, connectionID);
+    return $Call.ByID(3288451845, connectionID);
 }
 
 export function GetTableStructure(connectionID: string, database: string, schema: string, table: string): $CancellablePromise<driver$0.TableStructure | null> {
-    return $Call.ByID(3168461436, connectionID, database, schema, table);
+    return $Call.ByID(3091867455, connectionID, database, schema, table);
 }
 
 /**
@@ -125,70 +125,70 @@ export function GetTableStructure(connectionID: string, database: string, schema
  * and active index build progress for a PostgreSQL table.
  */
 export function GetTableVectorOverview(connectionID: string, database: string, schema: string, table: string): $CancellablePromise<postgres$0.TableVectorOverview | null> {
-    return $Call.ByID(3101816135, connectionID, database, schema, table);
+    return $Call.ByID(2577279042, connectionID, database, schema, table);
 }
 
 /**
  * InstallOrUpgradePgVector installs or updates the pgvector extension on a PostgreSQL database.
  */
 export function InstallOrUpgradePgVector(connectionID: string, database: string, action: string): $CancellablePromise<postgres$0.PgVectorStatus | null> {
-    return $Call.ByID(2628438991, connectionID, database, action);
+    return $Call.ByID(1386323138, connectionID, database, action);
 }
 
 /**
  * MongoGridFSDownload streams a GridFS file by _id to a local destination path.
  */
 export function MongoGridFSDownload(connectionID: string, database: string, bucketPrefix: string, fileID: string, destPath: string): $CancellablePromise<void> {
-    return $Call.ByID(2331047382, connectionID, database, bucketPrefix, fileID, destPath);
+    return $Call.ByID(423159105, connectionID, database, bucketPrefix, fileID, destPath);
 }
 
 /**
  * MongoGridFSUpload streams a local file into a MongoDB GridFS bucket (<bucketPrefix>.files + <bucketPrefix>.chunks).
  */
 export function MongoGridFSUpload(connectionID: string, database: string, bucketPrefix: string, localFilePath: string): $CancellablePromise<string> {
-    return $Call.ByID(1970811651, connectionID, database, bucketPrefix, localFilePath);
+    return $Call.ByID(1241010372, connectionID, database, bucketPrefix, localFilePath);
 }
 
 export function RefreshSchema(connectionID: string, database: string, schema: string): $CancellablePromise<string> {
-    return $Call.ByID(1656087921, connectionID, database, schema);
+    return $Call.ByID(4206916750, connectionID, database, schema);
 }
 
 export function RestoreDatabase(connectionID: string, database: string, filePath: string): $CancellablePromise<string> {
-    return $Call.ByID(3541253238, connectionID, database, filePath);
+    return $Call.ByID(3666863065, connectionID, database, filePath);
 }
 
 export function RestoreDatabaseWithOptions(connectionID: string, database: string, filePath: string, optionsJSON: string): $CancellablePromise<string> {
-    return $Call.ByID(2883911516, connectionID, database, filePath, optionsJSON);
+    return $Call.ByID(590644125, connectionID, database, filePath, optionsJSON);
 }
 
 /**
  * SaveDDLFile writes generated DDL text to the specified file path on disk.
  */
 export function SaveDDLFile(filePath: string, content: string): $CancellablePromise<void> {
-    return $Call.ByID(1652501120, filePath, content);
+    return $Call.ByID(4089554779, filePath, content);
 }
 
 export function SearchEverywhere(connectionID: string, query: string): $CancellablePromise<store$0.CachedObject[] | null> {
-    return $Call.ByID(636384997, connectionID, query);
+    return $Call.ByID(4044883448, connectionID, query);
 }
 
 /**
  * StartMongoChangeStream opens a MongoDB Change Stream on a collection and emits "mongo:changestream" Wails events.
  */
 export function StartMongoChangeStream(connectionID: string, database: string, collectionName: string, streamID: string): $CancellablePromise<void> {
-    return $Call.ByID(735514935, connectionID, database, collectionName, streamID);
+    return $Call.ByID(1078533006, connectionID, database, collectionName, streamID);
 }
 
 /**
  * StopMongoChangeStream cancels an active MongoDB Change Stream by streamID.
  */
 export function StopMongoChangeStream(streamID: string): $CancellablePromise<void> {
-    return $Call.ByID(4015276313, streamID);
+    return $Call.ByID(1876294006, streamID);
 }
 
 /**
  * UploadQdrantSnapshot uploads a local .snapshot file to recover a Qdrant collection.
  */
 export function UploadQdrantSnapshot(connectionID: string, collectionName: string, filePath: string): $CancellablePromise<void> {
-    return $Call.ByID(3851109104, connectionID, collectionName, filePath);
+    return $Call.ByID(150094077, connectionID, collectionName, filePath);
 }

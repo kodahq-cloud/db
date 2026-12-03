@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"dhub/internal/driver"
+	"koda-db/internal/driver"
 )
 
 func TestSchemaDiffMySQL_BitDefaultAndColumnCollation(t *testing.T) {

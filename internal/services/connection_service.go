@@ -7,10 +7,10 @@ import (
 	"strings"
 	"time"
 
-	"dhub/internal/app"
-	"dhub/internal/manager"
-	"dhub/internal/store"
-	"dhub/internal/tunnel"
+	"koda-db/internal/app"
+	"koda-db/internal/manager"
+	"koda-db/internal/store"
+	"koda-db/internal/tunnel"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 )

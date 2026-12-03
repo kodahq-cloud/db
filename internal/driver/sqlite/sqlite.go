@@ -15,7 +15,7 @@ import (
 	"strings"
 	"time"
 
-	"dhub/internal/driver"
+	"koda-db/internal/driver"
 	"modernc.org/sqlite"
 )
 

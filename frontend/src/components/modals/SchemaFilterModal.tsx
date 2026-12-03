@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import { ConnectionConfig } from '../../types/domain';
 import { useConnectionStore } from '../../stores/useConnectionStore';
-import { ConnectionService, SchemaService } from '../../../bindings/dhub/internal/services';
+import { ConnectionService, SchemaService } from '../../../bindings/koda-db/internal/services';
 import { alertError } from '../../stores/useAlertStore';
 import { getDriverCapabilities, getDefaultSchema } from '../../utils/driverCapabilities';
 

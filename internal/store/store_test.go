@@ -5,18 +5,18 @@ import (
 	"os"
 	"testing"
 
-	"dhub/internal/driver"
+	"koda-db/internal/driver"
 	_ "modernc.org/sqlite"
 )
 
 func setupTestStore(t *testing.T) (*LocalStore, func()) {
 	t.Helper()
-	tmpDir, err := os.MkdirTemp("", "dhub-store-test-*")
+	tmpDir, err := os.MkdirTemp("", "koda-db-store-test-*")
 	if err != nil {
 		t.Fatalf("failed to create temp dir: %v", err)
 	}
 
-	t.Setenv("DHUB_CONFIG_DIR", tmpDir)
+	t.Setenv("KODA_DB_CONFIG_DIR", tmpDir)
 
 	s, err := NewLocalStore()
 	if err != nil {

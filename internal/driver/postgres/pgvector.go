@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"dhub/internal/driver"
+	"koda-db/internal/driver"
 )
 
 type PgVectorStatus struct {

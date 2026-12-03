@@ -16,7 +16,7 @@ import (
 
 	mysqldriver "github.com/go-sql-driver/mysql"
 
-	"dhub/internal/store"
+	"koda-db/internal/store"
 )
 
 func writeTestCA(t *testing.T) (certPath string, der []byte) {

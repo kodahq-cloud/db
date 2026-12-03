@@ -1,7 +1,7 @@
 version: '3'
 
 vars:
-  APP_NAME: "dhub"
+  APP_NAME: "koda-db"
   BIN_DIR: "bin"
   PACKAGE_MANAGER: '{{.PACKAGE_MANAGER | default "npm"}}'
   VITE_PORT: '{{.WAILS_VITE_PORT | default 9245}}'
@@ -40,7 +40,7 @@ tasks:
       - wails3 dev -config ./build/config.yml -port {{.VITE_PORT}}
 
   build:windows:msix:
-    summary: Builds the Windows app and creates an MSIX package (bin/dhub-<arch>.msix)
+    summary: Builds the Windows app and creates an MSIX package (bin/koda-db-<arch>.msix)
     cmds:
       - task: windows:create:msix:package
         vars:

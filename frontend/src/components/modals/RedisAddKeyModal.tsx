@@ -11,7 +11,7 @@ import {
   CheckCircle2,
   Code,
 } from 'lucide-react';
-import { QueryService } from '../../../bindings/dhub/internal/services';
+import { QueryService } from '../../../bindings/koda-db/internal/services';
 import { alertSuccess, alertError } from '../../stores/useAlertStore';
 import { quoteRedisArg } from '../../utils/redisQuote';
 

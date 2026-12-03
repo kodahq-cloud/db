@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"dhub/internal/store"
+	"koda-db/internal/store"
 	"go.mongodb.org/mongo-driver/x/mongo/driver/connstring"
 )
 

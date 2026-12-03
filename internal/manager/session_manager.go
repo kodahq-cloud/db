@@ -20,20 +20,20 @@ import (
 	"sync/atomic"
 	"time"
 
-	"dhub/internal/driver"
-	"dhub/internal/driver/clickhouse"
-	"dhub/internal/driver/elasticsearch"
-	"dhub/internal/driver/mariadb"
-	"dhub/internal/driver/mongodb"
-	"dhub/internal/driver/mssql"
-	"dhub/internal/driver/mysql"
-	"dhub/internal/driver/oracle"
-	"dhub/internal/driver/postgres"
-	"dhub/internal/driver/qdrant"
-	redisdriver "dhub/internal/driver/redis"
-	"dhub/internal/driver/sqlite"
-	"dhub/internal/store"
-	"dhub/internal/tunnel"
+	"koda-db/internal/driver"
+	"koda-db/internal/driver/clickhouse"
+	"koda-db/internal/driver/elasticsearch"
+	"koda-db/internal/driver/mariadb"
+	"koda-db/internal/driver/mongodb"
+	"koda-db/internal/driver/mssql"
+	"koda-db/internal/driver/mysql"
+	"koda-db/internal/driver/oracle"
+	"koda-db/internal/driver/postgres"
+	"koda-db/internal/driver/qdrant"
+	redisdriver "koda-db/internal/driver/redis"
+	"koda-db/internal/driver/sqlite"
+	"koda-db/internal/store"
+	"koda-db/internal/tunnel"
 
 	goredis "github.com/redis/go-redis/v9"
 	go_ora "github.com/sijms/go-ora/v2"
@@ -366,7 +366,7 @@ func (m *SessionManager) createDriver(cfg store.ConnectionConfig, host string, p
 			q.Set("connect_timeout", "10")
 		}
 		if q.Get("application_name") == "" {
-			q.Set("application_name", "DHub")
+			q.Set("application_name", "Koda DB")
 		}
 		if cfg.SSLCAPath != "" {
 			q.Set("sslrootcert", cfg.SSLCAPath)

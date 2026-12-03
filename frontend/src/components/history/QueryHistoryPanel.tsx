@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { WorkspaceService } from '../../../bindings/dhub/internal/services';
-import * as store$0 from '../../../bindings/dhub/internal/store/models';
+import { WorkspaceService } from '../../../bindings/koda-db/internal/services';
+import * as store$0 from '../../../bindings/koda-db/internal/store/models';
 import { useConnectionStore } from '../../stores/useConnectionStore';
 import { useWorkbenchStore } from '../../stores/useWorkbenchStore';
 import { alertSuccess, alertInfo, alertError } from '../../stores/useAlertStore';

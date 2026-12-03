@@ -11,8 +11,8 @@ import (
 	"sync"
 	"time"
 
-	"dhub/internal/driver"
-	"dhub/internal/driver/sqlfmt"
+	"koda-db/internal/driver"
+	"koda-db/internal/driver/sqlfmt"
 )
 
 type ColumnDiff struct {

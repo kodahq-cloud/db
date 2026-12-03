@@ -5,7 +5,7 @@
 		<key>CFBundleDisplayName</key>
 		<string>Koda DB</string>
 		<key>CFBundleExecutable</key>
-		<string>dhub</string>
+		<string>koda-db</string>
 		<key>CFBundleGetInfoString</key>
 		<string>Koda DB — Unified Database Studio</string>
 		<key>CFBundleIdentifier</key>

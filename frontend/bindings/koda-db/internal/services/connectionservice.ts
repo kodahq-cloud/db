@@ -10,61 +10,61 @@ import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wails
 import * as store$0 from "../store/models.js";
 
 export function Connect(id: string): $CancellablePromise<string> {
-    return $Call.ByID(379968070, id);
+    return $Call.ByID(248824077, id);
 }
 
 export function DeleteConnection(id: string): $CancellablePromise<void> {
-    return $Call.ByID(2623237371, id);
+    return $Call.ByID(3268758426, id);
 }
 
 export function DeleteFolder(id: string): $CancellablePromise<void> {
-    return $Call.ByID(1327676879, id);
+    return $Call.ByID(1625395086, id);
 }
 
 export function Disconnect(id: string): $CancellablePromise<void> {
-    return $Call.ByID(3439550698, id);
+    return $Call.ByID(150521103, id);
 }
 
 export function GetConnection(id: string): $CancellablePromise<store$0.ConnectionConfig | null> {
-    return $Call.ByID(701245564, id);
+    return $Call.ByID(3337597611, id);
 }
 
 export function ListConnections(): $CancellablePromise<store$0.ConnectionConfig[] | null> {
-    return $Call.ByID(3351772953);
+    return $Call.ByID(1612784894);
 }
 
 export function ListFolders(): $CancellablePromise<store$0.ConnectionFolder[] | null> {
-    return $Call.ByID(3442141661);
+    return $Call.ByID(922176586);
 }
 
 export function MoveConnectionToFolder(connectionID: string, folderID: string | null): $CancellablePromise<void> {
-    return $Call.ByID(3034202068, connectionID, folderID);
+    return $Call.ByID(3522057913, connectionID, folderID);
 }
 
 export function ResetSSHHostKey(host: string, port: number): $CancellablePromise<void> {
-    return $Call.ByID(3983950824, host, port);
+    return $Call.ByID(1713866007, host, port);
 }
 
 export function SaveConnection(cfg: store$0.ConnectionConfig): $CancellablePromise<string> {
-    return $Call.ByID(2284197953, cfg);
+    return $Call.ByID(1023894460, cfg);
 }
 
 export function SaveFolder(folder: store$0.ConnectionFolder): $CancellablePromise<string> {
-    return $Call.ByID(1227884293, folder);
+    return $Call.ByID(959449976, folder);
 }
 
 export function SetOnDisconnect(fn: any): $CancellablePromise<void> {
-    return $Call.ByID(1347966175, fn);
+    return $Call.ByID(110866540, fn);
 }
 
 export function TestConnection(cfg: store$0.ConnectionConfig): $CancellablePromise<string> {
-    return $Call.ByID(505073892, cfg);
+    return $Call.ByID(1023323181, cfg);
 }
 
 export function UpdateConnectionsLayout(items: store$0.ConnectionLayoutUpdate[] | null): $CancellablePromise<void> {
-    return $Call.ByID(2704334404, items);
+    return $Call.ByID(1297489283, items);
 }
 
 export function UpdateFoldersOrder(folderIDs: string[] | null): $CancellablePromise<void> {
-    return $Call.ByID(2539395134, folderIDs);
+    return $Call.ByID(3878386255, folderIDs);
 }

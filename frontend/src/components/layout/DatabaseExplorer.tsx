@@ -9,7 +9,7 @@ import { useWorkbenchStore } from '../../stores/useWorkbenchStore';
 import { useSettingsStore } from '../../stores/useSettingsStore';
 import { useWorkspaceSessionStore } from '../../stores/useWorkspaceSessionStore';
 import { WorkspaceConnectionFilterModal } from '../modals/WorkspaceConnectionFilterModal';
-import { ConnectionService, SchemaService, QueryService } from '../../../bindings/dhub/internal/services';
+import { ConnectionService, SchemaService, QueryService } from '../../../bindings/koda-db/internal/services';
 import { Call, Dialogs, Events } from '@wailsio/runtime';
 import { Popover } from '../common/Popover';
 import { RedisAddKeyModal } from '../modals/RedisAddKeyModal';
@@ -1428,7 +1428,7 @@ export const DatabaseExplorer: React.FC<DatabaseExplorerProps> = ({ onCollapse }
           useSettingsStore.getState().setBackupToolPath(cliTool, cleanToolPath);
         }
         const msg = await Call.ByName(
-          'dhub/internal/services.SchemaService.RestoreDatabaseWithOptions',
+          'koda-db/internal/services.SchemaService.RestoreDatabaseWithOptions',
           connection.id,
           database,
           cleanPath,
@@ -1469,7 +1469,7 @@ export const DatabaseExplorer: React.FC<DatabaseExplorerProps> = ({ onCollapse }
     if (!connection || !database || !isProcessing) return;
     try {
       await Call.ByName(
-        'dhub/internal/services.SchemaService.CancelBackupRestore',
+        'koda-db/internal/services.SchemaService.CancelBackupRestore',
         connection.id,
         database
       );
@@ -2647,7 +2647,7 @@ export const DatabaseExplorer: React.FC<DatabaseExplorerProps> = ({ onCollapse }
     let content = `-- Scheduled Event: ${eventName}\n-- Connection: ${conn.name} | Database: ${db}\n\n`;
     try {
       const ddl = await Call.ByName(
-        'dhub/internal/services.SchemaService.GetObjectDDL',
+        'koda-db/internal/services.SchemaService.GetObjectDDL',
         conn.id,
         db,
         db,
@@ -2719,7 +2719,7 @@ export const DatabaseExplorer: React.FC<DatabaseExplorerProps> = ({ onCollapse }
     let content = `-- Sequence: ${seqName}\n-- Connection: ${conn.name} | Database: ${db} | Schema: ${schema}\n\n`;
     try {
       const ddl = await Call.ByName(
-        'dhub/internal/services.SchemaService.GetObjectDDL',
+        'koda-db/internal/services.SchemaService.GetObjectDDL',
         conn.id,
         db,
         schema,
@@ -2824,7 +2824,7 @@ export const DatabaseExplorer: React.FC<DatabaseExplorerProps> = ({ onCollapse }
     let ddlLoaded = false;
     try {
       const ddl = await Call.ByName(
-        'dhub/internal/services.SchemaService.GetObjectDDL',
+        'koda-db/internal/services.SchemaService.GetObjectDDL',
         conn.id,
         db,
         schema,
@@ -2932,7 +2932,7 @@ export const DatabaseExplorer: React.FC<DatabaseExplorerProps> = ({ onCollapse }
     let content = `-- Trigger: ${triggerName}\n-- Connection: ${conn.name} | Database: ${db} | Schema: ${schema}\n\n`;
     try {
       const ddl = await Call.ByName(
-        'dhub/internal/services.SchemaService.GetObjectDDL',
+        'koda-db/internal/services.SchemaService.GetObjectDDL',
         conn.id,
         db,
         schema,
@@ -6320,7 +6320,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                     closeContextMenu();
                     try {
                       const st: any = await Call.ByName(
-                        'dhub/internal/services.SchemaService.GetPgVectorStatus',
+                        'koda-db/internal/services.SchemaService.GetPgVectorStatus',
                         conn.id,
                         dbName
                       );
@@ -6336,7 +6336,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                         });
                         if (!ok) return;
                         const res: any = await Call.ByName(
-                          'dhub/internal/services.SchemaService.InstallOrUpgradePgVector',
+                          'koda-db/internal/services.SchemaService.InstallOrUpgradePgVector',
                           conn.id,
                           dbName,
                           'install'
@@ -6350,7 +6350,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                         });
                         if (!ok) return;
                         const res: any = await Call.ByName(
-                          'dhub/internal/services.SchemaService.InstallOrUpgradePgVector',
+                          'koda-db/internal/services.SchemaService.InstallOrUpgradePgVector',
                           conn.id,
                           dbName,
                           'upgrade'

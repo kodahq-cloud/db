@@ -5,7 +5,7 @@ import (
 	"database/sql"
 	"strings"
 
-	"dhub/internal/driver"
+	"koda-db/internal/driver"
 )
 
 // IndexRow is one row of information_schema.statistics.

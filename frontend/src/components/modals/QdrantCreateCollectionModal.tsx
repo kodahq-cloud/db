@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { X, Plus, Trash2, ChevronDown, ChevronRight, Layers, Loader2 } from 'lucide-react';
 import { ConnectionConfig } from '../../types/domain';
-import { QueryService, SchemaService } from '../../../bindings/dhub/internal/services';
+import { QueryService, SchemaService } from '../../../bindings/koda-db/internal/services';
 import { alertError, alertSuccess, alertWarning } from '../../stores/useAlertStore';
 import { useWorkbenchStore } from '../../stores/useWorkbenchStore';
 import { useConnectionStore } from '../../stores/useConnectionStore';

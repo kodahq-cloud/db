@@ -8,10 +8,10 @@ export function getColWidthsStorageKey(
   columns?: ColumnMeta[]
 ): string {
   if (tableName) {
-    return `dhub:col_widths:table:${connectionId || 'default'}:${database || ''}:${tableName}`;
+    return `koda-db:col_widths:table:${connectionId || 'default'}:${database || ''}:${tableName}`;
   }
   const colSig = (columns || []).map((c) => c.name).slice(0, 10).join(',');
-  return `dhub:col_widths:query:${tabId || 'default'}:${colSig}`;
+  return `koda-db:col_widths:query:${tabId || 'default'}:${colSig}`;
 }
 
 export function saveColWidths(key: string, widths: Record<string, number>) {

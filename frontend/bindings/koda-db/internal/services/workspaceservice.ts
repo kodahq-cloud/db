@@ -14,85 +14,85 @@ import * as store$0 from "../store/models.js";
 import * as $models from "./models.js";
 
 export function DeleteSnippet(id: string): $CancellablePromise<void> {
-    return $Call.ByID(2204935769, id);
+    return $Call.ByID(1022854376, id);
 }
 
 export function DeleteWorksheet(id: string): $CancellablePromise<void> {
-    return $Call.ByID(825634916, id);
+    return $Call.ByID(2657544793, id);
 }
 
 export function DeleteWorkspace(id: string): $CancellablePromise<void> {
-    return $Call.ByID(2457642497, id);
+    return $Call.ByID(3816056536, id);
 }
 
 export function ExportConfig(includeConnections: boolean, includePasswords: boolean): $CancellablePromise<string> {
-    return $Call.ByID(3831336023, includeConnections, includePasswords);
+    return $Call.ByID(4085954744, includeConnections, includePasswords);
 }
 
 export function GetQueryHistory(connectionID: string, limit: number): $CancellablePromise<store$0.QueryHistoryEntry[] | null> {
-    return $Call.ByID(659553081, connectionID, limit);
+    return $Call.ByID(3198693608, connectionID, limit);
 }
 
 export function GetSettings(): $CancellablePromise<{ [_ in string]?: string } | null> {
-    return $Call.ByID(522312764);
+    return $Call.ByID(2298231865);
 }
 
 export function GetWorksheet(id: string): $CancellablePromise<store$0.Worksheet | null> {
-    return $Call.ByID(3848255231, id);
+    return $Call.ByID(2828262756, id);
 }
 
 export function GetWorkspace(id: string): $CancellablePromise<store$0.WorkspaceSnapshot | null> {
-    return $Call.ByID(980400370, id);
+    return $Call.ByID(165303041, id);
 }
 
 export function ImportConfig(jsonContent: string, opts: $models.ConfigImportOptions): $CancellablePromise<$models.ConfigImportResult | null> {
-    return $Call.ByID(3770039104, jsonContent, opts);
+    return $Call.ByID(2033866615, jsonContent, opts);
 }
 
 export function ListSnippets(): $CancellablePromise<store$0.QuerySnippet[] | null> {
-    return $Call.ByID(4088825397);
+    return $Call.ByID(2115185362);
 }
 
 export function ListWorksheets(connectionID: string): $CancellablePromise<store$0.Worksheet[] | null> {
-    return $Call.ByID(3290411218, connectionID);
+    return $Call.ByID(93028841, connectionID);
 }
 
 export function ListWorkspaces(): $CancellablePromise<store$0.WorkspaceSnapshot[] | null> {
-    return $Call.ByID(1872458117);
+    return $Call.ByID(2047585594);
 }
 
 export function ReadConfigFile(filePath: string): $CancellablePromise<string> {
-    return $Call.ByID(4189743391, filePath);
+    return $Call.ByID(4157160748, filePath);
 }
 
 export function RenameWorkspace(id: string, newName: string): $CancellablePromise<void> {
-    return $Call.ByID(1131596734, id, newName);
+    return $Call.ByID(1707375387, id, newName);
 }
 
 export function SaveConfigFile(filePath: string, content: string): $CancellablePromise<void> {
-    return $Call.ByID(766412330, filePath, content);
+    return $Call.ByID(3424046841, filePath, content);
 }
 
 export function SaveSetting(key: string, value: string): $CancellablePromise<void> {
-    return $Call.ByID(3044459230, key, value);
+    return $Call.ByID(2708080715, key, value);
 }
 
 export function SaveSnippet(sn: store$0.QuerySnippet): $CancellablePromise<string> {
-    return $Call.ByID(1526561531, sn);
+    return $Call.ByID(2609688062, sn);
 }
 
 export function SaveWorksheet(ws: store$0.Worksheet): $CancellablePromise<string> {
-    return $Call.ByID(3347542458, ws);
+    return $Call.ByID(2722405091, ws);
 }
 
 export function SaveWorkspace(ws: store$0.WorkspaceSnapshot): $CancellablePromise<string> {
-    return $Call.ByID(1480648211, ws);
+    return $Call.ByID(40233558, ws);
 }
 
 export function SetActiveWorkspace(id: string): $CancellablePromise<void> {
-    return $Call.ByID(2830475372, id);
+    return $Call.ByID(245576067, id);
 }
 
 export function ValidateConfigFile(jsonContent: string): $CancellablePromise<$models.ConfigImportSummary | null> {
-    return $Call.ByID(289571285, jsonContent);
+    return $Call.ByID(762617630, jsonContent);
 }
