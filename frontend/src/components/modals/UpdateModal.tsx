@@ -76,7 +76,7 @@ export const UpdateModal: React.FC = () => {
                 </span>
               </div>
               <p className="text-[11px] text-zinc-400">
-                A newer version of DHub was found. Would you like to update now?
+                A newer version of Koda DB was found. Would you like to update now?
               </p>
             </div>
           </div>
@@ -189,7 +189,7 @@ export const UpdateModal: React.FC = () => {
                   {getPlatformLabel(updateInfo.platformOS)}
                 </span>
                 <p className="text-zinc-400 text-[10px] mt-0.5">
-                  Update will be downloaded directly inside DHub and applied seamlessly without requiring browser intervention. If you choose <span className="text-zinc-200 font-medium">Update Later</span>, you can still view release details and install anytime in <span className="text-blue-400 font-medium">Settings → Version</span>.
+                  Update will be downloaded directly inside Koda DB and applied seamlessly without requiring browser intervention. If you choose <span className="text-zinc-200 font-medium">Update Later</span>, you can still view release details and install anytime in <span className="text-blue-400 font-medium">Settings → Version</span>.
                 </p>
               </div>
             </div>

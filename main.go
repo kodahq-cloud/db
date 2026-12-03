@@ -62,12 +62,12 @@ func main() {
 	updateSvc := services.NewUpdateService(func() *application.App { return wailsApp })
 
 	wailsApp = application.New(application.Options{
-		Name:        "DHub",
-		Description: "High-Performance Multi-Database IDE",
+		Name:        "Koda DB",
+		Description: "Unified Database Studio for Cloud & Local Clusters",
 		Icon:        appIcon,
 		Linux: application.LinuxOptions{
 			ProgramName:   "dhub",
-			ApplicationID: "com.asdev.dhub",
+			ApplicationID: "cloud.kodahq.db",
 		},
 		Services: []application.Service{
 			application.NewService(connSvc),
@@ -86,14 +86,14 @@ func main() {
 	})
 
 	wailsApp.Window.NewWithOptions(application.WebviewWindowOptions{
-		Title:            "DHub",
+		Title:            "Koda DB",
 		Width:            1440,
 		Height:           900,
 		MinWidth:         1024,
 		MinHeight:        640,
 		StartState:       application.WindowStateMaximised,
 		Frameless:        true,
-		BackgroundColour: application.NewRGB(18, 19, 23), // DataGrip Islands Dark
+		BackgroundColour: application.NewRGB(10, 15, 29), // Koda DB Dark Canvas (#0A0F1D)
 		URL:              "/",
 		Linux: application.LinuxWindow{
 			Icon: appIcon,

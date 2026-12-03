@@ -218,7 +218,7 @@ const DataGridRowInner: React.FC<DataGridRowProps> = ({
                   onTabNext={() => onTabNextFromEditor(vIdx, cIdx)}
                 />
               ) : displayVal === null || displayVal === undefined ? (
-                <span className={isSelected ? 'text-blue-200/80 italic' : 'text-zinc-600 italic'}>
+                <span className={isSelected ? 'text-blue-200/80 italic text-[12px]' : 'text-[#6B7280] italic text-[12px]'}>
                   NULL
                 </span>
               ) : maskSensitiveData && isSensitiveColumn(col.name) ? (

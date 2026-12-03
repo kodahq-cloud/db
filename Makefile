@@ -1,5 +1,5 @@
 # ==============================================================================
-# DHub - Makefile for Development & Multi-Platform Builds (Wails v3)
+# Koda DB - Makefile for Development & Multi-Platform Builds (Wails v3)
 # ==============================================================================
 
 WAILS ?= wails3

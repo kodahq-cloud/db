@@ -67,7 +67,7 @@ export const WorkbenchStatusBar: React.FC<WorkbenchStatusBarProps> = ({
           <HelpCircle className="h-3 w-3 text-blue-400" />
           <span>Help ({isMac ? '⌘H' : 'Ctrl+H'})</span>
         </button>
-        <span>DHub Desktop v{APP_VERSION}</span>
+        <span>Koda DB v{APP_VERSION}</span>
       </div>
     </footer>
   );

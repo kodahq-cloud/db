@@ -2048,7 +2048,7 @@ export const SqlWorksheet: React.FC<SqlWorksheetProps> = ({
           {!isRunning ? (
             <button
               onClick={() => executeWithChecks(extractActiveStatement(), database)}
-              className="flex items-center justify-center rounded bg-emerald-600/90 p-1.5 font-medium text-white hover:bg-emerald-500 transition-colors shadow-sm cursor-pointer"
+              className="flex items-center justify-center rounded-[6px] bg-[#10B981] p-1.5 font-semibold text-[#0A0F1D] hover:bg-[#059669] transition-colors shadow-sm cursor-pointer"
               title={`Run — Execute Statement at Cursor (${modKey}+Enter)`}
             >
               <Play className="h-3.5 w-3.5 fill-current" />
@@ -2628,7 +2628,7 @@ export const SqlWorksheet: React.FC<SqlWorksheetProps> = ({
           height="100%"
           defaultLanguage="sql"
           language={getDriverCapabilities(connection?.driver).category === 'document' ? 'mongodb' : 'sql'}
-          theme={theme === 'light' ? 'vs' : 'vs-dark'}
+          theme={theme === 'light' ? 'vs' : 'koda-db-dark'}
           value={sql}
           onChange={(v) => onChange(v ?? '')}
           onMount={handleEditorDidMount}

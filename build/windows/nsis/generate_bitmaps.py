@@ -9,17 +9,17 @@ w, h = 164, 314
 banner = Image.new('RGB', (w, h), (18, 22, 34))
 draw = ImageDraw.Draw(banner)
 
-# Vertical dark gradient from (14, 24, 18) to (22, 38, 28)
+# Vertical dark gradient from #0A0F1D (10, 15, 29) to #111827 (17, 24, 39)
 for y in range(h):
     ratio = y / h
-    r = int(14 + (22 - 14) * ratio)
-    g = int(24 + (38 - 24) * ratio)
-    b = int(18 + (28 - 18) * ratio)
+    r = int(10 + (17 - 10) * ratio)
+    g = int(15 + (24 - 15) * ratio)
+    b = int(29 + (39 - 29) * ratio)
     draw.line([(0, y), (w, y)], fill=(r, g, b))
 
-# Subtle decorative accent lines at bottom
-draw.line([(16, h - 35), (w - 16, h - 35)], fill=(34, 84, 54), width=1)
-draw.line([(16, h - 33), (80, h - 33)], fill=(22, 163, 74), width=2)
+# Subtle decorative accent lines at bottom (#242E42 and #10B981)
+draw.line([(16, h - 35), (w - 16, h - 35)], fill=(36, 46, 66), width=1)
+draw.line([(16, h - 33), (84, h - 33)], fill=(16, 185, 129), width=2)
 
 # Place resized icon centered at top
 icon_size = 80

@@ -6,7 +6,7 @@ import * as monacoApi from 'monaco-editor/editor/editor.api.js';
 import editorWorker from 'monaco-editor/editor/editor.worker.js?worker';
 import jsonWorker from 'monaco-editor/language/json/json.worker.js?worker';
 
-// Languages used by DHub (SQL dialects, Redis, HTML, XML, JSON)
+// Languages used by Koda DB (SQL dialects, Redis, HTML, XML, JSON)
 import 'monaco-editor/languages/definitions/sql/register.js';
 import 'monaco-editor/languages/definitions/pgsql/register.js';
 import 'monaco-editor/languages/definitions/mysql/register.js';
@@ -124,6 +124,33 @@ if (monaco?.languages && !monaco.languages.getLanguages().some((l) => l.id === '
         range,
       }));
       return { suggestions };
+    },
+  });
+}
+
+// Register Koda DB Dark Canvas theme
+if (monaco?.editor) {
+  monaco.editor.defineTheme('koda-db-dark', {
+    base: 'vs-dark',
+    inherit: true,
+    rules: [],
+    colors: {
+      'editor.background': '#0A0F1D',
+      'editor.foreground': '#F9FAFB',
+      'editor.lineHighlightBackground': '#111827',
+      'editor.selectionBackground': '#10B98133',
+      'editor.inactiveSelectionBackground': '#10B9811F',
+      'editorCursor.foreground': '#10B981',
+      'editorLineNumber.foreground': '#6B7280',
+      'editorLineNumber.activeForeground': '#10B981',
+      'editorGutter.background': '#0A0F1D',
+      'editorWidget.background': '#111827',
+      'editorWidget.border': '#242E42',
+      'editorSuggestWidget.background': '#111827',
+      'editorSuggestWidget.border': '#242E42',
+      'editorSuggestWidget.selectedBackground': '#1A2234',
+      'editorHoverWidget.background': '#111827',
+      'editorHoverWidget.border': '#242E42',
     },
   });
 }

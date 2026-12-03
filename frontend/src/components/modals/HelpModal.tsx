@@ -173,7 +173,7 @@ const SQL_SNIPPETS: SnippetItem[] = [
   {
     label: 'Dynamic Named Parameters',
     code: 'SELECT * FROM orders\nWHERE customer_id = :customer_id\n  AND status = :status\nLIMIT 100;',
-    description: 'DHub prompts you to enter parameter values interactively before running.',
+    description: 'Koda DB prompts you to enter parameter values interactively before running.',
   },
   {
     label: 'Positional Parameters (? / $1)',
@@ -240,7 +240,7 @@ const FAQ_ITEMS: Array<{ q: string; a: string; tags: string[] }> = [
   },
   {
     q: 'How does SSH Host Key Verification (TOFU) work?',
-    a: 'DHub uses Trust-On-First-Use (TOFU) against its own isolated `known_hosts` store. On the first SSH tunnel connection, the host key fingerprint is saved. If a server key changes unexpectedly later, DHub rejects the connection to guard against man-in-the-middle attacks.',
+    a: 'Koda DB uses Trust-On-First-Use (TOFU) against its own isolated `known_hosts` store. On the first SSH tunnel connection, the host key fingerprint is saved. If a server key changes unexpectedly later, Koda DB rejects the connection to guard against man-in-the-middle attacks.',
     tags: ['ssh', 'tunnel', 'known_hosts', 'fingerprint', 'security'],
   },
   {
@@ -250,12 +250,12 @@ const FAQ_ITEMS: Array<{ q: string; a: string; tags: string[] }> = [
   },
   {
     q: 'Where are my connections, passwords, and worksheets stored?',
-    a: 'Connections, folders, worksheets, snippets, workspaces, and query history are persisted locally in DHub’s SQLite database. Passwords and SSH credentials are stored in your OS Keyring whenever available, with encrypted AES-GCM fallback.',
+    a: 'Connections, folders, worksheets, snippets, workspaces, and query history are persisted locally in Koda DB’s SQLite database. Passwords and SSH credentials are stored in your OS Keyring whenever available, with encrypted AES-GCM fallback.',
     tags: ['storage', 'sqlite', 'keyring', 'password', 'backup'],
   },
   {
     q: 'What happens if I close a tab with an uncommitted manual transaction?',
-    a: 'DHub automatically issues a rollback on the open transaction when the worksheet tab is closed, ensuring uncommitted locks are not left dangling on your database server.',
+    a: 'Koda DB automatically issues a rollback on the open transaction when the worksheet tab is closed, ensuring uncommitted locks are not left dangling on your database server.',
     tags: ['transaction', 'rollback', 'manual', 'commit'],
   },
   {
@@ -288,7 +288,7 @@ const SEARCHABLE_TOPICS: SearchableTopic[] = [
     title: 'Workspace Layout & Panels',
     keywords: ['sidebar', 'explorer', 'workspaces', 'bottom panel', 'consoles', 'views', 'layout'],
     summary:
-      'DHub organizes your workspace into a collapsible Left Sidebar (Explorer & Workspaces), Center Workbench (Tabs & Editor/Grid), Bottom Services Panel (Results, Output, History, Explain), and Right Sidebar (Consoles & Value Viewer).',
+      'Koda DB organizes your workspace into a collapsible Left Sidebar (Explorer & Workspaces), Center Workbench (Tabs & Editor/Grid), Bottom Services Panel (Results, Output, History, Explain), and Right Sidebar (Consoles & Value Viewer).',
   },
   {
     id: 'db-sql',
@@ -574,7 +574,7 @@ export const HelpModal: React.FC = () => {
               </div>
               <div>
                 <h2 className="text-sm font-semibold text-zinc-100 flex items-center gap-2">
-                  <span>DHub Help &amp; User Guide</span>
+                  <span>Koda DB Help &amp; User Guide</span>
                   {activeConn && (
                     <span className="inline-flex items-center gap-1 rounded bg-[#1e2027] border border-[#2e313d] px-1.5 py-0.5 text-[10px] font-mono text-zinc-300 font-normal">
                       <DbDriverIcon driver={activeConn.driver} className="h-3 w-3" />
@@ -736,10 +736,10 @@ export const HelpModal: React.FC = () => {
                   <div className="space-y-6">
                     <div>
                       <h3 className="text-sm font-semibold text-zinc-100">
-                        Welcome to DHub Desktop
+                        Welcome to Koda DB
                       </h3>
                       <p className="text-[11px] text-zinc-400 mt-1 leading-relaxed">
-                        DHub is a keyboard-first multi-database IDE supporting 11 SQL, OLAP, &amp; NoSQL
+                        Koda DB is a keyboard-first multi-database IDE supporting 11 SQL, OLAP, &amp; NoSQL
                         engines with high-speed virtualized grids, safe inline editing, SSH/SSL
                         tunneling, schema tools, and workspace sessions.
                       </p>
@@ -906,7 +906,7 @@ export const HelpModal: React.FC = () => {
                         Supported Database Engines &amp; Query Guides
                       </h3>
                       <p className="text-[11px] text-zinc-400 mt-1">
-                        DHub ships with built-in drivers. Select any example below to copy it or
+                        Koda DB ships with built-in drivers. Select any example below to copy it or
                         insert it directly into your active Query Console.
                       </p>
                     </div>
@@ -952,7 +952,7 @@ export const HelpModal: React.FC = () => {
                         </h4>
                       </div>
                       <p className="text-[11px] text-zinc-400 leading-relaxed">
-                        DHub automatically samples up to 50 documents to infer collection fields and
+                        Koda DB automatically samples up to 50 documents to infer collection fields and
                         indexes. In the Query Console, you can mix <strong>Mongo Shell methods</strong>,{' '}
                         <strong>SQL-like SELECT queries</strong>, or <strong>raw JSON commands</strong>.
                       </p>
@@ -1325,7 +1325,7 @@ export const HelpModal: React.FC = () => {
                         Keyboard Shortcuts Reference
                       </h3>
                       <p className="text-[11px] text-zinc-400 mt-1">
-                        DHub is built for keyboard-first navigation across Windows, Linux, and macOS.
+                        Koda DB is built for keyboard-first navigation across Windows, Linux, and macOS.
                       </p>
                     </div>
 
@@ -1391,7 +1391,7 @@ export const HelpModal: React.FC = () => {
         {/* Footer */}
         <div className="flex h-12 items-center justify-between border-t border-[#272932] px-5 bg-[#14151a] shrink-0">
           <div className="flex items-center gap-3 text-[11px] text-zinc-400">
-            <span className="font-mono">DHub Desktop v{APP_VERSION}</span>
+            <span className="font-mono">Koda DB v{APP_VERSION}</span>
             <span className="text-zinc-600">•</span>
             <span>Full offline guide also available in docs/USER_GUIDE.md</span>
           </div>

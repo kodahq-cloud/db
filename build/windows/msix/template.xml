@@ -10,24 +10,24 @@
     <Installer
         Path="dhub"
         Arguments=""
-        InstallLocation="C:\Program Files\asdev\My Product">
+        InstallLocation="C:\Program Files\Koda\Koda DB">
     </Installer>
     <PackageInformation
-        PackageName="My Product"
-        PackageDisplayName="My Product"
-        PublisherName="CN=asdev"
-        PublisherDisplayName="asdev"
+        PackageName="Koda DB"
+        PackageDisplayName="Koda DB"
+        PublisherName="CN=Koda"
+        PublisherDisplayName="Koda"
         Version="0.3.20.0"
-        PackageDescription="A dhub application">
+        PackageDescription="Unified Database Studio for Cloud &amp; Local Clusters">
         <Capabilities>
             <Capability Name="runFullTrust" />
             
         </Capabilities>
         <Applications>
             <Application
-                Id="com.asdev.dhub"
-                Description="A dhub application"
-                DisplayName="My Product"
+                Id="cloud.kodahq.db"
+                Description="Unified Database Studio for Cloud &amp; Local Clusters"
+                DisplayName="Koda DB"
                 ExecutableName="dhub"
                 EntryPoint="Windows.FullTrustApplication">
                 
@@ -41,9 +41,9 @@
         </Dependencies>
         <Properties>
             <Framework>false</Framework>
-            <DisplayName>My Product</DisplayName>
-            <PublisherDisplayName>asdev</PublisherDisplayName>
-            <Description>A dhub application</Description>
+            <DisplayName>Koda DB</DisplayName>
+            <PublisherDisplayName>Koda</PublisherDisplayName>
+            <Description>Unified Database Studio for Cloud &amp; Local Clusters</Description>
             <Logo>Assets\AppIcon.png</Logo>
         </Properties>
     </PackageInformation>

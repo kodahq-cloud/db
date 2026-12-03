@@ -151,7 +151,7 @@ export const QdrantInfoModal: React.FC<QdrantInfoModalProps> = ({
       await runRest(
         `POST /locks\n${JSON.stringify({
           write: nextWrite,
-          error_message: nextWrite ? 'Write lock enabled via DHub' : '',
+          error_message: nextWrite ? 'Write lock enabled via Koda DB' : '',
         })}`
       );
       alertSuccess(`Write lock ${nextWrite ? 'enabled' : 'disabled'}.`, 'Locks Updated');

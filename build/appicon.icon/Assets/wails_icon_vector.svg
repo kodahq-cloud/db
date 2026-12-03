@@ -1,78 +1,41 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="100%" height="100%" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" fill="none">
   <defs>
-    <linearGradient id="dhub-badge-bg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#16a34a" />
-      <stop offset="100%" stop-color="#15803d" />
+    <linearGradient id="koda-badge-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0F172A" />
+      <stop offset="100%" stop-color="#0A0F1D" />
     </linearGradient>
-    <linearGradient id="dhub-badge-border" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.18" />
-      <stop offset="50%" stop-color="#ffffff" stop-opacity="0.06" />
-      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.02" />
+    <linearGradient id="koda-badge-border" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#10B981" stop-opacity="0.55" />
+      <stop offset="50%" stop-color="#10B981" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#10B981" stop-opacity="0.4" />
     </linearGradient>
-    <linearGradient id="dhub-mark-grad" gradientUnits="userSpaceOnUse" x1="300" y1="220" x2="720" y2="760">
-      <stop offset="0%" stop-color="#ffffff" />
-      <stop offset="65%" stop-color="#f8fafc" />
-      <stop offset="100%" stop-color="#e2e8f0" />
+    <linearGradient id="koda-db-grad" x1="200" y1="180" x2="824" y2="844" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34D399" />
+      <stop offset="55%" stop-color="#10B981" />
+      <stop offset="100%" stop-color="#059669" />
     </linearGradient>
+    <mask id="koda-db-cutout">
+      <rect x="0" y="0" width="1024" height="1024" fill="#ffffff" />
+      <rect x="448" y="544" width="440" height="316" rx="64" fill="#000000" />
+    </mask>
   </defs>
 
-  <!-- Dimensional Squircle Base Frame (Green) -->
-  <rect x="32" y="32" width="960" height="960" rx="228" fill="url(#dhub-badge-bg)" />
-  <rect x="38" y="38" width="948" height="948" rx="222" stroke="url(#dhub-badge-border)" stroke-width="10" fill="none" />
+  <!-- Squircle Dark Canvas Base (#0A0F1D) -->
+  <rect x="32" y="32" width="960" height="960" rx="228" fill="url(#koda-badge-bg)" />
+  <rect x="40" y="40" width="944" height="944" rx="220" stroke="url(#koda-badge-border)" stroke-width="14" fill="none" />
 
-  <!-- Hub Network Radiating Lines & Nodes (PiHub style) -->
-  <g stroke="#ffffff" stroke-opacity="0.28" stroke-width="8" stroke-linecap="round">
-    <line x1="392" y1="286" x2="331" y2="233" />
-    <line x1="342" y1="364" x2="253" y2="323" />
-    <line x1="322" y1="490" x2="204" y2="490" />
-    <line x1="632" y1="286" x2="693" y2="233" />
-    <line x1="682" y1="364" x2="771" y2="323" />
-    <line x1="702" y1="490" x2="820" y2="490" />
-    <line x1="512" y1="758" x2="512" y2="826" />
-  </g>
-  <g fill="#ffffff">
-    <circle cx="314" cy="218" r="22" fill-opacity="0.22" />
-    <circle cx="314" cy="218" r="12" fill-opacity="0.38" />
-    <circle cx="234" cy="314" r="20" fill-opacity="0.22" />
-    <circle cx="234" cy="314" r="11" fill-opacity="0.38" />
-    <circle cx="174" cy="490" r="28" fill-opacity="0.22" />
-    <circle cx="174" cy="490" r="16" fill-opacity="0.40" />
-
-    <circle cx="710" cy="218" r="22" fill-opacity="0.22" />
-    <circle cx="710" cy="218" r="12" fill-opacity="0.38" />
-    <circle cx="790" cy="314" r="20" fill-opacity="0.22" />
-    <circle cx="790" cy="314" r="11" fill-opacity="0.38" />
-    <circle cx="850" cy="490" r="28" fill-opacity="0.22" />
-    <circle cx="850" cy="490" r="16" fill-opacity="0.40" />
-
-    <circle cx="512" cy="856" r="28" fill-opacity="0.22" />
-    <circle cx="512" cy="856" r="16" fill-opacity="0.40" />
+  <!-- 3-Tier Geometric Database Cylinder -->
+  <g mask="url(#koda-db-cutout)" stroke="url(#koda-db-grad)" stroke-width="46" stroke-linecap="round" stroke-linejoin="round">
+    <ellipse cx="468" cy="296" rx="228" ry="80" />
+    <path d="M 240 296 L 240 698 C 240 742 342 778 468 778 C 594 778 696 742 696 698 L 696 296" />
+    <path d="M 240 430 C 240 474 342 510 468 510 C 594 510 696 474 696 430" />
+    <path d="M 240 564 C 240 608 342 644 468 644 C 594 644 696 608 696 564" />
   </g>
 
-  <!-- Centered 3-Tier Database Cylinder (No D) -->
-  <g>
-    <ellipse cx="512" cy="296" rx="158" ry="54" fill="url(#dhub-mark-grad)" />
-    <path
-      d="M 354 338 A 8 8 0 0 1 370 338 A 142 40 0 0 0 654 338 A 8 8 0 0 1 670 338 L 670 416 A 158 54 0 0 1 354 416 Z"
-      fill="url(#dhub-mark-grad)"
-      fill-opacity="0.95"
-    />
-    <path
-      d="M 354 458 A 8 8 0 0 1 370 458 A 142 40 0 0 0 654 458 A 8 8 0 0 1 670 458 L 670 536 A 158 54 0 0 1 354 536 Z"
-      fill="url(#dhub-mark-grad)"
-      fill-opacity="0.88"
-    />
+  <!-- </> Code Brackets Accent (#10B981) -->
+  <g stroke="#10B981" stroke-width="50" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 556 644 L 478 708 L 556 772" />
+    <path d="M 768 644 L 846 708 L 768 772" />
+    <line x1="696" y1="620" x2="628" y2="796" />
   </g>
-
-  <!-- DHub Wordmark -->
-  <text
-    x="512"
-    y="734"
-    text-anchor="middle"
-    fill="url(#dhub-mark-grad)"
-    font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
-    font-size="146"
-    font-weight="800"
-    letter-spacing="4"
-  >DHub</text>
 </svg>

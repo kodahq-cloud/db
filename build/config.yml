@@ -5,12 +5,12 @@ version: '3'
 
 # This information is used to generate the build assets.
 info:
-  companyName: "AskDev" # The name of the company
-  productName: "DHub" # The name of the application
-  productIdentifier: "com.asdev.dhub" # The unique product identifier
-  description: "Database Management System" # The application description
-  copyright: "(c) 2026, AskDev" # Copyright text
-  comments: "Product Aplication" # Comments
+  companyName: "Koda" # The name of the company
+  productName: "Koda DB" # The name of the application
+  productIdentifier: "cloud.kodahq.db" # The unique product identifier
+  description: "Unified Database Studio for Cloud & Local Clusters" # The application description
+  copyright: "(c) 2026, Koda" # Copyright text
+  comments: "Koda DB — Unified Database Studio" # Comments
   version: "0.3.20" # The application version
   # cfBundleIconName: "appicon" # The macOS icon name in Assets.car icon bundles (optional)
   #                               # Should match the name of your .icon file without the extension

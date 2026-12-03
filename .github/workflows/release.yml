@@ -1,15 +1,9 @@
-name: Release DHub
+name: Release Koda DB
 
 on:
   push:
     tags:
       - 'v*'
-    branches:
-      - main
-      - master
-    paths:
-      - 'pages/**'
-      - '.github/workflows/release.yml'
   workflow_dispatch:
     inputs:
       tag:
@@ -19,11 +13,9 @@ on:
 
 permissions:
   contents: write
-  pages: write
-  id-token: write
 
 concurrency:
-  group: 'release-and-pages-${{ github.ref }}'
+  group: 'release-${{ github.ref }}'
   cancel-in-progress: false
 
 jobs:
@@ -235,46 +227,3 @@ jobs:
           prerelease: false
           generate_release_notes: true
           files: dist-release/*
-
-  build-pages:
-    needs:
-      - prepare-version
-      - publish-release
-    if: always() && (needs.publish-release.result == 'success' || (github.event_name == 'push' && !startsWith(github.ref, 'refs/tags/v')))
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: read
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7.0.1
-        with:
-          ref: ${{ needs.prepare-version.outputs.target_branch || github.ref_name }}
-
-      - name: Generate Static Releases Data for Pages
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITHUB_REPOSITORY: ${{ github.repository }}
-        run: |
-          python3 scripts/generate-pages-data.py
-
-      - name: Setup Pages
-        uses: actions/configure-pages@v6.0.0
-
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@v4
-        with:
-          path: 'pages'
-
-  deploy-pages:
-    needs: build-pages
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-24.04
-    permissions:
-      pages: write
-      id-token: write
-    steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v5.0.1

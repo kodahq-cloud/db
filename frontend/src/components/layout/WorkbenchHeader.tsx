@@ -14,7 +14,7 @@ import {
   Maximize2,
 } from 'lucide-react';
 import { Window, System } from '@wailsio/runtime';
-import { DHubLogo } from '../common/DHubLogo';
+import { KodaDBLogo } from '../common/KodaDBLogo';
 import { WorkspaceSelector } from './WorkspaceSelector';
 import { HelpTab, useWorkbenchStore } from '../../stores/useWorkbenchStore';
 import { useSettingsStore } from '../../stores/useSettingsStore';
@@ -158,7 +158,7 @@ export const WorkbenchHeader: React.FC<WorkbenchHeaderProps> = ({
             </>
           )}
 
-          <DHubLogo variant="full" size={24} />
+          <KodaDBLogo variant="full" size={24} />
           <div className="h-4 w-px bg-[#272932]" />
           <WorkspaceSelector />
         </div>
@@ -262,7 +262,7 @@ export const WorkbenchHeader: React.FC<WorkbenchHeaderProps> = ({
               aria-label={`Update ${updateInfo.latestVersion} available`}
             >
               <Sparkles className="h-3 w-3 text-blue-400" />
-              <span>Update DHub</span>
+              <span>Update Koda DB</span>
             </button>
           )}
         </div>

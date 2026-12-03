@@ -1,12 +1,11 @@
-# DHub
+# Koda DB
 
-[![Version](https://img.shields.io/badge/version-v0.3.20-blue.svg)](https://github.com/tss182/dhub/releases/latest)
-[![Download](https://img.shields.io/badge/Download-GitHub%20Pages-10b981.svg)](https://tss182.github.io/dhub/)
+[![Version](https://img.shields.io/badge/version-v0.3.20-10b981.svg)](https://github.com/tss182/dhub/releases/latest)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
-A lightweight, high-performance, keyboard-first multi-database desktop client and SQL/NoSQL IDE built with **Go + Wails v3** and **React + TypeScript + Tailwind CSS v4 + Monaco Editor**.
+**Koda DB** (*Unified Database Studio for Cloud & Local Clusters*, part of [Koda](https://kodahq.cloud) — `db.kodahq.cloud`) is a lightweight, high-performance, keyboard-first multi-database desktop client and SQL/NoSQL IDE built with **Go + Wails v3** and **React + TypeScript + Tailwind CSS v4 + Monaco Editor**.
 
-Download the latest version (**v0.3.20**) for Windows, macOS, and Linux from the [DHub Download Page](https://tss182.github.io/dhub/) or [GitHub Releases](https://github.com/tss182/dhub/releases/latest).
+Download the latest version (**v0.3.20**) for Windows, macOS, and Linux from [GitHub Releases](https://github.com/tss182/dhub/releases/latest).
 
 For full usage instructions, engine-specific query guides, and troubleshooting, see the [User Guide](docs/USER_GUIDE.md) or press **`Ctrl+H`** (`⌘H`) inside the app to open the interactive **Help & User Guide**.
 
@@ -14,7 +13,7 @@ For full usage instructions, engine-specific query guides, and troubleshooting, 
 
 ## Supported Database Engines (11 Drivers)
 
-DHub supports relational SQL databases, analytical OLAP column stores, and specialized NoSQL & search engines out of the box:
+Koda DB supports relational SQL databases, analytical OLAP column stores, and specialized NoSQL & search engines out of the box:
 
 | Engine | Default Port | Category & Tag | Highlights |
 | :--- | :---: | :--- | :--- |

@@ -1,18 +1,34 @@
 @import "tailwindcss";
 @source "../..";
 
+@font-face {
+  font-family: "Inter";
+  src: url("/Inter-Medium.ttf") format("truetype");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 @layer base {
   :root {
-    --bg-canvas: #1e1f22;
-    --bg-island: #1e1f22;
-    --bg-island-hover: #2b2d30;
-    --border-island: #2b2d30;
-    --accent-blue: #3574f0;
-    --accent-emerald: #10b981;
-    --accent-rose: #f43f5e;
-    --accent-amber: #f59e0b;
-    --text-primary: #dfe1e5;
-    --text-muted: #868a91;
+    --font-ui: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --font-mono: "JetBrains Mono", "Fira Code", monospace;
+
+    --bg-canvas: #0A0F1D;
+    --bg-island: #111827;
+    --bg-island-hover: #1A2234;
+    --border-island: #242E42;
+    --border-focus: #374151;
+    --accent-emerald: #10B981;
+    --accent-emerald-hover: #059669;
+    --accent-emerald-soft: rgba(16, 185, 129, 0.12);
+    --accent-emerald-border: rgba(16, 185, 129, 0.35);
+    --accent-blue: #38BDF8;
+    --accent-rose: #EF4444;
+    --accent-amber: #F59E0B;
+    --text-primary: #F9FAFB;
+    --text-secondary: #9CA3AF;
+    --text-muted: #6B7280;
   }
 
   html, body, #root {
@@ -23,17 +39,17 @@
     overflow: hidden;
     background-color: var(--bg-canvas);
     color: var(--text-primary);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-family: var(--font-ui);
     user-select: none;
   }
 
   code, pre, .font-mono {
-    font-family: "JetBrains Mono", "Fira Code", monospace;
+    font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
   }
 }
 
-/* Custom scrollbars like JetBrains */
+/* Custom scrollbars */
 ::-webkit-scrollbar {
   width: 7px;
   height: 7px;
@@ -42,11 +58,11 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #393b40;
+  background: #242E42;
   border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #4e5157;
+  background: #374151;
 }
 
 /* Select & Options dark defaults */
@@ -54,21 +70,21 @@ select {
   -webkit-appearance: none;
   -moz-appearance: none;
   appearance: none;
-  background-color: #191a1c;
-  color: #dfe1e5;
+  background-color: #111827;
+  color: #F9FAFB;
 }
 select option,
 select optgroup {
-  background-color: #2b2d30;
-  color: #dfe1e5;
+  background-color: #1A2234;
+  color: #F9FAFB;
 }
 
-/* JetBrains New UI Dark Palette Overrides */
+/* Koda DB Dark Canvas Palette Overrides */
 html:not(.light):not([data-theme="light"]) {
   .bg-\[\#121317\],
   .bg-\[\#101115\],
   .bg-\[\#0e0f14\] {
-    background-color: #191a1c !important;
+    background-color: #0A0F1D !important;
   }
 
   .bg-\[\#14151a\],
@@ -76,7 +92,7 @@ html:not(.light):not([data-theme="light"]) {
   .bg-\[\#16171f\],
   .bg-\[\#181920\],
   .bg-\[\#191a20\] {
-    background-color: #1e1f22 !important;
+    background-color: #111827 !important;
   }
 
   .bg-\[\#1c1d28\],
@@ -100,20 +116,20 @@ html:not(.light):not([data-theme="light"]) {
   .bg-\[\#2e3242\],
   .bg-\[\#303342\],
   .bg-\[\#323541\] {
-    background-color: #2b2d30 !important;
+    background-color: #1A2234 !important;
   }
 
   .bg-\[\#23252c\]\/95 {
-    background-color: rgba(43, 45, 48, 0.96) !important;
+    background-color: rgba(26, 34, 52, 0.96) !important;
   }
 
   .bg-\[\#181920\]\/95,
   .bg-\[\#16171f\]\/95 {
-    background-color: rgba(30, 31, 34, 0.96) !important;
+    background-color: rgba(17, 24, 39, 0.96) !important;
   }
 
   .bg-\[\#14151a\]\/60 {
-    background-color: rgba(30, 31, 34, 0.75) !important;
+    background-color: rgba(10, 15, 29, 0.78) !important;
   }
 
   .hover\:bg-\[\#1c1d28\]:hover,
@@ -128,7 +144,7 @@ html:not(.light):not([data-theme="light"]) {
   .hover\:bg-\[\#2c303c\]:hover,
   .hover\:bg-\[\#2e3242\]:hover,
   .hover\:bg-\[\#323541\]:hover {
-    background-color: #2e3035 !important;
+    background-color: #1F293D !important;
   }
 
   .border-\[\#22242c\],
@@ -140,12 +156,12 @@ html:not(.light):not([data-theme="light"]) {
   .border-\[\#2d303f\],
   .border-\[\#2e313d\],
   .border-\[\#2e313f\] {
-    border-color: #2b2d30 !important;
+    border-color: #242E42 !important;
   }
 
   .border-\[\#3b3e4f\],
   .border-\[\#3b3f52\] {
-    border-color: #393b40 !important;
+    border-color: #374151 !important;
   }
 
   .bg-\[\#1b4ea3\] {
@@ -153,8 +169,43 @@ html:not(.light):not([data-theme="light"]) {
   }
 
   .bg-\[\#1e293b\] {
-    background-color: #2b2d30 !important;
+    background-color: #1A2234 !important;
   }
+}
+
+/* Koda DB Component Utilities */
+.btn-run-query {
+  background-color: #10B981;
+  color: #0A0F1D;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 6px;
+  border: none;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+.btn-run-query:hover {
+  background-color: #059669;
+}
+
+.koda-db-badge.connected {
+  background: rgba(16, 185, 129, 0.12);
+  color: #10B981;
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.koda-db-badge .dot {
+  width: 6px;
+  height: 6px;
+  background-color: #10B981;
+  border-radius: 50%;
 }
 
 /* Light Theme CSS Variables & Overrides (JetBrains New UI Light) */

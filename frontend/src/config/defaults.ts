@@ -11,7 +11,7 @@ export const APP_DEFAULTS = {
 
   // Editor & Appearance
   theme: 'dark' as ThemeMode,
-  editorFontSize: 13,
+  editorFontSize: 14,
   wordWrap: false,
   showMinimap: false,
   showAiChat: false,

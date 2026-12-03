@@ -8,15 +8,15 @@
   IgnorableNamespaces="uap3">
   
   <Identity 
-    Name="com.asdev.dhub"
-    Publisher="CN=asdev"
+    Name="cloud.kodahq.db"
+    Publisher="CN=Koda"
     Version="0.3.20.0" 
     ProcessorArchitecture="x64" />
   
   <Properties>
-    <DisplayName>My Product</DisplayName>
-    <PublisherDisplayName>asdev</PublisherDisplayName>
-    <Description>A dhub application</Description>
+    <DisplayName>Koda DB</DisplayName>
+    <PublisherDisplayName>Koda</PublisherDisplayName>
+    <Description>Unified Database Studio for Cloud &amp; Local Clusters</Description>
     <Logo>Assets\StoreLogo.png</Logo>
   </Properties>
   
@@ -29,10 +29,10 @@
   </Resources>
   
   <Applications>
-    <Application Id="com.asdev.dhub" Executable="dhub" EntryPoint="Windows.FullTrustApplication">
+    <Application Id="cloud.kodahq.db" Executable="dhub" EntryPoint="Windows.FullTrustApplication">
       <uap:VisualElements
-        DisplayName="My Product"
-        Description="A dhub application"
+        DisplayName="Koda DB"
+        Description="Unified Database Studio for Cloud &amp; Local Clusters"
         BackgroundColor="transparent"
         Square150x150Logo="Assets\Square150x150Logo.png"
         Square44x44Logo="Assets\Square44x44Logo.png">

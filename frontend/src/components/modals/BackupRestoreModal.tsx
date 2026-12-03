@@ -399,9 +399,9 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
                           />
                           <span>
                             {(toolStatus as any).isPortable
-                              ? 'DHub Portable SQL Engine'
+                              ? 'Koda DB Portable SQL Engine'
                               : toolStatus.source === 'downloaded'
-                              ? 'Downloaded (DHub Tools)'
+                              ? 'Downloaded (Koda DB Tools)'
                               : toolStatus.source === 'custom'
                               ? 'Custom Path Ready'
                               : 'Detected in PATH'}
@@ -462,7 +462,7 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
 
                 {(toolStatus as any)?.isPortable && (
                   <p className="text-[11px] text-cyan-300/80 bg-cyan-950/30 border border-cyan-500/20 rounded-lg px-2.5 py-1.5">
-                    Using <strong>DHub Portable SQL Engine</strong> (supports Schema, Data, Views, Triggers, and <code>.sql.gz</code>).{' '}
+                    Using <strong>Koda DB Portable SQL Engine</strong> (supports Schema, Data, Views, Triggers, and <code>.sql.gz</code>).{' '}
                     {drv === 'postgres'
                       ? `For binary .dump/.tar formats or Stored Routines, select a native ${activeTool} binary.`
                       : `For Stored Routines/Events, select a native ${activeTool} binary.`}
@@ -479,7 +479,7 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
                             {activeTool} is not installed on this computer
                           </div>
                           <div className="text-zinc-400 mt-0.5">
-                            Download the portable client tool directly into DHub to run{' '}
+                            Download the portable client tool directly into Koda DB to run{' '}
                             {isBackup ? 'backup' : 'restore'} without installing the full database server.
                           </div>
                         </div>

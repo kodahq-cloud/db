@@ -44,7 +44,7 @@ import { useUpdateStore } from '../../stores/useUpdateStore';
 import { useWorkbenchStore } from '../../stores/useWorkbenchStore';
 import { alertSuccess, alertError, alertWarning } from '../../stores/useAlertStore';
 import { COPY_FORMAT_LABELS, COPY_FORMAT_OPTIONS } from '../grid/CopyFormatSelector';
-import { DHubLogo } from '../common/DHubLogo';
+import { KodaDBLogo } from '../common/KodaDBLogo';
 import { APP_VERSION } from '../../version';
 import { Dialogs } from '@wailsio/runtime';
 import { WorkspaceService } from '../../../bindings/dhub/internal/services';
@@ -216,7 +216,7 @@ export const SettingsModal: React.FC = () => {
       let savedPath: string | null = null;
       try {
         const chosen = await Dialogs.SaveFile({
-          Title: 'Save DHub Configuration',
+          Title: 'Save Koda DB Configuration',
           Filename: defaultFilename,
           CanCreateDirectories: true,
           Filters: [
@@ -284,7 +284,7 @@ export const SettingsModal: React.FC = () => {
   const handleBrowseImportFile = async () => {
     try {
       const chosen: any = await Dialogs.OpenFile({
-        Title: 'Select DHub Configuration File',
+        Title: 'Select Koda DB Configuration File',
         CanChooseFiles: true,
         AllowsMultipleSelection: false,
         Filters: [
@@ -1050,9 +1050,9 @@ export const SettingsModal: React.FC = () => {
               <div className="space-y-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="flex items-start gap-3.5">
-                    <DHubLogo variant="badge" size={44} className="mt-0.5 shrink-0" />
+                    <KodaDBLogo variant="badge" size={44} className="mt-0.5 shrink-0" />
                     <div>
-                      <h3 className="text-sm font-semibold text-zinc-100">DHub Desktop</h3>
+                      <h3 className="text-sm font-semibold text-zinc-100">Koda DB</h3>
                       <p className="text-xs text-zinc-400 mt-0.5">
                         Modern high-performance Database Client &amp; SQL/NoSQL IDE.
                       </p>
@@ -1092,7 +1092,7 @@ export const SettingsModal: React.FC = () => {
                     )}
                   </div>
                   <p className="text-[11px] text-zinc-400">
-                    Check for new DHub releases, inspect changelogs, and install updates directly inside the app.
+                    Check for new Koda DB releases, inspect changelogs, and install updates directly inside the app.
                   </p>
                 </div>
 
@@ -1192,7 +1192,7 @@ export const SettingsModal: React.FC = () => {
                       <div>
                         <h4 className="text-xs font-semibold text-emerald-200 flex items-center gap-1.5">
                           <ShieldCheck className="h-4 w-4 text-emerald-400" />
-                          <span>{updateInfo.releaseTitle || `DHub ${updateInfo.latestVersion}`}</span>
+                          <span>{updateInfo.releaseTitle || `Koda DB ${updateInfo.latestVersion}`}</span>
                         </h4>
                         <div className="flex flex-wrap items-center gap-2 text-[10px] text-zinc-400 mt-1 font-mono">
                           {updateInfo.publishedAt && (
@@ -1353,7 +1353,7 @@ export const SettingsModal: React.FC = () => {
                   <div className="p-3 rounded-xl bg-[#191b22] border border-[#232530] text-zinc-300 text-[11px] flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
-                      <span>You are running the latest version of DHub ({updateInfo.latestVersion || `v${APP_VERSION}`}).</span>
+                      <span>You are running the latest version of Koda DB ({updateInfo.latestVersion || `v${APP_VERSION}`}).</span>
                     </div>
                     <button
                       type="button"
@@ -1382,7 +1382,7 @@ export const SettingsModal: React.FC = () => {
                       Check for updates automatically on startup
                     </h4>
                     <p className="text-[11px] text-zinc-400 mt-0.5 leading-relaxed">
-                      When enabled, DHub automatically checks for a newer version when opened and displays an update prompt modal if one is found.
+                      When enabled, Koda DB automatically checks for a newer version when opened and displays an update prompt modal if one is found.
                     </p>
                   </div>
                   <button
@@ -1405,7 +1405,7 @@ export const SettingsModal: React.FC = () => {
                       Check for updates periodically (every 10 minutes)
                     </h4>
                     <p className="text-[11px] text-zinc-400 mt-0.5 leading-relaxed">
-                      When enabled, DHub checks for a newer version every 10 minutes while the app is open.
+                      When enabled, Koda DB checks for a newer version every 10 minutes while the app is open.
                     </p>
                   </div>
                   <button
@@ -1583,10 +1583,10 @@ export const SettingsModal: React.FC = () => {
                       </div>
                       <div>
                         <p className="text-xs font-medium text-zinc-200">
-                          {isValidating ? 'Validating config file...' : 'Click to select or drag & drop a DHub config (.json) file'}
+                          {isValidating ? 'Validating config file...' : 'Click to select or drag & drop a Koda DB config (.json) file'}
                         </p>
                         <p className="text-[10px] text-zinc-500 mt-0.5">
-                          Supports full DHub backup or standalone preferences JSON
+                          Supports full Koda DB backup or standalone preferences JSON
                         </p>
                       </div>
                       {validationError && (

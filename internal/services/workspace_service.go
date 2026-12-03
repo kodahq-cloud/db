@@ -124,7 +124,7 @@ func (w *WorkspaceService) ExportConfig(includeConnections bool, includePassword
 	exportData := ConfigExportData{
 		Version:     "1.0",
 		ExportedAt:  time.Now().UTC().Format(time.RFC3339),
-		App:         "DHub",
+		App:         "Koda DB",
 		AppVersion:  version.CurrentVersion,
 		Settings:    settings,
 		Folders:     make([]store.ConnectionFolder, 0),

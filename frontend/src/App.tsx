@@ -127,7 +127,7 @@ import { WorkbenchHeader } from './components/layout/WorkbenchHeader';
 import { EmptyWorkbenchState } from './components/layout/EmptyWorkbenchState';
 import { TabContextMenu } from './components/layout/TabContextMenu';
 import { ColumnVisibilityPopover, resolveOrderedColumns } from './components/grid/ColumnVisibilityPopover';
-import { DHubLogo } from './components/common/DHubLogo';
+import { KodaDBLogo } from './components/common/KodaDBLogo';
 import { APP_VERSION } from './version';
 import {
   Database,

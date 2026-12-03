@@ -2760,9 +2760,9 @@ export const DataGrid: React.FC<DataGridProps> = ({
       : envType === 'dev'
       ? 'bg-[#244f3d] border-[#2f6b52]'
       : 'bg-[#14151a] border-[#272932]';
-  const gridTheadBg = 'bg-[#14151a]';
-  const gridCellBorder = 'border-[#272932]';
-  const gridRowClass = 'border-b border-[#22242c] bg-[#14151a] hover:bg-[#20222a] transition-colors';
+  const gridTheadBg = 'bg-[#111827]';
+  const gridCellBorder = 'border-[#1F2937]';
+  const gridRowClass = 'border-b border-[#1F2937] even:bg-[#111827] odd:bg-[#141C2E] hover:bg-[#1A2234] transition-colors';
 
   // Relational tables without a key cannot be edited safely; say so instead of silently disabling cells.
   const showNoKeyNotice =
