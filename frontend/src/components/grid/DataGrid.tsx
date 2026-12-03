@@ -33,6 +33,7 @@ import { MongoDocumentListView } from './MongoDocumentListView';
 import { MongoTreeView } from './MongoTreeView';
 import { MongoQueryBar } from './MongoQueryBar';
 import { CopyAsModal } from '../modals/CopyAsModal';
+import { BlobViewerModal } from '../modals/BlobViewerModal';
 
 const ExportModal = lazy(() =>
   import('../modals/ExportModal').then((m) => ({ default: m.ExportModal }))
@@ -240,6 +241,15 @@ export const DataGrid: React.FC<DataGridProps> = ({
   const [fkMapByCol, setFkMapByCol] = useState<Record<string, ForeignKeyMeta>>({});
 
   const [ttlModal, setTtlModal] = useState<TtlModalState | null>(null);
+  const [blobModal, setBlobModal] = useState<{
+    isOpen: boolean;
+    rowIndex: number;
+    colName: string;
+    colType?: string;
+    value: any;
+    isInsert: boolean;
+    isEditable: boolean;
+  } | null>(null);
   const [ttlMode, setTtlMode] = useState<'persist' | 'custom'>('custom');
   const [ttlAmount, setTtlAmount] = useState<string>('3600');
   const [ttlUnit, setTtlUnit] = useState<'s' | 'm' | 'h' | 'd'>('s');
@@ -459,6 +469,40 @@ export const DataGrid: React.FC<DataGridProps> = ({
         onSubmitChanges(true);
       }, 50);
     }
+  };
+
+  const handleOpenBlobModal = (
+    rowIndex: number,
+    colIndex: number,
+    currentDisplayVal: any,
+    isInsert: boolean,
+    isEditable: boolean
+  ) => {
+    const col = columns[colIndex];
+    if (!col) return;
+    setBlobModal({
+      isOpen: true,
+      rowIndex,
+      colName: col.name,
+      colType: col.dataType || col.rawType,
+      value: currentDisplayVal,
+      isInsert,
+      isEditable,
+    });
+  };
+
+  const handleSaveBlobModal = (newValue: string | null) => {
+    if (!blobModal || !blobModal.isEditable) return;
+    const { rowIndex, colName, isInsert } = blobModal;
+    if (isInsert) {
+      stageCellUpdate(tabId, rowIndex, {}, {}, colName, newValue);
+    } else {
+      const rowInArray = rowIndex >= (startOffset || 0) ? rowIndex - (startOffset || 0) : rowIndex;
+      const targetRow = rows[rowInArray] || rows[rowIndex];
+      const { originalRowValues, pkMap } = buildRowMetaMaps(targetRow);
+      stageCellUpdate(tabId, rowIndex, pkMap, originalRowValues, colName, newValue);
+    }
+    setBlobModal(null);
   };
 
   const handleCopyRawSql = async () => {
@@ -2448,7 +2492,8 @@ export const DataGrid: React.FC<DataGridProps> = ({
       !showAllFrozenModal &&
       !isCopyAsOpen &&
       !qdrantPointModal.isOpen &&
-      !qdrantFacetCol;
+      !qdrantFacetCol &&
+      !blobModal?.isOpen;
 
     if (!isTyping && !isMod && !e.altKey && e.key === 'Backspace') {
       if (selectionFocus && visualRows.length > 0 && columns.length > 0 && noModalOpen) {
@@ -2646,6 +2691,7 @@ export const DataGrid: React.FC<DataGridProps> = ({
     handleCellContextMenu,
     handleStartEdit,
     handleOpenTtlModal,
+    handleOpenBlobModal,
     handleFinishEdit,
     handleTabNextFromEditor,
     handleCancelEdit: () => {
@@ -2662,6 +2708,7 @@ export const DataGrid: React.FC<DataGridProps> = ({
     handleCellContextMenu,
     handleStartEdit,
     handleOpenTtlModal,
+    handleOpenBlobModal,
     handleFinishEdit,
     handleTabNextFromEditor,
     handleCancelEdit: () => {
@@ -2704,6 +2751,17 @@ export const DataGrid: React.FC<DataGridProps> = ({
   const stableOpenTtlModal = useCallback(
     (rowIndex: number, currentDisplayVal: any, isInsert: boolean) =>
       latestRowHandlersRef.current.handleOpenTtlModal(rowIndex, currentDisplayVal, isInsert),
+    []
+  );
+  const stableOpenBlobModal = useCallback(
+    (rowIndex: number, colIndex: number, currentDisplayVal: any, isInsert: boolean, isEditable: boolean) =>
+      latestRowHandlersRef.current.handleOpenBlobModal(
+        rowIndex,
+        colIndex,
+        currentDisplayVal,
+        isInsert,
+        isEditable
+      ),
     []
   );
   const stableFinishEdit = useCallback(() => latestRowHandlersRef.current.handleFinishEdit(), []);
@@ -3367,6 +3425,7 @@ export const DataGrid: React.FC<DataGridProps> = ({
                           onCellContextMenu={stableCellContextMenu}
                           onStartEdit={stableStartEdit}
                           onOpenTtlModal={stableOpenTtlModal}
+                          onOpenBlobModal={stableOpenBlobModal}
                           onEditValChange={setEditVal}
                           onFinishEdit={stableFinishEdit}
                           onCancelEdit={stableCancelEdit}
@@ -3500,6 +3559,7 @@ export const DataGrid: React.FC<DataGridProps> = ({
         onAddRow={handleAddRow}
         onDeleteActiveRow={handleDeleteActiveRow}
         onOpenTtlModal={handleOpenTtlModal}
+        onOpenBlobModal={handleOpenBlobModal}
         onStartEdit={handleStartEdit}
         onOpenRedisRenameModal={(oldKeyName) => setRedisRenameModal({ isOpen: true, oldKeyName })}
         onOpenUpdateQueryInTab={openUpdateQueryInTab}
@@ -3877,6 +3937,18 @@ export const DataGrid: React.FC<DataGridProps> = ({
           setIsCopyAsOpen(false);
         }}
       />
+
+      {blobModal && (
+        <BlobViewerModal
+          isOpen={blobModal.isOpen}
+          columnName={blobModal.colName}
+          columnType={blobModal.colType}
+          value={blobModal.value}
+          isEditable={blobModal.isEditable}
+          onClose={() => setBlobModal(null)}
+          onSave={handleSaveBlobModal}
+        />
+      )}
     </div>
   );
 };

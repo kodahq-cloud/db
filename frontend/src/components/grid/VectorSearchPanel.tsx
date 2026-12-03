@@ -21,14 +21,18 @@ import { useWorkbenchStore } from '../../stores/useWorkbenchStore';
 import { Call } from '@wailsio/runtime';
 import {
   detectPgVectorColumnKind,
-  floatArrayToBitString,
   getOpclassFor,
   parsePgBitVec,
   parsePgSparseVec,
 } from '../../utils/pgvector';
-import { QueryService } from '../../../bindings/koda-db/internal/services';
+import { QueryService, SchemaService } from '../../../bindings/koda-db/internal/services';
 import { EmbeddingBackfillModal } from '../modals/EmbeddingBackfillModal';
 import { quoteRedisArg } from '../../utils/redisQuote';
+import {
+  buildEsVectorSearchRest,
+  buildPgVectorSearchSql,
+  parseEsSparseQueryVector,
+} from './vectorSearchQueryBuilder';
 
 export type VectorDistanceMetric = 'cosine' | 'l2' | 'ip' | 'l1' | 'hamming' | 'jaccard';
 
@@ -96,10 +100,6 @@ export interface VectorSearchPanelProps {
   onToggleVisualization?: () => void;
   excludeVectors?: boolean;
   onToggleExcludeVectors?: () => void;
-}
-
-function quotePgIdent(ident: string): string {
-  return `"${ident.replace(/"/g, '""')}"`;
 }
 
 function quoteChIdent(ident: string): string {
@@ -426,13 +426,22 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
     [columns]
   );
 
+  const esSparseColumns = useMemo(
+    () =>
+      columns.filter((c) => {
+        const dt = (c.dataType || c.rawType || '').trim().toLowerCase();
+        return dt === 'sparse_vector' || dt === 'rank_features' || dt === 'rank_feature';
+      }),
+    [columns]
+  );
+
   const [isExpanded, setIsExpanded] = useState(false);
   const [qdrantMode, setQdrantMode] = useState<
     'similarity' | 'hybrid' | 'sparse' | 'recommend' | 'discover' | 'groupby' | 'formula' | 'matrix'
   >('similarity');
   // Elasticsearch Search Studio state
-  const [esMode, setEsMode] = useState<'fulltext' | 'knn' | 'hybrid' | 'mlt'>(() =>
-    vectorColumns.length > 0 ? 'knn' : 'fulltext'
+  const [esMode, setEsMode] = useState<'fulltext' | 'knn' | 'hybrid' | 'mlt' | 'sparse'>(() =>
+    vectorColumns.length > 0 ? 'knn' : esSparseColumns.length > 0 ? 'sparse' : 'fulltext'
   );
   const [esBm25Query, setEsBm25Query] = useState('');
   const [esTargetFields, setEsTargetFields] = useState('');
@@ -502,6 +511,11 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
   const [esOpenSearchKnn, setEsOpenSearchKnn] = useState(false);
   const [esQueryBoost, setEsQueryBoost] = useState<string>('1.0');
   const [esKnnBoost, setEsKnnBoost] = useState<string>('1.0');
+  const [esHybridFusion, setEsHybridFusion] = useState<'linear' | 'rrf'>('linear');
+  const [esRrfWindowSize, setEsRrfWindowSize] = useState<string>('');
+  const [esRrfRankConstant, setEsRrfRankConstant] = useState<string>('60');
+  const [esSparseCol, setEsSparseCol] = useState<string>('');
+  const [esSparseQuery, setEsSparseQuery] = useState<string>('');
   const [esMltLike, setEsMltLike] = useState('');
   const [esMltById, setEsMltById] = useState(false);
   const [discoverTarget, setDiscoverTarget] = useState('');
@@ -558,7 +572,8 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
   const [pgExactSearch, setPgExactSearch] = useState<boolean>(false);
   const [pgOversample, setPgOversample] = useState<number>(5);
   const [pgHybridTextCol, setPgHybridTextCol] = useState<string>('');
-  const [pgHybridLang, setPgHybridLang] = useState<'english' | 'indonesian' | 'simple'>('english');
+  const [pgHybridLang, setPgHybridLang] = useState<string>('english');
+  const [pgTsConfigs, setPgTsConfigs] = useState<string[]>(['english', 'indonesian', 'simple']);
   const [pgHybridQuery, setPgHybridQuery] = useState<string>('');
   const [pgRrfK, setPgRrfK] = useState<number>(60);
   const [pgRowId, setPgRowId] = useState<string>('');
@@ -613,15 +628,64 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
   }, [textColumns, pgHybridTextCol]);
 
   React.useEffect(() => {
+    if (!esSparseCol && esSparseColumns.length > 0) {
+      setEsSparseCol(esSparseColumns[0].name);
+    }
+  }, [esSparseColumns, esSparseCol]);
+
+  React.useEffect(() => {
+    if (driver !== 'elasticsearch') return;
+    const isKnnVec =
+      (activeVectorMeta?.dataType || '').toLowerCase().includes('knn_vector') ||
+      (activeVectorMeta?.rawType || '').toLowerCase().includes('knn_vector');
+    if (isKnnVec) {
+      setEsOpenSearchKnn(true);
+    }
+    if (!connectionId) return;
+    let cancelled = false;
+    SchemaService.GetServerInfo(connectionId)
+      .then((info) => {
+        if (cancelled || !info) return;
+        if ((info.flavor || '').toLowerCase().includes('opensearch')) {
+          setEsOpenSearchKnn(true);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [driver, connectionId, activeVectorMeta]);
+
+  React.useEffect(() => {
     if (driver !== 'postgres' || !isExpanded || !connectionId || !tableName) return;
     let cancelled = false;
     Promise.all([
       Call.ByName('koda-db/internal/services.SchemaService.GetPgVectorStatus', connectionId, database || 'postgres').catch(() => null),
       Call.ByName('koda-db/internal/services.SchemaService.GetTableVectorOverview', connectionId, database || 'postgres', schema || 'public', tableName).catch(() => null),
-    ]).then(([st, ov]) => {
+      QueryService.ExecuteQuery({
+        executionId: 'pg-ts-cfg-' + Date.now(),
+        connectionId,
+        database: database || 'postgres',
+        schema: schema || 'public',
+        sql: 'SELECT cfgname FROM pg_ts_config ORDER BY 1',
+        limit: 200,
+        offset: 0,
+      } as any).catch(() => null),
+    ]).then(([st, ov, tsRes]: any[]) => {
       if (cancelled) return;
       if (st) setPgVecStatus(st);
       if (ov) setPgOverview(ov);
+      if (tsRes?.rows?.length) {
+        const cfgs = tsRes.rows
+          .map((r: any) => (r && r[0] ? String(r[0]) : ''))
+          .filter(Boolean);
+        if (cfgs.length > 0) {
+          setPgTsConfigs(cfgs);
+          if (!cfgs.includes(pgHybridLang)) {
+            setPgHybridLang(cfgs.includes('english') ? 'english' : cfgs[0]);
+          }
+        }
+      }
     });
     return () => {
       cancelled = true;
@@ -1053,161 +1117,33 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
     }
 
     if (driver === 'elasticsearch') {
-      const idxEsc = encodeURIComponent(tableName);
-      const numCand = Math.max(k, Number(esNumCandidates) || Math.max(k * 5, 50));
-      const simVal =
-        esSimilarity.trim() !== '' && !Number.isNaN(Number(esSimilarity)) ? Number(esSimilarity) : null;
-      const targetFieldsArr = esTargetFields
-        .split(',')
-        .map((s) => s.trim())
-        .filter(Boolean);
-
-      const parseEsFilter = (rawF: string): any => {
-        if (!rawF) return undefined;
-        if (rawF.startsWith('{')) {
-          try {
-            return JSON.parse(rawF);
-          } catch {}
-        }
-        return { query_string: { query: rawF } };
-      };
-      const parsedEsFilter = parseEsFilter(filter);
-
-      const body: Record<string, any> = {
-        size: k,
-      };
-      if (threshold !== null) {
-        body.min_score = threshold;
-      }
-
-      if (esMode === 'fulltext') {
-        const qText = esBm25Query.trim() || '*';
-        const matchObj: Record<string, any> =
-          targetFieldsArr.length > 0
-            ? {
-                multi_match: {
-                  query: qText,
-                  fields: targetFieldsArr,
-                  operator: esOperator,
-                  ...(esFuzziness !== '0' ? { fuzziness: esFuzziness } : {}),
-                },
-              }
-            : {
-                query_string: {
-                  query: qText,
-                  default_operator: esOperator,
-                },
-              };
-        body.query = parsedEsFilter
-          ? { bool: { must: [matchObj], filter: [parsedEsFilter] } }
-          : matchObj;
-        if (esHighlight) {
-          body.highlight = {
-            pre_tags: ['**'],
-            post_tags: ['**'],
-            fields: { '*': {} },
-          };
-        }
-        return `POST /${idxEsc}/_search\n${JSON.stringify(body, null, 2)}`;
-      }
-
-      if (esMode === 'mlt') {
-        const mltLikeRaw = esMltLike.trim();
-        const mltLikeVal = esMltById
-          ? [{ _index: tableName, _id: mltLikeRaw }]
-          : mltLikeRaw;
-        const mltQuery: Record<string, any> = {
-          more_like_this: {
-            like: mltLikeVal,
-            min_term_freq: 1,
-            min_doc_freq: 1,
-            ...(targetFieldsArr.length > 0 ? { fields: targetFieldsArr } : {}),
-          },
-        };
-        body.query = parsedEsFilter
-          ? { bool: { must: [mltQuery], filter: [parsedEsFilter] } }
-          : mltQuery;
-        return `POST /${idxEsc}/_search\n${JSON.stringify(body, null, 2)}`;
-      }
-
-      if (esMode === 'hybrid') {
-        const qText = esBm25Query.trim();
-        const qBoost = Number(esQueryBoost) || 1.0;
-        const kBoost = Number(esKnnBoost) || 1.0;
-        if (qText) {
-          const textQ: Record<string, any> =
-            targetFieldsArr.length > 0
-              ? {
-                  multi_match: {
-                    query: qText,
-                    fields: targetFieldsArr,
-                    operator: esOperator,
-                    boost: qBoost,
-                  },
-                }
-              : {
-                  query_string: {
-                    query: qText,
-                    default_operator: esOperator,
-                    boost: qBoost,
-                  },
-                };
-          body.query = textQ;
-        }
-        if (vec && vec.length > 0) {
-          if (esOpenSearchKnn) {
-            body.query = {
-              bool: {
-                should: [
-                  ...(body.query ? [body.query] : []),
-                  { knn: { [activeVectorCol]: { vector: vec, k, boost: kBoost } } },
-                ],
-                ...(parsedEsFilter ? { filter: [parsedEsFilter] } : {}),
-              },
-            };
-          } else {
-            const knnClause: Record<string, any> = {
-              field: activeVectorCol,
-              query_vector: vec,
-              k,
-              num_candidates: numCand,
-              boost: kBoost,
-            };
-            if (parsedEsFilter) knnClause.filter = parsedEsFilter;
-            if (simVal !== null) knnClause.similarity = simVal;
-            body.knn = knnClause;
-          }
-        }
-        if (esHighlight && qText) {
-          body.highlight = { pre_tags: ['**'], post_tags: ['**'], fields: { '*': {} } };
-        }
-        return `POST /${idxEsc}/_search\n${JSON.stringify(body, null, 2)}`;
-      }
-
-      // Default: kNN Vector
-      if (esOpenSearchKnn) {
-        const osKnn: Record<string, any> = {
-          knn: {
-            [activeVectorCol]: {
-              vector: vec,
-              k,
-              ...(parsedEsFilter ? { filter: parsedEsFilter } : {}),
-            },
-          },
-        };
-        body.query = osKnn;
-      } else {
-        const knnClause: Record<string, any> = {
-          field: activeVectorCol,
-          query_vector: vec,
-          k,
-          num_candidates: numCand,
-        };
-        if (parsedEsFilter) knnClause.filter = parsedEsFilter;
-        if (simVal !== null) knnClause.similarity = simVal;
-        body.knn = knnClause;
-      }
-      return `POST /${idxEsc}/_search\n${JSON.stringify(body, null, 2)}`;
+      return buildEsVectorSearchRest({
+        tableName,
+        esMode,
+        activeVectorCol,
+        vec,
+        limit: k,
+        offset: searchOffset,
+        filter,
+        threshold,
+        esBm25Query,
+        esTargetFields,
+        esFuzziness,
+        esOperator,
+        esHighlight,
+        esNumCandidates,
+        esSimilarity,
+        esOpenSearchKnn,
+        esQueryBoost,
+        esKnnBoost,
+        esHybridFusion,
+        esRrfWindowSize,
+        esRrfRankConstant,
+        esMltLike,
+        esMltById,
+        esSparseCol,
+        esSparseQuery,
+      });
     }
 
     if (driver === 'redis') {
@@ -1241,103 +1177,35 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
     }
 
     // PostgreSQL (pgvector 0.7 / 0.8+: vector, halfvec, sparsevec, bit, 2-stage, hybrid RRF, by_row)
-    const qualifiedTbl =
-      schema && schema !== 'main'
-        ? `${quotePgIdent(schema)}.${quotePgIdent(tableName)}`
-        : quotePgIdent(tableName);
-    const colQ = quotePgIdent(activeVectorCol);
-    const pgKind = activePgVecInfo.kind || 'vector';
-    const pgDims = activePgVecInfo.dims;
-    const castType =
-      pgKind === 'halfvec'
-        ? pgDims ? `halfvec(${pgDims})` : 'halfvec'
-        : pgKind === 'sparsevec'
-        ? pgDims ? `sparsevec(${pgDims})` : 'sparsevec'
-        : pgKind === 'bit'
-        ? pgDims ? `bit(${pgDims})` : 'bit'
-        : pgDims ? `vector(${pgDims})` : 'vector';
-
-    const op =
-      metric === 'l2'
-        ? '<->'
-        : metric === 'ip'
-        ? '<#>'
-        : metric === 'l1'
-        ? '<+>'
-        : metric === 'hamming'
-        ? '<~>'
-        : metric === 'jaccard'
-        ? '<%>'
-        : '<=>';
-
-    let literalExpr = `'${vecJson}'::${castType}`;
-    if (pgMode === 'sparse') {
-      if (pgKind === 'sparsevec') {
-        literalExpr = `'${pgSparseLiteral.trim().replace(/'/g, "''")}'::${castType}`;
-      } else if (pgKind === 'bit') {
-        const bitVal = pgBitLiteral.trim() || (Array.isArray(vec) && typeof vec[0] === 'number' ? floatArrayToBitString(vec as number[]) : '');
-        literalExpr = `'${bitVal.replace(/'/g, "''")}'::${castType}`;
-      }
-    }
-
-    if (pgMode === 'two_stage') {
-      const bitDims = pgDims || (Array.isArray(vec) && typeof vec[0] === 'number' ? (vec as number[]).length : 1536);
-      const oversampleLimit = Math.min(5000, k * Math.max(2, pgOversample));
-      const whereSql = filter ? `\n  WHERE (${filter.replace(/^where\s+/i, '')})` : '';
-      return `WITH candidates AS (\n  SELECT *\n  FROM ${qualifiedTbl}${whereSql}\n  ORDER BY binary_quantize(${colQ})::bit(${bitDims}) <~> binary_quantize('${vecJson}'::vector)::bit(${bitDims})\n  LIMIT ${oversampleLimit}\n)\nSELECT *, 1 - (${colQ} <=> '${vecJson}'::vector) AS score\nFROM candidates\nORDER BY ${colQ} <=> '${vecJson}'::vector\nLIMIT ${k};`;
-    }
-
-    if (pgMode === 'hybrid') {
-      const textColName = pgHybridTextCol || textColumns[0]?.name || 'content';
-      const textColQ = quotePgIdent(textColName);
-      const textColMeta = columns.find((c) => c.name === textColName);
-      const isTsv = (textColMeta?.dataType || '').toLowerCase().includes('tsvector');
-      const tsvExpr = isTsv ? textColQ : `to_tsvector('${pgHybridLang}', COALESCE(${textColQ}, ''))`;
-      const pkName = primaryKeys[0] || columns[0]?.name || 'id';
-      const pkQ = quotePgIdent(pkName);
-      const qEsc = (pgHybridQuery.trim() || textQuery.trim()).replace(/'/g, "''");
-      const rrfK = Math.max(1, Number(pgRrfK) || 60);
-      const candidateLimit = Math.min(1000, Math.max(k * 4, 40));
-      const whereExtra = filter ? ` AND (${filter.replace(/^where\s+/i, '')})` : '';
-      return `WITH dense_hits AS (\n  SELECT ${pkQ} AS doc_id, ROW_NUMBER() OVER (ORDER BY ${colQ} ${op} ${literalExpr}) AS rnk\n  FROM ${qualifiedTbl}\n  WHERE ${colQ} IS NOT NULL${whereExtra}\n  ORDER BY ${colQ} ${op} ${literalExpr}\n  LIMIT ${candidateLimit}\n),\nfts_hits AS (\n  SELECT ${pkQ} AS doc_id, ROW_NUMBER() OVER (ORDER BY ts_rank_cd(${tsvExpr}, websearch_to_tsquery('${pgHybridLang}', '${qEsc}')) DESC) AS rnk\n  FROM ${qualifiedTbl}\n  WHERE ${tsvExpr} @@ websearch_to_tsquery('${pgHybridLang}', '${qEsc}')${whereExtra}\n  LIMIT ${candidateLimit}\n),\nrrf AS (\n  SELECT COALESCE(d.doc_id, f.doc_id) AS doc_id,\n         COALESCE(1.0 / (${rrfK} + d.rnk), 0) + COALESCE(1.0 / (${rrfK} + f.rnk), 0) AS score\n  FROM dense_hits d\n  FULL OUTER JOIN fts_hits f ON d.doc_id = f.doc_id\n)\nSELECT t.*, rrf.score\nFROM rrf\nJOIN ${qualifiedTbl} t ON t.${pkQ} = rrf.doc_id\nORDER BY rrf.score DESC\nLIMIT ${k};`;
-    }
-
-    if (pgMode === 'by_row') {
-      const pkName = primaryKeys[0] || columns[0]?.name || 'id';
-      const pkQ = quotePgIdent(pkName);
-      const pkLit = /^\d+$/.test(pgRowId.trim()) ? pgRowId.trim() : `'${pgRowId.trim().replace(/'/g, "''")}'`;
-      const scoreTarget =
-        metric === 'l2' || metric === 'l1' || metric === 'hamming' || metric === 'jaccard'
-          ? `(t.${colQ} ${op} target.vec) AS distance`
-          : metric === 'ip'
-          ? `-(t.${colQ} <#> target.vec) AS score`
-          : `1 - (t.${colQ} <=> target.vec) AS score`;
-      const whereExtra = filter ? ` AND (${filter.replace(/^where\s+/i, '')})` : '';
-      return `WITH target AS (\n  SELECT ${colQ} AS vec FROM ${qualifiedTbl} WHERE ${pkQ} = ${pkLit} LIMIT 1\n)\nSELECT t.*, ${scoreTarget}\nFROM ${qualifiedTbl} t, target\nWHERE t.${pkQ} <> ${pkLit} AND t.${colQ} IS NOT NULL${whereExtra}\nORDER BY t.${colQ} ${op} target.vec\nLIMIT ${k};`;
-    }
-
-    const scoreExpr =
-      metric === 'l2' || metric === 'l1' || metric === 'hamming' || metric === 'jaccard'
-        ? `(${colQ} ${op} ${literalExpr}) AS distance`
-        : metric === 'ip'
-        ? `-(${colQ} <#> ${literalExpr}) AS score`
-        : `1 - (${colQ} <=> ${literalExpr}) AS score`;
-
-    const whereParts: string[] = [];
-    if (filter) {
-      whereParts.push(`(${filter.replace(/^where\s+/i, '')})`);
-    }
-    if (threshold !== null) {
-      if (metric === 'l2' || metric === 'l1' || metric === 'hamming' || metric === 'jaccard') {
-        whereParts.push(`(${colQ} ${op} ${literalExpr}) <= ${threshold}`);
-      } else if (metric === 'ip') {
-        whereParts.push(`(${colQ} <#> ${literalExpr}) <= ${-threshold}`);
-      } else {
-        whereParts.push(`(${colQ} <=> ${literalExpr}) <= ${Number((1 - threshold).toFixed(6))}`);
-      }
-    }
-    const whereSql = whereParts.length > 0 ? `\nWHERE ${whereParts.join(' AND ')}` : '';
-    return `SELECT *, ${scoreExpr}\nFROM ${qualifiedTbl}${whereSql}\nORDER BY ${colQ} ${op} ${literalExpr}\nLIMIT ${k};`;
+    const textColName = pgHybridTextCol || textColumns[0]?.name || 'content';
+    const textColMeta = columns.find((c) => c.name === textColName);
+    const isHybridTextColTsv = (textColMeta?.dataType || '').toLowerCase().includes('tsvector');
+    const primaryKeyCol = primaryKeys[0] || columns[0]?.name || 'id';
+    return buildPgVectorSearchSql({
+      schema,
+      tableName,
+      vectorCol: activeVectorCol,
+      pgKind: activePgVecInfo.kind || 'vector',
+      pgDims: activePgVecInfo.dims,
+      pgMode,
+      metric,
+      vec,
+      vecJson,
+      limit: k,
+      filter,
+      threshold,
+      pgOversample,
+      pgSparseLiteral,
+      pgBitLiteral,
+      pgHybridTextCol: textColName,
+      pgHybridLang,
+      pgHybridQuery,
+      textQuery,
+      pgRrfK,
+      pgRowId,
+      isHybridTextColTsv,
+      primaryKeyCol,
+    });
   };
 
   const handleRunSearch = async (e?: React.FormEvent) => {
@@ -1389,6 +1257,11 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
     } else if (driver === 'elasticsearch' && esMode === 'mlt') {
       if (!esMltLike.trim()) {
         setEmbedError('Enter sample text or Document _id for More Like This search.');
+        return;
+      }
+    } else if (driver === 'elasticsearch' && esMode === 'sparse') {
+      if (!parseEsSparseQueryVector(esSparseQuery)) {
+        setEmbedError('Enter valid sparse tokens and weights, e.g. {"apple": 0.8} or apple:0.8, fruit:0.4.');
         return;
       }
     } else if (driver === 'postgres' && pgMode === 'by_row') {
@@ -1500,44 +1373,42 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
         enable_bitmapscan: 'off',
       };
 
-      const [annExplainRes, exactExplainRes, annRowsRes, exactRowsRes]: any[] = await Promise.all([
-        Call.ByName('koda-db/internal/services.QueryService.ExecutePgVectorSearch', {
-          executionId: `pgvec-bench-ann-exp-${Date.now()}`,
-          connectionId,
-          database: database || 'postgres',
-          schema: schema || 'public',
-          sql: explainSql,
-          limit: 10,
-          sessionParams: annParams,
-        }),
-        Call.ByName('koda-db/internal/services.QueryService.ExecutePgVectorSearch', {
-          executionId: `pgvec-bench-ex-exp-${Date.now()}`,
-          connectionId,
-          database: database || 'postgres',
-          schema: schema || 'public',
-          sql: explainSql,
-          limit: 10,
-          sessionParams: exactParams,
-        }),
-        Call.ByName('koda-db/internal/services.QueryService.ExecutePgVectorSearch', {
-          executionId: `pgvec-bench-ann-row-${Date.now()}`,
-          connectionId,
-          database: database || 'postgres',
-          schema: schema || 'public',
-          sql: cleanSql,
-          limit: Math.max(1, topK),
-          sessionParams: annParams,
-        }),
-        Call.ByName('koda-db/internal/services.QueryService.ExecutePgVectorSearch', {
-          executionId: `pgvec-bench-ex-row-${Date.now()}`,
-          connectionId,
-          database: database || 'postgres',
-          schema: schema || 'public',
-          sql: cleanSql,
-          limit: Math.max(1, topK),
-          sessionParams: exactParams,
-        }),
-      ]);
+      const annExplainRes: any = await Call.ByName('koda-db/internal/services.QueryService.ExecutePgVectorSearch', {
+        executionId: `pgvec-bench-ann-exp-${Date.now()}`,
+        connectionId,
+        database: database || 'postgres',
+        schema: schema || 'public',
+        sql: explainSql,
+        limit: 10,
+        sessionParams: annParams,
+      });
+      const annRowsRes: any = await Call.ByName('koda-db/internal/services.QueryService.ExecutePgVectorSearch', {
+        executionId: `pgvec-bench-ann-row-${Date.now()}`,
+        connectionId,
+        database: database || 'postgres',
+        schema: schema || 'public',
+        sql: cleanSql,
+        limit: Math.max(1, topK),
+        sessionParams: annParams,
+      });
+      const exactExplainRes: any = await Call.ByName('koda-db/internal/services.QueryService.ExecutePgVectorSearch', {
+        executionId: `pgvec-bench-ex-exp-${Date.now()}`,
+        connectionId,
+        database: database || 'postgres',
+        schema: schema || 'public',
+        sql: explainSql,
+        limit: 10,
+        sessionParams: exactParams,
+      });
+      const exactRowsRes: any = await Call.ByName('koda-db/internal/services.QueryService.ExecutePgVectorSearch', {
+        executionId: `pgvec-bench-ex-row-${Date.now()}`,
+        connectionId,
+        database: database || 'postgres',
+        schema: schema || 'public',
+        sql: cleanSql,
+        limit: Math.max(1, topK),
+        sessionParams: exactParams,
+      });
 
       const parseExplain = (res: any) => {
         const raw = res?.rows?.[0]?.[0];
@@ -1792,6 +1663,9 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
                     { id: 'fulltext', label: 'Full-Text (BM25)' },
                     { id: 'knn', label: 'kNN Vector' },
                     { id: 'hybrid', label: 'Hybrid (BM25 + kNN)' },
+                    ...(esSparseColumns.length > 0
+                      ? [{ id: 'sparse' as const, label: 'Sparse / ELSER' }]
+                      : []),
                     { id: 'mlt', label: 'More Like This' },
                   ] as const
                 ).map((m) => (
@@ -1845,7 +1719,7 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
               (qdrantMode === 'recommend' || qdrantMode === 'discover' || qdrantMode === 'sparse' || qdrantMode === 'matrix')
             ) && !(
               driver === 'elasticsearch' &&
-              (esMode === 'fulltext' || esMode === 'mlt')
+              (esMode === 'fulltext' || esMode === 'mlt' || esMode === 'sparse')
             ) && !(
               driver === 'postgres' &&
               (pgMode === 'by_row' || pgMode === 'sparse')
@@ -2110,25 +1984,82 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
               )}
               {esMode === 'hybrid' && (
                 <>
-                  <label className="flex items-center gap-1.5 text-zinc-400">
-                    <span>BM25 boost:</span>
-                    <input
-                      type="text"
-                      value={esQueryBoost}
-                      onChange={(e) => setEsQueryBoost(e.target.value)}
-                      className="w-12 rounded bg-[#161820] border border-[#272932] px-1.5 py-0.5 text-zinc-200 font-mono"
-                    />
-                  </label>
-                  <label className="flex items-center gap-1.5 text-zinc-400">
-                    <span>kNN boost:</span>
-                    <input
-                      type="text"
-                      value={esKnnBoost}
-                      onChange={(e) => setEsKnnBoost(e.target.value)}
-                      className="w-12 rounded bg-[#161820] border border-[#272932] px-1.5 py-0.5 text-zinc-200 font-mono"
-                    />
-                  </label>
+                  {!esOpenSearchKnn && (
+                    <label className="flex items-center gap-1.5 text-zinc-400">
+                      <span>Fusion:</span>
+                      <select
+                        value={esHybridFusion}
+                        onChange={(e) => setEsHybridFusion(e.target.value as 'linear' | 'rrf')}
+                        className="rounded bg-[#161820] border border-[#272932] px-1.5 py-0.5 text-zinc-200"
+                      >
+                        <option value="linear">Linear Boost (query + knn)</option>
+                        <option value="rrf">RRF Retriever (ES 8.8+)</option>
+                      </select>
+                    </label>
+                  )}
+                  {!esOpenSearchKnn && esHybridFusion === 'rrf' ? (
+                    <>
+                      <label className="flex items-center gap-1.5 text-zinc-400">
+                        <span>rank_window_size:</span>
+                        <input
+                          type="number"
+                          min={1}
+                          placeholder={String(Math.max(topK * 2, 50))}
+                          value={esRrfWindowSize}
+                          onChange={(e) => setEsRrfWindowSize(e.target.value)}
+                          className="w-16 rounded bg-[#161820] border border-[#272932] px-1.5 py-0.5 text-zinc-200 font-mono"
+                        />
+                      </label>
+                      <label className="flex items-center gap-1.5 text-zinc-400">
+                        <span>rank_constant:</span>
+                        <input
+                          type="number"
+                          min={1}
+                          value={esRrfRankConstant}
+                          onChange={(e) => setEsRrfRankConstant(e.target.value)}
+                          className="w-14 rounded bg-[#161820] border border-[#272932] px-1.5 py-0.5 text-zinc-200 font-mono"
+                        />
+                      </label>
+                    </>
+                  ) : (
+                    <>
+                      <label className="flex items-center gap-1.5 text-zinc-400">
+                        <span>BM25 boost:</span>
+                        <input
+                          type="text"
+                          value={esQueryBoost}
+                          onChange={(e) => setEsQueryBoost(e.target.value)}
+                          className="w-12 rounded bg-[#161820] border border-[#272932] px-1.5 py-0.5 text-zinc-200 font-mono"
+                        />
+                      </label>
+                      <label className="flex items-center gap-1.5 text-zinc-400">
+                        <span>kNN boost:</span>
+                        <input
+                          type="text"
+                          value={esKnnBoost}
+                          onChange={(e) => setEsKnnBoost(e.target.value)}
+                          className="w-12 rounded bg-[#161820] border border-[#272932] px-1.5 py-0.5 text-zinc-200 font-mono"
+                        />
+                      </label>
+                    </>
+                  )}
                 </>
+              )}
+              {esMode === 'sparse' && esSparseColumns.length > 0 && (
+                <label className="flex items-center gap-1.5 text-zinc-400">
+                  <span>Sparse Field:</span>
+                  <select
+                    value={esSparseCol || esSparseColumns[0].name}
+                    onChange={(e) => setEsSparseCol(e.target.value)}
+                    className="rounded bg-[#161820] border border-[#272932] px-1.5 py-0.5 text-zinc-200 font-mono"
+                  >
+                    {esSparseColumns.map((c) => (
+                      <option key={c.name} value={c.name}>
+                        {c.name} ({c.dataType || c.rawType})
+                      </option>
+                    ))}
+                  </select>
+                </label>
               )}
               {esMode === 'mlt' && (
                 <label className="flex items-center gap-1.5 text-zinc-300 cursor-pointer">
@@ -2254,12 +2185,14 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
               </select>
               <select
                 value={pgHybridLang}
-                onChange={(e) => setPgHybridLang(e.target.value as any)}
+                onChange={(e) => setPgHybridLang(e.target.value)}
                 className="rounded bg-[#161820] border border-[#272932] px-2 py-1 text-zinc-200"
               >
-                <option value="english">english</option>
-                <option value="indonesian">indonesian</option>
-                <option value="simple">simple</option>
+                {pgTsConfigs.map((cfg) => (
+                  <option key={cfg} value={cfg}>
+                    {cfg}
+                  </option>
+                ))}
               </select>
               <input
                 type="text"
@@ -2731,6 +2664,14 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
                   placeholder={esMltById ? 'Enter source Document _id...' : 'Enter sample text to find similar documents...'}
                   value={esMltLike}
                   onChange={(e) => setEsMltLike(e.target.value)}
+                  className="w-full rounded bg-[#101115] border border-[#272932] px-2.5 py-1.5 text-[11px] text-zinc-200 font-mono focus:border-emerald-500 focus:outline-none"
+                />
+              ) : driver === 'elasticsearch' && esMode === 'sparse' ? (
+                <input
+                  type="text"
+                  placeholder='Sparse query_vector JSON or token:weight pairs, e.g. {"apple": 0.8, "fruit": 0.4} or apple:0.8, fruit:0.4'
+                  value={esSparseQuery}
+                  onChange={(e) => setEsSparseQuery(e.target.value)}
                   className="w-full rounded bg-[#101115] border border-[#272932] px-2.5 py-1.5 text-[11px] text-zinc-200 font-mono focus:border-emerald-500 focus:outline-none"
                 />
               ) : driver === 'elasticsearch' && esMode === 'hybrid' ? (

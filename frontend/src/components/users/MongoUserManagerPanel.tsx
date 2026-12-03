@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Users, UserPlus, Trash2, RefreshCw, Shield, Key, Loader2, X } from 'lucide-react';
+import { Users, UserPlus, Trash2, RefreshCw, Shield, Key, Loader2, X, Plus, Eye, EyeOff, Pencil } from 'lucide-react';
 import { ConnectionConfig } from '../../types/domain';
 import { QueryService } from '../../../bindings/koda-db/internal/services';
 import { alertError, alertSuccess, confirmDialog } from '../../stores/useAlertStore';
@@ -42,6 +42,13 @@ export const MongoUserManagerPanel: React.FC<MongoUserManagerPanelProps> = ({ co
     { role: 'readWrite', db: connection.databaseName || 'admin' },
   ]);
 
+  const [pwdTarget, setPwdTarget] = useState<MongoUserRow | null>(null);
+  const [pwdValue, setPwdValue] = useState('');
+  const [pwdConfirm, setPwdConfirm] = useState('');
+  const [showPwd, setShowPwd] = useState(false);
+  const [rolesTarget, setRolesTarget] = useState<MongoUserRow | null>(null);
+  const [editRoles, setEditRoles] = useState<{ role: string; db: string }[]>([]);
+
   const execMql = useCallback(
     async (db: string, sql: string) => {
       return QueryService.ExecuteQuery({
@@ -52,6 +59,8 @@ export const MongoUserManagerPanel: React.FC<MongoUserManagerPanelProps> = ({ co
         sql,
         limit: 200,
         offset: 0,
+        skipHistory: true,
+        source: 'security',
       } as any);
     },
     [connection.id]
@@ -134,16 +143,100 @@ export const MongoUserManagerPanel: React.FC<MongoUserManagerPanelProps> = ({ co
     }
   };
 
-  const handleChangePassword = async (u: MongoUserRow) => {
-    const nextPwd = window.prompt(`Enter new password for ${u.user}@${u.db}:`);
-    if (!nextPwd) return;
+  const openChangePassword = (u: MongoUserRow) => {
+    setPwdTarget(u);
+    setPwdValue('');
+    setPwdConfirm('');
+    setShowPwd(false);
+  };
+
+  const submitChangePassword = async () => {
+    if (!pwdTarget) return;
+    if (!pwdValue) {
+      alertError('Password is required.', 'Validation Error');
+      return;
+    }
+    if (pwdValue !== pwdConfirm) {
+      alertError('Passwords do not match.', 'Validation Error');
+      return;
+    }
     try {
-      await execMql(u.db, `db.updateUser(${JSON.stringify(u.user)}, ${JSON.stringify({ pwd: nextPwd })});`);
-      alertSuccess(`Updated password for "${u.user}".`, 'Password Updated');
+      await execMql(
+        pwdTarget.db,
+        `db.updateUser(${JSON.stringify(pwdTarget.user)}, ${JSON.stringify({ pwd: pwdValue })});`
+      );
+      alertSuccess(`Updated password for "${pwdTarget.user}".`, 'Password Updated');
+      setPwdTarget(null);
+      setPwdValue('');
+      setPwdConfirm('');
     } catch (err: any) {
       alertError(err?.message || String(err), 'Update Password Failed');
     }
   };
+
+  const openEditRoles = (u: MongoUserRow) => {
+    setRolesTarget(u);
+    setEditRoles(u.roles.map((r) => ({ ...r })));
+  };
+
+  const submitEditRoles = async () => {
+    if (!rolesTarget) return;
+    const roles = editRoles.filter((r) => r.role.trim() && r.db.trim());
+    try {
+      await execMql(
+        rolesTarget.db,
+        `db.updateUser(${JSON.stringify(rolesTarget.user)}, ${JSON.stringify({ roles })});`
+      );
+      alertSuccess(`Updated roles for "${rolesTarget.user}".`, 'Roles Updated');
+      setRolesTarget(null);
+      loadUsers();
+    } catch (err: any) {
+      alertError(err?.message || String(err), 'Update Roles Failed');
+    }
+  };
+
+  const renderRolesEditor = (
+    roles: { role: string; db: string }[],
+    setRoles: (r: { role: string; db: string }[]) => void
+  ) => (
+    <div className="space-y-2">
+      {roles.map((r, i) => (
+        <div key={i} className="grid grid-cols-[1fr_1fr_auto] gap-2">
+          <select
+            value={r.role}
+            onChange={(e) => setRoles(roles.map((x, j) => (j === i ? { ...x, role: e.target.value } : x)))}
+            className="rounded border border-[#2a2d3a] bg-[#0b0c10] px-2 py-1.5 text-zinc-100"
+          >
+            {(BUILTIN_ROLES.includes(r.role) ? BUILTIN_ROLES : [r.role, ...BUILTIN_ROLES]).map((n) => (
+              <option key={n} value={n}>{n}</option>
+            ))}
+          </select>
+          <input
+            type="text"
+            value={r.db}
+            onChange={(e) => setRoles(roles.map((x, j) => (j === i ? { ...x, db: e.target.value } : x)))}
+            placeholder="Target DB"
+            className="rounded border border-[#2a2d3a] bg-[#0b0c10] px-2 py-1.5 font-mono text-zinc-100"
+          />
+          <button
+            type="button"
+            onClick={() => setRoles(roles.filter((_, j) => j !== i))}
+            className="p-1.5 rounded hover:bg-rose-500/20 text-zinc-400 hover:text-rose-400 cursor-pointer"
+            title="Remove role"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      ))}
+      <button
+        type="button"
+        onClick={() => setRoles([...roles, { role: 'read', db: authDb }])}
+        className="inline-flex items-center gap-1 px-2 py-1 rounded bg-[#1e212b] text-zinc-300 hover:bg-[#272b3a] cursor-pointer"
+      >
+        <Plus className="w-3 h-3" /> Add role
+      </button>
+    </div>
+  );
 
   return (
     <div className="flex-1 flex flex-col bg-[#14161d] text-xs overflow-hidden">
@@ -234,11 +327,19 @@ export const MongoUserManagerPanel: React.FC<MongoUserManagerPanelProps> = ({ co
                         <>
                           <button
                             type="button"
-                            onClick={() => handleChangePassword(u)}
+                            onClick={() => openChangePassword(u)}
                             className="p-1 rounded hover:bg-zinc-700 text-zinc-400 hover:text-amber-300 cursor-pointer"
                             title="Change Password"
                           >
                             <Key className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => openEditRoles(u)}
+                            className="p-1 rounded hover:bg-zinc-700 text-zinc-400 hover:text-indigo-300 cursor-pointer"
+                            title="Edit Roles"
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
                           </button>
                           <button
                             type="button"
@@ -288,29 +389,8 @@ export const MongoUserManagerPanel: React.FC<MongoUserManagerPanelProps> = ({ co
                 />
               </div>
               <div>
-                <label className="block text-zinc-400 mb-1">Primary Role</label>
-                <div className="grid grid-cols-2 gap-2">
-                  <select
-                    value={selectedRoles[0]?.role || 'readWrite'}
-                    onChange={(e) =>
-                      setSelectedRoles([{ role: e.target.value, db: selectedRoles[0]?.db || authDb }])
-                    }
-                    className="rounded border border-[#2a2d3a] bg-[#0b0c10] px-2 py-1.5 text-zinc-100"
-                  >
-                    {BUILTIN_ROLES.map((r) => (
-                      <option key={r} value={r}>{r}</option>
-                    ))}
-                  </select>
-                  <input
-                    type="text"
-                    value={selectedRoles[0]?.db || authDb}
-                    onChange={(e) =>
-                      setSelectedRoles([{ role: selectedRoles[0]?.role || 'readWrite', db: e.target.value }])
-                    }
-                    placeholder="Target DB"
-                    className="rounded border border-[#2a2d3a] bg-[#0b0c10] px-2 py-1.5 font-mono text-zinc-100"
-                  />
-                </div>
+                <label className="block text-zinc-400 mb-1">Roles</label>
+                {renderRolesEditor(selectedRoles, setSelectedRoles)}
               </div>
             </div>
             <div className="flex justify-end gap-2 px-4 py-3 border-t border-[#222530]">
@@ -319,6 +399,85 @@ export const MongoUserManagerPanel: React.FC<MongoUserManagerPanelProps> = ({ co
               </button>
               <button type="button" onClick={handleCreateUser} className="px-3.5 py-1.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-medium cursor-pointer">
                 Create User
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {pwdTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
+          <div className="w-full max-w-sm rounded-xl border border-[#282b36] bg-[#14161d] shadow-2xl">
+            <div className="flex items-center justify-between px-4 py-3 border-b border-[#222530]">
+              <span className="font-semibold text-zinc-100">
+                Change Password ({pwdTarget.user}@{pwdTarget.db})
+              </span>
+              <button type="button" onClick={() => setPwdTarget(null)} className="text-zinc-400 hover:text-white cursor-pointer">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-4 space-y-3">
+              <div>
+                <label className="block text-zinc-400 mb-1">New password</label>
+                <div className="flex gap-1">
+                  <input
+                    type={showPwd ? 'text' : 'password'}
+                    value={pwdValue}
+                    autoFocus
+                    onChange={(e) => setPwdValue(e.target.value)}
+                    className="flex-1 rounded border border-[#2a2d3a] bg-[#0b0c10] px-2.5 py-1.5 text-zinc-100 outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPwd((v) => !v)}
+                    className="p-1.5 rounded bg-[#1e212b] text-zinc-300 cursor-pointer"
+                    title={showPwd ? 'Hide' : 'Show'}
+                  >
+                    {showPwd ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                  </button>
+                </div>
+              </div>
+              <div>
+                <label className="block text-zinc-400 mb-1">Confirm password</label>
+                <input
+                  type={showPwd ? 'text' : 'password'}
+                  value={pwdConfirm}
+                  onChange={(e) => setPwdConfirm(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && submitChangePassword()}
+                  className="w-full rounded border border-[#2a2d3a] bg-[#0b0c10] px-2.5 py-1.5 text-zinc-100 outline-none"
+                />
+              </div>
+            </div>
+            <div className="flex justify-end gap-2 px-4 py-3 border-t border-[#222530]">
+              <button type="button" onClick={() => setPwdTarget(null)} className="px-3 py-1.5 rounded bg-[#1e212b] text-zinc-300 cursor-pointer">
+                Cancel
+              </button>
+              <button type="button" onClick={submitChangePassword} className="px-3.5 py-1.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-medium cursor-pointer">
+                Update Password
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {rolesTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
+          <div className="w-full max-w-md rounded-xl border border-[#282b36] bg-[#14161d] shadow-2xl">
+            <div className="flex items-center justify-between px-4 py-3 border-b border-[#222530]">
+              <span className="font-semibold text-zinc-100">
+                Edit Roles ({rolesTarget.user}@{rolesTarget.db})
+              </span>
+              <button type="button" onClick={() => setRolesTarget(null)} className="text-zinc-400 hover:text-white cursor-pointer">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-4">{renderRolesEditor(editRoles, setEditRoles)}</div>
+            <div className="flex justify-end gap-2 px-4 py-3 border-t border-[#222530]">
+              <button type="button" onClick={() => setRolesTarget(null)} className="px-3 py-1.5 rounded bg-[#1e212b] text-zinc-300 cursor-pointer">
+                Cancel
+              </button>
+              <button type="button" onClick={submitEditRoles} className="px-3.5 py-1.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-medium cursor-pointer">
+                Save Roles
               </button>
             </div>
           </div>

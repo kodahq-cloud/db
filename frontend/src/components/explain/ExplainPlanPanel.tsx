@@ -463,6 +463,283 @@ function markHotspot(root: PlanNode) {
   }
 }
 
+function parseShowPlanXml(raw: string): PlanNode[] {
+  if (typeof DOMParser === 'undefined' || !raw.includes('<ShowPlanXML')) {
+    return [];
+  }
+
+  const xmlBlocks = raw.match(/<ShowPlanXML\b[\s\S]*?<\/ShowPlanXML>/g);
+  if (!xmlBlocks || xmlBlocks.length === 0) {
+    return [];
+  }
+
+  const parseNum = (val: string | null | undefined): number | undefined => {
+    if (!val || val.trim() === '') return undefined;
+    const n = Number(val);
+    return Number.isFinite(n) ? n : undefined;
+  };
+
+  const childElements = (el: Element, localName?: string): Element[] => {
+    const out: Element[] = [];
+    for (let i = 0; i < el.childNodes.length; i++) {
+      const node = el.childNodes[i];
+      if (node.nodeType === 1) {
+        const child = node as Element;
+        if (!localName || child.localName === localName) {
+          out.push(child);
+        }
+      }
+    }
+    return out;
+  };
+
+  const findDirectRelOps = (el: Element): Element[] => {
+    const result: Element[] = [];
+    for (const child of childElements(el)) {
+      if (child.localName === 'RelOp') {
+        result.push(child);
+      } else if (child.localName !== 'OutputList') {
+        result.push(...findDirectRelOps(child));
+      }
+    }
+    return result;
+  };
+
+  const collectWithinOp = (el: Element, localName: string): Element[] => {
+    const result: Element[] = [];
+    for (const child of childElements(el)) {
+      if (child.localName === 'RelOp') continue;
+      if (child.localName === localName) {
+        result.push(child);
+      }
+      result.push(...collectWithinOp(child, localName));
+    }
+    return result;
+  };
+
+  const extractWarnings = (el: Element): string[] => {
+    const warnings: string[] = [];
+    for (const warnEl of childElements(el, 'Warnings')) {
+      for (const attr of ['NoJoinPredicate', 'SpatialGuess', 'UnmatchedIndexes', 'FullUpdateForOnlineIndexBuild']) {
+        if (warnEl.getAttribute(attr) === '1' || warnEl.getAttribute(attr)?.toLowerCase() === 'true') {
+          warnings.push(attr);
+        }
+      }
+      for (const child of childElements(warnEl)) {
+        const name = child.localName;
+        const issue = child.getAttribute('ConvertIssue');
+        const spillLevel = child.getAttribute('SpillLevel');
+        const grantKind = child.getAttribute('GrantWarningKind');
+        const extra = issue || (spillLevel ? `level ${spillLevel}` : grantKind);
+        warnings.push(extra ? `${name} (${extra})` : name);
+      }
+    }
+    return Array.from(new Set(warnings));
+  };
+
+  const formatCost = (n: number): string => (n < 1 ? n.toFixed(4) : n.toFixed(2));
+
+  let counter = 0;
+  const parser = new DOMParser();
+  const roots: PlanNode[] = [];
+
+  const convertRelOp = (relOp: Element): PlanNode => {
+    const physicalOp = relOp.getAttribute('PhysicalOp') || 'Operation';
+    const logicalOp = relOp.getAttribute('LogicalOp') || '';
+    const opTitle = logicalOp && logicalOp !== physicalOp ? `${physicalOp} (${logicalOp})` : physicalOp;
+
+    const warnings = extractWarnings(relOp);
+    const objects = collectWithinOp(relOp, 'Object');
+    let objectLabel: string | undefined;
+    const detailParts: string[] = [];
+
+    if (objects.length > 0) {
+      const obj = objects[0];
+      const schema = obj.getAttribute('Schema');
+      const table = obj.getAttribute('Table');
+      const index = obj.getAttribute('Index');
+      const alias = obj.getAttribute('Alias');
+      if (table) {
+        const fullTable = schema ? `${schema}.${table}` : table;
+        objectLabel = alias && alias !== table ? `${fullTable} (${alias})` : fullTable;
+      }
+      if (index) {
+        detailParts.push(`index: ${index}`);
+      }
+    }
+
+    const predicates = collectWithinOp(relOp, 'Predicate');
+    if (predicates.length > 0) {
+      const scalar = collectWithinOp(predicates[0], 'ScalarOperator')[0];
+      const expr = scalar?.getAttribute('ScalarString');
+      if (expr) {
+        detailParts.push(`predicate: ${expr.length > 180 ? `${expr.slice(0, 180)}...` : expr}`);
+      }
+    }
+
+    if (relOp.getAttribute('Parallel') === '1' || relOp.getAttribute('Parallel') === 'true') {
+      detailParts.push('Parallel');
+    }
+
+    if (warnings.length > 0) {
+      detailParts.push(`Warnings: ${warnings.join(', ')}`);
+    }
+
+    const estRowsAttr = relOp.getAttribute('EstimateRows');
+    const estRowsNum = parseNum(estRowsAttr);
+    const rows = estRowsNum !== undefined ? String(estRowsNum) : estRowsAttr ?? undefined;
+
+    const numericCost = parseNum(relOp.getAttribute('EstimatedTotalSubtreeCost'));
+    const cost = numericCost !== undefined ? formatCost(numericCost) : undefined;
+
+    let actualRows: string | undefined;
+    let actualRowsNum: number | undefined;
+    let actualTime: string | undefined;
+    let actualTimeNum: number | undefined;
+    let loops: number | undefined;
+
+    const runtimeEl = childElements(relOp, 'RunTimeInformation')[0];
+    if (runtimeEl) {
+      const threads = childElements(runtimeEl, 'RunTimeCountersPerThread');
+      if (threads.length > 0) {
+        let sumRows = 0;
+        let hasRows = false;
+        let sumExecs = 0;
+        let hasExecs = false;
+        let maxElapsed = 0;
+        let hasElapsed = false;
+
+        for (const t of threads) {
+          const r = parseNum(t.getAttribute('ActualRows'));
+          if (r !== undefined) {
+            sumRows += r;
+            hasRows = true;
+          }
+          const ex = parseNum(t.getAttribute('ActualExecutions'));
+          if (ex !== undefined) {
+            sumExecs += ex;
+            hasExecs = true;
+          }
+          const elMs = parseNum(t.getAttribute('ActualElapsedms'));
+          if (elMs !== undefined) {
+            maxElapsed = Math.max(maxElapsed, elMs);
+            hasElapsed = true;
+          }
+        }
+
+        if (hasRows) {
+          actualRowsNum = sumRows;
+          actualRows = String(sumRows);
+        }
+        if (hasExecs && sumExecs > 1) {
+          loops = sumExecs;
+        }
+        if (hasElapsed) {
+          actualTimeNum = maxElapsed;
+          actualTime = `${maxElapsed} ms`;
+        }
+      }
+    }
+
+    const isWarning = warnings.length > 0 || physicalOp === 'Table Scan';
+    const isRowEstimateSkew =
+      estRowsNum !== undefined &&
+      actualRowsNum !== undefined &&
+      Math.max(estRowsNum, actualRowsNum) > 10 &&
+      (actualRowsNum > estRowsNum * 5 || estRowsNum > actualRowsNum * 5);
+
+    const children = findDirectRelOps(relOp).map(convertRelOp);
+    const childCostSum = children.reduce((sum, ch) => sum + (ch.numericCost || 0), 0);
+    const childTimeSum = children.reduce((sum, ch) => sum + (ch.actualTime ? parseFloat(ch.actualTime) || 0 : 0), 0);
+    const exclusiveCost = numericCost !== undefined ? Math.max(0, numericCost - childCostSum) : undefined;
+    const exclusiveTimeMs = actualTimeNum !== undefined ? Math.max(0, actualTimeNum - childTimeSum) : undefined;
+
+    return {
+      id: `mssql-${counter++}`,
+      title: objectLabel ? `${opTitle} on ${objectLabel}` : opTitle,
+      detail: detailParts.join(' | ') || undefined,
+      cost,
+      numericCost,
+      exclusiveCost,
+      exclusiveTimeMs,
+      rows,
+      actualRows,
+      actualTime,
+      loops,
+      isWarning,
+      isRowEstimateSkew,
+      children,
+    };
+  };
+
+  for (const block of xmlBlocks) {
+    const doc = parser.parseFromString(block, 'text/xml');
+    if (doc.getElementsByTagName('parsererror').length > 0) continue;
+
+    const statements: Element[] = [];
+    const walkStatements = (el: Element) => {
+      for (const child of childElements(el)) {
+        if (child.localName.startsWith('Stmt')) {
+          statements.push(child);
+        } else {
+          walkStatements(child);
+        }
+      }
+    };
+    if (doc.documentElement) {
+      walkStatements(doc.documentElement);
+    }
+
+    for (const stmt of statements) {
+      const queryPlan = childElements(stmt, 'QueryPlan')[0];
+      if (!queryPlan) continue;
+      const relOps = childElements(queryPlan, 'RelOp');
+      if (relOps.length === 0) continue;
+
+      const qpWarnings = extractWarnings(queryPlan);
+      const stmtText = stmt.getAttribute('StatementText')?.trim();
+      const stmtType = stmt.getAttribute('StatementType') || 'Statement';
+      const stmtCost = parseNum(stmt.getAttribute('StatementSubTreeCost'));
+      const stmtEstRows = parseNum(stmt.getAttribute('StatementEstRows'));
+      const children = relOps.map(convertRelOp);
+      const childCostSum = children.reduce((sum, ch) => sum + (ch.numericCost || 0), 0);
+
+      const detailParts: string[] = [];
+      if (stmtText) {
+        const singleLine = stmtText.replace(/\s+/g, ' ');
+        detailParts.push(singleLine.length > 200 ? `${singleLine.slice(0, 200)}...` : singleLine);
+      }
+      if (qpWarnings.length > 0) {
+        detailParts.push(`Warnings: ${qpWarnings.join(', ')}`);
+      }
+
+      const stmtNode: PlanNode = {
+        id: `mssql-${counter++}`,
+        title: `SQL Server ${stmtType}`,
+        detail: detailParts.join(' | ') || undefined,
+        cost: stmtCost !== undefined ? formatCost(stmtCost) : undefined,
+        numericCost: stmtCost,
+        exclusiveCost: stmtCost !== undefined ? Math.max(0, stmtCost - childCostSum) : undefined,
+        rows: stmtEstRows !== undefined ? String(stmtEstRows) : undefined,
+        isWarning: qpWarnings.length > 0,
+        children,
+      };
+      markHotspot(stmtNode);
+      roots.push(stmtNode);
+    }
+
+    if (roots.length === 0 && doc.documentElement) {
+      for (const relOp of findDirectRelOps(doc.documentElement)) {
+        const node = convertRelOp(relOp);
+        markHotspot(node);
+        roots.push(node);
+      }
+    }
+  }
+
+  return roots;
+}
+
 function parseTextPlan(content: string): PlanNode[] {
   const lines = content.split('\n').filter((l) => l.trim() !== '');
   const roots: PlanNode[] = [];
@@ -707,6 +984,8 @@ export const ExplainPlanPanel: React.FC<ExplainPlanPanelProps> = ({
     if (!content.trim()) return [];
     const jsonRoot = parseJsonPlan(content);
     if (jsonRoot) return [jsonRoot];
+    const xmlNodes = parseShowPlanXml(content);
+    if (xmlNodes.length > 0) return xmlNodes;
     return parseTextPlan(content);
   }, [content]);
 

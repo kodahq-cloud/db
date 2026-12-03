@@ -236,24 +236,22 @@ func (m *MongoDBDriver) GetTableStructure(ctx context.Context, database, schema,
 		PrimaryKeys: []string{"_id"},
 	}
 
-	// Sample up to 50 documents for non-null type inference
+	// Sample the 50 newest documents plus 50 random ones so recently added
+	// fields and polymorphic types are detected.
 	typeHist := make(map[string]map[string]int)
-	cur, err := coll.Find(ctx, bson.M{}, options.Find().SetLimit(50))
-	if err == nil {
-		defer cur.Close(ctx)
-		for cur.Next(ctx) {
-			var doc bson.M
-			if decErr := cur.Decode(&doc); decErr != nil {
-				continue
+	nullCnt := make(map[string]int)
+	sampled := 0
+	for _, doc := range sampleDocuments(ctx, coll) {
+		sampled++
+		for k, v := range doc {
+			if _, ok := typeHist[k]; !ok {
+				typeHist[k] = make(map[string]int)
 			}
-			for k, v := range doc {
-				if _, ok := typeHist[k]; !ok {
-					typeHist[k] = make(map[string]int)
-				}
-				t := inferBsonType(v)
-				if t != "null" {
-					typeHist[k][t]++
-				}
+			t := inferBsonType(v)
+			if t == "null" {
+				nullCnt[k]++
+			} else {
+				typeHist[k][t]++
 			}
 		}
 	}
@@ -294,6 +292,7 @@ func (m *MongoDBDriver) GetTableStructure(ctx context.Context, database, schema,
 			RawType:      rawTypeFromBson(dominant),
 			IsNullable:   k != "_id",
 			IsPrimaryKey: k == "_id",
+			Comment:      formatTypeDistribution(typeHist[k], nullCnt[k], sampled),
 		})
 	}
 
@@ -343,6 +342,7 @@ func (m *MongoDBDriver) GetTableStructure(ctx context.Context, database, schema,
 			var ttl *int32
 			var keyDoc bson.D
 			var partialFilter any
+			extra := make(map[string]any)
 
 			for _, elem := range rawIdx {
 				switch elem.Key {
@@ -371,6 +371,8 @@ func (m *MongoDBDriver) GetTableStructure(ctx context.Context, database, schema,
 					if kd, ok := elem.Value.(bson.D); ok {
 						keyDoc = kd
 					}
+				case "collation", "weights", "default_language", "language_override", "wildcardProjection", "storageEngine", "2dsphereIndexVersion":
+					extra[elem.Key] = elem.Value
 				}
 			}
 
@@ -428,6 +430,12 @@ func (m *MongoDBDriver) GetTableStructure(ctx context.Context, database, schema,
 					pfBytes, _ := json.Marshal(bsonValueToCleanValue(partialFilter))
 					optParts = append(optParts, fmt.Sprintf("partialFilterExpression: %s", string(pfBytes)))
 				}
+				for _, name := range []string{"collation", "weights", "default_language", "language_override", "wildcardProjection", "storageEngine", "2dsphereIndexVersion"} {
+					if v, ok := extra[name]; ok {
+						vb, _ := json.Marshal(bsonValueToCleanValue(v))
+						optParts = append(optParts, fmt.Sprintf("%s: %s", name, string(vb)))
+					}
+				}
 				if len(optParts) > 0 {
 					ddlLines = append(ddlLines, fmt.Sprintf("%s.createIndex(%s, { %s });", collRef, keyJSON, strings.Join(optParts, ", ")))
 				} else {
@@ -439,6 +447,75 @@ func (m *MongoDBDriver) GetTableStructure(ctx context.Context, database, schema,
 
 	structure.DDL = strings.Join(ddlLines, "\n")
 	return structure, nil
+}
+
+// sampleDocuments returns up to 50 newest (by _id desc) and 50 random documents,
+// de-duplicated by _id. Failures of either query are tolerated.
+func sampleDocuments(ctx context.Context, coll *mongo.Collection) []bson.M {
+	var out []bson.M
+	seen := make(map[string]struct{})
+	add := func(cur *mongo.Cursor) {
+		defer cur.Close(ctx)
+		for cur.Next(ctx) {
+			var doc bson.M
+			if cur.Decode(&doc) != nil {
+				continue
+			}
+			if id, ok := doc["_id"]; ok {
+				key := fmt.Sprintf("%T:%v", id, id)
+				if _, dup := seen[key]; dup {
+					continue
+				}
+				seen[key] = struct{}{}
+			}
+			out = append(out, doc)
+		}
+	}
+	if cur, err := coll.Find(ctx, bson.M{}, options.Find().SetSort(bson.D{{Key: "_id", Value: -1}}).SetLimit(50)); err == nil {
+		add(cur)
+	}
+	if cur, err := coll.Aggregate(ctx, mongo.Pipeline{{{Key: "$sample", Value: bson.D{{Key: "size", Value: 50}}}}}); err == nil {
+		add(cur)
+	}
+	if len(out) == 0 {
+		if cur, err := coll.Find(ctx, bson.M{}, options.Find().SetLimit(100)); err == nil {
+			add(cur)
+		}
+	}
+	return out
+}
+
+// formatTypeDistribution renders e.g. "string (85%) | null (15%)" for
+// polymorphic fields; returns "" when the field has a single type and no nulls.
+func formatTypeDistribution(hist map[string]int, nulls, total int) string {
+	if total == 0 {
+		return ""
+	}
+	if len(hist) <= 1 && nulls == 0 {
+		return ""
+	}
+	type kv struct {
+		t string
+		n int
+	}
+	items := make([]kv, 0, len(hist)+1)
+	for t, n := range hist {
+		items = append(items, kv{t, n})
+	}
+	if nulls > 0 {
+		items = append(items, kv{"null", nulls})
+	}
+	sort.Slice(items, func(i, j int) bool {
+		if items[i].n != items[j].n {
+			return items[i].n > items[j].n
+		}
+		return items[i].t < items[j].t
+	})
+	parts := make([]string, 0, len(items))
+	for _, it := range items {
+		parts = append(parts, fmt.Sprintf("%s (%d%%)", it.t, int(float64(it.n)*100/float64(total)+0.5)))
+	}
+	return strings.Join(parts, " | ")
 }
 
 func pickDominantType(hist map[string]int) string {

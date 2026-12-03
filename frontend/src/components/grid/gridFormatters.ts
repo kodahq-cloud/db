@@ -37,11 +37,21 @@ export function formatSqlLiteral(val: any, dataType?: string, driver?: string): 
   if (isNum && typeof val !== 'object' && String(val).trim() !== '' && Number.isFinite(Number(val))) {
     return String(val);
   }
+  const drv = (driver || '').toLowerCase();
+  const isMssql = drv === 'mssql' || drv === 'sqlserver';
   if (typeof val === 'boolean') {
+    if (isMssql || drv === 'oracle') {
+      return val ? '1' : '0';
+    }
     return val ? 'TRUE' : 'FALSE';
   }
   const str = typeof val === 'object' ? JSON.stringify(val) : String(val);
-  const drv = (driver || '').toLowerCase();
+  if (isMssql) {
+    if (/\b(binary|varbinary|image)\b/.test(rawType) && /^0x[0-9a-f]*$/i.test(str.trim())) {
+      return str.trim();
+    }
+    return `N'${str.replace(/'/g, "''")}'`;
+  }
   if (drv === 'mysql' || drv === 'mariadb') {
     if (
       /\b(binary|varbinary|blob|tinyblob|mediumblob|longblob|bit)\b/.test(rawType) &&
@@ -53,6 +63,10 @@ export function formatSqlLiteral(val: any, dataType?: string, driver?: string): 
   }
   if (drv === 'oracle') {
     const trimmed = str.trim();
+    if (/\b(raw|long raw)\b/.test(rawType) && /^(?:0x)?[0-9a-f]+$/i.test(trimmed)) {
+      const hex = trimmed.replace(/^0x/i, '').toUpperCase();
+      return `HEXTORAW('${hex}')`;
+    }
     if (rawType === 'date' && /^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}$/.test(trimmed)) {
       return `TO_DATE('${trimmed}', 'YYYY-MM-DD HH24:MI:SS')`;
     }
@@ -539,7 +553,7 @@ export function buildUpdateSql(params: {
 
   const col = columns.find((c) => c.name === colName);
   const colDataType = col?.dataType;
-  const formattedVal = formatSqlLiteral(newVal, colDataType);
+  const formattedVal = formatSqlLiteral(newVal, colDataType, driver);
 
   let whereClause = '';
   const detectedPKs =
@@ -552,7 +566,7 @@ export function buildUpdateSql(params: {
       const colMeta = columns[cIdx];
       const pkVal = cIdx !== -1 ? targetRow?.[cIdx] : undefined;
       if (pkVal !== undefined && pkVal !== null) {
-        pkConds.push(`${quoteIdent(pk)} = ${formatSqlLiteral(pkVal, colMeta?.dataType)}`);
+        pkConds.push(`${quoteIdent(pk)} = ${formatSqlLiteral(pkVal, colMeta?.dataType, driver)}`);
       }
     });
     if (pkConds.length > 0) {
@@ -567,7 +581,7 @@ export function buildUpdateSql(params: {
       if (val === null || val === undefined) {
         fallbackConds.push(`${quoteIdent(c.name)} IS NULL`);
       } else {
-        fallbackConds.push(`${quoteIdent(c.name)} = ${formatSqlLiteral(val, c.dataType)}`);
+        fallbackConds.push(`${quoteIdent(c.name)} = ${formatSqlLiteral(val, c.dataType, driver)}`);
       }
     });
     whereClause =
@@ -575,7 +589,8 @@ export function buildUpdateSql(params: {
         ? fallbackConds.join(' AND ')
         : `${quoteIdent(colName)} = ${formatSqlLiteral(
             targetRow?.[columns.findIndex((c) => c.name === colName)],
-            colDataType
+            colDataType,
+            driver
           )}`;
   }
 
@@ -802,9 +817,14 @@ export function formatSelectedCells(params: {
       if (!vr) continue;
       const vals = selectedCols.map(({ col, cIdx }) => {
         const val = !isMultiRange || isCellSelected(r, cIdx) ? getVal(vr, cIdx, col.name) : null;
-        return formatSqlLiteral(val, col.dataType);
+        return formatSqlLiteral(val, col.rawType || col.dataType, driver);
       });
       valueTuples.push(`  (${vals.join(', ')})`);
+    }
+    if (d === 'oracle') {
+      return valueTuples
+        .map((tuple) => `INSERT INTO ${quotedTbl} (${colNames}) VALUES (${tuple.trim().slice(1, -1)});`)
+        .join('\n');
     }
     return `INSERT INTO ${quotedTbl} (${colNames})\nVALUES\n${valueTuples.join(',\n')};`;
   }
@@ -823,7 +843,7 @@ export function formatSelectedCells(params: {
         const isPK = Boolean(col.isPrimaryKey || primaryKeys.includes(col.name));
         if (!isPK || rowSelectedCols.length === 1) {
           const val = getVal(vr, c, col.name);
-          setClauses.push(`${quoteIdent(col.name)} = ${formatSqlLiteral(val, col.dataType)}`);
+          setClauses.push(`${quoteIdent(col.name)} = ${formatSqlLiteral(val, col.rawType || col.dataType, driver)}`);
         }
       }
 
@@ -835,7 +855,7 @@ export function formatSelectedCells(params: {
           const colMeta = columns[cIdx];
           const pkVal = cIdx !== -1 ? getVal(vr, cIdx, pk) : undefined;
           if (pkVal !== undefined && pkVal !== null) {
-            pkConds.push(`${quoteIdent(pk)} = ${formatSqlLiteral(pkVal, colMeta?.dataType)}`);
+            pkConds.push(`${quoteIdent(pk)} = ${formatSqlLiteral(pkVal, colMeta?.rawType || colMeta?.dataType, driver)}`);
           }
         });
         if (pkConds.length > 0) {
@@ -852,7 +872,7 @@ export function formatSelectedCells(params: {
           if (val === null || val === undefined) {
             fallbackConds.push(`${quoteIdent(col.name)} IS NULL`);
           } else {
-            fallbackConds.push(`${quoteIdent(col.name)} = ${formatSqlLiteral(val, col.dataType)}`);
+            fallbackConds.push(`${quoteIdent(col.name)} = ${formatSqlLiteral(val, col.rawType || col.dataType, driver)}`);
           }
         }
         whereClause = fallbackConds.join(' AND ');
@@ -973,13 +993,15 @@ export function formatSelectedCells(params: {
     const selectedCols = selectedColsWithIdx.map(({ col }) => col);
     const colNames = selectedCols.map((c) => quoteIdent(c.name)).join(', ');
     const valueTuples: string[] = [];
+    const rowLiteralLists: string[][] = [];
     for (const r of selectedRowIndices) {
       const vr = visualRows[r];
       if (!vr) continue;
       const vals = selectedColsWithIdx.map(({ col, cIdx }) => {
         const val = !isMultiRange || isCellSelected(r, cIdx) ? getVal(vr, cIdx, col.name) : null;
-        return formatSqlLiteral(val, col.dataType);
+        return formatSqlLiteral(val, col.rawType || col.dataType, driver);
       });
+      rowLiteralLists.push(vals);
       valueTuples.push(`  (${vals.join(', ')})`);
     }
 
@@ -994,6 +1016,23 @@ export function formatSelectedCells(params: {
 
     const effectivePKs = detectedPKs.length > 0 ? detectedPKs : [fallbackPK];
     const updateCols = selectedCols.filter((c) => !effectivePKs.includes(c.name));
+
+    if (d === 'oracle') {
+      const onCond = effectivePKs.map((pk) => `t.${quoteIdent(pk)} = src.${quoteIdent(pk)}`).join(' AND ');
+      const whenMatched =
+        updateCols.length > 0
+          ? `\nWHEN MATCHED THEN UPDATE SET\n  ${updateCols.map((c) => `t.${quoteIdent(c.name)} = src.${quoteIdent(c.name)}`).join(',\n  ')}`
+          : '';
+      const insertVals = selectedCols.map((c) => `src.${quoteIdent(c.name)}`).join(', ');
+      return rowLiteralLists
+        .map((vals) => {
+          const selectItems = selectedCols
+            .map((c, idx) => `${vals[idx]} AS ${quoteIdent(c.name)}`)
+            .join(', ');
+          return `MERGE INTO ${quotedTbl} t\nUSING (SELECT ${selectItems} FROM DUAL) src\nON (${onCond})${whenMatched}\nWHEN NOT MATCHED THEN INSERT (${colNames}) VALUES (${insertVals});`;
+        })
+        .join('\n\n');
+    }
 
     if (isMySQL) {
       const setClauses =
@@ -1092,7 +1131,7 @@ export function isVectorColumn(dataType?: string, rawType?: string): boolean {
   if (detectPgVectorColumnKind(dataType, rawType).kind !== null) {
     return true;
   }
-  return dt.startsWith('dense_vector') || rt === 'dense_vector';
+  return dt.startsWith('dense_vector') || rt === 'dense_vector' || dt.startsWith('knn_vector') || rt === 'knn_vector';
 }
 
 /**

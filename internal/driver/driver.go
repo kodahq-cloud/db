@@ -82,6 +82,9 @@ type IndexMeta struct {
 	// MSSQL index details.
 	IncludedColumns []string `json:"includedColumns,omitempty"`
 	Filter          string   `json:"filter,omitempty"`
+
+	// PostgreSQL index details.
+	OwnedByConstraint bool `json:"ownedByConstraint,omitempty"`
 }
 
 type ObjectSummary struct {
@@ -152,6 +155,10 @@ type TableStructure struct {
 	SortingKey        string                `json:"sortingKey,omitempty"`
 	PrimaryKeyExpr    string                `json:"primaryKeyExpr,omitempty"`
 	PartitionKey      string                `json:"partitionKey,omitempty"`
+	PartitionOf       string                `json:"partitionOf,omitempty"`
+	PartitionBound    string                `json:"partitionBound,omitempty"`
+	IsUnlogged        bool                  `json:"isUnlogged,omitempty"`
+	ConstraintDefs    []string              `json:"constraintDefs,omitempty"`
 	SamplingKey       string                `json:"samplingKey,omitempty"`
 	TableTTL          string                `json:"tableTtl,omitempty"`
 	Settings          string                `json:"settings,omitempty"`

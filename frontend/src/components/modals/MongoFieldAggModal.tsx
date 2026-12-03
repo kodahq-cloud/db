@@ -47,6 +47,7 @@ export const MongoFieldAggModal: React.FC<MongoFieldAggModalProps> = ({
         sql: mql,
         limit: 50,
         offset: 0,
+        skipHistory: true,
       } as any);
 
       const cols = res?.columns || [];

@@ -1,6 +1,7 @@
 package services
 
 import (
+	"context"
 	"encoding/json"
 	"strings"
 	"testing"
@@ -258,5 +259,289 @@ func TestFormatColumnDefAndFKOracle(t *testing.T) {
 	fkCascadeSQL := buildAddForeignKeyStatement("oracle", `"HR"."ITEMS"`, "ITEMS", fkCascade)
 	if fkCascadeSQL != `ALTER TABLE "HR"."ITEMS" ADD CONSTRAINT "FK_ITEMS_ORDER" FOREIGN KEY ("ORDER_ID") REFERENCES "ORDERS" ("ID") ON DELETE CASCADE;` {
 		t.Fatalf("unexpected Oracle FK CASCADE SQL: %s", fkCascadeSQL)
+	}
+}
+
+func TestSchemaDiffMSSQL_AddNotNullWarningAndDefault(t *testing.T) {
+	_ = columnsDiffer
+	nn := driver.ColumnMeta{Name: "c", DataType: "int", IsNullable: false}
+	got := formatColumnDef("mssql", nn)
+	if got != "[c] int NOT NULL" {
+		t.Fatalf("unexpected def: %s", got)
+	}
+	withDef := nn
+	withDef.DefaultValue = "((0))"
+	if got := formatColumnDef("mssql", withDef); got != "[c] int DEFAULT ((0)) NOT NULL" {
+		t.Fatalf("unexpected def: %s", got)
+	}
+}
+
+func TestBuildModifyColumnSQL_MSSQLDefaultChange(t *testing.T) {
+	sc := driver.ColumnMeta{Name: "c", DataType: "int", IsNullable: false, DefaultValue: "((1))"}
+	dc := driver.ColumnMeta{Name: "c", DataType: "int", IsNullable: false, DefaultValue: "((0))"}
+	if !columnsDiffer("mssql", sc, dc) {
+		t.Fatal("default change should be detected for mssql")
+	}
+	out := buildModifyColumnSQL("mssql", "[dbo].[t]", sc, dc)
+	for _, want := range []string{"ALTER COLUMN [c] int NOT NULL", "DROP CONSTRAINT", "DEFAULT ((1)) FOR [c]"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %q in:\n%s", want, out)
+		}
+	}
+	sc.DefaultValue = ""
+	out = buildModifyColumnSQL("mssql", "[dbo].[t]", sc, dc)
+	if !strings.Contains(out, "DROP CONSTRAINT") || strings.Contains(out, "ADD DEFAULT") {
+		t.Errorf("unexpected drop-default output:\n%s", out)
+	}
+}
+
+type mockMongoDiffDriver struct {
+	driver.DatabaseDriver
+	objects    []driver.ObjectSummary
+	structures map[string]*driver.TableStructure
+}
+
+func (m *mockMongoDiffDriver) ListObjects(_ context.Context, _, _ string) ([]driver.ObjectSummary, error) {
+	return m.objects, nil
+}
+
+func (m *mockMongoDiffDriver) GetTableStructure(_ context.Context, _, _, table string) (*driver.TableStructure, error) {
+	if st, ok := m.structures[table]; ok {
+		return st, nil
+	}
+	return &driver.TableStructure{Name: table}, nil
+}
+
+func TestSchemaDiffMongoDB_IndexOptionsAndViews(t *testing.T) {
+	srcDrv := &mockMongoDiffDriver{
+		objects: []driver.ObjectSummary{
+			{Name: "sessions", Type: "table"},
+			{Name: "v_active_users", Type: "view", Engine: "view"},
+			{Name: "v_recent_orders", Type: "view", Engine: "view"},
+		},
+		structures: map[string]*driver.TableStructure{
+			"sessions": {
+				Name: "sessions",
+				Indexes: []driver.IndexMeta{
+					{Name: "_id_", Columns: []string{"_id:1"}, IsPrimary: true, IsUnique: true},
+					{Name: "ttl_created", Columns: []string{"createdAt:1"}, Type: "TTL (3600s)"},
+					{
+						Name:       "idx_email_active",
+						Columns:    []string{"email:1"},
+						IsUnique:   true,
+						Type:       "BTREE (SPARSE)",
+						Filter:     `{"status":"active"}`,
+						Definition: `{"collation":{"locale":"en","strength":2}}`,
+					},
+				},
+				DDL: strings.Join([]string{
+					`db.getCollection("sessions").createIndex({ "createdAt": 1 }, { name: "ttl_created", expireAfterSeconds: 3600 });`,
+					`db.getCollection("sessions").createIndex({ "email": 1 }, { name: "idx_email_active", unique: true, sparse: true, partialFilterExpression: {"status":"active"}, collation: {"locale":"en","strength":2} });`,
+				}, "\n"),
+			},
+			"v_active_users": {
+				Name: "v_active_users",
+				DDL:  `db.createView("v_active_users", "users", [{"$match":{"active":true}}]);`,
+			},
+			"v_recent_orders": {
+				Name: "v_recent_orders",
+				DDL:  `db.createView("v_recent_orders", "orders", [{"$sort":{"createdAt":-1}}]);`,
+			},
+		},
+	}
+
+	dstDrv := &mockMongoDiffDriver{
+		objects: []driver.ObjectSummary{
+			{Name: "sessions", Type: "table"},
+			{Name: "v_active_users", Type: "view", Engine: "view"},
+			{Name: "v_legacy_view", Type: "view", Engine: "view"},
+		},
+		structures: map[string]*driver.TableStructure{
+			"sessions": {
+				Name: "sessions",
+				Indexes: []driver.IndexMeta{
+					{Name: "_id_", Columns: []string{"_id:1"}, IsPrimary: true, IsUnique: true},
+					// Modified TTL (7200s vs 3600s in source)
+					{Name: "ttl_created", Columns: []string{"createdAt:1"}, Type: "TTL (7200s)"},
+				},
+				DDL: `db.getCollection("sessions").createIndex({ "createdAt": 1 }, { name: "ttl_created", expireAfterSeconds: 7200 });`,
+			},
+			"v_active_users": {
+				Name: "v_active_users",
+				DDL:  `db.createView("v_active_users", "users", [{"$match":{"active":false}}]);`,
+			},
+			"v_legacy_view": {
+				Name: "v_legacy_view",
+				DDL:  `db.createView("v_legacy_view", "legacy", []);`,
+			},
+		},
+	}
+
+	res, err := compareSchemasWithDrivers(context.Background(), srcDrv, dstDrv, "srcdb", "srcdb", "dstdb", "dstdb", "mongodb", "mongodb")
+	if err != nil {
+		t.Fatalf("compareSchemasWithDrivers failed: %v", err)
+	}
+
+	for _, expected := range []string{
+		`expireAfterSeconds: 3600`,
+		`partialFilterExpression: {"status":"active"}`,
+		`sparse: true`,
+		`collation: {"locale":"en","strength":2}`,
+		`db.getCollection("sessions").dropIndex("ttl_created");`,
+		`db.createView("v_recent_orders", "orders"`,
+		`db.getCollection("v_active_users").drop();`,
+		`db.createView("v_active_users", "users", [{"$match":{"active":true}}]);`,
+		`// db.getCollection("v_legacy_view").drop();`,
+	} {
+		if !strings.Contains(res.MigrationSQL, expected) {
+			t.Errorf("expected %q in migration script:\n%s", expected, res.MigrationSQL)
+		}
+	}
+
+	// Also verify fallback synthesis when tableDDL is empty.
+	synthesized := buildMongoCreateIndexMigration("sessions", driver.IndexMeta{
+		Name:       "idx_synth",
+		Columns:    []string{"ts:1"},
+		IsUnique:   true,
+		Type:       "TTL (1800s) (SPARSE)",
+		Filter:     `{"enabled":true}`,
+		Definition: `{"collation":{"locale":"fr"}}`,
+	}, "")
+	for _, expected := range []string{
+		`expireAfterSeconds: 1800`,
+		`sparse: true`,
+		`unique: true`,
+		`partialFilterExpression: {"enabled":true}`,
+		`collation: {"locale":"fr"}`,
+	} {
+		if !strings.Contains(synthesized, expected) {
+			t.Errorf("expected %q in synthesized createIndex: %s", expected, synthesized)
+		}
+	}
+}
+
+type mockMongoDiffDriver2 struct {
+	driver.DatabaseDriver
+	objs    []driver.ObjectSummary
+	structs map[string]*driver.TableStructure
+}
+
+func (m *mockMongoDiffDriver2) ListObjects(_ context.Context, _, _ string) ([]driver.ObjectSummary, error) {
+	return m.objs, nil
+}
+
+func (m *mockMongoDiffDriver2) GetTableStructure(_ context.Context, _, _, table string) (*driver.TableStructure, error) {
+	if st, ok := m.structs[table]; ok {
+		return st, nil
+	}
+	return nil, nil
+}
+
+func TestSchemaDiffMongo_IndexOptionsAndViews(t *testing.T) {
+	ttlIdx := driver.IndexMeta{
+		Name:    "ttl_createdAt",
+		Columns: []string{"createdAt:1"},
+		Type:    "TTL (3600s)",
+	}
+	ttlMig := buildMongoCreateIndexMigration("sessions", ttlIdx, "")
+	if !strings.Contains(ttlMig, "expireAfterSeconds: 3600") {
+		t.Fatalf("expected expireAfterSeconds in TTL migration, got: %s", ttlMig)
+	}
+
+	sparsePartialIdx := driver.IndexMeta{
+		Name:       "idx_active_email",
+		Columns:    []string{"email:1"},
+		IsUnique:   true,
+		Type:       "BTREE (SPARSE)",
+		Filter:     `{"status":"active"}`,
+		Definition: `{"collation":{"locale":"en","strength":2}}`,
+	}
+	spMig := buildMongoCreateIndexMigration("users", sparsePartialIdx, "")
+	for _, want := range []string{
+		`unique: true`,
+		`sparse: true`,
+		`partialFilterExpression: {"status":"active"}`,
+		`collation: {"locale":"en","strength":2}`,
+	} {
+		if !strings.Contains(spMig, want) {
+			t.Errorf("expected %q in Mongo index migration, got: %s", want, spMig)
+		}
+	}
+
+	srcDrv := &mockMongoDiffDriver2{
+		objs: []driver.ObjectSummary{
+			{Name: "sessions", Type: "table"},
+			{Name: "v_active_users", Type: "view"},
+			{Name: "v_summary", Type: "view"},
+		},
+		structs: map[string]*driver.TableStructure{
+			"sessions": {
+				Name: "sessions",
+				DDL: `db.getCollection("sessions").createIndex({ "createdAt": 1 }, { name: "ttl_createdAt", expireAfterSeconds: 3600 });
+db.getCollection("sessions").createIndex({ "token": 1 }, { name: "idx_token", sparse: true, partialFilterExpression: {"active":true}, collation: {"locale":"en","strength":2} });`,
+				Indexes: []driver.IndexMeta{
+					{Name: "ttl_createdAt", Columns: []string{"createdAt:1"}, Type: "TTL (3600s)"},
+					{Name: "idx_token", Columns: []string{"token:1"}, Type: "BTREE (SPARSE)"},
+				},
+			},
+			"v_active_users": {
+				Name: "v_active_users",
+				DDL:  `db.createView("v_active_users", "users", [{"$match":{"active":true}}]);`,
+			},
+			"v_summary": {
+				Name: "v_summary",
+				DDL:  `db.createView("v_summary", "orders", [{"$group":{"_id":"$status","n":{"$sum":1}}}]);`,
+			},
+		},
+	}
+
+	dstDrv := &mockMongoDiffDriver2{
+		objs: []driver.ObjectSummary{
+			{Name: "sessions", Type: "table"},
+			{Name: "v_summary", Type: "view"},
+			{Name: "v_legacy", Type: "view"},
+		},
+		structs: map[string]*driver.TableStructure{
+			"sessions": {
+				Name: "sessions",
+				DDL:  `db.getCollection("sessions").createIndex({ "token": 1 }, { name: "idx_token", sparse: true, partialFilterExpression: {"active":false}, collation: {"locale":"fr","strength":1} });`,
+				Indexes: []driver.IndexMeta{
+					{Name: "idx_token", Columns: []string{"token:1"}, Type: "BTREE (SPARSE)"},
+				},
+			},
+			"v_summary": {
+				Name: "v_summary",
+				DDL:  `db.createView("v_summary", "orders", [{"$match":{"status":"paid"}}]);`,
+			},
+			"v_legacy": {
+				Name: "v_legacy",
+				DDL:  `db.createView("v_legacy", "users", []);`,
+			},
+		},
+	}
+
+	res, err := compareSchemasWithDrivers(context.Background(), srcDrv, dstDrv, "app", "", "app", "", "mongodb", "mongodb")
+	if err != nil {
+		t.Fatalf("compareSchemasWithDrivers failed: %v", err)
+	}
+
+	// Expect:
+	// - sessions modified (missing ttl_createdAt with expireAfterSeconds: 3600, modified idx_token with dropIndex + createIndex)
+	// - VIEW v_active_users missing_in_target (db.createView)
+	// - VIEW v_summary modified (drop + createView)
+	// - VIEW v_legacy extra_in_target (commented drop)
+	for _, want := range []string{
+		`expireAfterSeconds: 3600`,
+		`db.getCollection("sessions").dropIndex("idx_token")`,
+		`partialFilterExpression: {"active":true}`,
+		`collation: {"locale":"en","strength":2}`,
+		`db.createView("v_active_users", "users"`,
+		`db.getCollection("v_summary").drop()`,
+		`db.createView("v_summary", "orders"`,
+		`db.getCollection("v_legacy").drop()`,
+	} {
+		if !strings.Contains(res.MigrationSQL, want) {
+			t.Errorf("expected %q in MigrationScript:\n%s", want, res.MigrationSQL)
+		}
 	}
 }

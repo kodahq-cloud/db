@@ -4,11 +4,15 @@ import (
 	"context"
 	"crypto/tls"
 	"database/sql"
+	"encoding/json"
+	"errors"
 	"fmt"
 	"math/big"
+	"net"
 	"net/url"
 	"reflect"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -16,6 +20,8 @@ import (
 
 	"koda-db/internal/driver"
 	chdriver "github.com/ClickHouse/clickhouse-go/v2"
+	"github.com/google/uuid"
+	"github.com/shopspring/decimal"
 )
 
 const maxExtraPools = 8
@@ -193,9 +199,13 @@ func (c *ClickHouseDriver) ListDatabases(ctx context.Context) ([]string, error) 
 	var dbs []string
 	for rows.Next() {
 		var name string
-		if err := rows.Scan(&name); err == nil {
-			dbs = append(dbs, name)
+		if err := rows.Scan(&name); err != nil {
+			return nil, err
 		}
+		dbs = append(dbs, name)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
 	}
 	return dbs, nil
 }
@@ -254,7 +264,7 @@ func (c *ClickHouseDriver) ListObjects(ctx context.Context, database, schema str
 		var comment, deps sql.NullString
 
 		if err := rows.Scan(&name, &engine, &totalRows, &totalBytes, &comment, &deps); err != nil {
-			continue
+			return nil, err
 		}
 
 		lowerEngine := strings.ToLower(engine)
@@ -296,6 +306,9 @@ func (c *ClickHouseDriver) ListObjects(ctx context.Context, database, schema str
 			IsInternal:  isInternal,
 		})
 	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
 
 	// Also fetch SQL user-defined functions
 	fnRows, fnErr := db.QueryContext(ctx, `SELECT name FROM system.functions WHERE origin = 'SQLUserDefined' ORDER BY name`)
@@ -303,13 +316,19 @@ func (c *ClickHouseDriver) ListObjects(ctx context.Context, database, schema str
 		defer fnRows.Close()
 		for fnRows.Next() {
 			var fnName string
-			if err := fnRows.Scan(&fnName); err == nil && fnName != "" {
+			if err := fnRows.Scan(&fnName); err != nil {
+				return nil, err
+			}
+			if fnName != "" {
 				objects = append(objects, driver.ObjectSummary{
 					Schema: database,
 					Name:   fnName,
 					Type:   "function",
 				})
 			}
+		}
+		if err := fnRows.Err(); err != nil {
+			return nil, err
 		}
 	}
 
@@ -413,7 +432,7 @@ func (c *ClickHouseDriver) GetTableStructure(ctx context.Context, database, sche
 		var isInPK, isInSort, isInPart uint8
 
 		if err := rows.Scan(&colName, &colType, &defaultKind, &defaultExpr, &codec, &comment, &isInPK, &isInSort, &isInPart); err != nil {
-			continue
+			return nil, err
 		}
 
 		isPK := isInPK == 1
@@ -435,14 +454,23 @@ func (c *ClickHouseDriver) GetTableStructure(ctx context.Context, database, sche
 			IsPartitionKey: isInPart == 1,
 		})
 	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
 
 	// 2. Fetch table-level metadata & DDL from system.tables
-	var engine, sortingKey, pkExpr, partKey, sampKey, tblComment, ddl sql.NullString
-	_ = db.QueryRowContext(ctx,
-		`SELECT engine, sorting_key, primary_key, partition_key, sampling_key, comment, create_table_query
+	var engine, engineFull, sortingKey, pkExpr, partKey, sampKey, tblComment, ddl sql.NullString
+	err = db.QueryRowContext(ctx,
+		`SELECT engine, engine_full, sorting_key, primary_key, partition_key, sampling_key, comment, create_table_query
 		 FROM system.tables WHERE database = ? AND name = ?`,
 		database, table,
-	).Scan(&engine, &sortingKey, &pkExpr, &partKey, &sampKey, &tblComment, &ddl)
+	).Scan(&engine, &engineFull, &sortingKey, &pkExpr, &partKey, &sampKey, &tblComment, &ddl)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, fmt.Errorf("table %s.%s not found", database, table)
+		}
+		return nil, err
+	}
 
 	structure.Engine = engine.String
 	structure.SortingKey = sortingKey.String
@@ -456,7 +484,10 @@ func (c *ClickHouseDriver) GetTableStructure(ctx context.Context, database, sche
 		structure.DDL = ddl.String
 		structure.TableTTL, structure.Settings = extractClickHouseTableClauses(ddl.String)
 	} else {
-		structure.DDL = generateClickHouseDDL(database, table, structure)
+		structure.DDL = generateClickHouseDDLWithEngine(database, table, structure, engineFull.String)
+		if engineFull.Valid && engineFull.String != "" {
+			structure.TableTTL, structure.Settings = extractClickHouseTableClauses("CREATE TABLE _ (x Int8) ENGINE = " + engineFull.String)
+		}
 	}
 
 	// 3. Fetch Data Skipping Indexes
@@ -465,21 +496,28 @@ func (c *ClickHouseDriver) GetTableStructure(ctx context.Context, database, sche
 		 FROM system.data_skipping_indices WHERE database = ? AND table = ?`,
 		database, table,
 	)
-	if idxErr == nil {
-		defer idxRows.Close()
-		for idxRows.Next() {
-			var idxName, expr, typeFull sql.NullString
-			var granularity sql.NullInt64
-			if err := idxRows.Scan(&idxName, &expr, &typeFull, &granularity); err == nil && idxName.String != "" {
-				structure.Indexes = append(structure.Indexes, driver.IndexMeta{
-					Name:        idxName.String,
-					Expression:  expr.String,
-					Type:        typeFull.String,
-					Granularity: int(granularity.Int64),
-					Columns:     []string{expr.String},
-				})
-			}
+	if idxErr != nil {
+		return nil, idxErr
+	}
+	defer idxRows.Close()
+	for idxRows.Next() {
+		var idxName, expr, typeFull sql.NullString
+		var granularity sql.NullInt64
+		if err := idxRows.Scan(&idxName, &expr, &typeFull, &granularity); err != nil {
+			return nil, err
 		}
+		if idxName.String != "" {
+			structure.Indexes = append(structure.Indexes, driver.IndexMeta{
+				Name:        idxName.String,
+				Expression:  expr.String,
+				Type:        typeFull.String,
+				Granularity: int(granularity.Int64),
+				Columns:     []string{expr.String},
+			})
+		}
+	}
+	if err := idxRows.Err(); err != nil {
+		return nil, err
 	}
 
 	// 4. Fetch Projections
@@ -487,17 +525,24 @@ func (c *ClickHouseDriver) GetTableStructure(ctx context.Context, database, sche
 		`SELECT name, query FROM system.projections WHERE database = ? AND table = ?`,
 		database, table,
 	)
-	if projErr == nil {
-		defer projRows.Close()
-		for projRows.Next() {
-			var pName, pQuery sql.NullString
-			if err := projRows.Scan(&pName, &pQuery); err == nil && pName.String != "" {
-				structure.Projections = append(structure.Projections, driver.ProjectionMeta{
-					Name:  pName.String,
-					Query: pQuery.String,
-				})
-			}
+	if projErr != nil {
+		return nil, projErr
+	}
+	defer projRows.Close()
+	for projRows.Next() {
+		var pName, pQuery sql.NullString
+		if err := projRows.Scan(&pName, &pQuery); err != nil {
+			return nil, err
 		}
+		if pName.String != "" {
+			structure.Projections = append(structure.Projections, driver.ProjectionMeta{
+				Name:  pName.String,
+				Query: pQuery.String,
+			})
+		}
+	}
+	if err := projRows.Err(); err != nil {
+		return nil, err
 	}
 
 	// 5. Fetch active parts from system.parts
@@ -507,48 +552,276 @@ func (c *ClickHouseDriver) GetTableStructure(ctx context.Context, database, sche
 		 ORDER BY partition, name LIMIT 200`,
 		database, table,
 	)
-	if partErr == nil {
-		defer partRows.Close()
-		for partRows.Next() {
-			var partID, partName sql.NullString
-			var pRows, pBytes sql.NullInt64
-			if err := partRows.Scan(&partID, &partName, &pRows, &pBytes); err == nil && partName.String != "" {
-				structure.Partitions = append(structure.Partitions, driver.PartitionMeta{
-					Name:        partName.String,
-					Method:      "MergeTree Part",
-					Expression:  partID.String,
-					Description: formatBytesPretty(uint64(max(0, pBytes.Int64))),
-					RowEstimate: pRows.Int64,
-				})
-			}
+	if partErr != nil {
+		return nil, partErr
+	}
+	defer partRows.Close()
+	for partRows.Next() {
+		var partID, partName sql.NullString
+		var pRows, pBytes sql.NullInt64
+		if err := partRows.Scan(&partID, &partName, &pRows, &pBytes); err != nil {
+			return nil, err
 		}
+		if partName.String != "" {
+			structure.Partitions = append(structure.Partitions, driver.PartitionMeta{
+				Name:        partName.String,
+				Method:      "MergeTree Part",
+				Expression:  partID.String,
+				Description: formatBytesPretty(uint64(max(0, pBytes.Int64))),
+				RowEstimate: pRows.Int64,
+			})
+		}
+	}
+	if err := partRows.Err(); err != nil {
+		return nil, err
 	}
 
 	return structure, nil
 }
 
-func extractClickHouseTableClauses(ddl string) (ttl string, settings string) {
-	upper := strings.ToUpper(ddl)
-	if sIdx := strings.LastIndex(upper, "\nSETTINGS "); sIdx >= 0 {
-		settings = strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(ddl[sIdx+len("\nSETTINGS "):]), ";"))
-	} else if sIdx := strings.LastIndex(upper, " SETTINGS "); sIdx >= 0 {
-		settings = strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(ddl[sIdx+len(" SETTINGS "):]), ";"))
-	}
-	if tIdx := strings.Index(upper, " TTL "); tIdx >= 0 {
-		rest := ddl[tIdx+len(" TTL "):]
-		restUpper := upper[tIdx+len(" TTL "):]
-		end := len(rest)
-		for _, kw := range []string{"\nSETTINGS ", " SETTINGS ", "\nCOMMENT ", " COMMENT "} {
-			if kIdx := strings.Index(restUpper, kw); kIdx >= 0 && kIdx < end {
-				end = kIdx
+func findClickHouseColumnListEnd(ddl string) int {
+	depth := 0
+	inSingle := false
+	inDouble := false
+	inBacktick := false
+	inLineComment := false
+	inBlockComment := false
+
+	for i := 0; i < len(ddl); i++ {
+		c := ddl[i]
+		if inLineComment {
+			if c == '\n' {
+				inLineComment = false
+			}
+			continue
+		}
+		if inBlockComment {
+			if c == '*' && i+1 < len(ddl) && ddl[i+1] == '/' {
+				inBlockComment = false
+				i++
+			}
+			continue
+		}
+		if inSingle {
+			if c == '\\' {
+				i++
+				continue
+			}
+			if c == '\'' {
+				if i+1 < len(ddl) && ddl[i+1] == '\'' {
+					i++
+					continue
+				}
+				inSingle = false
+			}
+			continue
+		}
+		if inDouble {
+			if c == '\\' {
+				i++
+				continue
+			}
+			if c == '"' {
+				if i+1 < len(ddl) && ddl[i+1] == '"' {
+					i++
+					continue
+				}
+				inDouble = false
+			}
+			continue
+		}
+		if inBacktick {
+			if c == '`' {
+				if i+1 < len(ddl) && ddl[i+1] == '`' {
+					i++
+					continue
+				}
+				inBacktick = false
+			}
+			continue
+		}
+
+		switch c {
+		case '-':
+			if i+1 < len(ddl) && ddl[i+1] == '-' {
+				inLineComment = true
+				i++
+			}
+		case '/':
+			if i+1 < len(ddl) && ddl[i+1] == '*' {
+				inBlockComment = true
+				i++
+			}
+		case '\'':
+			inSingle = true
+		case '"':
+			inDouble = true
+		case '`':
+			inBacktick = true
+		case '(':
+			depth++
+		case ')':
+			if depth > 0 {
+				depth--
+				if depth == 0 {
+					return i + 1
+				}
 			}
 		}
-		ttl = strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(rest[:end]), ";"))
+	}
+	return -1
+}
+
+func isCHSpace(b byte) bool {
+	return b == ' ' || b == '\t' || b == '\n' || b == '\r'
+}
+
+func matchCHKeywordAt(s string, i int, kw string) bool {
+	if i+len(kw) > len(s) {
+		return false
+	}
+	if i > 0 && !isCHSpace(s[i-1]) {
+		return false
+	}
+	if i+len(kw) < len(s) && !isCHSpace(s[i+len(kw)]) && s[i+len(kw)] != ';' {
+		return false
+	}
+	return strings.EqualFold(s[i:i+len(kw)], kw)
+}
+
+func extractClickHouseTableClauses(ddl string) (ttl string, settings string) {
+	tail := ddl
+	if endIdx := findClickHouseColumnListEnd(ddl); endIdx >= 0 {
+		tail = ddl[endIdx:]
+	}
+
+	type clauseSpan struct {
+		kw    string
+		start int
+		val   int
+	}
+	var clauses []clauseSpan
+
+	depth := 0
+	inSingle := false
+	inDouble := false
+	inBacktick := false
+	inLineComment := false
+	inBlockComment := false
+
+	keywords := []string{"PARTITION BY", "PRIMARY KEY", "ORDER BY", "SAMPLE BY", "SETTINGS", "COMMENT", "TTL"}
+
+	for i := 0; i < len(tail); i++ {
+		c := tail[i]
+		if inLineComment {
+			if c == '\n' {
+				inLineComment = false
+			}
+			continue
+		}
+		if inBlockComment {
+			if c == '*' && i+1 < len(tail) && tail[i+1] == '/' {
+				inBlockComment = false
+				i++
+			}
+			continue
+		}
+		if inSingle {
+			if c == '\\' {
+				i++
+				continue
+			}
+			if c == '\'' {
+				if i+1 < len(tail) && tail[i+1] == '\'' {
+					i++
+					continue
+				}
+				inSingle = false
+			}
+			continue
+		}
+		if inDouble {
+			if c == '\\' {
+				i++
+				continue
+			}
+			if c == '"' {
+				if i+1 < len(tail) && tail[i+1] == '"' {
+					i++
+					continue
+				}
+				inDouble = false
+			}
+			continue
+		}
+		if inBacktick {
+			if c == '`' {
+				if i+1 < len(tail) && tail[i+1] == '`' {
+					i++
+					continue
+				}
+				inBacktick = false
+			}
+			continue
+		}
+
+		switch c {
+		case '-':
+			if i+1 < len(tail) && tail[i+1] == '-' {
+				inLineComment = true
+				i++
+			}
+		case '/':
+			if i+1 < len(tail) && tail[i+1] == '*' {
+				inBlockComment = true
+				i++
+			}
+		case '\'':
+			inSingle = true
+		case '"':
+			inDouble = true
+		case '`':
+			inBacktick = true
+		case '(':
+			depth++
+		case ')':
+			if depth > 0 {
+				depth--
+			}
+		default:
+			if depth == 0 {
+				for _, kw := range keywords {
+					if matchCHKeywordAt(tail, i, kw) {
+						clauses = append(clauses, clauseSpan{kw: kw, start: i, val: i + len(kw)})
+						i += len(kw) - 1
+						break
+					}
+				}
+			}
+		}
+	}
+
+	for idx, cl := range clauses {
+		end := len(tail)
+		if idx+1 < len(clauses) {
+			end = clauses[idx+1].start
+		}
+		val := strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(tail[cl.val:end]), ";"))
+		switch cl.kw {
+		case "TTL":
+			ttl = val
+		case "SETTINGS":
+			settings = val
+		}
 	}
 	return ttl, settings
 }
 
 func generateClickHouseDDL(database, table string, s *driver.TableStructure) string {
+	return generateClickHouseDDLWithEngine(database, table, s, "")
+}
+
+func generateClickHouseDDLWithEngine(database, table string, s *driver.TableStructure, engineFull string) string {
 	var sb strings.Builder
 	prefix := qualifiedName(database, table)
 	sb.WriteString(fmt.Sprintf("CREATE TABLE %s (\n", prefix))
@@ -556,8 +829,31 @@ func generateClickHouseDDL(database, table string, s *driver.TableStructure) str
 	var defs []string
 	for _, col := range s.Columns {
 		def := fmt.Sprintf("  %s %s", quoteIdent(col.Name), col.DataType)
-		if col.DefaultValue != "" {
-			def += " DEFAULT " + col.DefaultValue
+		kind := strings.ToUpper(strings.TrimSpace(col.DefaultKind))
+		if kind == "EPHEMERAL" {
+			if col.DefaultValue != "" {
+				def += " EPHEMERAL " + col.DefaultValue
+			} else {
+				def += " EPHEMERAL"
+			}
+		} else if col.DefaultValue != "" {
+			switch kind {
+			case "MATERIALIZED", "ALIAS", "DEFAULT":
+				def += " " + kind + " " + col.DefaultValue
+			default:
+				def += " DEFAULT " + col.DefaultValue
+			}
+		}
+		if col.Codec != "" {
+			codec := strings.TrimSpace(col.Codec)
+			if strings.HasPrefix(strings.ToUpper(codec), "CODEC(") {
+				def += " " + codec
+			} else {
+				def += " CODEC(" + codec + ")"
+			}
+		}
+		if col.TTL != "" {
+			def += " TTL " + col.TTL
 		}
 		if col.Comment != "" {
 			def += fmt.Sprintf(" COMMENT '%s'", strings.ReplaceAll(col.Comment, "'", "\\'"))
@@ -565,9 +861,31 @@ func generateClickHouseDDL(database, table string, s *driver.TableStructure) str
 		defs = append(defs, def)
 	}
 	sb.WriteString(strings.Join(defs, ",\n"))
-	sb.WriteString("\n) ENGINE = MergeTree()");
 
-	if len(s.PrimaryKeys) > 0 {
+	engineClause := strings.TrimSpace(engineFull)
+	if engineClause == "" {
+		if s.Engine != "" {
+			if strings.EqualFold(s.Engine, "MergeTree") {
+				engineClause = "MergeTree()"
+			} else {
+				engineClause = s.Engine
+			}
+		} else {
+			engineClause = "MergeTree()"
+		}
+	}
+	sb.WriteString("\n) ENGINE = " + engineClause)
+
+	if strings.Contains(strings.ToUpper(engineClause), "ORDER BY") {
+		if !strings.HasSuffix(engineClause, ";") {
+			sb.WriteString(";")
+		}
+		return sb.String()
+	}
+
+	if s.SortingKey != "" {
+		sb.WriteString(fmt.Sprintf("\nORDER BY (%s);", s.SortingKey))
+	} else if len(s.PrimaryKeys) > 0 {
 		var pkCols []string
 		for _, pk := range s.PrimaryKeys {
 			pkCols = append(pkCols, quoteIdent(pk))
@@ -601,6 +919,100 @@ func (c *ClickHouseDriver) ServerInfo(ctx context.Context) (*driver.ServerInfo, 
 	}, nil
 }
 
+const maxClickHouseLogEntries = 100
+
+// ExplainMode identifies a ClickHouse EXPLAIN variant.
+type ExplainMode string
+
+const (
+	ExplainIndexes  ExplainMode = "indexes"
+	ExplainEstimate ExplainMode = "estimate"
+	ExplainPipeline ExplainMode = "pipeline"
+	ExplainSyntax   ExplainMode = "syntax"
+	ExplainAST      ExplainMode = "ast"
+)
+
+var explainModePrefixes = map[ExplainMode]string{
+	ExplainIndexes:  "EXPLAIN indexes = 1, actions = 1",
+	ExplainEstimate: "EXPLAIN ESTIMATE",
+	ExplainPipeline: "EXPLAIN PIPELINE",
+	ExplainSyntax:   "EXPLAIN SYNTAX",
+	ExplainAST:      "EXPLAIN AST",
+}
+
+// BuildExplainQuery constructs a ClickHouse EXPLAIN statement for the given mode and SQL query.
+func BuildExplainQuery(mode ExplainMode, query string) (string, error) {
+	trimmed := strings.TrimSpace(strings.TrimRight(strings.TrimSpace(query), ";"))
+	if trimmed == "" {
+		return "", errors.New("query cannot be empty for EXPLAIN")
+	}
+	normalized := ExplainMode(strings.ToLower(strings.TrimSpace(string(mode))))
+	prefix, ok := explainModePrefixes[normalized]
+	if !ok {
+		return "", fmt.Errorf("unsupported ClickHouse EXPLAIN mode %q", mode)
+	}
+	return prefix + " " + trimmed, nil
+}
+
+// Explain executes a ClickHouse EXPLAIN statement in the requested mode.
+func (c *ClickHouseDriver) Explain(ctx context.Context, database string, mode ExplainMode, query string) (*driver.QueryResult, error) {
+	explainSQL, err := BuildExplainQuery(mode, query)
+	if err != nil {
+		return nil, err
+	}
+	return c.Execute(ctx, driver.QueryRequest{
+		Database: database,
+		SQL:      explainSQL,
+	})
+}
+
+func formatClickHouseQueryID(executionID string) string {
+	sanitized := strings.Map(func(r rune) rune {
+		if (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') || r == '-' || r == '_' {
+			return r
+		}
+		return '_'
+	}, strings.TrimSpace(executionID))
+	if strings.HasPrefix(sanitized, "koda-db-") {
+		return sanitized
+	}
+	return "koda-db-" + sanitized
+}
+
+func clickHouseLogLevel(priority int8) string {
+	switch priority {
+	case 1:
+		return "FATAL"
+	case 2:
+		return "CRITICAL"
+	case 3:
+		return "ERROR"
+	case 4:
+		return "WARNING"
+	case 5:
+		return "NOTICE"
+	case 6:
+		return "INFO"
+	case 7:
+		return "DEBUG"
+	case 8:
+		return "TRACE"
+	default:
+		return fmt.Sprintf("LEVEL(%d)", priority)
+	}
+}
+
+func formatClickHouseLog(l *chdriver.Log) string {
+	if l == nil {
+		return ""
+	}
+	level := clickHouseLogLevel(l.Priority)
+	if l.Source != "" {
+		return fmt.Sprintf("[%s] %s: %s", level, l.Source, l.Text)
+	}
+	return fmt.Sprintf("[%s] %s", level, l.Text)
+}
+
 func (c *ClickHouseDriver) Execute(ctx context.Context, req driver.QueryRequest) (*driver.QueryResult, error) {
 	db, err := c.dbFor(req.Database)
 	if err != nil {
@@ -608,12 +1020,7 @@ func (c *ClickHouseDriver) Execute(ctx context.Context, req driver.QueryRequest)
 	}
 
 	if req.ExecutionID != "" {
-		queryID := "koda-db-" + strings.Map(func(r rune) rune {
-			if (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') || r == '-' || r == '_' {
-				return r
-			}
-			return '_'
-		}, req.ExecutionID)
+		queryID := formatClickHouseQueryID(req.ExecutionID)
 		ctx = chdriver.Context(ctx, chdriver.WithQueryID(queryID))
 		c.execMu.Lock()
 		if c.activeExecs == nil {
@@ -629,16 +1036,47 @@ func (c *ClickHouseDriver) Execute(ctx context.Context, req driver.QueryRequest)
 	}
 
 	var readRows, readBytes, wroteRows, totalRows atomic.Uint64
-	ctx = chdriver.Context(ctx, chdriver.WithProgress(func(p *chdriver.Progress) {
-		if p == nil {
+	var profileRows, profileBytes atomic.Uint64
+	ctx = chdriver.Context(ctx,
+		chdriver.WithProgress(func(p *chdriver.Progress) {
+			if p == nil {
+				return
+			}
+			readRows.Add(p.Rows)
+			readBytes.Add(p.Bytes)
+			wroteRows.Add(p.WroteRows)
+			if p.TotalRows > 0 {
+				totalRows.Store(p.TotalRows)
+			}
+		}),
+		chdriver.WithProfileInfo(func(pi *chdriver.ProfileInfo) {
+			if pi == nil {
+				return
+			}
+			if pi.Rows > 0 {
+				profileRows.Store(pi.Rows)
+			}
+			if pi.Bytes > 0 {
+				profileBytes.Store(pi.Bytes)
+			}
+		}),
+	)
+
+	var logMu sync.Mutex
+	var serverLogs []string
+	ctx = chdriver.Context(ctx, chdriver.WithLogs(func(l *chdriver.Log) {
+		if l == nil {
 			return
 		}
-		readRows.Add(p.Rows)
-		readBytes.Add(p.Bytes)
-		wroteRows.Add(p.WroteRows)
-		if p.TotalRows > 0 {
-			totalRows.Store(p.TotalRows)
+		formatted := formatClickHouseLog(l)
+		if formatted == "" {
+			return
 		}
+		logMu.Lock()
+		if len(serverLogs) < maxClickHouseLogEntries {
+			serverLogs = append(serverLogs, formatted)
+		}
+		logMu.Unlock()
 	}))
 
 	conn, err := db.Conn(ctx)
@@ -650,8 +1088,20 @@ func (c *ClickHouseDriver) Execute(ctx context.Context, req driver.QueryRequest)
 	res, execErr := driver.ExecuteStatementsWithDialect(ctx, conn, req, "clickhouse")
 	if res != nil {
 		normalizeClickHouseResult(res)
+		logMu.Lock()
+		if len(serverLogs) > 0 && len(res.Results) > 0 {
+			res.Results[len(res.Results)-1].Warnings = append(res.Results[len(res.Results)-1].Warnings, serverLogs...)
+		}
+		logMu.Unlock()
+
 		rr := readRows.Load()
+		if rr == 0 {
+			rr = profileRows.Load()
+		}
 		rb := readBytes.Load()
+		if rb == 0 {
+			rb = profileBytes.Load()
+		}
 		wr := wroteRows.Load()
 		tr := totalRows.Load()
 		if rr > 0 || rb > 0 || wr > 0 || tr > 0 {
@@ -664,6 +1114,142 @@ func (c *ClickHouseDriver) Execute(ctx context.Context, req driver.QueryRequest)
 		}
 	}
 	return res, execErr
+}
+
+// QueryLogProfile holds execution metrics from ClickHouse system.query_log for a query_id.
+type QueryLogProfile struct {
+	QueryID          string            `json:"queryId"`
+	Type             string            `json:"type,omitempty"`
+	QueryDurationMs  uint64            `json:"queryDurationMs"`
+	ReadRows         uint64            `json:"readRows"`
+	ReadBytes        uint64            `json:"readBytes"`
+	ReadBytesHuman   string            `json:"readBytesHuman,omitempty"`
+	WrittenRows      uint64            `json:"writtenRows"`
+	WrittenBytes     uint64            `json:"writtenBytes"`
+	MemoryUsage      uint64            `json:"memoryUsage"`
+	MemoryUsageHuman string            `json:"memoryUsageHuman,omitempty"`
+	ResultRows       uint64            `json:"resultRows"`
+	ResultBytes      uint64            `json:"resultBytes"`
+	ProfileEvents    map[string]uint64 `json:"profileEvents,omitempty"`
+	Exception        string            `json:"exception,omitempty"`
+}
+
+func scanProfileEvents(raw any) map[string]uint64 {
+	if raw == nil {
+		return nil
+	}
+	switch v := raw.(type) {
+	case map[string]uint64:
+		if len(v) == 0 {
+			return nil
+		}
+		out := make(map[string]uint64, len(v))
+		for k, val := range v {
+			out[k] = val
+		}
+		return out
+	case map[string]any:
+		if len(v) == 0 {
+			return nil
+		}
+		out := make(map[string]uint64, len(v))
+		for k, val := range v {
+			switch n := val.(type) {
+			case uint64:
+				out[k] = n
+			case int64:
+				if n >= 0 {
+					out[k] = uint64(n)
+				}
+			case float64:
+				if n >= 0 {
+					out[k] = uint64(n)
+				}
+			}
+		}
+		return out
+	case string:
+		if strings.TrimSpace(v) == "" {
+			return nil
+		}
+		var out map[string]uint64
+		if err := json.Unmarshal([]byte(v), &out); err == nil && len(out) > 0 {
+			return out
+		}
+	case []byte:
+		if len(v) == 0 {
+			return nil
+		}
+		var out map[string]uint64
+		if err := json.Unmarshal(v, &out); err == nil && len(out) > 0 {
+			return out
+		}
+	}
+	return nil
+}
+
+// GetQueryLogProfile inspects system.query_log for the given executionID (or koda-db-<executionID>).
+func (c *ClickHouseDriver) GetQueryLogProfile(ctx context.Context, database, executionID string) (*QueryLogProfile, error) {
+	if strings.TrimSpace(executionID) == "" {
+		return nil, errors.New("executionID is required to inspect system.query_log")
+	}
+	db, err := c.dbFor(database)
+	if err != nil {
+		return nil, err
+	}
+	if !c.readOnly {
+		_, _ = db.ExecContext(ctx, "SYSTEM FLUSH LOGS")
+	}
+
+	queryID := formatClickHouseQueryID(executionID)
+	const queryLogSQL = `
+		SELECT
+			query_id,
+			type,
+			query_duration_ms,
+			read_rows,
+			read_bytes,
+			formatReadableSize(read_bytes) AS read_bytes_human,
+			written_rows,
+			written_bytes,
+			memory_usage,
+			formatReadableSize(memory_usage) AS memory_usage_human,
+			result_rows,
+			result_bytes,
+			ProfileEvents,
+			exception
+		FROM system.query_log
+		WHERE query_id = ?
+		  AND type IN ('QueryFinish', 'ExceptionWhileProcessing')
+		ORDER BY event_time_microseconds DESC
+		LIMIT 1`
+
+	var profile QueryLogProfile
+	var rawProfileEvents any
+	err = db.QueryRowContext(ctx, queryLogSQL, queryID).Scan(
+		&profile.QueryID,
+		&profile.Type,
+		&profile.QueryDurationMs,
+		&profile.ReadRows,
+		&profile.ReadBytes,
+		&profile.ReadBytesHuman,
+		&profile.WrittenRows,
+		&profile.WrittenBytes,
+		&profile.MemoryUsage,
+		&profile.MemoryUsageHuman,
+		&profile.ResultRows,
+		&profile.ResultBytes,
+		&rawProfileEvents,
+		&profile.Exception,
+	)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, fmt.Errorf("no system.query_log entry found for query_id %q: %w", queryID, err)
+		}
+		return nil, err
+	}
+	profile.ProfileEvents = scanProfileEvents(rawProfileEvents)
+	return &profile, nil
 }
 
 func (c *ClickHouseDriver) TrackExecution(executionID, tabID string) func() {
@@ -1146,5 +1732,322 @@ func (c *ClickHouseDriver) ApplyChanges(ctx context.Context, database, schema, t
 	}
 
 	return totalAffected, nil
+}
+
+// InsertBatchRows inserts rows into a ClickHouse table using a prepared batch
+// transaction (backed by clickhouse-go's native binary PrepareBatch protocol)
+// to avoid TOO_MANY_PARTS errors during large imports.
+func (c *ClickHouseDriver) InsertBatchRows(ctx context.Context, database, schema, table string, columns []string, rows [][]any) (int64, error) {
+	if c.readOnly {
+		return 0, fmt.Errorf("connection is in read-only mode")
+	}
+	if len(rows) == 0 || len(columns) == 0 {
+		return 0, nil
+	}
+
+	targetDB := resolveCHDatabase(database, schema, c.defaultDB)
+	db, err := c.dbFor(targetDB)
+	if err != nil {
+		return 0, err
+	}
+
+	colTypes := c.fetchColumnTypes(ctx, db, targetDB, table)
+
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		return 0, fmt.Errorf("failed to begin batch transaction: %w", err)
+	}
+	defer func() {
+		_ = tx.Rollback()
+	}()
+
+	quotedCols := make([]string, len(columns))
+	for i, col := range columns {
+		quotedCols[i] = quoteIdent(col)
+	}
+	prefix := qualifiedCHName(targetDB, schema, table, c.defaultDB)
+	stmtSQL := fmt.Sprintf("INSERT INTO %s (%s)", prefix, strings.Join(quotedCols, ", "))
+
+	stmt, err := tx.PrepareContext(ctx, stmtSQL)
+	if err != nil {
+		return 0, fmt.Errorf("failed to prepare batch insert: %w", err)
+	}
+	defer stmt.Close()
+
+	args := make([]any, len(columns))
+	var inserted int64
+	for _, row := range rows {
+		for i, col := range columns {
+			var raw any
+			if i < len(row) {
+				raw = row[i]
+			}
+			args[i] = coerceCHBatchValue(raw, colTypes[col])
+		}
+		if _, err := stmt.ExecContext(ctx, args...); err != nil {
+			return inserted, fmt.Errorf("batch append failed at row %d: %w", inserted+1, err)
+		}
+		inserted++
+	}
+
+	if err := tx.Commit(); err != nil {
+		return 0, fmt.Errorf("failed to commit batch insert: %w", err)
+	}
+	return inserted, nil
+}
+
+func (c *ClickHouseDriver) fetchColumnTypes(ctx context.Context, db *sql.DB, database, table string) map[string]string {
+	colTypes := make(map[string]string)
+	rows, err := db.QueryContext(ctx, "SELECT name, type FROM system.columns WHERE database = ? AND table = ?", database, table)
+	if err != nil {
+		return colTypes
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var name, typ string
+		if scanErr := rows.Scan(&name, &typ); scanErr == nil {
+			colTypes[name] = typ
+		}
+	}
+	return colTypes
+}
+
+func coerceCHBatchValue(val any, chType string) any {
+	if val == nil || chType == "" {
+		return val
+	}
+	baseType := unwrapCHType(chType)
+
+	// Normalize json.Number to string for uniform parsing below.
+	if jn, ok := val.(json.Number); ok {
+		val = jn.String()
+	}
+
+	switch {
+	case baseType == "Int8":
+		if v, ok := toInt64(val); ok {
+			return int8(v)
+		}
+	case baseType == "Int16":
+		if v, ok := toInt64(val); ok {
+			return int16(v)
+		}
+	case baseType == "Int32":
+		if v, ok := toInt64(val); ok {
+			return int32(v)
+		}
+	case baseType == "Int64":
+		if v, ok := toInt64(val); ok {
+			return v
+		}
+	case baseType == "UInt8":
+		if v, ok := toUint64(val); ok {
+			return uint8(v)
+		}
+	case baseType == "UInt16":
+		if v, ok := toUint64(val); ok {
+			return uint16(v)
+		}
+	case baseType == "UInt32":
+		if v, ok := toUint64(val); ok {
+			return uint32(v)
+		}
+	case baseType == "UInt64":
+		if v, ok := toUint64(val); ok {
+			return v
+		}
+	case baseType == "Int128" || baseType == "Int256" || baseType == "UInt128" || baseType == "UInt256":
+		if bi, ok := val.(*big.Int); ok {
+			return bi
+		}
+		if s, ok := val.(string); ok {
+			if bi, ok := new(big.Int).SetString(strings.TrimSpace(s), 10); ok {
+				return bi
+			}
+		}
+	case baseType == "Float32":
+		if v, ok := toFloat64(val); ok {
+			return float32(v)
+		}
+	case baseType == "Float64":
+		if v, ok := toFloat64(val); ok {
+			return v
+		}
+	case baseType == "Bool":
+		if v, ok := toBool(val); ok {
+			return v
+		}
+	case baseType == "String" || strings.HasPrefix(baseType, "FixedString("):
+		if s, ok := val.(string); ok {
+			return s
+		}
+		return fmt.Sprint(val)
+	case baseType == "UUID":
+		if u, ok := val.(uuid.UUID); ok {
+			return u
+		}
+		if s, ok := val.(string); ok {
+			if u, err := uuid.Parse(strings.TrimSpace(s)); err == nil {
+				return u
+			}
+		}
+	case baseType == "IPv4" || baseType == "IPv6":
+		if ip, ok := val.(net.IP); ok {
+			return ip
+		}
+		if s, ok := val.(string); ok {
+			if ip := net.ParseIP(strings.TrimSpace(s)); ip != nil {
+				return ip
+			}
+		}
+	case baseType == "Date" || baseType == "Date32" || baseType == "DateTime" ||
+		strings.HasPrefix(baseType, "DateTime(") || strings.HasPrefix(baseType, "DateTime64("):
+		if t, ok := val.(time.Time); ok {
+			return t
+		}
+		if s, ok := val.(string); ok {
+			if t, ok := parseCHTime(s); ok {
+				return t
+			}
+		}
+	case strings.HasPrefix(baseType, "Decimal"):
+		if d, ok := val.(decimal.Decimal); ok {
+			return d
+		}
+		if s, ok := val.(string); ok {
+			if d, err := decimal.NewFromString(strings.TrimSpace(s)); err == nil {
+				return d
+			}
+		}
+		if f, ok := val.(float64); ok {
+			return decimal.NewFromFloat(f)
+		}
+	}
+	return val
+}
+
+func toInt64(val any) (int64, bool) {
+	switch v := val.(type) {
+	case int:
+		return int64(v), true
+	case int8:
+		return int64(v), true
+	case int16:
+		return int64(v), true
+	case int32:
+		return int64(v), true
+	case int64:
+		return v, true
+	case uint:
+		return int64(v), true
+	case uint8:
+		return int64(v), true
+	case uint16:
+		return int64(v), true
+	case uint32:
+		return int64(v), true
+	case uint64:
+		return int64(v), true
+	case float32:
+		return int64(v), true
+	case float64:
+		return int64(v), true
+	case string:
+		i, err := strconv.ParseInt(strings.TrimSpace(v), 10, 64)
+		return i, err == nil
+	default:
+		return 0, false
+	}
+}
+
+func toUint64(val any) (uint64, bool) {
+	switch v := val.(type) {
+	case uint:
+		return uint64(v), true
+	case uint8:
+		return uint64(v), true
+	case uint16:
+		return uint64(v), true
+	case uint32:
+		return uint64(v), true
+	case uint64:
+		return v, true
+	case int:
+		if v >= 0 {
+			return uint64(v), true
+		}
+	case int64:
+		if v >= 0 {
+			return uint64(v), true
+		}
+	case float64:
+		if v >= 0 {
+			return uint64(v), true
+		}
+	case string:
+		u, err := strconv.ParseUint(strings.TrimSpace(v), 10, 64)
+		return u, err == nil
+	}
+	return 0, false
+}
+
+func toFloat64(val any) (float64, bool) {
+	switch v := val.(type) {
+	case float32:
+		return float64(v), true
+	case float64:
+		return v, true
+	case int:
+		return float64(v), true
+	case int64:
+		return float64(v), true
+	case uint64:
+		return float64(v), true
+	case string:
+		f, err := strconv.ParseFloat(strings.TrimSpace(v), 64)
+		return f, err == nil
+	default:
+		return 0, false
+	}
+}
+
+func toBool(val any) (bool, bool) {
+	switch v := val.(type) {
+	case bool:
+		return v, true
+	case int:
+		return v != 0, true
+	case int64:
+		return v != 0, true
+	case uint8:
+		return v != 0, true
+	case float64:
+		return v != 0, true
+	case string:
+		b, err := strconv.ParseBool(strings.TrimSpace(v))
+		return b, err == nil
+	default:
+		return false, false
+	}
+}
+
+var chTimeLayouts = []string{
+	time.RFC3339Nano,
+	time.RFC3339,
+	"2006-01-02 15:04:05.999999999",
+	"2006-01-02 15:04:05",
+	"2006-01-02T15:04:05.999999999",
+	"2006-01-02T15:04:05",
+	"2006-01-02",
+}
+
+func parseCHTime(s string) (time.Time, bool) {
+	s = strings.TrimSpace(s)
+	for _, layout := range chTimeLayouts {
+		if t, err := time.Parse(layout, s); err == nil {
+			return t, true
+		}
+	}
+	return time.Time{}, false
 }
 

@@ -4,8 +4,11 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -373,9 +376,9 @@ func (m *mockPGTabDriver) TabTxStatus(tabID string) (byte, error) {
 	return m.txStatus, nil
 }
 
-func (m *mockPGTabDriver) Close() error                                              { return nil }
-func (m *mockPGTabDriver) Ping(ctx context.Context) error                            { return nil }
-func (m *mockPGTabDriver) ListDatabases(ctx context.Context) ([]string, error)       { return nil, nil }
+func (m *mockPGTabDriver) Close() error                                        { return nil }
+func (m *mockPGTabDriver) Ping(ctx context.Context) error                      { return nil }
+func (m *mockPGTabDriver) ListDatabases(ctx context.Context) ([]string, error) { return nil, nil }
 func (m *mockPGTabDriver) ListSchemas(ctx context.Context, database string) ([]string, error) {
 	return nil, nil
 }
@@ -560,3 +563,49 @@ func TestQueryService_SQLiteManualTxSQLCommitRollbackEnd(t *testing.T) {
 	}
 }
 
+func TestQueryService_ElasticsearchExplainAllowed(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch {
+		case r.Method == http.MethodGet && r.URL.Path == "/":
+			_, _ = w.Write([]byte(`{"name":"es-node","version":{"number":"8.15.0"}}`))
+		case r.Method == http.MethodPost && r.URL.Path == "/_sql/translate":
+			_, _ = w.Write([]byte(`{"size":1000,"query":{"match_all":{}}}`))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+
+	st, cleanup := setupTestStore(t)
+	defer cleanup()
+
+	conn := store.ConnectionConfig{
+		ID:         "conn-es-explain",
+		Name:       "ES ReadOnly",
+		Driver:     "elasticsearch",
+		Host:       srv.URL,
+		IsReadOnly: true,
+	}
+	if _, err := st.SaveConnection(context.Background(), conn); err != nil {
+		t.Fatalf("SaveConnection failed: %v", err)
+	}
+
+	sm := manager.NewSessionManager(st)
+	qs := NewQueryService(st, sm, func() *application.App { return nil })
+
+	res, err := qs.ExecuteQuery(driver.QueryRequest{
+		ExecutionID:  "exec-es-explain",
+		ConnectionID: conn.ID,
+		SQL:          "EXPLAIN SELECT status FROM logs;",
+	})
+	if err != nil {
+		t.Fatalf("expected EXPLAIN SELECT to succeed for elasticsearch, got: %v", err)
+	}
+	if res == nil || len(res.Columns) != 1 || res.Columns[0].Name != "query_dsl" {
+		t.Fatalf("unexpected result columns: %+v", res)
+	}
+	if len(res.Rows) != 1 || !strings.Contains(res.Rows[0][0].(string), `"match_all"`) {
+		t.Fatalf("expected Query DSL output, got: %+v", res.Rows)
+	}
+}

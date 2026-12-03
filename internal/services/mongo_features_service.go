@@ -10,12 +10,12 @@ import (
 	"strings"
 	"time"
 
-	"koda-db/internal/driver/mongodb"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/bson/primitive"
 	"go.mongodb.org/mongo-driver/mongo"
 	"go.mongodb.org/mongo-driver/mongo/gridfs"
 	"go.mongodb.org/mongo-driver/mongo/options"
+	"koda-db/internal/driver/mongodb"
 )
 
 func (s *SchemaService) getMongoClient(ctx context.Context, connectionID string) (*mongodb.MongoDBDriver, error) {
@@ -122,6 +122,35 @@ func (s *SchemaService) MongoGridFSDownload(ctx context.Context, connectionID, d
 	return nil
 }
 
+// formatMongoChangeStreamEvent serializes a raw MongoDB Change Stream BSON event
+// into a clean JSON-friendly map using Extended JSON so nested documents are
+// represented as objects rather than [{Key, Value}] slices.
+func formatMongoChangeStreamEvent(raw bson.Raw, streamID, ts string) (map[string]any, error) {
+	extJSON, err := bson.MarshalExtJSON(raw, false, false)
+	if err != nil {
+		return nil, err
+	}
+	var doc map[string]any
+	if err := json.Unmarshal(extJSON, &doc); err != nil {
+		return nil, err
+	}
+	opType, _ := doc["operationType"].(string)
+	if ts == "" {
+		ts = time.Now().Format("15:04:05")
+	}
+	payload := map[string]any{
+		"streamId":      streamID,
+		"operationType": opType,
+		"ts":            ts,
+		"documentKey":   doc["documentKey"],
+		"fullDocument":  doc["fullDocument"],
+	}
+	if updateDesc, ok := doc["updateDescription"]; ok {
+		payload["updateDescription"] = updateDesc
+	}
+	return payload, nil
+}
+
 // StartMongoChangeStream opens a MongoDB Change Stream on a collection and emits "mongo:changestream" Wails events.
 func (s *SchemaService) StartMongoChangeStream(ctx context.Context, connectionID, database, collectionName, streamID string) error {
 	mDrv, err := s.getMongoClient(ctx, connectionID)
@@ -133,6 +162,9 @@ func (s *SchemaService) StartMongoChangeStream(ctx context.Context, connectionID
 		dbName = "admin"
 	}
 
+	// Cancel any existing stream with the same streamID before starting a new one.
+	s.StopMongoChangeStream(streamID)
+
 	coll := mDrv.Client().Database(dbName).Collection(collectionName)
 	streamCtx, cancel := context.WithCancel(context.Background())
 
@@ -142,30 +174,18 @@ func (s *SchemaService) StartMongoChangeStream(ctx context.Context, connectionID
 		return err
 	}
 
-	opKey := "mongo_cs::" + streamID
-	s.registerOp(opKey, cancel)
+	entry := s.registerMongoStream(connectionID, streamID, cancel)
 
 	go func() {
 		defer cancel()
 		defer cs.Close(context.Background())
-		defer s.unregisterOp(opKey)
+		defer s.unregisterMongoStream(streamID, entry)
 
 		for cs.Next(streamCtx) {
-			var ev bson.M
-			if decErr := cs.Decode(&ev); decErr != nil {
+			parsed, fmtErr := formatMongoChangeStreamEvent(cs.Current, streamID, time.Now().Format("15:04:05"))
+			if fmtErr != nil {
 				continue
 			}
-			opType, _ := ev["operationType"].(string)
-			payload := map[string]any{
-				"streamId":      streamID,
-				"operationType": opType,
-				"ts":            time.Now().Format("15:04:05"),
-				"documentKey":   ev["documentKey"],
-				"fullDocument":  ev["fullDocument"],
-			}
-			rawJSON, _ := json.Marshal(payload)
-			var parsed map[string]any
-			_ = json.Unmarshal(rawJSON, &parsed)
 			if s.appGetter != nil {
 				if appInst := s.appGetter(); appInst != nil {
 					appInst.Event.Emit("mongo:changestream", parsed)
@@ -179,11 +199,13 @@ func (s *SchemaService) StartMongoChangeStream(ctx context.Context, connectionID
 
 // StopMongoChangeStream cancels an active MongoDB Change Stream by streamID.
 func (s *SchemaService) StopMongoChangeStream(streamID string) {
-	key := "mongo_cs::" + streamID
 	s.mu.Lock()
-	cancel, ok := s.runningOps[key]
+	entry, ok := s.mongoStreams[streamID]
+	if ok {
+		delete(s.mongoStreams, streamID)
+	}
 	s.mu.Unlock()
-	if ok && cancel != nil {
-		cancel()
+	if ok && entry != nil && entry.cancel != nil {
+		entry.cancel()
 	}
 }

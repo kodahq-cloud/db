@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { getDefaultSchema } from '../../utils/driverCapabilities';
+import { getDefaultSchema, getDriverCapabilities } from '../../utils/driverCapabilities';
 import {
   X,
   Table,
@@ -30,12 +30,13 @@ import {
   Server,
   Zap,
   Link2,
+  Layers,
 } from 'lucide-react';
 import { ConnectionConfig, ColumnMeta, CheckConstraintMeta, ForeignKeyMeta, TriggerMeta, resolveConnectionEnv } from '../../types/domain';
 import { quoteSqlIdentifier } from '../../utils/sqlIdentifier';
 import { sqliteQuoteIdentifier } from '../../utils/sqliteSql';
 import { detectPgVectorColumnKind, getOpclassFor, getMaxIndexDimsForKind } from '../../utils/pgvector';
-import { IndexMeta } from '../../../bindings/koda-db/internal/driver/models';
+import { IndexMeta, PartitionMeta, ProjectionMeta } from '../../../bindings/koda-db/internal/driver/models';
 import { QueryService, SchemaService } from '../../../bindings/koda-db/internal/services';
 import { alertSuccess, alertError, alertWarning } from '../../stores/useAlertStore';
 import { useWorkbenchStore } from '../../stores/useWorkbenchStore';
@@ -79,6 +80,10 @@ export interface ColumnDefinition {
   onUpdate?: string;
   isUnsigned?: boolean;
   isZerofill?: boolean;
+  // ClickHouse column options
+  defaultKind?: 'DEFAULT' | 'MATERIALIZED' | 'ALIAS' | 'EPHEMERAL';
+  codec?: string;
+  columnTtl?: string;
 }
 
 export interface IndexColumnConfig {
@@ -102,6 +107,27 @@ export interface IndexDefinition {
   quantization?: 'none' | 'halfvec' | 'binary';
   whereClause?: string;
   concurrently?: boolean;
+  // ClickHouse Data Skipping Index options
+  chExpression?: string;
+  chSkippingType?: string;
+  chGranularity?: string;
+}
+
+export interface PartitionDefinition {
+  id: string;
+  name: string;
+  originalName?: string;
+  description: string;
+  method?: string;
+  expression?: string;
+  rowEstimate?: number;
+}
+
+export interface ProjectionDefinition {
+  id: string;
+  name: string;
+  originalName?: string;
+  query: string;
 }
 
 export interface CheckConstraintDefinition {
@@ -372,15 +398,46 @@ const ORACLE_TYPE_GROUPS: TypeGroup[] = [
 const CLICKHOUSE_TYPE_GROUPS: TypeGroup[] = [
   {
     group: 'Integer',
-    types: ['Int8', 'Int16', 'Int32', 'Int64', 'UInt8', 'UInt16', 'UInt32', 'UInt64'],
+    types: [
+      'Int8',
+      'Int16',
+      'Int32',
+      'Int64',
+      'Int128',
+      'Int256',
+      'UInt8',
+      'UInt16',
+      'UInt32',
+      'UInt64',
+      'UInt128',
+      'UInt256',
+    ],
   },
   {
     group: 'Float / Decimal',
-    types: ['Float32', 'Float64', 'Decimal'],
+    types: [
+      'Float32',
+      'Float64',
+      'BFloat16',
+      'Decimal',
+      'Decimal32',
+      'Decimal64',
+      'Decimal128',
+      'Decimal256',
+    ],
   },
   {
-    group: 'String / UUID / Enum',
-    types: ['String', 'FixedString', 'UUID', 'LowCardinality(String)'],
+    group: 'String / UUID / Enum / IP',
+    types: [
+      'String',
+      'FixedString',
+      'UUID',
+      'LowCardinality(String)',
+      'Enum8',
+      'Enum16',
+      'IPv4',
+      'IPv6',
+    ],
   },
   {
     group: 'Date / Time',
@@ -388,7 +445,7 @@ const CLICKHOUSE_TYPE_GROUPS: TypeGroup[] = [
   },
   {
     group: 'Boolean / Complex',
-    types: ['Bool', 'JSON', 'Array(String)'],
+    types: ['Bool', 'JSON', 'Array(String)', 'Array(Float32)', 'Map(String, String)', 'Tuple'],
   },
 ];
 
@@ -746,6 +803,103 @@ export interface AlterSqlResult {
   validationErrors: string[];
 }
 
+function formatClickHouseCodec(raw?: string): string {
+  const trimmed = (raw || '').trim();
+  if (!trimmed) return '';
+  return /^CODEC\s*\(/i.test(trimmed) ? trimmed : `CODEC(${trimmed})`;
+}
+
+function formatClickHouseColumnType(col: ColumnDefinition): string {
+  let colType = col.dataType.trim();
+  if (col.lengthOrValues.trim()) {
+    colType += `(${col.lengthOrValues.trim()})`;
+  }
+  const nonNullableComposite = /^(Array|Map|Tuple|Nested|JSON|Object|Dynamic|Variant|AggregateFunction|SimpleAggregateFunction)\b/i.test(colType);
+  if (!col.isNotNull && !col.isPrimaryKey && !nonNullableComposite && !/^Nullable\(/i.test(colType) && !/^LowCardinality\(Nullable\(/i.test(colType)) {
+    if (/^LowCardinality\(/i.test(colType)) {
+      colType = `LowCardinality(Nullable(${colType.slice('LowCardinality('.length, -1)}))`;
+    } else {
+      colType = `Nullable(${colType})`;
+    }
+  }
+  return colType;
+}
+
+function formatClickHouseColumnDef(col: ColumnDefinition): string {
+  const cName = col.name.trim();
+  const colType = formatClickHouseColumnType(col);
+  let colDef = `${qMy(cName)} ${colType}`;
+  if (col.defaultValue.trim()) {
+    const kind = col.defaultKind || 'DEFAULT';
+    colDef += ` ${kind} ${col.defaultValue.trim()}`;
+  } else if (col.defaultKind === 'EPHEMERAL') {
+    colDef += ' EPHEMERAL';
+  }
+  const codecClause = formatClickHouseCodec(col.codec);
+  if (codecClause) {
+    colDef += ` ${codecClause}`;
+  }
+  if (col.columnTtl && col.columnTtl.trim()) {
+    colDef += ` TTL ${col.columnTtl.trim()}`;
+  }
+  if (col.comment.trim()) {
+    colDef += ` COMMENT '${col.comment.trim().replace(/'/g, "\\'")}'`;
+  }
+  return colDef;
+}
+
+function parseClickHouseEngine(rawEngine?: string): { engine: string; params: string } {
+  const raw = (rawEngine || '').trim();
+  if (!raw) return { engine: 'MergeTree', params: '' };
+  const match = raw.match(/^([A-Za-z0-9_]+)\s*\((.*)\)$/);
+  if (match) {
+    return { engine: match[1], params: match[2].trim() };
+  }
+  return { engine: raw, params: '' };
+}
+
+function buildClickHouseEngineClause(chEngine?: string, chEngineParams?: string): string {
+  const eng = (chEngine || 'MergeTree').trim() || 'MergeTree';
+  const params = (chEngineParams || '').trim();
+  if (eng === 'Memory' || eng === 'TinyLog' || eng === 'StripeLog') {
+    return eng;
+  }
+  return params ? `${eng}(${params})` : `${eng}()`;
+}
+
+function buildMySqlPartitionClause(
+  method: string,
+  expr: string,
+  count: string,
+  partitions: PartitionDefinition[]
+): string {
+  const m = method.trim().toUpperCase();
+  if (!m) return '';
+  const e = expr.trim();
+  if (!e && m !== 'KEY' && m !== 'LINEAR KEY') return '';
+
+  const header = `PARTITION BY ${m}(${e})`;
+  if (m === 'HASH' || m === 'LINEAR HASH' || m === 'KEY' || m === 'LINEAR KEY') {
+    const c = parseInt(count.trim(), 10);
+    return !isNaN(c) && c > 0 ? `${header} PARTITIONS ${c}` : header;
+  }
+
+  const isList = m === 'LIST' || m === 'LIST COLUMNS';
+  const defs = partitions
+    .filter((p) => p.name.trim() && p.description.trim())
+    .map((p) => {
+      const desc = p.description.trim();
+      if (isList) {
+        return `  PARTITION ${qMy(p.name.trim())} VALUES IN (${desc})`;
+      }
+      const valExpr = desc.toUpperCase() === 'MAXVALUE' ? 'MAXVALUE' : `(${desc})`;
+      return `  PARTITION ${qMy(p.name.trim())} VALUES LESS THAN ${valExpr}`;
+    });
+
+  if (defs.length === 0) return header;
+  return `${header} (\n${defs.join(',\n')}\n)`;
+}
+
 export function generateAlterSql({
   driver,
   database,
@@ -765,6 +919,18 @@ export function generateAlterSql({
   originalPrimaryKeys,
   originalTableComment,
   tableComment,
+  originalMysqlPartitions = [],
+  mysqlPartitions = [],
+  originalMysqlPartitionMethod = '',
+  mysqlPartitionMethod = '',
+  mysqlPartitionExpr = '',
+  mysqlPartitionCount = '',
+  pendingTruncatePartitions = [],
+  chOnCluster = '',
+  originalChTableTtl = '',
+  chTableTtl = '',
+  originalProjections = [],
+  projections = [],
 }: {
   driver: string;
   database: string;
@@ -784,6 +950,18 @@ export function generateAlterSql({
   originalPrimaryKeys: string[];
   originalTableComment: string;
   tableComment: string;
+  originalMysqlPartitions?: PartitionMeta[];
+  mysqlPartitions?: PartitionDefinition[];
+  originalMysqlPartitionMethod?: string;
+  mysqlPartitionMethod?: string;
+  mysqlPartitionExpr?: string;
+  mysqlPartitionCount?: string;
+  pendingTruncatePartitions?: string[];
+  chOnCluster?: string;
+  originalChTableTtl?: string;
+  chTableTtl?: string;
+  originalProjections?: ProjectionMeta[];
+  projections?: ProjectionDefinition[];
 }): AlterSqlResult {
   const statements: string[] = [];
   const mssqlTriggerStatements: string[] = [];
@@ -1101,6 +1279,53 @@ export function generateAlterSql({
 
     if (tableComment.trim() !== (originalTableComment || '').trim()) {
       statements.push(`ALTER TABLE ${tableTarget} COMMENT = '${tableComment.trim().replace(/'/g, "\\'")}';`);
+    }
+
+    // H. MySQL / MariaDB Partitions
+    pendingTruncatePartitions.forEach((pName) => {
+      if (pName.trim()) {
+        statements.push(`ALTER TABLE ${tableTarget} TRUNCATE PARTITION ${qMy(pName.trim())};`);
+      }
+    });
+
+    if (originalMysqlPartitions.length === 0 && mysqlPartitionMethod.trim()) {
+      const partClause = buildMySqlPartitionClause(
+        mysqlPartitionMethod,
+        mysqlPartitionExpr,
+        mysqlPartitionCount,
+        mysqlPartitions
+      );
+      if (partClause) {
+        statements.push(`ALTER TABLE ${tableTarget}\n  ${partClause};`);
+      }
+    } else if (originalMysqlPartitions.length > 0) {
+      originalMysqlPartitions.forEach((origP) => {
+        const stillExists = mysqlPartitions.some(
+          (p) => p.originalName === origP.name || p.name.trim() === origP.name
+        );
+        if (!stillExists && origP.name) {
+          statements.push(`ALTER TABLE ${tableTarget} DROP PARTITION ${qMy(origP.name)};`);
+        }
+      });
+
+      const isList = mysqlPartitionMethod.toUpperCase().startsWith('LIST');
+      const isRange = mysqlPartitionMethod.toUpperCase().startsWith('RANGE');
+      if (isRange || isList) {
+        mysqlPartitions.forEach((p) => {
+          const pName = p.name.trim();
+          const desc = p.description.trim();
+          if (!pName || !desc) return;
+          const origMatch = originalMysqlPartitions.find(
+            (o) => o.name === p.originalName || o.name === pName
+          );
+          if (!origMatch) {
+            const valClause = isList
+              ? `VALUES IN (${desc})`
+              : `VALUES LESS THAN ${desc.toUpperCase() === 'MAXVALUE' ? 'MAXVALUE' : `(${desc})`}`;
+            statements.push(`ALTER TABLE ${tableTarget} ADD PARTITION (PARTITION ${qMy(pName)} ${valClause});`);
+          }
+        });
+      }
     }
 
     if (cleanTable !== initialTableName) {
@@ -1712,13 +1937,14 @@ export function generateAlterSql({
   } else if (driver === 'clickhouse') {
     const chPrefix = database && database !== 'main' ? `${qMy(database)}.` : '';
     const chTarget = `${chPrefix}${qMy(initialTableName)}`;
+    const onClusterClause = chOnCluster.trim() ? ` ON CLUSTER ${qMy(chOnCluster.trim())}` : '';
 
     originalColumns.forEach((orig) => {
       const stillExists = validNewCols.some(
         (c) => c.originalName === orig.name || c.name.trim().toLowerCase() === orig.name.toLowerCase()
       );
       if (!stillExists) {
-        statements.push(`ALTER TABLE ${chTarget} DROP COLUMN ${qMy(orig.name)};`);
+        statements.push(`ALTER TABLE ${chTarget}${onClusterClause} DROP COLUMN ${qMy(orig.name)};`);
       }
     });
 
@@ -1727,29 +1953,103 @@ export function generateAlterSql({
       const origMatch = originalColumns.find(
         (o) => o.name === col.originalName || o.name.toLowerCase() === colName.toLowerCase()
       );
-      let colType = col.dataType;
-      if (col.lengthOrValues.trim()) colType += `(${col.lengthOrValues.trim()})`;
 
       if (!origMatch) {
-        let def = `${qMy(colName)} ${colType}`;
-        if (col.defaultValue.trim()) def += ` DEFAULT ${col.defaultValue.trim()}`;
-        statements.push(`ALTER TABLE ${chTarget} ADD COLUMN ${def};`);
+        statements.push(`ALTER TABLE ${chTarget}${onClusterClause} ADD COLUMN ${formatClickHouseColumnDef(col)};`);
       } else {
         if (origMatch.name !== colName) {
-          statements.push(`ALTER TABLE ${chTarget} RENAME COLUMN ${qMy(origMatch.name)} TO ${qMy(colName)};`);
+          statements.push(`ALTER TABLE ${chTarget}${onClusterClause} RENAME COLUMN ${qMy(origMatch.name)} TO ${qMy(colName)};`);
         }
         const origParsed = parseColumnType(origMatch.dataType);
-        if (
+        const typeChanged =
           origParsed.baseType !== col.dataType.toUpperCase() ||
-          origParsed.lengthOrValues !== col.lengthOrValues.trim()
-        ) {
-          statements.push(`ALTER TABLE ${chTarget} MODIFY COLUMN ${qMy(colName)} ${colType};`);
+          origParsed.lengthOrValues !== col.lengthOrValues.trim();
+        const defaultChanged =
+          (origMatch.defaultValue || '').trim() !== col.defaultValue.trim() ||
+          (origMatch.defaultKind || 'DEFAULT') !== (col.defaultKind || 'DEFAULT');
+        const origMeta = origMatch as ColumnMeta & { codec?: string; ttl?: string };
+        const codecChanged = formatClickHouseCodec(origMeta.codec) !== formatClickHouseCodec(col.codec);
+        const ttlChanged = (origMeta.ttl || '').trim() !== (col.columnTtl || '').trim();
+        const commentChanged = (origMatch.comment || '').trim() !== col.comment.trim();
+        if (typeChanged || defaultChanged || codecChanged || ttlChanged || commentChanged) {
+          statements.push(`ALTER TABLE ${chTarget}${onClusterClause} MODIFY COLUMN ${formatClickHouseColumnDef(col)};`);
         }
       }
     });
 
+    // Data Skipping Indexes
+    originalIndexes.forEach((origIdx) => {
+      const stillExists = indexes.some(
+        (i) => i.originalName === origIdx.name || i.name.trim() === origIdx.name
+      );
+      if (!stillExists && origIdx.name) {
+        statements.push(`ALTER TABLE ${chTarget}${onClusterClause} DROP INDEX ${qMy(origIdx.name)};`);
+      }
+    });
+
+    indexes.forEach((idx) => {
+      const idxName = idx.name.trim();
+      const expr = (idx.chExpression || idx.columns.map((c) => qMy(c.name.trim())).join(', ')).trim();
+      const skipType = (idx.chSkippingType || 'minmax').trim();
+      const granularity = parseInt((idx.chGranularity || '1').trim(), 10) || 1;
+      if (!idxName || !expr) return;
+
+      const origMatch = originalIndexes.find(
+        (o) => o.name === idx.originalName || o.name === idxName
+      );
+      if (!origMatch) {
+        statements.push(
+          `ALTER TABLE ${chTarget}${onClusterClause} ADD INDEX ${qMy(idxName)} ${expr} TYPE ${skipType} GRANULARITY ${granularity};`
+        );
+      } else {
+        const origExpr = (origMatch.expression || (origMatch.columns || []).join(', ')).trim();
+        const origType = (origMatch.type || 'minmax').trim();
+        const origGran = origMatch.granularity || 1;
+        if (origMatch.name !== idxName || origExpr !== expr || origType !== skipType || origGran !== granularity) {
+          statements.push(`ALTER TABLE ${chTarget}${onClusterClause} DROP INDEX ${qMy(origMatch.name)};`);
+          statements.push(
+            `ALTER TABLE ${chTarget}${onClusterClause} ADD INDEX ${qMy(idxName)} ${expr} TYPE ${skipType} GRANULARITY ${granularity};`
+          );
+        }
+      }
+    });
+
+    // Projections
+    originalProjections.forEach((origProj) => {
+      const stillExists = projections.some(
+        (p) => p.originalName === origProj.name || p.name.trim() === origProj.name
+      );
+      if (!stillExists && origProj.name) {
+        statements.push(`ALTER TABLE ${chTarget}${onClusterClause} DROP PROJECTION ${qMy(origProj.name)};`);
+      }
+    });
+
+    projections.forEach((proj) => {
+      const projName = proj.name.trim();
+      const query = proj.query.trim();
+      if (!projName || !query) return;
+
+      const origMatch = originalProjections.find(
+        (o) => o.name === proj.originalName || o.name === projName
+      );
+      if (!origMatch) {
+        statements.push(`ALTER TABLE ${chTarget}${onClusterClause} ADD PROJECTION ${qMy(projName)} (${query});`);
+      } else if (origMatch.name !== projName || origMatch.query.trim() !== query) {
+        statements.push(`ALTER TABLE ${chTarget}${onClusterClause} DROP PROJECTION ${qMy(origMatch.name)};`);
+        statements.push(`ALTER TABLE ${chTarget}${onClusterClause} ADD PROJECTION ${qMy(projName)} (${query});`);
+      }
+    });
+
+    if (chTableTtl.trim() !== (originalChTableTtl || '').trim()) {
+      if (chTableTtl.trim()) {
+        statements.push(`ALTER TABLE ${chTarget}${onClusterClause} MODIFY TTL ${chTableTtl.trim()};`);
+      } else {
+        statements.push(`ALTER TABLE ${chTarget}${onClusterClause} REMOVE TTL;`);
+      }
+    }
+
     if (cleanTable !== initialTableName) {
-      statements.push(`RENAME TABLE ${chTarget} TO ${chPrefix}${qMy(cleanTable)};`);
+      statements.push(`RENAME TABLE ${chTarget} TO ${chPrefix}${qMy(cleanTable)}${onClusterClause};`);
     }
   } else {
     const qi = sqliteQuoteIdentifier;
@@ -1999,6 +2299,20 @@ export function generateCreateTableSql({
   charset = 'utf8mb4',
   collation = 'utf8mb4_unicode_ci',
   tableComment = '',
+  mysqlPartitionMethod = '',
+  mysqlPartitionExpr = '',
+  mysqlPartitionCount = '',
+  mysqlPartitions = [],
+  chEngine = 'MergeTree',
+  chEngineParams = '',
+  chOnCluster = '',
+  chOrderBy = '',
+  chPrimaryKey = '',
+  chPartitionBy = '',
+  chSampleBy = '',
+  chTableTtl = '',
+  chSettings = '',
+  projections = [],
 }: {
   driver: string;
   database?: string;
@@ -2014,6 +2328,20 @@ export function generateCreateTableSql({
   charset?: string;
   collation?: string;
   tableComment?: string;
+  mysqlPartitionMethod?: string;
+  mysqlPartitionExpr?: string;
+  mysqlPartitionCount?: string;
+  mysqlPartitions?: PartitionDefinition[];
+  chEngine?: string;
+  chEngineParams?: string;
+  chOnCluster?: string;
+  chOrderBy?: string;
+  chPrimaryKey?: string;
+  chPartitionBy?: string;
+  chSampleBy?: string;
+  chTableTtl?: string;
+  chSettings?: string;
+  projections?: ProjectionDefinition[];
 }): string {
   const cleanTable = tableName.trim();
   if (!cleanTable) {
@@ -2120,6 +2448,15 @@ export function generateCreateTableSql({
     let ddl = `CREATE TABLE ${dbPrefix}${qMy(cleanTable)} (\n${lines.join(',\n')}\n) ENGINE=${engine} DEFAULT CHARSET=${charset} COLLATE=${collation}`;
     if (tableComment.trim()) {
       ddl += ` COMMENT='${tableComment.trim().replace(/'/g, "\\'")}'`;
+    }
+    const partitionClause = buildMySqlPartitionClause(
+      mysqlPartitionMethod,
+      mysqlPartitionExpr,
+      mysqlPartitionCount,
+      mysqlPartitions
+    );
+    if (partitionClause) {
+      ddl += `\n${partitionClause}`;
     }
     const statements: string[] = [ddl + ';'];
     triggers.forEach((trg) => {
@@ -2412,39 +2749,61 @@ export function generateCreateTableSql({
     return `db.createCollection("${cleanTable}");`;
   } else if (driver === 'clickhouse') {
     const dbPrefix = database && database !== 'main' ? `${qMy(database)}.` : '';
+    const onClusterClause = chOnCluster.trim() ? ` ON CLUSTER ${qMy(chOnCluster.trim())}` : '';
     columns.forEach((col) => {
-      const cName = col.name.trim();
-      if (!cName) return;
-      // ClickHouse types are strictly case-sensitive (e.g. UInt64, String, DateTime64)
-      let colType = col.dataType.trim();
-      if (col.lengthOrValues.trim()) {
-        colType += `(${col.lengthOrValues.trim()})`;
-      }
-      const nonNullableComposite = /^(Array|Map|Tuple|Nested|JSON|Object|Dynamic|Variant|AggregateFunction|SimpleAggregateFunction)\b/i.test(colType);
-      if (!col.isNotNull && !col.isPrimaryKey && !nonNullableComposite && !/^Nullable\(/i.test(colType) && !/^LowCardinality\(Nullable\(/i.test(colType)) {
-        if (/^LowCardinality\(/i.test(colType)) {
-          colType = `LowCardinality(Nullable(${colType.slice('LowCardinality('.length, -1)}))`;
-        } else {
-          colType = `Nullable(${colType})`;
-        }
-      }
-      let colDef = `  ${qMy(cName)} ${colType}`;
-      if (col.defaultValue.trim()) {
-        const val = col.defaultValue.trim();
-        colDef += ` DEFAULT ${val}`;
-      }
-      if (col.comment.trim()) {
-        colDef += ` COMMENT '${col.comment.trim().replace(/'/g, "\\'")}'`;
-      }
-      lines.push(colDef);
+      if (!col.name.trim()) return;
+      lines.push(`  ${formatClickHouseColumnDef(col)}`);
     });
-    const orderCols =
+
+    indexes.forEach((idx) => {
+      const idxName = idx.name.trim();
+      const expr = (idx.chExpression || idx.columns.map((c) => qMy(c.name.trim())).join(', ')).trim();
+      const skipType = (idx.chSkippingType || 'minmax').trim();
+      const granularity = parseInt((idx.chGranularity || '1').trim(), 10) || 1;
+      if (!idxName || !expr) return;
+      lines.push(`  INDEX ${qMy(idxName)} ${expr} TYPE ${skipType} GRANULARITY ${granularity}`);
+    });
+
+    projections.forEach((proj) => {
+      const projName = proj.name.trim();
+      const query = proj.query.trim();
+      if (!projName || !query) return;
+      lines.push(`  PROJECTION ${qMy(projName)} (\n    ${query}\n  )`);
+    });
+
+    const engineClause = buildClickHouseEngineClause(chEngine, chEngineParams);
+    const isMergeTreeFamily = /MergeTree$/i.test(chEngine.trim() || 'MergeTree');
+    const derivedOrderCols =
       pkCols.length > 1
         ? `(${pkCols.map((c) => `${qMy(c.name.trim())}`).join(', ')})`
         : pkCols.length === 1
         ? `${qMy(pkCols[0].name.trim())}`
         : 'tuple()';
-    return `CREATE TABLE ${dbPrefix}${qMy(cleanTable)} (\n${lines.join(',\n')}\n) ENGINE = MergeTree() ORDER BY ${orderCols};`;
+    const orderByExpr = chOrderBy.trim() || derivedOrderCols;
+
+    let ddl = `CREATE TABLE ${dbPrefix}${qMy(cleanTable)}${onClusterClause} (\n${lines.join(',\n')}\n) ENGINE = ${engineClause}`;
+    if (isMergeTreeFamily) {
+      if (chPartitionBy.trim()) {
+        ddl += `\nPARTITION BY ${chPartitionBy.trim()}`;
+      }
+      if (chPrimaryKey.trim()) {
+        ddl += `\nPRIMARY KEY ${chPrimaryKey.trim()}`;
+      }
+      ddl += `\nORDER BY ${orderByExpr}`;
+      if (chSampleBy.trim()) {
+        ddl += `\nSAMPLE BY ${chSampleBy.trim()}`;
+      }
+      if (chTableTtl.trim()) {
+        ddl += `\nTTL ${chTableTtl.trim()}`;
+      }
+    }
+    if (chSettings.trim()) {
+      ddl += `\nSETTINGS ${chSettings.trim()}`;
+    }
+    if (tableComment.trim()) {
+      ddl += `\nCOMMENT '${tableComment.trim().replace(/'/g, "\\'")}'`;
+    }
+    return ddl + ';';
   } else {
     // SQLite
     columns.forEach((col) => {
@@ -2535,6 +2894,10 @@ type SelectedNodeType =
   | { type: 'check'; id: string }
   | { type: 'triggers_folder' }
   | { type: 'trigger'; id: string }
+  | { type: 'partitions_folder' }
+  | { type: 'partition'; id: string }
+  | { type: 'projections_folder' }
+  | { type: 'projection'; id: string }
   | { type: 'virtual_columns_folder' }
   | { type: 'virtual_foreign_keys_folder' };
 
@@ -2561,6 +2924,22 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
   const [checkConstraints, setCheckConstraints] = useState<CheckConstraintDefinition[]>([]);
   const [foreignKeys, setForeignKeys] = useState<ForeignKeyDefinition[]>([]);
   const [triggers, setTriggers] = useState<TriggerDefinition[]>([]);
+  const [mysqlPartitionMethod, setMysqlPartitionMethod] = useState('');
+  const [mysqlPartitionExpr, setMysqlPartitionExpr] = useState('');
+  const [mysqlPartitionCount, setMysqlPartitionCount] = useState('4');
+  const [mysqlPartitions, setMysqlPartitions] = useState<PartitionDefinition[]>([]);
+  const [pendingTruncatePartitions, setPendingTruncatePartitions] = useState<string[]>([]);
+  const [chEngine, setChEngine] = useState('MergeTree');
+  const [chEngineParams, setChEngineParams] = useState('');
+  const [chOnCluster, setChOnCluster] = useState('');
+  const [chAvailableClusters, setChAvailableClusters] = useState<string[]>([]);
+  const [chOrderBy, setChOrderBy] = useState('');
+  const [chPrimaryKey, setChPrimaryKey] = useState('');
+  const [chPartitionBy, setChPartitionBy] = useState('');
+  const [chSampleBy, setChSampleBy] = useState('');
+  const [chTableTtl, setChTableTtl] = useState('');
+  const [chSettings, setChSettings] = useState('');
+  const [projections, setProjections] = useState<ProjectionDefinition[]>([]);
   const [refTableColumnsMap, setRefTableColumnsMap] = useState<Record<string, string[]>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [copiedSql, setCopiedSql] = useState(false);
@@ -2577,6 +2956,8 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
     foreign_keys: false,
     checks: false,
     triggers: false,
+    partitions: false,
+    projections: false,
     virtual_columns: false,
     virtual_foreign_keys: false,
   });
@@ -2587,11 +2968,16 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
   const [originalCheckConstraints, setOriginalCheckConstraints] = useState<CheckConstraintMeta[]>([]);
   const [originalForeignKeys, setOriginalForeignKeys] = useState<ForeignKeyMeta[]>([]);
   const [originalTriggers, setOriginalTriggers] = useState<TriggerMeta[]>([]);
+  const [originalMysqlPartitions, setOriginalMysqlPartitions] = useState<PartitionMeta[]>([]);
+  const [originalMysqlPartitionMethod, setOriginalMysqlPartitionMethod] = useState('');
+  const [originalChTableTtl, setOriginalChTableTtl] = useState('');
+  const [originalProjections, setOriginalProjections] = useState<ProjectionMeta[]>([]);
   const [originalPrimaryKeys, setOriginalPrimaryKeys] = useState<string[]>([]);
   const [originalTableComment, setOriginalTableComment] = useState('');
   const [isLoadingStructure, setIsLoadingStructure] = useState(false);
 
   const driver = connection?.driver || 'mysql';
+  const caps = useMemo(() => getDriverCapabilities(driver), [driver]);
   const targetSchema = schema || getDefaultSchema(driver, database);
 
   const typeGroups = useMemo(() => {
@@ -2652,6 +3038,32 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
     setCopiedSql(false);
     setDraggedColIndex(null);
     setDragOverColIndex(null);
+    setPendingTruncatePartitions([]);
+
+    if (driver === 'clickhouse' && connection) {
+      QueryService.ExecuteQuery({
+        executionId: `ch-clusters-${Date.now()}`,
+        connectionId: connection.id,
+        database: database || 'default',
+        schema: '',
+        sql: 'SELECT DISTINCT cluster FROM system.clusters ORDER BY cluster',
+        limit: 100,
+        offset: 0,
+        skipHistory: true,
+      })
+        .then((res) => {
+          const rows = res?.rows || res?.results?.[0]?.rows || [];
+          const names = rows
+            .map((r) => (r && r[0] != null ? String(r[0]).trim() : ''))
+            .filter(Boolean);
+          setChAvailableClusters(names);
+        })
+        .catch(() => {
+          setChAvailableClusters([]);
+        });
+    } else {
+      setChAvailableClusters([]);
+    }
 
     if (isEditMode && initialTableName && connection) {
       setIsLoadingStructure(true);
@@ -2666,6 +3078,23 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
           if (!structure) return;
           if (structure.engine) setEngine(structure.engine);
           if (structure.collation) setCollation(structure.collation);
+          if (driver === 'clickhouse') {
+            const parsedCh = parseClickHouseEngine(structure.engine);
+            setChEngine(parsedCh.engine);
+            setChEngineParams(parsedCh.params);
+            setChOnCluster('');
+            setChOrderBy(structure.sortingKey || '');
+            setChPrimaryKey(
+              structure.primaryKeyExpr && structure.primaryKeyExpr !== structure.sortingKey
+                ? structure.primaryKeyExpr
+                : ''
+            );
+            setChPartitionBy(structure.partitionKey || '');
+            setChSampleBy(structure.samplingKey || '');
+            setChTableTtl(structure.tableTtl || '');
+            setOriginalChTableTtl(structure.tableTtl || '');
+            setChSettings(structure.settings || '');
+          }
           const cmt = structure.comment || '';
           setTableComment(cmt);
           setOriginalTableComment(cmt);
@@ -2700,6 +3129,18 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                     onUpdate: col.onUpdate || '',
                     isUnsigned: myParsed?.isUnsigned ?? false,
                     isZerofill: myParsed?.isZerofill ?? false,
+                  }
+                : {}),
+              ...(driver === 'clickhouse'
+                ? {
+                    defaultKind:
+                      col.defaultKind === 'MATERIALIZED' ||
+                      col.defaultKind === 'ALIAS' ||
+                      col.defaultKind === 'EPHEMERAL'
+                        ? col.defaultKind
+                        : ('DEFAULT' as const),
+                    codec: col.codec || '',
+                    columnTtl: col.ttl || '',
                   }
                 : {}),
             };
@@ -2747,6 +3188,13 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                 length: idx.subParts?.[colIdx] && idx.subParts[colIdx] > 0 ? String(idx.subParts[colIdx]) : '',
               })),
               comment: idx.comment || '',
+              ...(driver === 'clickhouse'
+                ? {
+                    chExpression: idx.expression || (idx.columns || []).join(', '),
+                    chSkippingType: idx.type || 'minmax',
+                    chGranularity: idx.granularity ? String(idx.granularity) : '1',
+                  }
+                : {}),
             };
           });
           setIndexes(mappedIdxs);
@@ -2792,6 +3240,41 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
               statement: t.statement || '',
             }))
           );
+
+          if (driver === 'mysql' || driver === 'mariadb') {
+            const parts = structure.partitions || [];
+            setOriginalMysqlPartitions(parts);
+            const firstMethod = parts[0]?.method ? parts[0].method.toUpperCase() : '';
+            const firstExpr = parts[0]?.expression || '';
+            setMysqlPartitionMethod(firstMethod);
+            setOriginalMysqlPartitionMethod(firstMethod);
+            setMysqlPartitionExpr(firstExpr);
+            setMysqlPartitionCount(parts.length > 0 ? String(parts.length) : '4');
+            setMysqlPartitions(
+              parts.map((p, i) => ({
+                id: 'part-' + i + '-' + p.name,
+                name: p.name,
+                originalName: p.name,
+                description: p.description || '',
+                method: p.method,
+                expression: p.expression,
+                rowEstimate: p.rowEstimate,
+              }))
+            );
+          }
+
+          if (driver === 'clickhouse') {
+            const projs = structure.projections || [];
+            setOriginalProjections(projs);
+            setProjections(
+              projs.map((pr, i) => ({
+                id: 'proj-' + i + '-' + pr.name,
+                name: pr.name,
+                originalName: pr.name,
+                query: pr.query || '',
+              }))
+            );
+          }
         })
         .catch((err) => {
           console.error('Failed to load table structure:', err);
@@ -2819,6 +3302,24 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
       setOriginalCheckConstraints([]);
       setOriginalForeignKeys([]);
       setOriginalTriggers([]);
+      setOriginalMysqlPartitions([]);
+      setOriginalMysqlPartitionMethod('');
+      setMysqlPartitionMethod('');
+      setMysqlPartitionExpr('');
+      setMysqlPartitionCount('4');
+      setMysqlPartitions([]);
+      setChEngine('MergeTree');
+      setChEngineParams('');
+      setChOnCluster('');
+      setChOrderBy('');
+      setChPrimaryKey('');
+      setChPartitionBy('');
+      setChSampleBy('');
+      setChTableTtl('');
+      setOriginalChTableTtl('');
+      setChSettings('');
+      setProjections([]);
+      setOriginalProjections([]);
       setOriginalPrimaryKeys([]);
       setOriginalTableComment('');
       setIsLoadingStructure(false);
@@ -2957,6 +3458,13 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
       method: driver === 'sqlite' ? '' : 'BTREE',
       columns: firstCol ? [{ name: firstCol, order: 'ASC' }] : [],
       comment: '',
+      ...(driver === 'clickhouse'
+        ? {
+            chExpression: firstCol,
+            chSkippingType: 'minmax',
+            chGranularity: '1',
+          }
+        : {}),
     };
     setIndexes((prev) => [...prev, newIdx]);
     setSelectedNode({ type: 'index', id: newIdx.id });
@@ -3113,6 +3621,67 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
     }
   };
 
+  const handleAddPartition = () => {
+    const newId = 'part-' + Date.now() + '-' + Math.random().toString(36).substring(2, 6);
+    const newPart: PartitionDefinition = {
+      id: newId,
+      name: `p${mysqlPartitions.length + 1}`,
+      description: mysqlPartitionMethod.toUpperCase().startsWith('LIST') ? '' : 'MAXVALUE',
+    };
+    setMysqlPartitions((prev) => [...prev, newPart]);
+    setSelectedNode({ type: 'partition', id: newId });
+    setExpandedFolders((prev) => ({ ...prev, partitions: true }));
+  };
+
+  const handleUpdatePartition = (id: string, updates: Partial<PartitionDefinition>) => {
+    setMysqlPartitions((prev) => prev.map((p) => (p.id === id ? { ...p, ...updates } : p)));
+  };
+
+  const handleRemovePartition = (id: string) => {
+    const remaining = mysqlPartitions.filter((p) => p.id !== id);
+    setMysqlPartitions(remaining);
+    if (selectedNode.type === 'partition' && selectedNode.id === id) {
+      setSelectedNode(
+        remaining.length > 0 ? { type: 'partition', id: remaining[0].id } : { type: 'partitions_folder' }
+      );
+    }
+  };
+
+  const handleToggleTruncatePartition = (partName: string) => {
+    const trimmed = partName.trim();
+    if (!trimmed) return;
+    setPendingTruncatePartitions((prev) =>
+      prev.includes(trimmed) ? prev.filter((p) => p !== trimmed) : [...prev, trimmed]
+    );
+  };
+
+  const handleAddProjection = () => {
+    const firstCol = columns.find((c) => c.name.trim())?.name.trim() || 'id';
+    const newId = 'proj-' + Date.now() + '-' + Math.random().toString(36).substring(2, 6);
+    const newProj: ProjectionDefinition = {
+      id: newId,
+      name: `proj_${projections.length + 1}`,
+      query: `SELECT * ORDER BY ${qMy(firstCol)}`,
+    };
+    setProjections((prev) => [...prev, newProj]);
+    setSelectedNode({ type: 'projection', id: newId });
+    setExpandedFolders((prev) => ({ ...prev, projections: true }));
+  };
+
+  const handleUpdateProjection = (id: string, updates: Partial<ProjectionDefinition>) => {
+    setProjections((prev) => prev.map((p) => (p.id === id ? { ...p, ...updates } : p)));
+  };
+
+  const handleRemoveProjection = (id: string) => {
+    const remaining = projections.filter((p) => p.id !== id);
+    setProjections(remaining);
+    if (selectedNode.type === 'projection' && selectedNode.id === id) {
+      setSelectedNode(
+        remaining.length > 0 ? { type: 'projection', id: remaining[0].id } : { type: 'projections_folder' }
+      );
+    }
+  };
+
   const alterResult = useMemo<AlterSqlResult | null>(() => {
     if (!isEditMode) return null;
     return generateAlterSql({
@@ -3134,6 +3703,18 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
       originalPrimaryKeys,
       originalTableComment,
       tableComment,
+      originalMysqlPartitions,
+      mysqlPartitions,
+      originalMysqlPartitionMethod,
+      mysqlPartitionMethod,
+      mysqlPartitionExpr,
+      mysqlPartitionCount,
+      pendingTruncatePartitions,
+      chOnCluster,
+      originalChTableTtl,
+      chTableTtl,
+      originalProjections,
+      projections,
     });
   }, [
     isEditMode,
@@ -3155,6 +3736,18 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
     originalTriggers,
     originalPrimaryKeys,
     originalTableComment,
+    originalMysqlPartitions,
+    mysqlPartitions,
+    originalMysqlPartitionMethod,
+    mysqlPartitionMethod,
+    mysqlPartitionExpr,
+    mysqlPartitionCount,
+    pendingTruncatePartitions,
+    chOnCluster,
+    originalChTableTtl,
+    chTableTtl,
+    originalProjections,
+    projections,
   ]);
 
   const generatedSql = useMemo(() => {
@@ -3177,6 +3770,20 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
       charset,
       collation,
       tableComment,
+      mysqlPartitionMethod,
+      mysqlPartitionExpr,
+      mysqlPartitionCount,
+      mysqlPartitions,
+      chEngine,
+      chEngineParams,
+      chOnCluster,
+      chOrderBy,
+      chPrimaryKey,
+      chPartitionBy,
+      chSampleBy,
+      chTableTtl,
+      chSettings,
+      projections,
     });
   }, [
     alterResult,
@@ -3193,6 +3800,20 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
     charset,
     collation,
     tableComment,
+    mysqlPartitionMethod,
+    mysqlPartitionExpr,
+    mysqlPartitionCount,
+    mysqlPartitions,
+    chEngine,
+    chEngineParams,
+    chOnCluster,
+    chOrderBy,
+    chPrimaryKey,
+    chPartitionBy,
+    chSampleBy,
+    chTableTtl,
+    chSettings,
+    projections,
     driver,
   ]);
 
@@ -3492,6 +4113,14 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
     selectedNode.type === 'trigger'
       ? triggers.find((t) => t.id === selectedNode.id) || triggers[0]
       : triggers[0];
+  const activePartition =
+    selectedNode.type === 'partition'
+      ? mysqlPartitions.find((p) => p.id === selectedNode.id) || mysqlPartitions[0]
+      : mysqlPartitions[0];
+  const activeProjection =
+    selectedNode.type === 'projection'
+      ? projections.find((p) => p.id === selectedNode.id) || projections[0]
+      : projections[0];
 
   return (
     <div className="fixed inset-0 z-50 bg-[#1e1f22] text-[#bcbec4] flex flex-col font-sans select-none overflow-hidden animate-in fade-in duration-100">
@@ -3543,6 +4172,10 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                         handleAddIndex();
                       } else if (selectedNode.type === 'check' || selectedNode.type === 'checks_folder') {
                         handleAddCheckConstraint();
+                      } else if (selectedNode.type === 'partition' || selectedNode.type === 'partitions_folder') {
+                        handleAddPartition();
+                      } else if (selectedNode.type === 'projection' || selectedNode.type === 'projections_folder') {
+                        handleAddProjection();
                       } else {
                         handleAddColumn();
                       }
@@ -3563,9 +4196,19 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                         handleRemoveIndex(selectedNode.id);
                       } else if (selectedNode.type === 'check') {
                         handleRemoveCheckConstraint(selectedNode.id);
+                      } else if (selectedNode.type === 'partition') {
+                        handleRemovePartition(selectedNode.id);
+                      } else if (selectedNode.type === 'projection') {
+                        handleRemoveProjection(selectedNode.id);
                       }
                     }}
-                    disabled={selectedNode.type !== 'column' && selectedNode.type !== 'index' && selectedNode.type !== 'check'}
+                    disabled={
+                      selectedNode.type !== 'column' &&
+                      selectedNode.type !== 'index' &&
+                      selectedNode.type !== 'check' &&
+                      selectedNode.type !== 'partition' &&
+                      selectedNode.type !== 'projection'
+                    }
                     className="p-1 rounded text-[#999ca3] hover:text-rose-400 hover:bg-[#35373c] disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer"
                     title="Remove (Delete)"
                   >
@@ -3899,7 +4542,9 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                         ) : (
                           <Folder className="w-3.5 h-3.5 text-[#e5a065] shrink-0" />
                         )}
-                        <span className="text-[11px]">indexes</span>
+                        <span className="text-[11px]">
+                          {caps.supportsSkippingIndexes ? 'skipping indexes' : 'indexes'}
+                        </span>
                       </div>
                       <span className="text-[10px] text-[#999ca3] pr-2 font-mono">
                         {indexes.length}
@@ -3922,12 +4567,20 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                             >
                               <Zap className="w-3 h-3 text-emerald-400 shrink-0" />
                               <span className="text-[11px] font-mono truncate">
-                                {idx.name} ({idx.columns.map((c) => c.name).join(', ')})
+                                {caps.supportsSkippingIndexes
+                                  ? `${idx.name} (${idx.chExpression || idx.columns.map((c) => c.name).join(', ')})`
+                                  : `${idx.name} (${idx.columns.map((c) => c.name).join(', ')})`}
                               </span>
-                              {idx.type === 'UNIQUE' && (
-                                <span className="text-[9px] text-[#999ca3] font-normal uppercase">
-                                  UNIQUE
+                              {caps.supportsSkippingIndexes ? (
+                                <span className="text-[9px] text-[#999ca3] font-normal shrink-0">
+                                  {idx.chSkippingType || 'minmax'}
                                 </span>
+                              ) : (
+                                idx.type === 'UNIQUE' && (
+                                  <span className="text-[9px] text-[#999ca3] font-normal uppercase">
+                                    UNIQUE
+                                  </span>
+                                )
                               )}
                             </div>
                           );
@@ -3935,6 +4588,123 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                       </div>
                     )}
                   </div>
+
+                  {/* 5b. Projections Folder (ClickHouse) */}
+                  {caps.supportsProjections && (
+                    <div>
+                      <div
+                        onClick={() => {
+                          toggleFolder('projections');
+                          setSelectedNode({ type: 'projections_folder' });
+                        }}
+                        className={`flex items-center justify-between px-3 py-1 cursor-pointer transition-colors ${
+                          selectedNode.type === 'projections_folder'
+                            ? 'bg-[#2e436e] text-white font-medium'
+                            : 'text-[#dfe1e5] hover:bg-[#2b2d30]'
+                        }`}
+                      >
+                        <div className="flex items-center gap-1.5">
+                          <ChevronDown
+                            className={`w-3.5 h-3.5 text-[#999ca3] shrink-0 transition-transform ${
+                              expandedFolders.projections ? '' : '-rotate-90'
+                            }`}
+                          />
+                          {expandedFolders.projections ? (
+                            <FolderOpen className="w-3.5 h-3.5 text-[#e5a065] shrink-0" />
+                          ) : (
+                            <Folder className="w-3.5 h-3.5 text-[#e5a065] shrink-0" />
+                          )}
+                          <span className="text-[11px]">projections</span>
+                        </div>
+                        <span className="text-[10px] text-[#999ca3] pr-2 font-mono">
+                          {projections.length}
+                        </span>
+                      </div>
+
+                      {expandedFolders.projections && (
+                        <div className="pl-6 space-y-0.5 py-0.5">
+                          {projections.map((proj) => {
+                            const isSelected = selectedNode.type === 'projection' && selectedNode.id === proj.id;
+                            return (
+                              <div
+                                key={proj.id}
+                                onClick={() => setSelectedNode({ type: 'projection', id: proj.id })}
+                                className={`flex items-center gap-1.5 px-2 py-1 rounded-sm cursor-pointer transition-colors ${
+                                  isSelected
+                                    ? 'bg-[#2e436e] text-white font-medium'
+                                    : 'text-[#dfe1e5] hover:bg-[#2b2d30]'
+                                }`}
+                              >
+                                <Layers className="w-3 h-3 text-amber-400 shrink-0" />
+                                <span className="text-[11px] font-mono truncate">{proj.name}</span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* 5c. Partitions Folder (MySQL / MariaDB) */}
+                  {(driver === 'mysql' || driver === 'mariadb') && caps.supportsPartitions && (
+                    <div>
+                      <div
+                        onClick={() => {
+                          toggleFolder('partitions');
+                          setSelectedNode({ type: 'partitions_folder' });
+                        }}
+                        className={`flex items-center justify-between px-3 py-1 cursor-pointer transition-colors ${
+                          selectedNode.type === 'partitions_folder'
+                            ? 'bg-[#2e436e] text-white font-medium'
+                            : 'text-[#dfe1e5] hover:bg-[#2b2d30]'
+                        }`}
+                      >
+                        <div className="flex items-center gap-1.5">
+                          <ChevronDown
+                            className={`w-3.5 h-3.5 text-[#999ca3] shrink-0 transition-transform ${
+                              expandedFolders.partitions ? '' : '-rotate-90'
+                            }`}
+                          />
+                          {expandedFolders.partitions ? (
+                            <FolderOpen className="w-3.5 h-3.5 text-[#e5a065] shrink-0" />
+                          ) : (
+                            <Folder className="w-3.5 h-3.5 text-[#e5a065] shrink-0" />
+                          )}
+                          <span className="text-[11px]">partitions</span>
+                        </div>
+                        <span className="text-[10px] text-[#999ca3] pr-2 font-mono">
+                          {mysqlPartitions.length}
+                        </span>
+                      </div>
+
+                      {expandedFolders.partitions && (
+                        <div className="pl-6 space-y-0.5 py-0.5">
+                          {mysqlPartitions.map((part) => {
+                            const isSelected = selectedNode.type === 'partition' && selectedNode.id === part.id;
+                            return (
+                              <div
+                                key={part.id}
+                                onClick={() => setSelectedNode({ type: 'partition', id: part.id })}
+                                className={`flex items-center gap-1.5 px-2 py-1 rounded-sm cursor-pointer transition-colors ${
+                                  isSelected
+                                    ? 'bg-[#2e436e] text-white font-medium'
+                                    : 'text-[#dfe1e5] hover:bg-[#2b2d30]'
+                                }`}
+                              >
+                                <Layers className="w-3 h-3 text-sky-400 shrink-0" />
+                                <span className="text-[11px] font-mono truncate">{part.name}</span>
+                                {part.description && (
+                                  <span className="text-[9px] text-[#999ca3] font-normal truncate">
+                                    ({part.description})
+                                  </span>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  )}
 
                   {/* 6. Checks Folder */}
                   <div>
@@ -4321,6 +5091,51 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                       </select>
                     </div>
                     )}
+
+                    {/* ClickHouse Column Options */}
+                    {driver === 'clickhouse' && (
+                      <>
+                        <div className="grid grid-cols-[140px_1fr] items-center gap-4">
+                          <label className="text-[#999ca3] font-medium">Default Kind</label>
+                          <CustomSelect
+                            value={activeCol.defaultKind || 'DEFAULT'}
+                            onChange={(val) =>
+                              handleUpdateColumn(activeCol.id, {
+                                defaultKind: val as 'DEFAULT' | 'MATERIALIZED' | 'ALIAS' | 'EPHEMERAL',
+                              })
+                            }
+                            options={[
+                              { value: 'DEFAULT', label: 'DEFAULT' },
+                              { value: 'MATERIALIZED', label: 'MATERIALIZED' },
+                              { value: 'ALIAS', label: 'ALIAS' },
+                              { value: 'EPHEMERAL', label: 'EPHEMERAL' },
+                            ]}
+                          />
+                        </div>
+
+                        <div className="grid grid-cols-[140px_1fr] items-center gap-4">
+                          <label className="text-[#999ca3] font-medium">Codec</label>
+                          <input
+                            type="text"
+                            placeholder="e.g. ZSTD(1) or Delta, ZSTD(1)"
+                            value={activeCol.codec || ''}
+                            onChange={(e) => handleUpdateColumn(activeCol.id, { codec: e.target.value })}
+                            className="w-full h-7 px-2.5 rounded bg-[#2b2d30] border border-[#393b40] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
+                          />
+                        </div>
+
+                        <div className="grid grid-cols-[140px_1fr] items-center gap-4">
+                          <label className="text-[#999ca3] font-medium">Column TTL</label>
+                          <input
+                            type="text"
+                            placeholder="e.g. ts + INTERVAL 30 DAY"
+                            value={activeCol.columnTtl || ''}
+                            onChange={(e) => handleUpdateColumn(activeCol.id, { columnTtl: e.target.value })}
+                            className="w-full h-7 px-2.5 rounded bg-[#2b2d30] border border-[#393b40] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
+                          />
+                        </div>
+                      </>
+                    )}
                   </div>
                 </div>
               )}
@@ -4440,6 +5255,150 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                       </>
                     )}
 
+                    {driver === 'clickhouse' && (
+                      <div className="pt-3 mt-3 border-t border-[#393b40]/60 space-y-3">
+                        <div className="text-[11px] font-semibold text-[#dfe1e5] uppercase tracking-wider">
+                          ClickHouse Engine &amp; Clauses
+                        </div>
+
+                        <div className="grid grid-cols-[140px_1fr] items-center gap-4">
+                          <label className="text-[#999ca3] font-medium">ON CLUSTER</label>
+                          <div>
+                            <input
+                              type="text"
+                              list="ch-clusters-list"
+                              value={chOnCluster}
+                              onChange={(e) => setChOnCluster(e.target.value)}
+                              placeholder="Optional cluster name (e.g. prod_cluster)"
+                              className="w-full h-7 px-2.5 rounded bg-[#2b2d30] border border-[#393b40] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
+                            />
+                            <datalist id="ch-clusters-list">
+                              {chAvailableClusters.map((c) => (
+                                <option key={c} value={c} />
+                              ))}
+                            </datalist>
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-[140px_1fr] items-center gap-4">
+                          <label className="text-[#999ca3] font-medium">Engine</label>
+                          <CustomSelect
+                            value={chEngine}
+                            onChange={setChEngine}
+                            options={[
+                              { value: 'MergeTree', label: 'MergeTree' },
+                              { value: 'ReplacingMergeTree', label: 'ReplacingMergeTree' },
+                              { value: 'SummingMergeTree', label: 'SummingMergeTree' },
+                              { value: 'AggregatingMergeTree', label: 'AggregatingMergeTree' },
+                              { value: 'CollapsingMergeTree', label: 'CollapsingMergeTree' },
+                              { value: 'VersionedCollapsingMergeTree', label: 'VersionedCollapsingMergeTree' },
+                              { value: 'ReplicatedMergeTree', label: 'ReplicatedMergeTree' },
+                              { value: 'TinyLog', label: 'TinyLog' },
+                              { value: 'StripeLog', label: 'StripeLog' },
+                              { value: 'Memory', label: 'Memory' },
+                            ]}
+                          />
+                        </div>
+
+                        {(chEngine === 'ReplacingMergeTree' ||
+                          chEngine === 'SummingMergeTree' ||
+                          chEngine === 'CollapsingMergeTree' ||
+                          chEngine === 'VersionedCollapsingMergeTree' ||
+                          chEngine === 'ReplicatedMergeTree') && (
+                          <div className="grid grid-cols-[140px_1fr] items-center gap-4">
+                            <label className="text-[#999ca3] font-medium">Engine Params</label>
+                            <input
+                              type="text"
+                              value={chEngineParams}
+                              onChange={(e) => setChEngineParams(e.target.value)}
+                              placeholder={
+                                chEngine === 'ReplacingMergeTree'
+                                  ? 'Optional version column (e.g. updated_at)'
+                                  : chEngine === 'CollapsingMergeTree'
+                                  ? 'Sign column (e.g. sign)'
+                                  : chEngine === 'VersionedCollapsingMergeTree'
+                                  ? 'sign, version'
+                                  : chEngine === 'ReplicatedMergeTree'
+                                  ? "'/clickhouse/tables/{shard}/tbl', '{replica}'"
+                                  : 'Optional columns'
+                              }
+                              className="w-full h-7 px-2.5 rounded bg-[#2b2d30] border border-[#393b40] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
+                            />
+                          </div>
+                        )}
+
+                        {/MergeTree$/i.test(chEngine) && (
+                          <>
+                            <div className="grid grid-cols-[140px_1fr] items-center gap-4">
+                              <label className="text-[#999ca3] font-medium">ORDER BY</label>
+                              <input
+                                type="text"
+                                value={chOrderBy}
+                                onChange={(e) => setChOrderBy(e.target.value)}
+                                placeholder="Auto from PK/Sorting columns, or e.g. (org_id, toStartOfHour(ts))"
+                                className="w-full h-7 px-2.5 rounded bg-[#2b2d30] border border-[#393b40] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
+                              />
+                            </div>
+
+                            <div className="grid grid-cols-[140px_1fr] items-center gap-4">
+                              <label className="text-[#999ca3] font-medium">PARTITION BY</label>
+                              <input
+                                type="text"
+                                value={chPartitionBy}
+                                onChange={(e) => setChPartitionBy(e.target.value)}
+                                placeholder="e.g. toYYYYMM(ts)"
+                                className="w-full h-7 px-2.5 rounded bg-[#2b2d30] border border-[#393b40] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
+                              />
+                            </div>
+
+                            <div className="grid grid-cols-[140px_1fr] items-center gap-4">
+                              <label className="text-[#999ca3] font-medium">PRIMARY KEY</label>
+                              <input
+                                type="text"
+                                value={chPrimaryKey}
+                                onChange={(e) => setChPrimaryKey(e.target.value)}
+                                placeholder="Optional subset/prefix of ORDER BY"
+                                className="w-full h-7 px-2.5 rounded bg-[#2b2d30] border border-[#393b40] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
+                              />
+                            </div>
+
+                            <div className="grid grid-cols-[140px_1fr] items-center gap-4">
+                              <label className="text-[#999ca3] font-medium">SAMPLE BY</label>
+                              <input
+                                type="text"
+                                value={chSampleBy}
+                                onChange={(e) => setChSampleBy(e.target.value)}
+                                placeholder="Optional sampling expression"
+                                className="w-full h-7 px-2.5 rounded bg-[#2b2d30] border border-[#393b40] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
+                              />
+                            </div>
+
+                            <div className="grid grid-cols-[140px_1fr] items-center gap-4">
+                              <label className="text-[#999ca3] font-medium">Table TTL</label>
+                              <input
+                                type="text"
+                                value={chTableTtl}
+                                onChange={(e) => setChTableTtl(e.target.value)}
+                                placeholder="e.g. ts + INTERVAL 90 DAY DELETE"
+                                className="w-full h-7 px-2.5 rounded bg-[#2b2d30] border border-[#393b40] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
+                              />
+                            </div>
+                          </>
+                        )}
+
+                        <div className="grid grid-cols-[140px_1fr] items-center gap-4">
+                          <label className="text-[#999ca3] font-medium">SETTINGS</label>
+                          <input
+                            type="text"
+                            value={chSettings}
+                            onChange={(e) => setChSettings(e.target.value)}
+                            placeholder="e.g. index_granularity = 8192"
+                            className="w-full h-7 px-2.5 rounded bg-[#2b2d30] border border-[#393b40] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
+                          />
+                        </div>
+                      </div>
+                    )}
+
                     {driver === 'postgres' && (
                       <div className="grid grid-cols-[140px_1fr] items-center gap-4">
                         <div />
@@ -4484,6 +5443,86 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                       />
                     </div>
 
+                    {caps.supportsSkippingIndexes ? (
+                      <>
+                        <div className="grid grid-cols-[140px_1fr] items-center gap-4">
+                          <label className="text-[#999ca3] font-medium">Expression</label>
+                          <div>
+                            <input
+                              type="text"
+                              list="ch-skip-cols"
+                              value={activeIdx.chExpression || ''}
+                              onChange={(e) => handleUpdateIndex(activeIdx.id, { chExpression: e.target.value })}
+                              placeholder="e.g. user_id or lower(email)"
+                              className="w-full h-7 px-2.5 rounded bg-[#2b2d30] border border-[#393b40] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
+                            />
+                            <datalist id="ch-skip-cols">
+                              {columns
+                                .filter((c) => c.name.trim())
+                                .map((c) => (
+                                  <option key={c.id} value={c.name.trim()} />
+                                ))}
+                            </datalist>
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-[140px_1fr] items-center gap-4">
+                          <label className="text-[#999ca3] font-medium">Skipping Type</label>
+                          <div className="space-y-1.5">
+                            <CustomSelect
+                              value={
+                                [
+                                  'minmax',
+                                  'set(100)',
+                                  'bloom_filter(0.01)',
+                                  'tokenbf_v1(32768, 3, 0)',
+                                  'ngrambf_v1(4, 32768, 3, 0)',
+                                  "vector_similarity('hnsw', 'cosineDistance')",
+                                ].includes(activeIdx.chSkippingType || 'minmax')
+                                  ? activeIdx.chSkippingType || 'minmax'
+                                  : '__custom__'
+                              }
+                              onChange={(val) => {
+                                if (val !== '__custom__') {
+                                  handleUpdateIndex(activeIdx.id, { chSkippingType: val });
+                                }
+                              }}
+                              options={[
+                                { value: 'minmax', label: 'minmax' },
+                                { value: 'set(100)', label: 'set(100)' },
+                                { value: 'bloom_filter(0.01)', label: 'bloom_filter(0.01)' },
+                                { value: 'tokenbf_v1(32768, 3, 0)', label: 'tokenbf_v1(32768, 3, 0)' },
+                                { value: 'ngrambf_v1(4, 32768, 3, 0)', label: 'ngrambf_v1(4, 32768, 3, 0)' },
+                                {
+                                  value: "vector_similarity('hnsw', 'cosineDistance')",
+                                  label: "vector_similarity('hnsw', 'cosineDistance')",
+                                },
+                                { value: '__custom__', label: 'Custom...' },
+                              ]}
+                            />
+                            <input
+                              type="text"
+                              value={activeIdx.chSkippingType || 'minmax'}
+                              onChange={(e) => handleUpdateIndex(activeIdx.id, { chSkippingType: e.target.value })}
+                              placeholder="e.g. minmax, set(0), bloom_filter(0.025)"
+                              className="w-full h-7 px-2.5 rounded bg-[#2b2d30] border border-[#393b40] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
+                            />
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-[140px_1fr] items-center gap-4">
+                          <label className="text-[#999ca3] font-medium">Granularity</label>
+                          <input
+                            type="number"
+                            min={1}
+                            value={activeIdx.chGranularity || '1'}
+                            onChange={(e) => handleUpdateIndex(activeIdx.id, { chGranularity: e.target.value })}
+                            className="w-32 h-7 px-2.5 rounded bg-[#2b2d30] border border-[#393b40] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
+                          />
+                        </div>
+                      </>
+                    ) : (
+                      <>
                     <div className="grid grid-cols-[140px_1fr] items-center gap-4">
                       <label className="text-[#999ca3] font-medium">Index Type</label>
                       <CustomSelect
@@ -4734,6 +5773,8 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                         className="w-full h-7 px-2.5 rounded bg-[#2b2d30] border border-[#393b40] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5]"
                       />
                     </div>
+                      </>
+                    )}
                   </div>
                 </div>
               )}
@@ -5286,6 +6327,322 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                           {driver === 'postgres'
                             ? 'PostgreSQL triggers invoke a trigger function via EXECUTE FUNCTION func_name().'
                             : 'Enter the SQL block executed for each affected row (e.g., BEGIN ... END).'}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Case 13: MySQL / MariaDB Partitions Folder */}
+              {selectedNode.type === 'partitions_folder' && (
+                <div className="p-6 max-w-3xl space-y-4">
+                  <div className="flex items-center justify-between pb-3 border-b border-[#393b40]/60">
+                    <div className="flex items-center gap-2">
+                      <FolderOpen className="w-4 h-4 text-[#e5a065]" />
+                      <span className="font-mono text-sm text-[#dfe1e5] font-semibold">
+                        Table Partitions ({mysqlPartitions.length})
+                      </span>
+                    </div>
+
+                    {(mysqlPartitionMethod.toUpperCase().startsWith('RANGE') ||
+                      mysqlPartitionMethod.toUpperCase().startsWith('LIST')) && (
+                      <button
+                        type="button"
+                        onClick={handleAddPartition}
+                        className="flex items-center gap-1.5 px-3 py-1 rounded bg-[#3574f0] hover:bg-[#3068d9] text-white text-xs font-medium cursor-pointer"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>Add Partition</span>
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="space-y-3 text-xs">
+                    <div className="grid grid-cols-[140px_1fr] items-center gap-4">
+                      <label className="text-[#999ca3] font-medium">Partition By</label>
+                      <CustomSelect
+                        value={mysqlPartitionMethod}
+                        onChange={(val) => setMysqlPartitionMethod(val)}
+                        options={[
+                          { value: '', label: 'None (Unpartitioned)' },
+                          { value: 'RANGE', label: 'RANGE' },
+                          { value: 'RANGE COLUMNS', label: 'RANGE COLUMNS' },
+                          { value: 'LIST', label: 'LIST' },
+                          { value: 'LIST COLUMNS', label: 'LIST COLUMNS' },
+                          { value: 'HASH', label: 'HASH' },
+                          { value: 'LINEAR HASH', label: 'LINEAR HASH' },
+                          { value: 'KEY', label: 'KEY' },
+                          { value: 'LINEAR KEY', label: 'LINEAR KEY' },
+                        ]}
+                      />
+                    </div>
+
+                    {mysqlPartitionMethod && (
+                      <div className="grid grid-cols-[140px_1fr] items-center gap-4">
+                        <label className="text-[#999ca3] font-medium">Expression / Cols</label>
+                        <input
+                          type="text"
+                          value={mysqlPartitionExpr}
+                          onChange={(e) => setMysqlPartitionExpr(e.target.value)}
+                          placeholder={
+                            mysqlPartitionMethod.includes('COLUMNS')
+                              ? 'e.g. created_at or region, created_at'
+                              : 'e.g. YEAR(created_at) or id'
+                          }
+                          className="w-full h-7 px-2.5 rounded bg-[#2b2d30] border border-[#393b40] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
+                        />
+                      </div>
+                    )}
+
+                    {(mysqlPartitionMethod === 'HASH' ||
+                      mysqlPartitionMethod === 'LINEAR HASH' ||
+                      mysqlPartitionMethod === 'KEY' ||
+                      mysqlPartitionMethod === 'LINEAR KEY') && (
+                      <div className="grid grid-cols-[140px_1fr] items-center gap-4">
+                        <label className="text-[#999ca3] font-medium">Partitions Count</label>
+                        <input
+                          type="number"
+                          min={1}
+                          value={mysqlPartitionCount}
+                          onChange={(e) => setMysqlPartitionCount(e.target.value)}
+                          className="w-32 h-7 px-2.5 rounded bg-[#2b2d30] border border-[#393b40] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
+                        />
+                      </div>
+                    )}
+                  </div>
+
+                  {(mysqlPartitionMethod.toUpperCase().startsWith('RANGE') ||
+                    mysqlPartitionMethod.toUpperCase().startsWith('LIST')) && (
+                    <div className="space-y-1.5 pt-2">
+                      {mysqlPartitions.length === 0 ? (
+                        <div className="p-4 text-center text-xs text-[#999ca3] border border-dashed border-[#393b40] rounded">
+                          No partitions defined. Click &ldquo;Add Partition&rdquo; to create one.
+                        </div>
+                      ) : (
+                        mysqlPartitions.map((part) => {
+                          const isTruncating = pendingTruncatePartitions.includes(part.name.trim());
+                          return (
+                            <div
+                              key={part.id}
+                              onClick={() => setSelectedNode({ type: 'partition', id: part.id })}
+                              className="flex items-center justify-between p-2 rounded hover:bg-[#2b2d30] border border-[#393b40]/50 cursor-pointer transition-colors"
+                            >
+                              <div className="flex items-center gap-2 font-mono text-xs">
+                                <Layers className="w-3.5 h-3.5 text-sky-400" />
+                                <span className="font-semibold text-[#dfe1e5]">{part.name}</span>
+                                <span className="text-[#999ca3]">
+                                  {mysqlPartitionMethod.toUpperCase().startsWith('LIST')
+                                    ? `VALUES IN (${part.description || '...'})`
+                                    : `VALUES LESS THAN ${
+                                        (part.description || '').toUpperCase() === 'MAXVALUE'
+                                          ? 'MAXVALUE'
+                                          : `(${part.description || '...'})`
+                                      }`}
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-2 text-[11px] font-mono">
+                                {part.rowEstimate !== undefined && (
+                                  <span className="text-[#999ca3]">~{part.rowEstimate} rows</span>
+                                )}
+                                {isEditMode && part.originalName && (
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleToggleTruncatePartition(part.name);
+                                    }}
+                                    className={`px-2 py-0.5 rounded border text-[10px] cursor-pointer ${
+                                      isTruncating
+                                        ? 'border-amber-500/60 bg-amber-500/20 text-amber-300'
+                                        : 'border-[#393b40] text-[#999ca3] hover:text-amber-300'
+                                    }`}
+                                    title="Queue TRUNCATE PARTITION"
+                                  >
+                                    {isTruncating ? 'Truncating' : 'Truncate'}
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Case 14: Single Partition Properties */}
+              {selectedNode.type === 'partition' && activePartition && (
+                <div className="p-6 max-w-3xl space-y-4">
+                  <div className="flex items-center justify-between pb-3 border-b border-[#393b40]/60">
+                    <div className="flex items-center gap-2">
+                      <Layers className="w-4 h-4 text-sky-400" />
+                      <span className="font-mono text-sm text-[#dfe1e5] font-semibold">
+                        {activePartition.name || 'unnamed_partition'}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {isEditMode && activePartition.originalName && (
+                        <button
+                          type="button"
+                          onClick={() => handleToggleTruncatePartition(activePartition.name)}
+                          className={`px-2.5 py-1 rounded border text-xs font-medium cursor-pointer ${
+                            pendingTruncatePartitions.includes(activePartition.name.trim())
+                              ? 'border-amber-500/60 bg-amber-500/20 text-amber-300'
+                              : 'border-[#393b40] text-[#999ca3] hover:text-amber-300'
+                          }`}
+                        >
+                          {pendingTruncatePartitions.includes(activePartition.name.trim())
+                            ? 'Cancel Truncate'
+                            : 'Truncate Partition'}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => handleRemovePartition(activePartition.id)}
+                        className="p-1 rounded text-[#999ca3] hover:text-rose-400 hover:bg-[#35373c] transition-colors cursor-pointer"
+                        title="Drop Partition"
+                      >
+                        <Minus className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="space-y-3 text-xs">
+                    <div className="grid grid-cols-[140px_1fr] items-center gap-4">
+                      <label className="text-[#999ca3] font-medium">Partition Name</label>
+                      <input
+                        type="text"
+                        value={activePartition.name}
+                        onChange={(e) => handleUpdatePartition(activePartition.id, { name: e.target.value })}
+                        placeholder="e.g. p2026"
+                        className="w-full h-7 px-2.5 rounded bg-[#2b2d30] border border-[#393b40] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-[140px_1fr] items-center gap-4">
+                      <label className="text-[#999ca3] font-medium">
+                        {mysqlPartitionMethod.toUpperCase().startsWith('LIST')
+                          ? 'VALUES IN (...)'
+                          : 'VALUES LESS THAN'}
+                      </label>
+                      <input
+                        type="text"
+                        value={activePartition.description}
+                        onChange={(e) => handleUpdatePartition(activePartition.id, { description: e.target.value })}
+                        placeholder={
+                          mysqlPartitionMethod.toUpperCase().startsWith('LIST')
+                            ? 'e.g. 1, 2, 3'
+                            : "e.g. 2027 or '2027-01-01' or MAXVALUE"
+                        }
+                        className="w-full h-7 px-2.5 rounded bg-[#2b2d30] border border-[#393b40] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
+                      />
+                    </div>
+
+                    {activePartition.rowEstimate !== undefined && (
+                      <div className="grid grid-cols-[140px_1fr] items-center gap-4">
+                        <label className="text-[#999ca3] font-medium">Estimated Rows</label>
+                        <div className="text-[#dfe1e5] font-mono text-xs px-2.5 py-1 bg-[#2b2d30]/60 rounded border border-[#393b40]">
+                          {activePartition.rowEstimate}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Case 15: ClickHouse Projections Folder */}
+              {selectedNode.type === 'projections_folder' && (
+                <div className="p-6 max-w-3xl space-y-4">
+                  <div className="flex items-center justify-between pb-3 border-b border-[#393b40]/60">
+                    <div className="flex items-center gap-2">
+                      <FolderOpen className="w-4 h-4 text-[#e5a065]" />
+                      <span className="font-mono text-sm text-[#dfe1e5] font-semibold">
+                        Projections ({projections.length})
+                      </span>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={handleAddProjection}
+                      className="flex items-center gap-1.5 px-3 py-1 rounded bg-[#3574f0] hover:bg-[#3068d9] text-white text-xs font-medium cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Add Projection</span>
+                    </button>
+                  </div>
+
+                  <div className="space-y-1">
+                    {projections.length === 0 ? (
+                      <div className="p-4 text-center text-xs text-[#999ca3] border border-dashed border-[#393b40] rounded">
+                        No projections defined. Click &ldquo;Add Projection&rdquo; to create one.
+                      </div>
+                    ) : (
+                      projections.map((proj) => (
+                        <div
+                          key={proj.id}
+                          onClick={() => setSelectedNode({ type: 'projection', id: proj.id })}
+                          className="flex items-center justify-between p-2 rounded hover:bg-[#2b2d30] border border-[#393b40]/50 cursor-pointer transition-colors"
+                        >
+                          <div className="flex items-center gap-2 font-mono text-xs">
+                            <Layers className="w-3.5 h-3.5 text-amber-400" />
+                            <span className="font-semibold text-[#dfe1e5]">{proj.name}</span>
+                          </div>
+                          <span className="text-[11px] text-[#999ca3] font-mono truncate max-w-sm">
+                            {proj.query}
+                          </span>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Case 16: Single ClickHouse Projection Properties */}
+              {selectedNode.type === 'projection' && activeProjection && (
+                <div className="p-6 max-w-3xl space-y-4">
+                  <div className="flex items-center justify-between pb-3 border-b border-[#393b40]/60">
+                    <div className="flex items-center gap-2">
+                      <Layers className="w-4 h-4 text-amber-400" />
+                      <span className="font-mono text-sm text-[#dfe1e5] font-semibold">
+                        {activeProjection.name || 'unnamed_projection'}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveProjection(activeProjection.id)}
+                      className="p-1 rounded text-[#999ca3] hover:text-rose-400 hover:bg-[#35373c] transition-colors cursor-pointer"
+                      title="Delete Projection"
+                    >
+                      <Minus className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  <div className="space-y-3 text-xs">
+                    <div className="grid grid-cols-[140px_1fr] items-center gap-4">
+                      <label className="text-[#999ca3] font-medium">Projection Name</label>
+                      <input
+                        type="text"
+                        value={activeProjection.name}
+                        onChange={(e) => handleUpdateProjection(activeProjection.id, { name: e.target.value })}
+                        placeholder="e.g. proj_by_user"
+                        className="w-full h-7 px-2.5 rounded bg-[#2b2d30] border border-[#393b40] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-[140px_1fr] items-start gap-4">
+                      <label className="text-[#999ca3] font-medium pt-1">Query *</label>
+                      <div className="space-y-1">
+                        <textarea
+                          rows={4}
+                          value={activeProjection.query}
+                          onChange={(e) => handleUpdateProjection(activeProjection.id, { query: e.target.value })}
+                          placeholder="SELECT * ORDER BY user_id"
+                          className="w-full p-2 rounded bg-[#2b2d30] border border-[#393b40] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono text-xs leading-relaxed"
+                        />
+                        <p className="text-[10px] text-[#999ca3]">
+                          Enter the SELECT ... ORDER BY / GROUP BY query inside PROJECTION name (...).
                         </p>
                       </div>
                     </div>

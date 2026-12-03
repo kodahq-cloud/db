@@ -5,12 +5,14 @@ import (
 	"context"
 	"database/sql"
 	sqldriver "database/sql/driver"
+	"errors"
 	"io"
 	"reflect"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/golang-sql/sqlexp"
 	"koda-db/internal/driver"
 )
 
@@ -295,8 +297,8 @@ type fakeIdxConn struct {
 }
 
 func (c *fakeIdxConn) Prepare(string) (sqldriver.Stmt, error) { return nil, nil }
-func (c *fakeIdxConn) Close() error                         { return nil }
-func (c *fakeIdxConn) Begin() (sqldriver.Tx, error)         { return nil, nil }
+func (c *fakeIdxConn) Close() error                           { return nil }
+func (c *fakeIdxConn) Begin() (sqldriver.Tx, error)           { return nil, nil }
 func (c *fakeIdxConn) QueryContext(_ context.Context, _ string, _ []sqldriver.NamedValue) (sqldriver.Rows, error) {
 	return &fakeIdxRows{cols: c.cols, rows: c.rows}, nil
 }
@@ -336,7 +338,10 @@ func TestScanMSSQLIndexRows_IncludeAndOrder(t *testing.T) {
 	}
 	defer rows.Close()
 
-	got := scanMSSQLIndexRows(rows)
+	got, err := scanMSSQLIndexRows(rows)
+	if err != nil {
+		t.Fatalf("scanMSSQLIndexRows failed: %v", err)
+	}
 	if len(got) != 2 {
 		t.Fatalf("expected 2 indexes, got %d", len(got))
 	}
@@ -355,4 +360,456 @@ func TestScanMSSQLIndexRows_IncludeAndOrder(t *testing.T) {
 	if got[1].Descending != nil {
 		t.Fatalf("IX_plain Descending = %v, want nil", got[1].Descending)
 	}
+}
+
+type fakeMetaConnector struct {
+	queryFn func(query string) (sqldriver.Rows, error)
+}
+
+func (c *fakeMetaConnector) Connect(context.Context) (sqldriver.Conn, error) {
+	return &fakeMetaConn{queryFn: c.queryFn}, nil
+}
+func (c *fakeMetaConnector) Driver() sqldriver.Driver { return nil }
+
+type fakeMetaConn struct {
+	queryFn func(query string) (sqldriver.Rows, error)
+}
+
+func (c *fakeMetaConn) Prepare(string) (sqldriver.Stmt, error) { return nil, nil }
+func (c *fakeMetaConn) Close() error                           { return nil }
+func (c *fakeMetaConn) Begin() (sqldriver.Tx, error)           { return nil, nil }
+func (c *fakeMetaConn) QueryContext(ctx context.Context, query string, _ []sqldriver.NamedValue) (sqldriver.Rows, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	return c.queryFn(query)
+}
+
+type fakeErrRows struct {
+	cols    []string
+	rows    [][]sqldriver.Value
+	pos     int
+	nextErr error
+}
+
+func (r *fakeErrRows) Columns() []string { return r.cols }
+func (r *fakeErrRows) Close() error      { return nil }
+func (r *fakeErrRows) Next(dest []sqldriver.Value) error {
+	if r.pos >= len(r.rows) {
+		if r.nextErr != nil {
+			return r.nextErr
+		}
+		return io.EOF
+	}
+	copy(dest, r.rows[r.pos])
+	r.pos++
+	return nil
+}
+
+func TestGetTableStructure_MS18ColumnCommentJoin(t *testing.T) {
+	var capturedColQuery string
+	db := sql.OpenDB(&fakeMetaConnector{
+		queryFn: func(query string) (sqldriver.Rows, error) {
+			switch {
+			case strings.Contains(query, "INFORMATION_SCHEMA.COLUMNS"):
+				capturedColQuery = query
+				return &fakeErrRows{
+					cols: []string{"COLUMN_NAME", "DATA_TYPE", "CHARACTER_MAXIMUM_LENGTH", "NUMERIC_PRECISION", "NUMERIC_SCALE", "IS_NULLABLE", "COLUMN_DEFAULT", "is_identity", "comment", "is_computed", "computed_definition", "is_persisted"},
+					rows: [][]sqldriver.Value{
+						{"a", "int", nil, int64(10), int64(0), "YES", nil, int64(0), nil, int64(0), nil, nil},
+						{"c", "int", nil, int64(10), int64(0), "YES", nil, int64(0), "komentar c", int64(0), nil, nil},
+					},
+				}, nil
+			case strings.Contains(query, "CONSTRAINT_TYPE = 'PRIMARY KEY'"):
+				return &fakeErrRows{cols: []string{"COLUMN_NAME"}}, nil
+			case strings.Contains(query, "sys.foreign_keys"):
+				return &fakeErrRows{cols: []string{"constraint_name", "column_name", "ref_schema", "ref_table", "ref_column", "on_update", "on_delete"}}, nil
+			case strings.Contains(query, "sys.indexes"):
+				return &fakeErrRows{cols: []string{"index_name", "column_name", "is_unique", "is_primary_key", "type_desc", "is_included_column", "is_descending_key", "filter_definition"}}, nil
+			case strings.Contains(query, "sys.check_constraints"):
+				return &fakeErrRows{cols: []string{"name", "definition"}}, nil
+			case strings.Contains(query, "sys.triggers"):
+				return &fakeErrRows{cols: []string{"name", "timing", "events", "stmt"}}, nil
+			default:
+				return &fakeErrRows{cols: []string{"val"}}, nil
+			}
+		},
+	})
+	defer db.Close()
+
+	drv := &MSSQLDriver{db: db}
+	st, err := drv.GetTableStructure(context.Background(), "", "dbo", "c")
+	if err != nil {
+		t.Fatalf("GetTableStructure failed: %v", err)
+	}
+	if !strings.Contains(capturedColQuery, "ep.class = 1") {
+		t.Errorf("expected extended_properties join to filter ep.class = 1, got:\n%s", capturedColQuery)
+	}
+	if !strings.Contains(capturedColQuery, "ep.minor_id = sc.column_id") {
+		t.Errorf("expected extended_properties join to use ep.minor_id = sc.column_id, got:\n%s", capturedColQuery)
+	}
+	if strings.Contains(capturedColQuery, "ep.minor_id = COALESCE") || strings.Contains(capturedColQuery, "c.ORDINAL_POSITION\n\t\t\tAND ep.name") {
+		t.Errorf("expected extended_properties join not to fall back to ORDINAL_POSITION, got:\n%s", capturedColQuery)
+	}
+	if len(st.Columns) != 2 || st.Columns[1].Name != "c" || st.Columns[1].Comment != "komentar c" {
+		t.Fatalf("unexpected columns: %+v", st.Columns)
+	}
+}
+
+func TestGetTableStructure_MS21ErrorsAndNotFound(t *testing.T) {
+	t.Run("table not found returns error", func(t *testing.T) {
+		db := sql.OpenDB(&fakeMetaConnector{
+			queryFn: func(query string) (sqldriver.Rows, error) {
+				return &fakeErrRows{
+					cols: []string{"COLUMN_NAME", "DATA_TYPE", "CHARACTER_MAXIMUM_LENGTH", "NUMERIC_PRECISION", "NUMERIC_SCALE", "IS_NULLABLE", "COLUMN_DEFAULT", "is_identity", "comment", "is_computed", "computed_definition", "is_persisted"},
+				}, nil
+			},
+		})
+		defer db.Close()
+
+		drv := &MSSQLDriver{db: db}
+		_, err := drv.GetTableStructure(context.Background(), "", "dbo", "tidak_ada")
+		if err == nil || !strings.Contains(err.Error(), "not found") {
+			t.Fatalf("expected not found error, got: %v", err)
+		}
+	})
+
+	t.Run("cancelled context returns error", func(t *testing.T) {
+		db := sql.OpenDB(&fakeMetaConnector{
+			queryFn: func(query string) (sqldriver.Rows, error) {
+				return &fakeErrRows{cols: []string{"val"}}, nil
+			},
+		})
+		defer db.Close()
+
+		ctx, cancel := context.WithCancel(context.Background())
+		cancel()
+
+		drv := &MSSQLDriver{db: db}
+		if _, err := drv.GetTableStructure(ctx, "", "dbo", "users"); err == nil {
+			t.Fatal("expected error for cancelled context")
+		}
+	})
+
+	t.Run("pk query error is not swallowed", func(t *testing.T) {
+		pkBoom := errors.New("pk permission denied")
+		db := sql.OpenDB(&fakeMetaConnector{
+			queryFn: func(query string) (sqldriver.Rows, error) {
+				if strings.Contains(query, "INFORMATION_SCHEMA.COLUMNS") {
+					return &fakeErrRows{
+						cols: []string{"COLUMN_NAME", "DATA_TYPE", "CHARACTER_MAXIMUM_LENGTH", "NUMERIC_PRECISION", "NUMERIC_SCALE", "IS_NULLABLE", "COLUMN_DEFAULT", "is_identity", "comment", "is_computed", "computed_definition", "is_persisted"},
+						rows: [][]sqldriver.Value{
+							{"id", "int", nil, int64(10), int64(0), "NO", nil, int64(1), nil, int64(0), nil, nil},
+						},
+					}, nil
+				}
+				if strings.Contains(query, "CONSTRAINT_TYPE = 'PRIMARY KEY'") {
+					return nil, pkBoom
+				}
+				return &fakeErrRows{cols: []string{"val"}}, nil
+			},
+		})
+		defer db.Close()
+
+		drv := &MSSQLDriver{db: db}
+		_, err := drv.GetTableStructure(context.Background(), "", "dbo", "users")
+		if !errors.Is(err, pkBoom) {
+			t.Fatalf("expected pkBoom error, got: %v", err)
+		}
+	})
+
+	t.Run("columns rows.Err is not swallowed", func(t *testing.T) {
+		iterErr := errors.New("stream interrupted")
+		db := sql.OpenDB(&fakeMetaConnector{
+			queryFn: func(query string) (sqldriver.Rows, error) {
+				return &fakeErrRows{
+					cols: []string{"COLUMN_NAME", "DATA_TYPE", "CHARACTER_MAXIMUM_LENGTH", "NUMERIC_PRECISION", "NUMERIC_SCALE", "IS_NULLABLE", "COLUMN_DEFAULT", "is_identity", "comment", "is_computed", "computed_definition", "is_persisted"},
+					rows: [][]sqldriver.Value{
+						{"id", "int", nil, int64(10), int64(0), "NO", nil, int64(1), nil, int64(0), nil, nil},
+					},
+					nextErr: iterErr,
+				}, nil
+			},
+		})
+		defer db.Close()
+
+		drv := &MSSQLDriver{db: db}
+		_, err := drv.GetTableStructure(context.Background(), "", "dbo", "users")
+		if !errors.Is(err, iterErr) {
+			t.Fatalf("expected iterErr, got: %v", err)
+		}
+	})
+}
+
+func TestListObjects_MS21ErrorsNotSwallowed(t *testing.T) {
+	t.Run("rows.Err on tables query", func(t *testing.T) {
+		iterErr := errors.New("rows iteration failed")
+		db := sql.OpenDB(&fakeMetaConnector{
+			queryFn: func(query string) (sqldriver.Rows, error) {
+				return &fakeErrRows{
+					cols:    []string{"schema", "name", "type", "row_estimate"},
+					rows:    [][]sqldriver.Value{{"dbo", "users", "table", int64(10)}},
+					nextErr: iterErr,
+				}, nil
+			},
+		})
+		defer db.Close()
+
+		drv := &MSSQLDriver{db: db}
+		_, err := drv.ListObjects(context.Background(), "", "dbo")
+		if !errors.Is(err, iterErr) {
+			t.Fatalf("expected iterErr, got: %v", err)
+		}
+	})
+
+	t.Run("routine query error", func(t *testing.T) {
+		routineErr := errors.New("routine permission denied")
+		db := sql.OpenDB(&fakeMetaConnector{
+			queryFn: func(query string) (sqldriver.Rows, error) {
+				if strings.Contains(query, "INFORMATION_SCHEMA.ROUTINES") {
+					return nil, routineErr
+				}
+				return &fakeErrRows{cols: []string{"schema", "name", "type", "row_estimate"}}, nil
+			},
+		})
+		defer db.Close()
+
+		drv := &MSSQLDriver{db: db}
+		_, err := drv.ListObjects(context.Background(), "", "dbo")
+		if !errors.Is(err, routineErr) {
+			t.Fatalf("expected routineErr, got: %v", err)
+		}
+	})
+
+	t.Run("sequence query error", func(t *testing.T) {
+		seqErr := errors.New("sequence permission denied")
+		db := sql.OpenDB(&fakeMetaConnector{
+			queryFn: func(query string) (sqldriver.Rows, error) {
+				if strings.Contains(query, "INFORMATION_SCHEMA.ROUTINES") {
+					return &fakeErrRows{cols: []string{"ROUTINE_SCHEMA", "ROUTINE_NAME", "ROUTINE_TYPE"}}, nil
+				}
+				if strings.Contains(query, "sys.sequences") {
+					return nil, seqErr
+				}
+				return &fakeErrRows{cols: []string{"schema", "name", "type", "row_estimate"}}, nil
+			},
+		})
+		defer db.Close()
+
+		drv := &MSSQLDriver{db: db}
+		_, err := drv.ListObjects(context.Background(), "", "dbo")
+		if !errors.Is(err, seqErr) {
+			t.Fatalf("expected seqErr, got: %v", err)
+		}
+	})
+}
+
+func TestSkipMSSQLInsertColumn_MS32(t *testing.T) {
+	cases := []struct {
+		name        string
+		info        insertColInfo
+		val         any
+		skip, ident bool
+	}{
+		{"identity nil", insertColInfo{identity: true}, nil, true, false},
+		{"identity empty", insertColInfo{identity: true}, "  ", true, false},
+		{"identity set", insertColInfo{identity: true}, 5, false, true},
+		{"computed", insertColInfo{computed: true}, "x", true, false},
+		{"rowversion", insertColInfo{rowver: true}, nil, true, false},
+		{"plain nil", insertColInfo{}, nil, false, false},
+	}
+	for _, c := range cases {
+		skip, ident := skipMSSQLInsertColumn(c.info, c.val)
+		if skip != c.skip || ident != c.ident {
+			t.Errorf("%s: got (%v,%v) want (%v,%v)", c.name, skip, ident, c.skip, c.ident)
+		}
+	}
+	for _, rt := range []string{"timestamp", "ROWVERSION"} {
+		if !isMSSQLRowversionType(rt) {
+			t.Errorf("%s should be rowversion", rt)
+		}
+	}
+	if isMSSQLRowversionType("datetime2") {
+		t.Error("datetime2 is not rowversion")
+	}
+}
+
+func TestMergeForJSONRows(t *testing.T) {
+	cols := []driver.ColumnMeta{{Name: "JSON_F52E2B61-18A1-11d1-B105-00805F49916B", DataType: "nvarchar"}}
+	rows := [][]any{{"{\"a\":"}, {"1"}, {"}"}}
+
+	gotCols, gotRows := mergeForJSONRows(cols, rows)
+	if len(gotCols) != 1 || gotCols[0].Name != "JSON" {
+		t.Fatalf("gotCols = %+v, want single column named JSON", gotCols)
+	}
+	if len(gotRows) != 1 || len(gotRows[0]) != 1 || gotRows[0][0] != `{"a":1}` {
+		t.Fatalf("gotRows = %#v, want [[{\"a\":1}]]", gotRows)
+	}
+
+	xmlCols := []driver.ColumnMeta{{Name: "XML_F52E2B61-18A1-11d1-B105-00805F49916B", DataType: "nvarchar"}}
+	xmlRows := [][]any{{"<root>"}, {"<x/>"}, {"</root>"}}
+	gotXMLCols, gotXMLRows := mergeForJSONRows(xmlCols, xmlRows)
+	if len(gotXMLCols) != 1 || gotXMLCols[0].Name != "XML" {
+		t.Fatalf("gotXMLCols = %+v, want single column named XML", gotXMLCols)
+	}
+	if len(gotXMLRows) != 1 || gotXMLRows[0][0] != "<root><x/></root>" {
+		t.Fatalf("gotXMLRows = %#v, want [[<root><x/></root>]]", gotXMLRows)
+	}
+
+	emptyCols, emptyRows := mergeForJSONRows(cols, [][]any{})
+	if emptyCols[0].Name != "JSON" || len(emptyRows) != 0 {
+		t.Fatalf("empty merge unexpected: cols=%+v rows=%#v", emptyCols, emptyRows)
+	}
+
+	otherCols := []driver.ColumnMeta{{Name: "id"}, {Name: "name"}}
+	otherRows := [][]any{{1, "a"}, {2, "b"}}
+	unchangedCols, unchangedRows := mergeForJSONRows(otherCols, otherRows)
+	if !reflect.DeepEqual(unchangedCols, otherCols) || !reflect.DeepEqual(unchangedRows, otherRows) {
+		t.Fatalf("non-JSON/XML result should be unchanged")
+	}
+}
+
+func TestMergeForJSONXMLResult(t *testing.T) {
+	res := &driver.QueryResult{
+		Columns: []driver.ColumnMeta{{Name: "JSON_F52E2B61-18A1-11d1-B105-00805F49916B"}},
+		Rows:    [][]any{{"["}, {"1"}, {"]"}},
+		Results: []driver.StatementResult{
+			{
+				Columns:      []driver.ColumnMeta{{Name: "JSON_F52E2B61-18A1-11d1-B105-00805F49916B"}},
+				Rows:         [][]any{{"["}, {"1"}, {"]"}},
+				RowsAffected: 3,
+			},
+		},
+	}
+	mergeForJSONXMLResult(res)
+	if res.Columns[0].Name != "JSON" || len(res.Rows) != 1 || res.Rows[0][0] != "[1]" {
+		t.Fatalf("top-level not merged: cols=%+v rows=%#v", res.Columns, res.Rows)
+	}
+	if res.Results[0].Columns[0].Name != "JSON" || len(res.Results[0].Rows) != 1 || res.Results[0].RowsAffected != 1 {
+		t.Fatalf("statement result not merged: %+v", res.Results[0])
+	}
+}
+
+type fakeNoticeString string
+
+func (s fakeNoticeString) String() string { return string(s) }
+
+type fakeReturnMessageConnector struct {
+	queryFn func(ctx context.Context, query string, retmsg *sqlexp.ReturnMessage) (sqldriver.Rows, error)
+}
+
+func (c *fakeReturnMessageConnector) Connect(context.Context) (sqldriver.Conn, error) {
+	return &fakeReturnMessageConn{queryFn: c.queryFn}, nil
+}
+
+func (c *fakeReturnMessageConnector) Driver() sqldriver.Driver { return nil }
+
+type fakeReturnMessageConn struct {
+	queryFn func(ctx context.Context, query string, retmsg *sqlexp.ReturnMessage) (sqldriver.Rows, error)
+}
+
+func (c *fakeReturnMessageConn) Prepare(string) (sqldriver.Stmt, error) { return nil, nil }
+func (c *fakeReturnMessageConn) Close() error                         { return nil }
+func (c *fakeReturnMessageConn) Begin() (sqldriver.Tx, error)         { return nil, nil }
+
+func (c *fakeReturnMessageConn) CheckNamedValue(nv *sqldriver.NamedValue) error {
+	if _, ok := nv.Value.(*sqlexp.ReturnMessage); ok {
+		return nil
+	}
+	return sqldriver.ErrSkip
+}
+
+func (c *fakeReturnMessageConn) QueryContext(ctx context.Context, query string, args []sqldriver.NamedValue) (sqldriver.Rows, error) {
+	var retmsg *sqlexp.ReturnMessage
+	for _, a := range args {
+		if rm, ok := a.Value.(*sqlexp.ReturnMessage); ok {
+			retmsg = rm
+			sqlexp.ReturnMessageInit(retmsg)
+		}
+	}
+	return c.queryFn(ctx, query, retmsg)
+}
+
+type fakeMsgRows struct {
+	cols []string
+	rows [][]sqldriver.Value
+	idx  int
+}
+
+func (r *fakeMsgRows) Columns() []string { return r.cols }
+func (r *fakeMsgRows) Close() error      { return nil }
+func (r *fakeMsgRows) Next(dest []sqldriver.Value) error {
+	if r.idx >= len(r.rows) {
+		return io.EOF
+	}
+	copy(dest, r.rows[r.idx])
+	r.idx++
+	return nil
+}
+
+func TestExecuteMSSQLBatchesWithMessages(t *testing.T) {
+	t.Run("print and select", func(t *testing.T) {
+		db := sql.OpenDB(&fakeReturnMessageConnector{
+			queryFn: func(ctx context.Context, _ string, retmsg *sqlexp.ReturnMessage) (sqldriver.Rows, error) {
+				go func() {
+					_ = sqlexp.ReturnMessageEnqueue(ctx, retmsg, sqlexp.MsgNotice{Message: fakeNoticeString("halo")})
+					_ = sqlexp.ReturnMessageEnqueue(ctx, retmsg, sqlexp.MsgNext{})
+					_ = sqlexp.ReturnMessageEnqueue(ctx, retmsg, sqlexp.MsgRowsAffected{Count: 1})
+					_ = sqlexp.ReturnMessageEnqueue(ctx, retmsg, sqlexp.MsgNextResultSet{})
+				}()
+				return &fakeMsgRows{
+					cols: []string{"c"},
+					rows: [][]sqldriver.Value{{int64(1)}},
+				}, nil
+			},
+		})
+		defer db.Close()
+
+		drv := &MSSQLDriver{db: db, defaultDB: "master"}
+		res, err := drv.Execute(context.Background(), driver.QueryRequest{
+			SQL: "PRINT 'halo'; SELECT 1 AS c;",
+		})
+		if err != nil {
+			t.Fatalf("Execute failed: %v", err)
+		}
+		if len(res.Results) != 1 {
+			t.Fatalf("len(Results) = %d, want 1", len(res.Results))
+		}
+		if !reflect.DeepEqual(res.Results[0].Warnings, []string{"halo"}) {
+			t.Fatalf("Warnings = %#v, want [\"halo\"]", res.Results[0].Warnings)
+		}
+		if len(res.Results[0].Rows) != 1 || res.Results[0].Rows[0][0] != int64(1) {
+			t.Fatalf("Rows = %#v, want [[1]]", res.Results[0].Rows)
+		}
+	})
+
+	t.Run("print only without result sets", func(t *testing.T) {
+		db := sql.OpenDB(&fakeReturnMessageConnector{
+			queryFn: func(ctx context.Context, _ string, retmsg *sqlexp.ReturnMessage) (sqldriver.Rows, error) {
+				go func() {
+					_ = sqlexp.ReturnMessageEnqueue(ctx, retmsg, sqlexp.MsgNotice{Message: fakeNoticeString("only msg")})
+					_ = sqlexp.ReturnMessageEnqueue(ctx, retmsg, sqlexp.MsgNextResultSet{})
+				}()
+				return &fakeMsgRows{}, nil
+			},
+		})
+		defer db.Close()
+
+		drv := &MSSQLDriver{db: db, defaultDB: "master"}
+		res, err := drv.Execute(context.Background(), driver.QueryRequest{
+			SQL: "PRINT 'only msg';",
+		})
+		if err != nil {
+			t.Fatalf("Execute failed: %v", err)
+		}
+		if len(res.Results) != 1 {
+			t.Fatalf("len(Results) = %d, want 1", len(res.Results))
+		}
+		if !reflect.DeepEqual(res.Results[0].Warnings, []string{"only msg"}) {
+			t.Fatalf("Warnings = %#v, want [\"only msg\"]", res.Results[0].Warnings)
+		}
+		if len(res.Results[0].Columns) != 0 {
+			t.Fatalf("Columns = %+v, want empty", res.Results[0].Columns)
+		}
+	})
 }

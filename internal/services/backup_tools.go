@@ -27,12 +27,12 @@ import (
 	"time"
 	"unicode/utf8"
 
+	goredis "github.com/redis/go-redis/v9"
 	"koda-db/internal/app"
 	"koda-db/internal/config"
 	"koda-db/internal/driver"
 	redisdriver "koda-db/internal/driver/redis"
 	"koda-db/internal/store"
-	goredis "github.com/redis/go-redis/v9"
 )
 
 const kodaDBPortableToolMarker = "KODA_DB_PORTABLE_BACKUP_TOOL_V1"
@@ -2652,8 +2652,8 @@ func streamSQLStatements(r io.Reader, driverType string, onStmt func(stmt string
 
 type redisDumpHeader struct {
 	KodaDbRedisDump int    `json:"koda_db_redis_dump"`
-	DB            string `json:"db"`
-	CreatedAt     string `json:"created_at"`
+	DB              string `json:"db"`
+	CreatedAt       string `json:"created_at"`
 }
 
 type redisKeyDump struct {
@@ -2885,8 +2885,8 @@ func (s *SchemaService) backupRedisPortableWithClient(
 
 	hdrBytes, err := json.Marshal(redisDumpHeader{
 		KodaDbRedisDump: 1,
-		DB:            database,
-		CreatedAt:     time.Now().UTC().Format(time.RFC3339),
+		DB:              database,
+		CreatedAt:       time.Now().UTC().Format(time.RFC3339),
 	})
 	if err != nil {
 		return err
@@ -3230,4 +3230,3 @@ func buildSqlcmdArgs(conn *store.ConnectionConfig, mode, database, filePath stri
 
 	return args
 }
-

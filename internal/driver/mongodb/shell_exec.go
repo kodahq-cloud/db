@@ -300,9 +300,9 @@ func (m *MongoDBDriver) executeDBMethod(ctx context.Context, dbName string, call
 		if len(args) < 1 {
 			return nil, fmt.Errorf("db.killOp requires an opId")
 		}
-		opID, err := strconv.ParseInt(strings.TrimSpace(args[0]), 10, 64)
+		opID, err := parseKillOpID(args[0])
 		if err != nil {
-			return nil, fmt.Errorf("invalid opId in db.killOp: %w", err)
+			return nil, err
 		}
 		return m.runCommandDoc(ctx, "admin", bson.D{{Key: "killOp", Value: 1}, {Key: "op", Value: opID}}, execID, start)
 
@@ -427,6 +427,21 @@ func (m *MongoDBDriver) executeDBMethod(ctx context.Context, dbName string, call
 		}
 		fullCmd := append(bson.D{{Key: "updateUser", Value: user}}, doc...)
 		return m.runCommandDoc(ctx, dbName, fullCmd, execID, start)
+
+	case "grantrolestouser", "revokerolesfromuser":
+		cmdName := "grantRolesToUser"
+		if strings.ToLower(call.name) == "revokerolesfromuser" {
+			cmdName = "revokeRolesFromUser"
+		}
+		if len(args) < 2 {
+			return nil, fmt.Errorf("db.%s requires (username, roles)", cmdName)
+		}
+		user := stripSingleOrDoubleQuotes(args[0])
+		roles, err := unmarshalExtJSONArray(args[1])
+		if err != nil {
+			return nil, fmt.Errorf("invalid roles in db.%s: %w", cmdName, err)
+		}
+		return m.runCommandDoc(ctx, dbName, bson.D{{Key: cmdName, Value: user}, {Key: "roles", Value: roles}}, execID, start)
 
 	case "dropuser":
 		if len(args) < 1 {
@@ -1183,8 +1198,8 @@ func (m *MongoDBDriver) executeCollMethod(ctx context.Context, dbName, collName 
 					case float64:
 						idxOpts.SetExpireAfterSeconds(int32(v))
 					}
-				case "partialFilterExpression":
-					idxOpts.SetPartialFilterExpression(e.Value)
+				default:
+					applyIndexOption(idxOpts, e)
 				}
 			}
 		}
@@ -1343,4 +1358,71 @@ func singleValueResult(execID, dbName, colName string, val any, dataType string,
 		ElapsedMs:    time.Since(start).Milliseconds(),
 		SourceSchema: dbName,
 	}
+}
+
+// parseKillOpID accepts a numeric opid (standalone/replica set) or the
+// "<shard>:<opid>" string form returned by mongos.
+func parseKillOpID(arg string) (any, error) {
+	a := strings.TrimSpace(arg)
+	if a == "" {
+		return nil, fmt.Errorf("db.killOp requires an opId")
+	}
+	a = stripSingleOrDoubleQuotes(a)
+	if n, err := strconv.ParseInt(a, 10, 64); err == nil {
+		return n, nil
+	}
+	idx := strings.LastIndex(a, ":")
+	if idx > 0 && idx < len(a)-1 {
+		if _, err := strconv.ParseInt(a[idx+1:], 10, 64); err == nil {
+			return a, nil
+		}
+	}
+	return nil, fmt.Errorf("invalid opId in db.killOp: %q (expected number or \"<shard>:<number>\")", a)
+}
+
+// applyIndexOption maps additional createIndex option keys onto idxOpts.
+func applyIndexOption(idxOpts *options.IndexOptions, e bson.E) {
+	switch e.Key {
+	case "partialFilterExpression":
+		idxOpts.SetPartialFilterExpression(e.Value)
+	case "collation":
+		raw, err := bson.Marshal(e.Value)
+		if err != nil {
+			return
+		}
+		var c options.Collation
+		if bson.Unmarshal(raw, &c) == nil {
+			idxOpts.SetCollation(&c)
+		}
+	case "weights":
+		idxOpts.SetWeights(e.Value)
+	case "default_language":
+		if s, ok := e.Value.(string); ok {
+			idxOpts.SetDefaultLanguage(s)
+		}
+	case "language_override":
+		if s, ok := e.Value.(string); ok {
+			idxOpts.SetLanguageOverride(s)
+		}
+	case "wildcardProjection":
+		idxOpts.SetWildcardProjection(e.Value)
+	case "storageEngine":
+		idxOpts.SetStorageEngine(e.Value)
+	case "2dsphereIndexVersion":
+		if n, ok := toInt32(e.Value); ok {
+			idxOpts.SetSphereVersion(n)
+		}
+	}
+}
+
+func toInt32(v any) (int32, bool) {
+	switch n := v.(type) {
+	case int32:
+		return n, true
+	case int64:
+		return int32(n), true
+	case float64:
+		return int32(n), true
+	}
+	return 0, false
 }

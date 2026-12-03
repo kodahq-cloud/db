@@ -455,6 +455,65 @@ func computeBackupPercent(mode string, bytesWritten, estimatedBytes int64, seenT
 	return pct
 }
 
+// normalizeBackupOutputPath ensures the backup file extension matches the database driver and format.
+func normalizeBackupOutputPath(driverName, filePath, format string) string {
+	lowerPath := strings.ToLower(filePath)
+	if strings.EqualFold(driverName, "mongodb") || strings.EqualFold(driverName, "mongo") {
+		if strings.HasSuffix(lowerPath, ".sql") {
+			filePath = filePath[:len(filePath)-4]
+			lowerPath = strings.ToLower(filePath)
+		}
+		if !strings.HasSuffix(lowerPath, ".archive") && !strings.HasSuffix(lowerPath, ".archive.gz") &&
+			!strings.HasSuffix(lowerPath, ".gz") && !strings.HasSuffix(lowerPath, ".bson") &&
+			!strings.HasSuffix(lowerPath, ".ejson") {
+			if format == "gzip" {
+				filePath += ".archive.gz"
+			} else {
+				filePath += ".archive"
+			}
+		}
+		return filePath
+	}
+	if strings.EqualFold(driverName, "redis") {
+		if strings.HasSuffix(lowerPath, ".sql") && format != "rdb" {
+			filePath = filePath[:len(filePath)-4] + ".rdump"
+			lowerPath = strings.ToLower(filePath)
+		}
+		if !strings.HasSuffix(lowerPath, ".rdump") && !strings.HasSuffix(lowerPath, ".rdump.gz") &&
+			!strings.HasSuffix(lowerPath, ".rdb") && !strings.HasSuffix(lowerPath, ".redis") &&
+			!strings.HasSuffix(lowerPath, ".txt") && !strings.HasSuffix(lowerPath, ".gz") {
+			if format == "rdb" {
+				filePath += ".rdb"
+			} else if format == "gzip" {
+				filePath += ".rdump.gz"
+			} else {
+				filePath += ".rdump"
+			}
+		}
+		return filePath
+	}
+	if isMSSQLDriver(driverName) {
+		if !strings.HasSuffix(lowerPath, ".bak") && !strings.HasSuffix(lowerPath, ".sql") && !strings.HasSuffix(lowerPath, ".sql.gz") && !strings.HasSuffix(lowerPath, ".gz") {
+			if strings.EqualFold(format, "bak") {
+				filePath += ".bak"
+			} else {
+				filePath += ".sql"
+			}
+		}
+		return filePath
+	}
+	if !strings.HasSuffix(lowerPath, ".sql") && !strings.HasSuffix(lowerPath, ".sql.gz") && !strings.HasSuffix(lowerPath, ".gz") && !strings.HasSuffix(lowerPath, ".dump") && !strings.HasSuffix(lowerPath, ".backup") && !strings.HasSuffix(lowerPath, ".tar") {
+		if format == "custom" {
+			filePath += ".dump"
+		} else if format == "tar" {
+			filePath += ".tar"
+		} else {
+			filePath += ".sql"
+		}
+	}
+	return filePath
+}
+
 func (s *SchemaService) BackupDatabase(connectionID, database, filePath, optionsJSON string) (string, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
 	defer cancel()
@@ -503,50 +562,7 @@ func (s *SchemaService) BackupDatabase(connectionID, database, filePath, options
 		_ = json.Unmarshal([]byte(optionsJSON), &opts)
 	}
 
-	lowerPath := strings.ToLower(filePath)
-	if strings.EqualFold(conn.Driver, "mongodb") {
-		if !strings.HasSuffix(lowerPath, ".archive") && !strings.HasSuffix(lowerPath, ".archive.gz") &&
-			!strings.HasSuffix(lowerPath, ".gz") && !strings.HasSuffix(lowerPath, ".bson") &&
-			!strings.HasSuffix(lowerPath, ".ejson") {
-			if opts.Format == "gzip" {
-				filePath += ".archive.gz"
-			} else {
-				filePath += ".archive"
-			}
-		}
-	} else if strings.EqualFold(conn.Driver, "redis") {
-		if strings.HasSuffix(lowerPath, ".sql") && opts.Format != "rdb" {
-			filePath = filePath[:len(filePath)-4] + ".rdump"
-			lowerPath = strings.ToLower(filePath)
-		}
-		if !strings.HasSuffix(lowerPath, ".rdump") && !strings.HasSuffix(lowerPath, ".rdump.gz") &&
-			!strings.HasSuffix(lowerPath, ".rdb") && !strings.HasSuffix(lowerPath, ".redis") &&
-			!strings.HasSuffix(lowerPath, ".txt") && !strings.HasSuffix(lowerPath, ".gz") {
-			if opts.Format == "rdb" {
-				filePath += ".rdb"
-			} else if opts.Format == "gzip" {
-				filePath += ".rdump.gz"
-			} else {
-				filePath += ".rdump"
-			}
-		}
-	} else if isMSSQLDriver(conn.Driver) {
-		if !strings.HasSuffix(lowerPath, ".bak") && !strings.HasSuffix(lowerPath, ".sql") && !strings.HasSuffix(lowerPath, ".sql.gz") && !strings.HasSuffix(lowerPath, ".gz") {
-			if strings.EqualFold(opts.Format, "bak") {
-				filePath += ".bak"
-			} else {
-				filePath += ".sql"
-			}
-		}
-	} else if !strings.HasSuffix(lowerPath, ".sql") && !strings.HasSuffix(lowerPath, ".sql.gz") && !strings.HasSuffix(lowerPath, ".gz") && !strings.HasSuffix(lowerPath, ".dump") && !strings.HasSuffix(lowerPath, ".backup") && !strings.HasSuffix(lowerPath, ".tar") {
-		if opts.Format == "custom" {
-			filePath += ".dump"
-		} else if opts.Format == "tar" {
-			filePath += ".tar"
-		} else {
-			filePath += ".sql"
-		}
-	}
+	filePath = normalizeBackupOutputPath(conn.Driver, filePath, opts.Format)
 
 	// Filter empty table names
 	var validTables []string
@@ -990,7 +1006,7 @@ func (s *SchemaService) BackupDatabase(connectionID, database, filePath, options
 			if msg == "" {
 				msg = err.Error()
 			}
-			return "", fmt.Errorf("mongodump failed: %s", msg)
+			return "", emitErr(fmt.Errorf("mongodump failed: %s", msg))
 		}
 
 	case "redis":
@@ -1500,7 +1516,7 @@ func (s *SchemaService) RestoreDatabaseWithOptions(connectionID, database, fileP
 			if msg == "" {
 				msg = err.Error()
 			}
-			return "", fmt.Errorf("mongorestore failed: %s", msg)
+			return "", emitErr(fmt.Errorf("mongorestore failed: %s", msg))
 		}
 
 	case "mssql", "sqlserver":

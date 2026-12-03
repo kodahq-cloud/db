@@ -474,6 +474,7 @@ func SplitStatementsForDialect(sql, dialect string) []string {
 	var stmtStarted bool
 	var isCreateStmt bool
 	var pendingCompoundBody bool
+	var inOracleDeclare bool
 	var hadCompoundBody bool
 	var beginDepth int
 	var caseDepth int
@@ -482,6 +483,7 @@ func SplitStatementsForDialect(sql, dialect string) []string {
 		stmtStarted = false
 		isCreateStmt = false
 		pendingCompoundBody = false
+		inOracleDeclare = false
 		hadCompoundBody = false
 		beginDepth = 0
 		caseDepth = 0
@@ -703,7 +705,7 @@ func SplitStatementsForDialect(sql, dialect string) []string {
 		// Track delimiter match (only split on ';' when not inside a compound BEGIN ... END block)
 		// Checked before dollar-quoting so custom client delimiters like `DELIMITER $$` are recognized.
 		isDefaultDelim := len(delim) == 1 && delim[0] == ';'
-		if matchSliceAt(runes, i, delim) && (!isDefaultDelim || beginDepth == 0) {
+		if matchSliceAt(runes, i, delim) && (!isDefaultDelim || (beginDepth == 0 && !inOracleDeclare)) {
 			if rules.isOracle && isDefaultDelim && hadCompoundBody {
 				current.WriteRune(';')
 			}
@@ -744,6 +746,8 @@ func SplitStatementsForDialect(sql, dialect string) []string {
 				stmtStarted = true
 				if word == "CREATE" {
 					isCreateStmt = true
+				} else if rules.isOracle && word == "DECLARE" {
+					inOracleDeclare = true
 				}
 			}
 
@@ -757,10 +761,11 @@ func SplitStatementsForDialect(sql, dialect string) []string {
 				isStandaloneTx := nextWord == ";" || nextWord == "" || nextWord == "TRANSACTION" || nextWord == "TRAN" || nextWord == "WORK" ||
 					nextWord == "DISTRIBUTED" || nextWord == "DEFERRED" || nextWord == "IMMEDIATE" || nextWord == "EXCLUSIVE" ||
 					(isPostgres && (nextWord == "ISOLATION" || nextWord == "READ" || nextWord == "DEFERRABLE" || nextWord == "NOT"))
-				if pendingCompoundBody || beginDepth > 0 || !isStandaloneTx {
+				if pendingCompoundBody || inOracleDeclare || beginDepth > 0 || !isStandaloneTx {
 					beginDepth++
 					hadCompoundBody = true
 					pendingCompoundBody = false
+					inOracleDeclare = false
 				}
 			} else if beginDepth > 0 {
 				if word == "CASE" {

@@ -339,7 +339,7 @@ func ExecuteStatementsWithDialect(ctx context.Context, execer QueryExecer, req Q
 
 	for i, stmt := range statements {
 		stmtStart := time.Now()
-		isSelect := IsQueryReturningRows(stmt)
+		isSelect := IsQueryReturningRows(stmt) || (dialect == "oracle" && isOraclePLSQLBlock(stmt))
 
 		if isSelect {
 			// Push OFFSET to the server for plain SELECTs so deep pages do not stream
@@ -391,6 +391,11 @@ func ExecuteStatementsWithDialect(ctx context.Context, execer QueryExecer, req Q
 			}
 			rows.Close()
 
+			var warnings []string
+			if isMySQLFamily && isPinnedMySQLExecer(execer) && !isShowWarningsOrErrors(stmt) {
+				warnings = fetchMySQLWarnings(ctx, execer)
+			}
+
 			stmtElapsed := time.Since(stmtStart).Milliseconds()
 			stmtRes := StatementResult{
 				SQL:          stmt,
@@ -399,6 +404,7 @@ func ExecuteStatementsWithDialect(ctx context.Context, execer QueryExecer, req Q
 				RowsAffected: int64(len(firstSet.rows)),
 				ElapsedMs:    stmtElapsed,
 				HasMore:      firstSet.hasMore,
+				Warnings:     warnings,
 			}
 			allResults = append(allResults, stmtRes)
 			if len(firstSet.columns) > 0 || len(extraSets) == 0 {
@@ -436,7 +442,7 @@ func ExecuteStatementsWithDialect(ctx context.Context, execer QueryExecer, req Q
 			stmtElapsed := time.Since(stmtStart).Milliseconds()
 
 			var warnings []string
-			if isMySQLFamily {
+			if isMySQLFamily && isPinnedMySQLExecer(execer) {
 				warnings = fetchMySQLWarnings(ctx, execer)
 			}
 
@@ -461,12 +467,12 @@ func ExecuteStatementsWithDialect(ctx context.Context, execer QueryExecer, req Q
 // result sets via rows.NextResultSet(). Single-SELECT queries are delegated to
 // ExecuteStatementsWithDialect so server-side paging continues to work.
 func ExecuteMSSQLBatches(ctx context.Context, execer QueryExecer, req QueryRequest) (*QueryResult, error) {
-	if len(SplitStatementsForDialect(req.SQL, "mssql")) == 1 && IsQueryReturningRows(req.SQL) {
+	batches := SplitMSSQLBatches(req.SQL)
+	if len(batches) == 1 && batches[0].Repeat == 1 && len(SplitStatementsForDialect(req.SQL, "mssql")) == 1 && IsQueryReturningRows(req.SQL) {
 		return ExecuteStatementsWithDialect(ctx, execer, req, "mssql")
 	}
 
 	start := time.Now()
-	batches := SplitMSSQLBatches(req.SQL)
 	if len(batches) == 0 {
 		return &QueryResult{
 			ExecutionID: req.ExecutionID,
@@ -672,6 +678,32 @@ func scanRowsResultSet(rows *sql.Rows, limit, stmtOffset int, dialect string) (s
 		rows:    resultRows,
 		hasMore: hasMore,
 	}, nil
+}
+
+// isPinnedMySQLExecer reports whether execer is bound to a single server connection
+// (*sql.Conn or *sql.Tx). Running SHOW WARNINGS on a *sql.DB pool can hit a different
+// connection than the statement that produced the warnings.
+func isPinnedMySQLExecer(execer QueryExecer) bool {
+	switch execer.(type) {
+	case *sql.Conn, *sql.Tx:
+		return true
+	default:
+		return false
+	}
+}
+
+func isOraclePLSQLBlock(stmt string) bool {
+	upper := strings.ToUpper(StripLeadingComments(stmt))
+	return hasLeadingKeyword(upper, "BEGIN") || hasLeadingKeyword(upper, "DECLARE")
+}
+
+func isShowWarningsOrErrors(stmt string) bool {
+	fields := strings.Fields(strings.ToUpper(strings.TrimSpace(stmt)))
+	if len(fields) < 2 || fields[0] != "SHOW" {
+		return false
+	}
+	second := strings.TrimSuffix(fields[1], ";")
+	return second == "WARNINGS" || second == "ERRORS"
 }
 
 func fetchMySQLWarnings(ctx context.Context, execer QueryExecer) []string {

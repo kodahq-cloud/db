@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"koda-db/internal/store"
 	"go.mongodb.org/mongo-driver/x/mongo/driver/connstring"
+	"koda-db/internal/store"
 )
 
 func TestResolveSSHRemoteTargetMongoDB(t *testing.T) {

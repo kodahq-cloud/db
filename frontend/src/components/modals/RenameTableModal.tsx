@@ -26,8 +26,10 @@ function buildRenameCommand(params: {
   oldName: string;
   newName: string;
   objectType?: string;
+  sqliteViewDdl?: string | null;
+  sqliteViewDdlError?: string | null;
 }): { sql: string | null; unsupportedReason: string | null } {
-  const { driver, database, schema, oldName, newName, objectType } = params;
+  const { driver, database, schema, oldName, newName, objectType, sqliteViewDdl, sqliteViewDdlError } = params;
   const d = (driver || '').toLowerCase();
   const targetNew = newName.trim() || oldName;
 
@@ -97,6 +99,34 @@ function buildRenameCommand(params: {
     };
   }
 
+  if (d === 'sqlite' && objectType === 'view') {
+    if (sqliteViewDdl) {
+      const viewCreateRe =
+        /^(\s*CREATE\s+(?:TEMP(?:ORARY)?\s+)?VIEW\s+(?:IF\s+NOT\s+EXISTS\s+)?)(?:(?:"[^"]+"|`[^`]+`|\[[^\]]+\]|[a-zA-Z_][a-zA-Z0-9_]*)\.)?(?:"[^"]+"|`[^`]+`|\[[^\]]+\]|[a-zA-Z_][a-zA-Z0-9_]*)([\s\S]*)$/i;
+      const trimmedDdl = sqliteViewDdl.trim();
+      if (viewCreateRe.test(trimmedDdl)) {
+        const replaced = trimmedDdl.replace(viewCreateRe, `$1"${escPg(targetNew)}"$2`);
+        const createStmt = replaced.endsWith(';') ? replaced : `${replaced};`;
+        return {
+          sql: `DROP VIEW "${escPg(oldName)}";\n${createStmt}`,
+          unsupportedReason: null,
+        };
+      }
+    }
+    if (sqliteViewDdlError || sqliteViewDdl !== null) {
+      return {
+        sql: null,
+        unsupportedReason:
+          sqliteViewDdlError ||
+          'SQLite cannot rename a view with ALTER TABLE. Drop and recreate it with the new name.',
+      };
+    }
+    return {
+      sql: null,
+      unsupportedReason: null,
+    };
+  }
+
   // SQLite and fallback ANSI SQL
   return {
     sql: `ALTER TABLE "${escPg(oldName)}" RENAME TO "${escPg(targetNew)}";`,
@@ -116,12 +146,41 @@ export const RenameTableModal: React.FC<RenameTableModalProps> = ({
 }) => {
   const [newName, setNewName] = useState(tableName);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [sqliteViewDdl, setSqliteViewDdl] = useState<string | null>(null);
+  const [sqliteViewDdlError, setSqliteViewDdlError] = useState<string | null>(null);
 
   useEffect(() => {
     if (isOpen) {
       setNewName(tableName);
+      setSqliteViewDdl(null);
+      setSqliteViewDdlError(null);
     }
   }, [isOpen, tableName]);
+
+  const driver = (connection?.driver || '').toLowerCase();
+
+  useEffect(() => {
+    if (!isOpen || !connection || driver !== 'sqlite' || objectType !== 'view') return;
+    let cancelled = false;
+    const targetDb = database || connection.databaseName || 'main';
+    const targetSchema = schema || 'main';
+    SchemaService.GetObjectDDL(connection.id, targetDb, targetSchema, 'view', tableName)
+      .then((ddl) => {
+        if (!cancelled) {
+          setSqliteViewDdl(ddl || '');
+        }
+      })
+      .catch((err: any) => {
+        if (!cancelled) {
+          setSqliteViewDdlError(
+            err?.message || 'SQLite cannot rename a view with ALTER TABLE. Drop and recreate it with the new name.'
+          );
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, connection, driver, objectType, database, schema, tableName]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -134,7 +193,6 @@ export const RenameTableModal: React.FC<RenameTableModalProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, isSubmitting, onClose]);
 
-  const driver = (connection?.driver || '').toLowerCase();
   const isMongo = driver === 'mongodb' || driver === 'mongo';
   const entityLabel = isMongo
     ? 'Collection'
@@ -153,8 +211,10 @@ export const RenameTableModal: React.FC<RenameTableModalProps> = ({
         oldName: tableName,
         newName,
         objectType,
+        sqliteViewDdl,
+        sqliteViewDdlError,
       }),
-    [driver, database, schema, tableName, newName, objectType]
+    [driver, database, schema, tableName, newName, objectType, sqliteViewDdl, sqliteViewDdlError]
   );
 
   if (!isOpen) return null;

@@ -3,10 +3,12 @@ package elasticsearch
 import (
 	"context"
 	"encoding/json"
+	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 
 	"koda-db/internal/driver"
@@ -862,5 +864,365 @@ func TestDoRequest_PlainHTTPToHTTPSHint(t *testing.T) {
 			t.Fatalf("expected HTTPS hint in error, got: %v", err)
 		}
 	})
+}
+
+func TestExecute_ExplainSelectTranslatesToDSL(t *testing.T) {
+	t.Run("Elasticsearch /_sql/translate", func(t *testing.T) {
+		var gotPath, gotQuery string
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			switch {
+			case r.Method == http.MethodGet && r.URL.Path == "/":
+				_, _ = w.Write([]byte(`{"name":"es-node","version":{"number":"8.15.0"}}`))
+			case r.Method == http.MethodPost && r.URL.Path == "/_sql/translate":
+				gotPath = r.URL.Path
+				var body map[string]string
+				_ = json.NewDecoder(r.Body).Decode(&body)
+				gotQuery = body["query"]
+				_, _ = w.Write([]byte(`{"size":1000,"_source":false,"query":{"range":{"views":{"gt":10}}}}`))
+			default:
+				http.NotFound(w, r)
+			}
+		}))
+		defer srv.Close()
+
+		drv, err := NewElasticsearchDriver(srv.URL, "", "", nil)
+		if err != nil {
+			t.Fatalf("NewElasticsearchDriver: %v", err)
+		}
+		defer drv.Close()
+
+		res, err := drv.Execute(context.Background(), driver.QueryRequest{
+			ExecutionID: "es-explain-1",
+			SQL:         "EXPLAIN SELECT status FROM logs WHERE views > 10;",
+		})
+		if err != nil {
+			t.Fatalf("Execute EXPLAIN failed: %v", err)
+		}
+		if gotPath != "/_sql/translate" {
+			t.Fatalf("expected POST /_sql/translate, got %q", gotPath)
+		}
+		if gotQuery != "SELECT status FROM logs WHERE views > 10" {
+			t.Fatalf("expected inner SQL without semicolon, got %q", gotQuery)
+		}
+		if len(res.Columns) != 1 || res.Columns[0].Name != "query_dsl" || res.Columns[0].RawType != "json" {
+			t.Fatalf("unexpected columns: %+v", res.Columns)
+		}
+		if len(res.Rows) != 1 || !strings.Contains(res.Rows[0][0].(string), `"range"`) {
+			t.Fatalf("expected formatted Query DSL JSON row, got %+v", res.Rows)
+		}
+	})
+
+	t.Run("OpenSearch /_plugins/_sql/_explain", func(t *testing.T) {
+		var gotPath, gotQuery string
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			switch {
+			case r.Method == http.MethodGet && r.URL.Path == "/":
+				_, _ = w.Write([]byte(`{"name":"os-node","version":{"distribution":"opensearch","number":"2.11.0"}}`))
+			case r.Method == http.MethodPost && r.URL.Path == "/_plugins/_sql/_explain":
+				gotPath = r.URL.Path
+				var body map[string]string
+				_ = json.NewDecoder(r.Body).Decode(&body)
+				gotQuery = body["query"]
+				_, _ = w.Write([]byte(`{"root":{"name":"OpenSearchQueryRequest","description":{"request":"{\"query\":{\"match_all\":{}}}"}}}`))
+			default:
+				http.NotFound(w, r)
+			}
+		}))
+		defer srv.Close()
+
+		drv, err := NewElasticsearchDriver(srv.URL, "", "", nil)
+		if err != nil {
+			t.Fatalf("NewElasticsearchDriver: %v", err)
+		}
+		defer drv.Close()
+
+		if err := drv.Ping(context.Background()); err != nil {
+			t.Fatalf("Ping: %v", err)
+		}
+		res, err := drv.Execute(context.Background(), driver.QueryRequest{
+			ExecutionID: "os-explain-1",
+			SQL:         "explain select status from logs where views > 10",
+		})
+		if err != nil {
+			t.Fatalf("Execute EXPLAIN failed: %v", err)
+		}
+		if gotPath != "/_plugins/_sql/_explain" {
+			t.Fatalf("expected POST /_plugins/_sql/_explain, got %q", gotPath)
+		}
+		if gotQuery != "select status from logs where views > 10" {
+			t.Fatalf("unexpected inner SQL: %q", gotQuery)
+		}
+		if len(res.Rows) != 1 || !strings.Contains(res.Rows[0][0].(string), "OpenSearchQueryRequest") {
+			t.Fatalf("unexpected rows: %+v", res.Rows)
+		}
+	})
+
+	t.Run("Non-SELECT EXPLAIN returns validate/query hint", func(t *testing.T) {
+		drv, err := NewElasticsearchDriver("http://127.0.0.1:1", "", "", nil)
+		if err != nil {
+			t.Fatalf("NewElasticsearchDriver: %v", err)
+		}
+		defer drv.Close()
+
+		_, err = drv.Execute(context.Background(), driver.QueryRequest{SQL: "EXPLAIN DELETE FROM logs"})
+		if err == nil || !strings.Contains(err.Error(), "_validate/query?explain=true") {
+			t.Fatalf("expected _validate/query?explain=true hint error, got: %v", err)
+		}
+	})
+}
+
+func TestKeywordSubfieldCacheInvalidatedOnPutMapping(t *testing.T) {
+	var mu sync.Mutex
+	hasNewColKeyword := false
+	var sortFields []string
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch {
+		case r.Method == http.MethodGet && r.URL.Path == "/idx/_mapping":
+			mu.Lock()
+			hasKW := hasNewColKeyword
+			mu.Unlock()
+			if hasKW {
+				_, _ = w.Write([]byte(`{"idx":{"mappings":{"properties":{"title":{"type":"text","fields":{"keyword":{"type":"keyword"}}},"new_col":{"type":"text","fields":{"keyword":{"type":"keyword"}}}}}}}`))
+			} else {
+				_, _ = w.Write([]byte(`{"idx":{"mappings":{"properties":{"title":{"type":"text","fields":{"keyword":{"type":"keyword"}}}}}}}`))
+			}
+		case r.Method == http.MethodPut && r.URL.Path == "/idx/_mapping":
+			mu.Lock()
+			hasNewColKeyword = true
+			mu.Unlock()
+			_, _ = w.Write([]byte(`{"acknowledged":true}`))
+		case r.Method == http.MethodPost && r.URL.Path == "/idx/_search":
+			var body map[string]any
+			_ = json.NewDecoder(r.Body).Decode(&body)
+			if sorts, ok := body["sort"].([]any); ok && len(sorts) > 0 {
+				if m, ok := sorts[0].(map[string]any); ok {
+					for k := range m {
+						mu.Lock()
+						sortFields = append(sortFields, k)
+						mu.Unlock()
+					}
+				}
+			}
+			_, _ = w.Write([]byte(`{"hits":{"hits":[{"_id":"1","_score":1.0,"_source":{"title":"a","new_col":"b"}}]}}`))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+
+	drv, err := NewElasticsearchDriver(srv.URL, "", "", nil)
+	if err != nil {
+		t.Fatalf("NewElasticsearchDriver: %v", err)
+	}
+	defer drv.Close()
+
+	ctx := context.Background()
+	// 1. Before PUT /idx/_mapping: new_col is not in mapping, so sort uses "new_col"
+	if _, err := drv.Execute(ctx, driver.QueryRequest{SQL: "SELECT * FROM idx ORDER BY new_col"}); err != nil {
+		t.Fatalf("first SELECT failed: %v", err)
+	}
+
+	// 2. PUT /idx/_mapping adds new_col.keyword -> must invalidate keywordSubfieldMap cache
+	if _, err := drv.Execute(ctx, driver.QueryRequest{
+		SQL: "PUT /idx/_mapping\n" + `{"properties":{"new_col":{"type":"text","fields":{"keyword":{"type":"keyword"}}}}}`,
+	}); err != nil {
+		t.Fatalf("PUT /idx/_mapping failed: %v", err)
+	}
+
+	// 3. After PUT /idx/_mapping: sort must automatically resolve to "new_col.keyword"
+	if _, err := drv.Execute(ctx, driver.QueryRequest{SQL: "SELECT * FROM idx ORDER BY new_col"}); err != nil {
+		t.Fatalf("second SELECT failed: %v", err)
+	}
+
+	mu.Lock()
+	gotSortFields := append([]string(nil), sortFields...)
+	mu.Unlock()
+	if len(gotSortFields) != 2 || gotSortFields[0] != "new_col" || gotSortFields[1] != "new_col.keyword" {
+		t.Fatalf("expected sort fields [new_col new_col.keyword], got %v", gotSortFields)
+	}
+
+	// 4. Concurrent SetHostHeader + doRequest must be race-free
+	var wg sync.WaitGroup
+	for i := 0; i < 8; i++ {
+		wg.Add(2)
+		go func() {
+			defer wg.Done()
+			drv.SetHostHeader("es.internal:9200")
+		}()
+		go func() {
+			defer wg.Done()
+			_, _, _ = drv.doRequest(ctx, http.MethodGet, "/idx/_mapping", nil)
+		}()
+	}
+	wg.Wait()
+}
+
+func TestExecuteMSearch_ReturnsMultipleStatementResults(t *testing.T) {
+	var capturedBody string
+	var capturedCT string
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		if r.Method == http.MethodPost && r.URL.Path == "/articles/_msearch" {
+			b, _ := io.ReadAll(r.Body)
+			capturedBody = string(b)
+			capturedCT = r.Header.Get("Content-Type")
+			_, _ = w.Write([]byte(`{
+				"took": 5,
+				"responses": [
+					{
+						"took": 2,
+						"hits": {
+							"total": {"value": 1, "relation": "eq"},
+							"hits": [
+								{"_index": "articles", "_id": "1", "_score": 1.2, "_source": {"title": "Go 1.25"}}
+							]
+						}
+					},
+					{
+						"took": 3,
+						"hits": {
+							"total": {"value": 2, "relation": "eq"},
+							"hits": [
+								{"_index": "articles", "_id": "2", "_score": 0.9, "_source": {"title": "Elasticsearch"}},
+								{"_index": "articles", "_id": "3", "_score": 0.8, "_source": {"title": "NDJSON"}}
+							]
+						}
+					}
+				]
+			}`))
+			return
+		}
+		if r.Method == http.MethodPost && r.URL.Path == "/_msearch" {
+			_, _ = w.Write([]byte(`{
+				"took": 4,
+				"responses": [
+					{
+						"took": 1,
+						"hits": {"total": {"value": 0, "relation": "eq"}, "hits": []},
+						"aggregations": {
+							"by_status": {
+								"buckets": [
+									{"key": "published", "doc_count": 12}
+								]
+							}
+						}
+					},
+					{
+						"error": {
+							"type": "index_not_found_exception",
+							"reason": "no such index [missing]"
+						},
+						"status": 404
+					}
+				]
+			}`))
+			return
+		}
+		http.NotFound(w, r)
+	}))
+	defer srv.Close()
+
+	drv, err := NewElasticsearchDriver(srv.URL, "", "", nil)
+	if err != nil {
+		t.Fatalf("NewElasticsearchDriver: %v", err)
+	}
+	defer drv.Close()
+
+	ctx := context.Background()
+	query := "POST /articles/_msearch\n" +
+		"{}\n" +
+		"{\n  \"query\": {\n    \"match\": {\"title\": \"Go\"}\n  }\n}\n" +
+		"{}\n" +
+		"{\"query\": {\"match_all\": {}}}"
+
+	res, err := drv.Execute(ctx, driver.QueryRequest{SQL: query})
+	if err != nil {
+		t.Fatalf("Execute _msearch failed: %v", err)
+	}
+	if len(res.Results) != 2 {
+		t.Fatalf("expected 2 StatementResult tabs, got %d", len(res.Results))
+	}
+	if len(res.Results[0].Rows) != 1 || res.Results[0].RowsAffected != 1 {
+		t.Fatalf("expected first sub-search to have 1 row, got %d rows (affected=%d)", len(res.Results[0].Rows), res.Results[0].RowsAffected)
+	}
+	if len(res.Results[1].Rows) != 2 || res.Results[1].RowsAffected != 2 {
+		t.Fatalf("expected second sub-search to have 2 rows, got %d rows (affected=%d)", len(res.Results[1].Rows), res.Results[1].RowsAffected)
+	}
+	if capturedCT != "application/x-ndjson" {
+		t.Fatalf("expected Content-Type application/x-ndjson, got %q", capturedCT)
+	}
+	expectedNDJSON := "{}\n{\"query\":{\"match\":{\"title\":\"Go\"}}}\n{}\n{\"query\":{\"match_all\":{}}}\n"
+	if capturedBody != expectedNDJSON {
+		t.Fatalf("expected compacted NDJSON body:\n%q\ngot:\n%q", expectedNDJSON, capturedBody)
+	}
+
+	// Verify aggregation + error sub-response handling on /_msearch
+	res2, err := drv.Execute(ctx, driver.QueryRequest{
+		SQL: "POST /_msearch\n{}\n{\"size\":0}\n{\"index\":\"missing\"}\n{\"query\":{\"match_all\":{}}}",
+	})
+	if err != nil {
+		t.Fatalf("Execute /_msearch failed: %v", err)
+	}
+	if len(res2.Results) != 2 {
+		t.Fatalf("expected 2 StatementResult tabs, got %d", len(res2.Results))
+	}
+	if len(res2.Results[0].Rows) != 1 {
+		t.Fatalf("expected aggregation sub-search to have 1 row, got %d", len(res2.Results[0].Rows))
+	}
+	if res2.Results[1].Error == "" || !strings.Contains(res2.Results[1].Error, "index_not_found_exception") {
+		t.Fatalf("expected error on second sub-search, got %q", res2.Results[1].Error)
+	}
+}
+
+func TestCompactNDJSONObjects(t *testing.T) {
+	multiLineBulk := "{\n  \"index\": {\n    \"_index\": \"articles\",\n    \"_id\": \"1\"\n  }\n}\n" +
+		"{\n  \"title\": \"Hello\\nWorld\",\n  \"meta\": \"{braces} and \\\"quotes\\\"\"\n}\n" +
+		"{\"delete\":{\"_index\":\"articles\",\"_id\":\"2\"}}"
+
+	got := compactNDJSONObjects(multiLineBulk)
+	want := "{\"index\":{\"_index\":\"articles\",\"_id\":\"1\"}}\n" +
+		"{\"title\":\"Hello\\nWorld\",\"meta\":\"{braces} and \\\"quotes\\\"\"}\n" +
+		"{\"delete\":{\"_index\":\"articles\",\"_id\":\"2\"}}\n"
+	if got != want {
+		t.Fatalf("compactNDJSONObjects mismatch:\nwant: %q\ngot:  %q", want, got)
+	}
+
+	// End-to-end POST /_bulk sends compacted NDJSON ending in newline
+	var receivedBulkBody string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		if r.Method == http.MethodPost && r.URL.Path == "/_bulk" {
+			b, _ := io.ReadAll(r.Body)
+			receivedBulkBody = string(b)
+			_, _ = w.Write([]byte(`{"took":1,"errors":false,"items":[{"index":{"_index":"articles","_id":"1","status":201,"result":"created"}}]}`))
+			return
+		}
+		http.NotFound(w, r)
+	}))
+	defer srv.Close()
+
+	drv, err := NewElasticsearchDriver(srv.URL, "", "", nil)
+	if err != nil {
+		t.Fatalf("NewElasticsearchDriver: %v", err)
+	}
+	defer drv.Close()
+
+	bulkSQL := "POST /_bulk\n{\n  \"index\": {\n    \"_index\": \"articles\",\n    \"_id\": \"1\"\n  }\n}\n{\n  \"title\": \"Test\"\n}"
+	res, err := drv.Execute(context.Background(), driver.QueryRequest{SQL: bulkSQL})
+	if err != nil {
+		t.Fatalf("Execute _bulk failed: %v", err)
+	}
+	if res.RowsAffected != 1 {
+		t.Fatalf("expected 1 bulk row affected, got %d", res.RowsAffected)
+	}
+	wantBulk := "{\"index\":{\"_index\":\"articles\",\"_id\":\"1\"}}\n{\"title\":\"Test\"}\n"
+	if receivedBulkBody != wantBulk {
+		t.Fatalf("expected _bulk body %q, got %q", wantBulk, receivedBulkBody)
+	}
 }
 

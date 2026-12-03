@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"math"
@@ -17,6 +18,8 @@ import (
 
 	"koda-db/internal/driver"
 	pgx "github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/stdlib"
 )
 
@@ -24,7 +27,64 @@ import (
 // switch databases within a single connection, so every database the user
 // browses or queries gets its own lazily-created pool derived from the same
 // connection string (and therefore the same SSH tunnel / credentials).
-const maxExtraPools = 8
+const (
+	maxExtraPools    = 8
+	maxNoticesPerPID = 200
+)
+
+type noticeSink struct {
+	mu      sync.Mutex
+	notices map[uint32][]string
+}
+
+func newNoticeSink() *noticeSink {
+	return &noticeSink{notices: make(map[uint32][]string)}
+}
+
+func formatPGNotice(n *pgconn.Notice) string {
+	if n == nil {
+		return ""
+	}
+	msg := strings.TrimSpace(n.Message)
+	if msg == "" {
+		return ""
+	}
+	sev := strings.TrimSpace(n.Severity)
+	if sev == "" {
+		sev = "NOTICE"
+	}
+	return sev + ": " + msg
+}
+
+func (s *noticeSink) add(pid uint32, n *pgconn.Notice) {
+	if s == nil || pid == 0 {
+		return
+	}
+	formatted := formatPGNotice(n)
+	if formatted == "" {
+		return
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if len(s.notices[pid]) >= maxNoticesPerPID {
+		return
+	}
+	s.notices[pid] = append(s.notices[pid], formatted)
+}
+
+func (s *noticeSink) drain(pid uint32) []string {
+	if s == nil || pid == 0 {
+		return nil
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	msgs := s.notices[pid]
+	if len(msgs) == 0 {
+		return nil
+	}
+	delete(s.notices, pid)
+	return msgs
+}
 
 type pgExecEntry struct {
 	pid int
@@ -47,6 +107,8 @@ type PostgresDriver struct {
 
 	tabSessOnce sync.Once
 	tabSess     *driver.TabSessionManager
+
+	notices *noticeSink
 }
 
 func (p *PostgresDriver) tabSessionMgr() *driver.TabSessionManager {
@@ -59,32 +121,37 @@ func (p *PostgresDriver) tabSessionMgr() *driver.TabSessionManager {
 	return p.tabSess
 }
 
-func openPool(connStr string) (*sql.DB, error) {
-	db, err := sql.Open("pgx", connStr)
+func openDBWithNotices(connStr string, sink *noticeSink, maxOpen, maxIdle int) (*sql.DB, error) {
+	cfg, err := pgx.ParseConfig(connStr)
 	if err != nil {
 		return nil, err
 	}
-	db.SetMaxOpenConns(6)
-	db.SetMaxIdleConns(1)
+	if sink != nil {
+		cfg.OnNotice = func(c *pgconn.PgConn, n *pgconn.Notice) {
+			if c != nil {
+				sink.add(c.PID(), n)
+			}
+		}
+	}
+	db := stdlib.OpenDB(*cfg)
+	db.SetMaxOpenConns(maxOpen)
+	db.SetMaxIdleConns(maxIdle)
 	db.SetConnMaxIdleTime(2 * time.Minute)
 	db.SetConnMaxLifetime(30 * time.Minute)
 	return db, nil
 }
 
-func openTabPool(connStr string) (*sql.DB, error) {
-	db, err := sql.Open("pgx", connStr)
-	if err != nil {
-		return nil, err
-	}
-	db.SetMaxOpenConns(0)
-	db.SetMaxIdleConns(0)
-	db.SetConnMaxIdleTime(2 * time.Minute)
-	db.SetConnMaxLifetime(30 * time.Minute)
-	return db, nil
+func openPool(connStr string, sink *noticeSink) (*sql.DB, error) {
+	return openDBWithNotices(connStr, sink, 6, 1)
+}
+
+func openTabPool(connStr string, sink *noticeSink) (*sql.DB, error) {
+	return openDBWithNotices(connStr, sink, 0, 0)
 }
 
 func NewPostgresDriver(connStr string) (*PostgresDriver, error) {
-	db, err := openPool(connStr)
+	sink := newNoticeSink()
+	db, err := openPool(connStr, sink)
 	if err != nil {
 		return nil, err
 	}
@@ -99,6 +166,7 @@ func NewPostgresDriver(connStr string) (*PostgresDriver, error) {
 		pools:     make(map[string]*sql.DB),
 		tabPools:  make(map[string]*sql.DB),
 		tabPIDs:   make(map[string]pgExecEntry),
+		notices:   sink,
 	}, nil
 }
 
@@ -144,7 +212,7 @@ func (p *PostgresDriver) dbFor(database string) (*sql.DB, error) {
 		return nil, err
 	}
 
-	pool, err := openPool(connStr)
+	pool, err := openPool(connStr, p.notices)
 	if err != nil {
 		return nil, err
 	}
@@ -192,7 +260,7 @@ func (p *PostgresDriver) tabPoolFor(database string) (*sql.DB, error) {
 	if err != nil {
 		return nil, err
 	}
-	pool, err := openTabPool(connStr)
+	pool, err := openTabPool(connStr, p.notices)
 	if err != nil {
 		return nil, err
 	}
@@ -205,7 +273,7 @@ func (p *PostgresDriver) Ping(ctx context.Context) error {
 }
 
 // CopyToWriter streams a PostgreSQL COPY (...) TO STDOUT query directly into w.
-func (p *PostgresDriver) CopyToWriter(ctx context.Context, database, copySQL string, w io.Writer) (int64, error) {
+func (p *PostgresDriver) CopyToWriter(ctx context.Context, database, schema, copySQL string, w io.Writer) (int64, error) {
 	db, err := p.dbFor(database)
 	if err != nil {
 		return 0, err
@@ -215,6 +283,15 @@ func (p *PostgresDriver) CopyToWriter(ctx context.Context, database, copySQL str
 		return 0, err
 	}
 	defer conn.Close()
+
+	if schema != "" && schema != "main" {
+		if sErr := setSchemaSearchPath(ctx, conn, schema); sErr != nil {
+			return 0, fmt.Errorf("failed to set search_path to %q: %w", schema, sErr)
+		}
+		defer func() {
+			_, _ = conn.ExecContext(context.Background(), `RESET search_path`)
+		}()
+	}
 
 	var rowsCopied int64
 	err = conn.Raw(func(driverConn any) error {
@@ -232,7 +309,14 @@ func (p *PostgresDriver) CopyToWriter(ctx context.Context, database, copySQL str
 }
 
 // CopyFromRows streams rows into a PostgreSQL table using the native COPY FROM STDIN protocol.
+// When any target column has a type OID not registered in pgx's TypeMap (e.g. extension types
+// such as vector, halfvec, geometry, hstore), it falls back to text-mode CSV COPY so the server
+// parses text representations via the type's input function instead of binary *_recv.
 func (p *PostgresDriver) CopyFromRows(ctx context.Context, database, schema, table string, columns []string, rows [][]any) (int64, error) {
+	if len(rows) == 0 {
+		return 0, nil
+	}
+
 	db, err := p.dbFor(database)
 	if err != nil {
 		return 0, err
@@ -256,11 +340,169 @@ func (p *PostgresDriver) CopyFromRows(ctx context.Context, database, schema, tab
 		if !ok {
 			return fmt.Errorf("unexpected driver connection type %T", driverConn)
 		}
-		n, cErr := stdConn.Conn().CopyFrom(ctx, ident, columns, pgx.CopyFromRows(rows))
+		pgxConn := stdConn.Conn()
+		useTextCopy, tErr := tableHasUnregisteredTypes(ctx, pgxConn, ident, columns)
+		if tErr != nil && ctx.Err() != nil {
+			return ctx.Err()
+		}
+		if useTextCopy {
+			copySQL := buildCopyCSVSQL(ident, columns)
+			tag, cErr := pgxConn.PgConn().CopyFrom(ctx, newCopyCSVReader(rows), copySQL)
+			if cErr == nil {
+				copied = tag.RowsAffected()
+			}
+			return cErr
+		}
+		n, cErr := pgxConn.CopyFrom(ctx, ident, columns, pgx.CopyFromRows(rows))
 		copied = n
 		return cErr
 	})
 	return copied, err
+}
+
+type copyColumnType struct {
+	name    string
+	oid     uint32
+	typType string
+}
+
+func tableHasUnregisteredTypes(ctx context.Context, pgxConn *pgx.Conn, ident pgx.Identifier, columns []string) (bool, error) {
+	const q = `
+		SELECT a.attname, a.atttypid, t.typtype
+		FROM pg_catalog.pg_attribute a
+		JOIN pg_catalog.pg_type t ON t.oid = a.atttypid
+		WHERE a.attrelid = $1::regclass
+		  AND a.attnum > 0
+		  AND NOT a.attisdropped`
+
+	rows, err := pgxConn.Query(ctx, q, ident.Sanitize())
+	if err != nil {
+		return false, err
+	}
+	defer rows.Close()
+
+	var colTypes []copyColumnType
+	for rows.Next() {
+		var ct copyColumnType
+		if scanErr := rows.Scan(&ct.name, &ct.oid, &ct.typType); scanErr != nil {
+			return false, scanErr
+		}
+		colTypes = append(colTypes, ct)
+	}
+	if err := rows.Err(); err != nil {
+		return false, err
+	}
+	return hasUnregisteredColumnType(pgxConn.TypeMap(), columns, colTypes), nil
+}
+
+func hasUnregisteredColumnType(typeMap interface{ TypeForOID(uint32) (*pgtype.Type, bool) }, columns []string, colTypes []copyColumnType) bool {
+	var colFilter map[string]struct{}
+	if len(columns) > 0 {
+		colFilter = make(map[string]struct{}, len(columns))
+		for _, c := range columns {
+			colFilter[c] = struct{}{}
+		}
+	}
+	for _, ct := range colTypes {
+		if colFilter != nil {
+			if _, ok := colFilter[ct.name]; !ok {
+				continue
+			}
+		}
+		if _, known := typeMap.TypeForOID(ct.oid); !known && ct.typType != "e" && ct.typType != "d" {
+			return true
+		}
+	}
+	return false
+}
+
+func buildCopyCSVSQL(ident pgx.Identifier, columns []string) string {
+	colList := ""
+	if len(columns) > 0 {
+		quotedCols := make([]string, len(columns))
+		for i, c := range columns {
+			quotedCols[i] = pgx.Identifier{c}.Sanitize()
+		}
+		colList = " (" + strings.Join(quotedCols, ", ") + ")"
+	}
+	return fmt.Sprintf("COPY %s%s FROM STDIN WITH (FORMAT csv, NULL '')", ident.Sanitize(), colList)
+}
+
+type copyCSVReader struct {
+	rows   [][]any
+	rowIdx int
+	buf    []byte
+	offset int
+}
+
+func newCopyCSVReader(rows [][]any) *copyCSVReader {
+	return &copyCSVReader{rows: rows}
+}
+
+func (r *copyCSVReader) Read(p []byte) (int, error) {
+	for r.offset >= len(r.buf) {
+		if r.rowIdx >= len(r.rows) {
+			return 0, io.EOF
+		}
+		r.buf = appendCopyCSVRow(r.buf[:0], r.rows[r.rowIdx])
+		r.offset = 0
+		r.rowIdx++
+	}
+	n := copy(p, r.buf[r.offset:])
+	r.offset += n
+	return n, nil
+}
+
+func appendCopyCSVRow(dst []byte, row []any) []byte {
+	for i, cell := range row {
+		if i > 0 {
+			dst = append(dst, ',')
+		}
+		s, ok := formatCopyCSVValue(cell)
+		if !ok {
+			continue
+		}
+		if s == "" {
+			dst = append(dst, `""`...)
+			continue
+		}
+		if strings.ContainsAny(s, ",\"\n\r") {
+			dst = append(dst, '"')
+			dst = append(dst, strings.ReplaceAll(s, `"`, `""`)...)
+			dst = append(dst, '"')
+		} else {
+			dst = append(dst, s...)
+		}
+	}
+	return append(dst, '\n')
+}
+
+func formatCopyCSVValue(v any) (string, bool) {
+	if v == nil {
+		return "", false
+	}
+	switch val := v.(type) {
+	case string:
+		return val, true
+	case []byte:
+		return string(val), true
+	case time.Time:
+		return val.Format(time.RFC3339Nano), true
+	case bool:
+		return strconv.FormatBool(val), true
+	case int:
+		return strconv.Itoa(val), true
+	case int64:
+		return strconv.FormatInt(val, 10), true
+	case int32:
+		return strconv.FormatInt(int64(val), 10), true
+	case float64:
+		return strconv.FormatFloat(val, 'g', -1, 64), true
+	case float32:
+		return strconv.FormatFloat(float64(val), 'g', -1, 32), true
+	default:
+		return fmt.Sprint(val), true
+	}
 }
 
 // ServerVersion returns the PostgreSQL server version string.
@@ -442,10 +684,15 @@ func (p *PostgresDriver) ListObjects(ctx context.Context, database, schema strin
 			END as obj_type,
 			GREATEST(COALESCE(c.reltuples::bigint, -1), -1) as row_estimate,
 			pg_size_pretty(pg_total_relation_size(c.oid)) as size_pretty,
-			COALESCE(d.description, '') as comment
+			COALESCE(pg_catalog.obj_description(c.oid, 'pg_class'), '') as comment,
+			c.relispartition,
+			COALESCE((SELECT inhparent::regclass::text FROM pg_catalog.pg_inherits WHERE inhrelid = c.oid LIMIT 1), '') as parent_table,
+			EXISTS (
+				SELECT 1 FROM pg_catalog.pg_depend dep
+				WHERE dep.objid = c.oid AND dep.classid = 'pg_catalog.pg_class'::regclass AND dep.deptype = 'e'
+			) as is_ext_owned
 		FROM pg_class c
 		JOIN pg_namespace n ON n.oid = c.relnamespace
-		LEFT JOIN pg_description d ON d.objoid = c.oid AND d.objsubid = 0
 		WHERE n.nspname = $1 AND c.relkind IN ('r', 'v', 'm', 'p', 'f')
 		ORDER BY c.relname;`
 
@@ -453,18 +700,28 @@ func (p *PostgresDriver) ListObjects(ctx context.Context, database, schema strin
 	if err == nil {
 		defer rows.Close()
 		for rows.Next() {
-			var name, objType, sizePretty, comment string
+			var name, objType, sizePretty, comment, parentTable string
 			var rowEstimate int64
-			if err := rows.Scan(&name, &objType, &rowEstimate, &sizePretty, &comment); err == nil {
-				objects = append(objects, driver.ObjectSummary{
-					Schema:      schema,
-					Name:        name,
-					Type:        objType,
-					RowEstimate: rowEstimate,
-					SizePretty:  sizePretty,
-					Comment:     comment,
-				})
+			var isPartition, isExtOwned bool
+			if scanErr := rows.Scan(&name, &objType, &rowEstimate, &sizePretty, &comment, &isPartition, &parentTable, &isExtOwned); scanErr != nil {
+				return nil, fmt.Errorf("failed to scan table object: %w", scanErr)
 			}
+			obj := driver.ObjectSummary{
+				Schema:      schema,
+				Name:        name,
+				Type:        objType,
+				RowEstimate: rowEstimate,
+				SizePretty:  sizePretty,
+				Comment:     comment,
+				IsInternal:  isPartition || isExtOwned,
+			}
+			if isPartition {
+				obj.ParentTable = parentTable
+			}
+			objects = append(objects, obj)
+		}
+		if rErr := rows.Err(); rErr != nil {
+			return nil, fmt.Errorf("failed to iterate table objects: %w", rErr)
 		}
 	} else {
 		// Fallback for limited permissions
@@ -479,43 +736,71 @@ func (p *PostgresDriver) ListObjects(ctx context.Context, database, schema strin
 			FROM information_schema.tables
 			WHERE table_schema = $1
 			ORDER BY table_name;`
-		if fbRows, fbErr := db.QueryContext(ctx, fallbackQuery, schema); fbErr == nil {
-			defer fbRows.Close()
-			for fbRows.Next() {
-				var name, objType string
-				if err := fbRows.Scan(&name, &objType); err == nil {
-					objects = append(objects, driver.ObjectSummary{
-						Schema:      schema,
-						Name:        name,
-						Type:        objType,
-						RowEstimate: -1,
-					})
-				}
+		fbRows, fbErr := db.QueryContext(ctx, fallbackQuery, schema)
+		if fbErr != nil {
+			return nil, fmt.Errorf("failed to list objects in schema %q: %w", schema, errors.Join(err, fbErr))
+		}
+		defer fbRows.Close()
+		for fbRows.Next() {
+			var name, objType string
+			if scanErr := fbRows.Scan(&name, &objType); scanErr != nil {
+				return nil, fmt.Errorf("failed to scan fallback table object: %w", scanErr)
 			}
+			objects = append(objects, driver.ObjectSummary{
+				Schema:      schema,
+				Name:        name,
+				Type:        objType,
+				RowEstimate: -1,
+			})
+		}
+		if rErr := fbRows.Err(); rErr != nil {
+			return nil, fmt.Errorf("failed to iterate fallback table objects: %w", rErr)
 		}
 	}
 
+	var auxErrs []error
+
 	// 2. Sequences
 	seqQuery := `
-		SELECT c.relname, COALESCE(d.description, '')
+		SELECT
+			c.relname,
+			COALESCE(pg_catalog.obj_description(c.oid, 'pg_class'), ''),
+			EXISTS (
+				SELECT 1 FROM pg_catalog.pg_depend dep
+				WHERE dep.objid = c.oid AND dep.classid = 'pg_catalog.pg_class'::regclass AND dep.deptype = 'e'
+			) as is_ext_owned
 		FROM pg_class c
 		JOIN pg_namespace n ON n.oid = c.relnamespace
-		LEFT JOIN pg_description d ON d.objoid = c.oid AND d.objsubid = 0
 		WHERE n.nspname = $1 AND c.relkind = 'S'
 		ORDER BY c.relname;`
-	if seqRows, sErr := db.QueryContext(ctx, seqQuery, schema); sErr == nil {
+	if seqRows, sErr := db.QueryContext(ctx, seqQuery, schema); sErr != nil {
+		auxErrs = append(auxErrs, fmt.Errorf("sequences: %w", sErr))
+	} else {
 		defer seqRows.Close()
+		var seqErr error
 		for seqRows.Next() {
 			var sName, sComment string
-			if err := seqRows.Scan(&sName, &sComment); err == nil {
-				objects = append(objects, driver.ObjectSummary{
-					Schema:      schema,
-					Name:        sName,
-					Type:        "sequence",
-					RowEstimate: -1,
-					Comment:     sComment,
-				})
+			var isExtOwned bool
+			if scanErr := seqRows.Scan(&sName, &sComment, &isExtOwned); scanErr != nil {
+				seqErr = fmt.Errorf("sequences scan: %w", scanErr)
+				break
 			}
+			objects = append(objects, driver.ObjectSummary{
+				Schema:      schema,
+				Name:        sName,
+				Type:        "sequence",
+				RowEstimate: -1,
+				Comment:     sComment,
+				IsInternal:  isExtOwned,
+			})
+		}
+		if seqErr == nil {
+			if rErr := seqRows.Err(); rErr != nil {
+				seqErr = fmt.Errorf("sequences rows: %w", rErr)
+			}
+		}
+		if seqErr != nil {
+			auxErrs = append(auxErrs, seqErr)
 		}
 	}
 
@@ -523,85 +808,132 @@ func (p *PostgresDriver) ListObjects(ctx context.Context, database, schema strin
 	routineQuery := `
 		SELECT
 			p.proname,
-			CASE p.prokind WHEN 'p' THEN 'PROCEDURE' ELSE 'FUNCTION' END AS kind,
+			CASE p.prokind
+				WHEN 'p' THEN 'PROCEDURE'
+				WHEN 'a' THEN 'AGGREGATE'
+				WHEN 'w' THEN 'WINDOW'
+				ELSE 'FUNCTION'
+			END AS kind,
 			pg_catalog.pg_get_function_identity_arguments(p.oid) AS args,
-			COALESCE(d.description, '') AS comment
+			COALESCE(pg_catalog.obj_description(p.oid, 'pg_proc'), '') AS comment,
+			EXISTS (
+				SELECT 1 FROM pg_catalog.pg_depend dep
+				WHERE dep.objid = p.oid AND dep.classid = 'pg_catalog.pg_proc'::regclass AND dep.deptype = 'e'
+			) AS is_ext_owned
 		FROM pg_catalog.pg_proc p
 		JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
-		LEFT JOIN pg_catalog.pg_description d ON d.objoid = p.oid AND d.classoid = 'pg_proc'::regclass
 		WHERE n.nspname = $1
 		ORDER BY p.proname, args;`
-	if routineRows, rErr := db.QueryContext(ctx, routineQuery, schema); rErr == nil {
+	if routineRows, rErr := db.QueryContext(ctx, routineQuery, schema); rErr != nil {
+		auxErrs = append(auxErrs, fmt.Errorf("routines: %w", rErr))
+	} else {
 		defer routineRows.Close()
+		var rtnErr error
 		for routineRows.Next() {
 			var rName, kind, args, rComment string
-			if err := routineRows.Scan(&rName, &kind, &args, &rComment); err == nil {
-				sig := fmt.Sprintf("[%s] (%s)", kind, args)
-				if rComment != "" {
-					sig += " " + rComment
-				}
-				objects = append(objects, driver.ObjectSummary{
-					Schema:      schema,
-					Name:        rName,
-					Type:        "routine",
-					RowEstimate: -1,
-					Comment:     strings.TrimSpace(sig),
-				})
+			var isExtOwned bool
+			if scanErr := routineRows.Scan(&rName, &kind, &args, &rComment, &isExtOwned); scanErr != nil {
+				rtnErr = fmt.Errorf("routines scan: %w", scanErr)
+				break
 			}
+			sig := fmt.Sprintf("[%s] (%s)", kind, args)
+			if rComment != "" {
+				sig += " " + rComment
+			}
+			objects = append(objects, driver.ObjectSummary{
+				Schema:      schema,
+				Name:        rName,
+				Type:        "routine",
+				RowEstimate: -1,
+				Comment:     strings.TrimSpace(sig),
+				IsInternal:  isExtOwned,
+			})
+		}
+		if rtnErr == nil {
+			if rowsErr := routineRows.Err(); rowsErr != nil {
+				rtnErr = fmt.Errorf("routines rows: %w", rowsErr)
+			}
+		}
+		if rtnErr != nil {
+			auxErrs = append(auxErrs, rtnErr)
 		}
 	}
 
 	// 4. Triggers (with parent table resolved)
 	triggerQuery := `
-		SELECT t.tgname, c.relname, COALESCE(d.description, '')
+		SELECT t.tgname, c.relname, COALESCE(pg_catalog.obj_description(t.oid, 'pg_trigger'), '')
 		FROM pg_trigger t
 		JOIN pg_class c ON c.oid = t.tgrelid
 		JOIN pg_namespace n ON n.oid = c.relnamespace
-		LEFT JOIN pg_description d ON d.objoid = t.oid AND d.objsubid = 0
 		WHERE n.nspname = $1 AND NOT t.tgisinternal
 		ORDER BY t.tgname;`
-	if triggerRows, tErr := db.QueryContext(ctx, triggerQuery, schema); tErr == nil {
+	if triggerRows, tErr := db.QueryContext(ctx, triggerQuery, schema); tErr != nil {
+		auxErrs = append(auxErrs, fmt.Errorf("triggers: %w", tErr))
+	} else {
 		defer triggerRows.Close()
+		var trgErr error
 		for triggerRows.Next() {
 			var tName, pTable, tComment string
-			if err := triggerRows.Scan(&tName, &pTable, &tComment); err == nil {
-				objects = append(objects, driver.ObjectSummary{
-					Schema:      schema,
-					Name:        tName,
-					Type:        "trigger",
-					RowEstimate: -1,
-					ParentTable: pTable,
-					Comment:     tComment,
-				})
+			if scanErr := triggerRows.Scan(&tName, &pTable, &tComment); scanErr != nil {
+				trgErr = fmt.Errorf("triggers scan: %w", scanErr)
+				break
 			}
+			objects = append(objects, driver.ObjectSummary{
+				Schema:      schema,
+				Name:        tName,
+				Type:        "trigger",
+				RowEstimate: -1,
+				ParentTable: pTable,
+				Comment:     tComment,
+			})
+		}
+		if trgErr == nil {
+			if rowsErr := triggerRows.Err(); rowsErr != nil {
+				trgErr = fmt.Errorf("triggers rows: %w", rowsErr)
+			}
+		}
+		if trgErr != nil {
+			auxErrs = append(auxErrs, trgErr)
 		}
 	}
 
 	// 5. Extensions (schema-specific or public)
 	extQuery := `
-		SELECT e.extname, e.extversion, COALESCE(d.description, '')
+		SELECT e.extname, e.extversion, COALESCE(pg_catalog.obj_description(e.oid, 'pg_extension'), '')
 		FROM pg_extension e
 		JOIN pg_namespace n ON n.oid = e.extnamespace
-		LEFT JOIN pg_description d ON d.objoid = e.oid
 		WHERE n.nspname = $1
 		ORDER BY e.extname;`
-	if extRows, xErr := db.QueryContext(ctx, extQuery, schema); xErr == nil {
+	if extRows, xErr := db.QueryContext(ctx, extQuery, schema); xErr != nil {
+		auxErrs = append(auxErrs, fmt.Errorf("extensions: %w", xErr))
+	} else {
 		defer extRows.Close()
+		var extErr error
 		for extRows.Next() {
 			var xName, xVer, xComment string
-			if err := extRows.Scan(&xName, &xVer, &xComment); err == nil {
-				desc := "v" + xVer
-				if xComment != "" {
-					desc += " - " + xComment
-				}
-				objects = append(objects, driver.ObjectSummary{
-					Schema:      schema,
-					Name:        xName,
-					Type:        "extension",
-					RowEstimate: -1,
-					Comment:     desc,
-				})
+			if scanErr := extRows.Scan(&xName, &xVer, &xComment); scanErr != nil {
+				extErr = fmt.Errorf("extensions scan: %w", scanErr)
+				break
 			}
+			desc := "v" + xVer
+			if xComment != "" {
+				desc += " - " + xComment
+			}
+			objects = append(objects, driver.ObjectSummary{
+				Schema:      schema,
+				Name:        xName,
+				Type:        "extension",
+				RowEstimate: -1,
+				Comment:     desc,
+			})
+		}
+		if extErr == nil {
+			if rowsErr := extRows.Err(); rowsErr != nil {
+				extErr = fmt.Errorf("extensions rows: %w", rowsErr)
+			}
+		}
+		if extErr != nil {
+			auxErrs = append(auxErrs, extErr)
 		}
 	}
 
@@ -609,30 +941,52 @@ func (p *PostgresDriver) ListObjects(ctx context.Context, database, schema strin
 	typeQuery := `
 		SELECT t.typname,
 			CASE t.typtype WHEN 'e' THEN 'ENUM' WHEN 'd' THEN 'DOMAIN' WHEN 'r' THEN 'RANGE' ELSE 'TYPE' END AS kind,
-			COALESCE(d.description, '')
+			COALESCE(pg_catalog.obj_description(t.oid, 'pg_type'), ''),
+			EXISTS (
+				SELECT 1 FROM pg_catalog.pg_depend dep
+				WHERE dep.objid = t.oid AND dep.classid = 'pg_catalog.pg_type'::regclass AND dep.deptype = 'e'
+			) AS is_ext_owned
 		FROM pg_type t
 		JOIN pg_namespace n ON n.oid = t.typnamespace
-		LEFT JOIN pg_description d ON d.objoid = t.oid
 		WHERE n.nspname = $1 AND t.typtype IN ('e', 'd', 'r')
 		ORDER BY t.typname;`
-	if typeRows, tErr := db.QueryContext(ctx, typeQuery, schema); tErr == nil {
+	if typeRows, tErr := db.QueryContext(ctx, typeQuery, schema); tErr != nil {
+		auxErrs = append(auxErrs, fmt.Errorf("types: %w", tErr))
+	} else {
 		defer typeRows.Close()
+		var typErr error
 		for typeRows.Next() {
 			var tName, tKind, tComment string
-			if err := typeRows.Scan(&tName, &tKind, &tComment); err == nil {
-				desc := "[" + tKind + "]"
-				if tComment != "" {
-					desc += " " + tComment
-				}
-				objects = append(objects, driver.ObjectSummary{
-					Schema:      schema,
-					Name:        tName,
-					Type:        "type",
-					RowEstimate: -1,
-					Comment:     desc,
-				})
+			var isExtOwned bool
+			if scanErr := typeRows.Scan(&tName, &tKind, &tComment, &isExtOwned); scanErr != nil {
+				typErr = fmt.Errorf("types scan: %w", scanErr)
+				break
+			}
+			desc := "[" + tKind + "]"
+			if tComment != "" {
+				desc += " " + tComment
+			}
+			objects = append(objects, driver.ObjectSummary{
+				Schema:      schema,
+				Name:        tName,
+				Type:        "type",
+				RowEstimate: -1,
+				Comment:     desc,
+				IsInternal:  isExtOwned,
+			})
+		}
+		if typErr == nil {
+			if rowsErr := typeRows.Err(); rowsErr != nil {
+				typErr = fmt.Errorf("types rows: %w", rowsErr)
 			}
 		}
+		if typErr != nil {
+			auxErrs = append(auxErrs, typErr)
+		}
+	}
+
+	if len(auxErrs) == 5 {
+		return nil, fmt.Errorf("failed to list secondary objects in schema %q: %w", schema, errors.Join(auxErrs...))
 	}
 
 	return objects, nil
@@ -721,6 +1075,8 @@ func (p *PostgresDriver) GetTableStructure(ctx context.Context, database, schema
 			}
 			if attGenerated == "s" {
 				defaultKind = "GENERATED_STORED"
+			} else if attGenerated == "v" {
+				defaultKind = "GENERATED_VIRTUAL"
 			} else if defaultKind == "" && defVal != "" {
 				defaultKind = "DEFAULT"
 			}
@@ -813,7 +1169,14 @@ func (p *PostgresDriver) GetTableStructure(ctx context.Context, database, schema
 
 	// 4. Get Indexes (includes expression indexes where attnum = 0 via LEFT JOIN)
 	idxQuery := `
-		SELECT i.relname, ix.indisunique, ix.indisprimary, am.amname, COALESCE(a.attname, ''), COALESCE(pg_catalog.pg_get_indexdef(i.oid), '')
+		SELECT
+			i.relname,
+			ix.indisunique,
+			ix.indisprimary,
+			am.amname,
+			COALESCE(a.attname, ''),
+			COALESCE(pg_catalog.pg_get_indexdef(i.oid), ''),
+			EXISTS (SELECT 1 FROM pg_catalog.pg_constraint con WHERE con.conindid = i.oid) AS owned_by_constraint
 		FROM pg_catalog.pg_class t
 		JOIN pg_catalog.pg_namespace n ON n.oid = t.relnamespace
 		JOIN pg_catalog.pg_index ix ON ix.indrelid = t.oid
@@ -828,8 +1191,8 @@ func (p *PostgresDriver) GetTableStructure(ctx context.Context, database, schema
 		idxPos := make(map[string]int)
 		for idxRows.Next() {
 			var idxName, method, colName, idxDef string
-			var isUnique, isPrimary bool
-			if err := idxRows.Scan(&idxName, &isUnique, &isPrimary, &method, &colName, &idxDef); err != nil {
+			var isUnique, isPrimary, ownedByConstraint bool
+			if err := idxRows.Scan(&idxName, &isUnique, &isPrimary, &method, &colName, &idxDef, &ownedByConstraint); err != nil {
 				continue
 			}
 			pos, exists := idxPos[idxName]
@@ -837,13 +1200,14 @@ func (p *PostgresDriver) GetTableStructure(ctx context.Context, database, schema
 				pos = len(structure.Indexes)
 				idxPos[idxName] = pos
 				structure.Indexes = append(structure.Indexes, driver.IndexMeta{
-					Name:       idxName,
-					Columns:    []string{},
-					IsUnique:   isUnique,
-					IsPrimary:  isPrimary,
-					Type:       method,
-					Method:     method,
-					Definition: idxDef,
+					Name:              idxName,
+					Columns:           []string{},
+					IsUnique:          isUnique,
+					IsPrimary:         isPrimary,
+					Type:              method,
+					Method:            method,
+					Definition:        idxDef,
+					OwnedByConstraint: ownedByConstraint,
 				})
 			}
 			if colName != "" {
@@ -907,14 +1271,46 @@ func (p *PostgresDriver) GetTableStructure(ctx context.Context, database, schema
 		structure.PartitionKey = strings.TrimSpace(partKey)
 	}
 
+	// 4e. Get verbatim table constraint definitions (PK, UNIQUE, FK with DEFERRABLE/MATCH/NOT VALID, CHECK, EXCLUDE)
+	conDefQuery := `
+		SELECT con.conname, pg_catalog.pg_get_constraintdef(con.oid, true)
+		FROM pg_catalog.pg_constraint con
+		JOIN pg_catalog.pg_class cl ON cl.oid = con.conrelid
+		JOIN pg_catalog.pg_namespace n ON n.oid = cl.relnamespace
+		WHERE n.nspname = $1 AND cl.relname = $2 AND con.contype IN ('p', 'u', 'f', 'c', 'x')
+		ORDER BY CASE con.contype WHEN 'p' THEN 1 WHEN 'u' THEN 2 WHEN 'f' THEN 3 WHEN 'c' THEN 4 WHEN 'x' THEN 5 ELSE 6 END, con.conname;`
+	if conRows, conErr := db.QueryContext(ctx, conDefQuery, schema, table); conErr == nil {
+		defer conRows.Close()
+		for conRows.Next() {
+			var conName, conDef string
+			if err := conRows.Scan(&conName, &conDef); err == nil && conDef != "" {
+				structure.ConstraintDefs = append(structure.ConstraintDefs, fmt.Sprintf("CONSTRAINT %s %s", quoteIdent(conName), conDef))
+			}
+		}
+	}
+
 	// 5. Generate DDL
-	var relKind, viewDef string
+	var relKind, viewDef, relPersistence, partitionOf, partitionBound string
+	var isPartition bool
 	_ = db.QueryRowContext(ctx, `
-		SELECT c.relkind::text, COALESCE(pg_get_viewdef(c.oid, true), '')
+		SELECT
+			c.relkind::text,
+			COALESCE(pg_get_viewdef(c.oid, true), ''),
+			c.relpersistence::text,
+			c.relispartition,
+			COALESCE((SELECT inhparent::regclass::text FROM pg_catalog.pg_inherits WHERE inhrelid = c.oid LIMIT 1), ''),
+			COALESCE(pg_catalog.pg_get_expr(c.relpartbound, c.oid), '')
 		FROM pg_class c
 		JOIN pg_namespace n ON n.oid = c.relnamespace
 		WHERE n.nspname = $1 AND c.relname = $2
-		LIMIT 1`, schema, table).Scan(&relKind, &viewDef)
+		LIMIT 1`, schema, table).Scan(&relKind, &viewDef, &relPersistence, &isPartition, &partitionOf, &partitionBound)
+	if relPersistence == "u" {
+		structure.IsUnlogged = true
+	}
+	if isPartition && partitionOf != "" {
+		structure.PartitionOf = partitionOf
+		structure.PartitionBound = partitionBound
+	}
 	if (relKind == "v" || relKind == "m") && strings.TrimSpace(viewDef) != "" {
 		prefix := qualifiedName(schema, table)
 		if schema == "" || schema == "public" {
@@ -938,91 +1334,112 @@ func generatePostgresDDL(schema, table string, s *driver.TableStructure) string 
 	if schema == "" || schema == "public" {
 		prefix = quoteIdent(table)
 	}
-	sb.WriteString(fmt.Sprintf("CREATE TABLE %s (\n", prefix))
+	unlogged := ""
+	if s.IsUnlogged {
+		unlogged = "UNLOGGED "
+	}
 
-	var defs []string
-	for _, c := range s.Columns {
-		def := fmt.Sprintf("  %s %s", quoteIdent(c.Name), c.DataType)
-		if c.DefaultKind == "GENERATED_STORED" && c.DefaultValue != "" {
-			def += fmt.Sprintf(" GENERATED ALWAYS AS (%s) STORED", c.DefaultValue)
+	if s.PartitionOf != "" && s.PartitionBound != "" {
+		sb.WriteString(fmt.Sprintf("CREATE %sTABLE %s PARTITION OF %s %s;", unlogged, prefix, s.PartitionOf, s.PartitionBound))
+	} else {
+		sb.WriteString(fmt.Sprintf("CREATE %sTABLE %s (\n", unlogged, prefix))
+
+		var defs []string
+		for _, c := range s.Columns {
+			def := fmt.Sprintf("  %s %s", quoteIdent(c.Name), c.DataType)
+			if c.DefaultKind == "GENERATED_STORED" && c.DefaultValue != "" {
+				def += fmt.Sprintf(" GENERATED ALWAYS AS (%s) STORED", c.DefaultValue)
+			} else if c.DefaultKind == "GENERATED_VIRTUAL" && c.DefaultValue != "" {
+				def += fmt.Sprintf(" GENERATED ALWAYS AS (%s) VIRTUAL", c.DefaultValue)
+			} else {
+				if !c.IsNullable {
+					def += " NOT NULL"
+				}
+				if c.DefaultKind == "IDENTITY_ALWAYS" {
+					def += " GENERATED ALWAYS AS IDENTITY"
+				} else if c.DefaultKind == "IDENTITY_BY_DEFAULT" {
+					def += " GENERATED BY DEFAULT AS IDENTITY"
+				} else if c.DefaultValue != "" {
+					def += " DEFAULT " + c.DefaultValue
+				}
+			}
+			defs = append(defs, def)
+		}
+
+		if len(s.ConstraintDefs) > 0 {
+			for _, cdef := range s.ConstraintDefs {
+				defs = append(defs, "  "+cdef)
+			}
 		} else {
-			if !c.IsNullable {
-				def += " NOT NULL"
+			if len(s.PrimaryKeys) > 0 {
+				var pkCols []string
+				for _, pk := range s.PrimaryKeys {
+					pkCols = append(pkCols, quoteIdent(pk))
+				}
+				defs = append(defs, fmt.Sprintf("  CONSTRAINT %s PRIMARY KEY (%s)", quoteIdent(table+"_pkey"), strings.Join(pkCols, ", ")))
 			}
-			if c.DefaultKind == "IDENTITY_ALWAYS" {
-				def += " GENERATED ALWAYS AS IDENTITY"
-			} else if c.DefaultKind == "IDENTITY_BY_DEFAULT" {
-				def += " GENERATED BY DEFAULT AS IDENTITY"
-			} else if c.DefaultValue != "" {
-				def += " DEFAULT " + c.DefaultValue
+
+			// Group composite Foreign Keys by constraint name while preserving order
+			type fkGroup struct {
+				name     string
+				cols     []string
+				refCols  []string
+				refSch   string
+				refTbl   string
+				onUpdate string
+				onDelete string
+			}
+			var fkGroups []*fkGroup
+			fkByName := make(map[string]*fkGroup)
+			for _, fk := range s.ForeignKeys {
+				cName := fk.ConstraintName
+				if cName == "" {
+					cName = fmt.Sprintf("%s_%s_fkey", table, fk.ColumnName)
+				}
+				g, ok := fkByName[cName]
+				if !ok {
+					g = &fkGroup{
+						name:     cName,
+						refSch:   fk.RefSchema,
+						refTbl:   fk.RefTable,
+						onUpdate: fk.OnUpdate,
+						onDelete: fk.OnDelete,
+					}
+					fkByName[cName] = g
+					fkGroups = append(fkGroups, g)
+				}
+				g.cols = append(g.cols, quoteIdent(fk.ColumnName))
+				g.refCols = append(g.refCols, quoteIdent(fk.RefColumn))
+			}
+			for _, g := range fkGroups {
+				def := fmt.Sprintf("  CONSTRAINT %s FOREIGN KEY (%s) REFERENCES %s (%s)",
+					quoteIdent(g.name), strings.Join(g.cols, ", "), qualifiedName(g.refSch, g.refTbl), strings.Join(g.refCols, ", "))
+				if g.onUpdate != "" && !strings.EqualFold(g.onUpdate, "NO ACTION") {
+					def += " ON UPDATE " + g.onUpdate
+				}
+				if g.onDelete != "" && !strings.EqualFold(g.onDelete, "NO ACTION") {
+					def += " ON DELETE " + g.onDelete
+				}
+				defs = append(defs, def)
+			}
+
+			for _, chk := range s.CheckConstraints {
+				clause := chk.Clause
+				if strings.HasPrefix(strings.ToUpper(clause), "CHECK ") {
+					defs = append(defs, fmt.Sprintf("  CONSTRAINT %s %s", quoteIdent(chk.Name), clause))
+				} else {
+					defs = append(defs, fmt.Sprintf("  CONSTRAINT %s CHECK (%s)", quoteIdent(chk.Name), clause))
+				}
 			}
 		}
-		defs = append(defs, def)
-	}
 
-	if len(s.PrimaryKeys) > 0 {
-		var pkCols []string
-		for _, pk := range s.PrimaryKeys {
-			pkCols = append(pkCols, quoteIdent(pk))
-		}
-		defs = append(defs, fmt.Sprintf("  CONSTRAINT %s PRIMARY KEY (%s)", quoteIdent(table+"_pkey"), strings.Join(pkCols, ", ")))
-	}
-
-	// Group composite Foreign Keys by constraint name while preserving order
-	type fkGroup struct {
-		name     string
-		cols     []string
-		refCols  []string
-		refSch   string
-		refTbl   string
-		onUpdate string
-		onDelete string
-	}
-	var fkGroups []*fkGroup
-	fkByName := make(map[string]*fkGroup)
-	for _, fk := range s.ForeignKeys {
-		cName := fk.ConstraintName
-		if cName == "" {
-			cName = fmt.Sprintf("%s_%s_fkey", table, fk.ColumnName)
-		}
-		g, ok := fkByName[cName]
-		if !ok {
-			g = &fkGroup{
-				name:     cName,
-				refSch:   fk.RefSchema,
-				refTbl:   fk.RefTable,
-				onUpdate: fk.OnUpdate,
-				onDelete: fk.OnDelete,
-			}
-			fkByName[cName] = g
-			fkGroups = append(fkGroups, g)
-		}
-		g.cols = append(g.cols, quoteIdent(fk.ColumnName))
-		g.refCols = append(g.refCols, quoteIdent(fk.RefColumn))
-	}
-	for _, g := range fkGroups {
-		def := fmt.Sprintf("  CONSTRAINT %s FOREIGN KEY (%s) REFERENCES %s (%s)",
-			quoteIdent(g.name), strings.Join(g.cols, ", "), qualifiedName(g.refSch, g.refTbl), strings.Join(g.refCols, ", "))
-		if g.onUpdate != "" && !strings.EqualFold(g.onUpdate, "NO ACTION") {
-			def += " ON UPDATE " + g.onUpdate
-		}
-		if g.onDelete != "" && !strings.EqualFold(g.onDelete, "NO ACTION") {
-			def += " ON DELETE " + g.onDelete
-		}
-		defs = append(defs, def)
-	}
-
-	for _, chk := range s.CheckConstraints {
-		clause := chk.Clause
-		if strings.HasPrefix(strings.ToUpper(clause), "CHECK ") {
-			defs = append(defs, fmt.Sprintf("  CONSTRAINT %s %s", quoteIdent(chk.Name), clause))
+		sb.WriteString(strings.Join(defs, ",\n"))
+		if s.PartitionKey != "" {
+			sb.WriteString(fmt.Sprintf("\n) PARTITION BY %s;", s.PartitionKey))
 		} else {
-			defs = append(defs, fmt.Sprintf("  CONSTRAINT %s CHECK (%s)", quoteIdent(chk.Name), clause))
+			sb.WriteString("\n);")
 		}
 	}
-
-	sb.WriteString(strings.Join(defs, ",\n"))
-	sb.WriteString("\n);")
 
 	if s.Comment != "" {
 		sb.WriteString(fmt.Sprintf("\n\nCOMMENT ON TABLE %s IS '%s';", prefix, strings.ReplaceAll(s.Comment, "'", "''")))
@@ -1034,7 +1451,7 @@ func generatePostgresDDL(schema, table string, s *driver.TableStructure) string 
 	}
 
 	for _, idx := range s.Indexes {
-		if idx.IsPrimary {
+		if idx.IsPrimary || idx.OwnedByConstraint {
 			continue
 		}
 		if idx.Definition != "" {
@@ -1131,7 +1548,26 @@ func (p *PostgresDriver) Execute(ctx context.Context, req driver.QueryRequest) (
 		}
 	}
 
+	var pgPID uint32
+	if p.notices != nil {
+		_ = conn.Raw(func(driverConn any) error {
+			if stdConn, ok := driverConn.(*stdlib.Conn); ok && stdConn.Conn() != nil {
+				pgPID = stdConn.Conn().PgConn().PID()
+			}
+			return nil
+		})
+		if pgPID != 0 {
+			p.notices.drain(pgPID)
+		}
+	}
+
 	res, execErr := driver.ExecuteStatementsWithDialect(ctx, conn, req, "postgres")
+	if p.notices != nil && pgPID != 0 {
+		if notices := p.notices.drain(pgPID); len(notices) > 0 && res != nil && len(res.Results) > 0 {
+			last := &res.Results[len(res.Results)-1]
+			last.Warnings = append(last.Warnings, notices...)
+		}
+	}
 	if res != nil {
 		normalizePGQueryResult(res)
 		if sessionReset {

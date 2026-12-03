@@ -11,6 +11,7 @@ import {
   Database,
   Trash2,
   FolderOpen,
+  FilePlus,
   Shield,
   Key,
   Sliders,
@@ -95,6 +96,9 @@ export const ConnectionDialog: React.FC = () => {
   const [mysqlReadTimeout, setMysqlReadTimeout] = useState('');
   const [mysqlWriteTimeout, setMysqlWriteTimeout] = useState('');
 
+  // Oracle-specific SSL/Wallet options (persisted in optionsJson)
+  const [oracleWalletPassword, setOracleWalletPassword] = useState('');
+
   const [testResult, setTestResult] = useState<{ success: boolean; message: string } | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -166,6 +170,7 @@ export const ConnectionDialog: React.FC = () => {
             setMysqlAllowCleartext(Boolean(opts.allowCleartextPasswords));
             setMysqlReadTimeout(typeof opts.readTimeout === 'string' ? opts.readTimeout : '');
             setMysqlWriteTimeout(typeof opts.writeTimeout === 'string' ? opts.writeTimeout : '');
+            setOracleWalletPassword(typeof opts.walletPassword === 'string' ? opts.walletPassword : '');
           } catch {
             setMongoAuthSource('admin');
             setMongoAuthMechanism('');
@@ -181,6 +186,7 @@ export const ConnectionDialog: React.FC = () => {
             setMysqlAllowCleartext(false);
             setMysqlReadTimeout('');
             setMysqlWriteTimeout('');
+            setOracleWalletPassword('');
           }
         }
       }).catch((e) => {
@@ -238,6 +244,7 @@ export const ConnectionDialog: React.FC = () => {
       setMongoReplicaSet('');
       setMongoDirectConnection(false);
       setMongoReadPreference('primaryPreferred');
+      setOracleWalletPassword('');
     }
     setTestResult(null);
   }, [isConnectionDialogOpen, editingConnectionId]);
@@ -250,7 +257,13 @@ export const ConnectionDialog: React.FC = () => {
       setPort(3306);
       if (username === 'postgres' || username === 'sa') setUsername('root');
       if (databaseName === 'postgres' || databaseName === 'master') setDatabaseName('');
-      if (sslMode === 'require' || sslMode === 'verify-full') {
+      if (!editingConnectionId) {
+        setSslMode('preferred');
+      } else if (
+        sslMode === 'require' ||
+        sslMode === 'verify-full' ||
+        !['disable', 'preferred', 'required', 'verify-ca', 'verify-identity'].includes(sslMode)
+      ) {
         setSslMode('preferred');
       }
     } else if (d === 'postgres') {
@@ -261,8 +274,10 @@ export const ConnectionDialog: React.FC = () => {
       if (!databaseName || ['master', '0', 'default', 'admin', 'ORCL', 'main'].includes(databaseName)) {
         setDatabaseName('postgres');
       }
-      if (!['disable', 'allow', 'prefer', 'require', 'verify-ca', 'verify-full'].includes(sslMode)) {
-        setSslMode('disable');
+      if (!editingConnectionId) {
+        setSslMode('prefer');
+      } else if (!['disable', 'allow', 'prefer', 'require', 'verify-ca', 'verify-full'].includes(sslMode)) {
+        setSslMode('prefer');
       }
     } else if (d === 'mssql') {
       setPort(1433);
@@ -327,6 +342,33 @@ export const ConnectionDialog: React.FC = () => {
     }
   };
 
+  const handleCreateNewSqlite = async () => {
+    try {
+      const defaultName = name.trim() ? `${name.trim().replace(/\.[^/.]+$/, '')}.db` : 'new_database.db';
+      const chosen = await Dialogs.SaveFile({
+        Title: 'Create New SQLite Database',
+        Filename: defaultName,
+        CanCreateDirectories: true,
+        Filters: [
+          { DisplayName: 'SQLite Databases (*.db, *.sqlite, *.sqlite3)', Pattern: '*.db;*.sqlite;*.sqlite3;*.sqlite2' },
+          { DisplayName: 'All Files (*.*)', Pattern: '*.*' },
+        ],
+      });
+      if (chosen && typeof chosen === 'string' && chosen.trim()) {
+        const trimmed = chosen.trim();
+        setFilePath(trimmed);
+        if (!name.trim()) {
+          const parts = trimmed.split(/[/\\]/);
+          const base = parts[parts.length - 1]?.replace(/\.[^/.]+$/, '');
+          if (base) setName(base);
+        }
+        setTestResult(null);
+      }
+    } catch (err) {
+      console.error('Save file picker error:', err);
+    }
+  };
+
   const handleBrowseSshKey = async () => {
     try {
       const selected = await Dialogs.OpenFile({
@@ -355,6 +397,33 @@ export const ConnectionDialog: React.FC = () => {
     } catch (err) {
       console.error('SSL file picker error:', err);
     }
+  };
+
+  const handleBrowseOracleWallet = async () => {
+    try {
+      const selected = await Dialogs.OpenFile({
+        Title: 'Select Oracle Wallet Directory',
+        CanChooseDirectories: true,
+        CanChooseFiles: false,
+      });
+      if (selected) {
+        setSslCaPath(selected);
+      }
+    } catch (err) {
+      console.error('Oracle wallet directory picker error:', err);
+    }
+  };
+
+  const validateSslConfig = (): string | null => {
+    if (sslMode === 'disable' || driver === 'mssql' || driver === 'oracle') {
+      return null;
+    }
+    const hasCert = sslCertPath.trim() !== '';
+    const hasKey = sslKeyPath.trim() !== '';
+    if (hasCert !== hasKey) {
+      return 'Both SSL client certificate and private key must be provided together.';
+    }
+    return null;
   };
 
   const buildConnectionPayload = () => {
@@ -416,12 +485,22 @@ export const ConnectionDialog: React.FC = () => {
               readTimeout: mysqlReadTimeout.trim() || undefined,
               writeTimeout: mysqlWriteTimeout.trim() || undefined,
             })
+          : driver === 'oracle'
+          ? JSON.stringify({
+              ...(existing?.optionsJson ? (() => { try { return JSON.parse(existing.optionsJson); } catch { return {}; } })() : {}),
+              walletPassword: oracleWalletPassword || undefined,
+            })
           : existing?.optionsJson || '{}',
       sortOrder,
     };
   };
 
   const handleTest = async () => {
+    const sslError = validateSslConfig();
+    if (sslError) {
+      setTestResult({ success: false, message: sslError });
+      return;
+    }
     setIsLoading(true);
     setTestResult(null);
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -444,6 +523,11 @@ export const ConnectionDialog: React.FC = () => {
   };
 
   const handleSave = async () => {
+    const sslError = validateSslConfig();
+    if (sslError) {
+      alertError(sslError, 'Invalid SSL Configuration');
+      return;
+    }
     setIsLoading(true);
     try {
       const payload = buildConnectionPayload();
@@ -761,12 +845,25 @@ export const ConnectionDialog: React.FC = () => {
                     <button
                       type="button"
                       onClick={handleBrowseSqlite}
+                      title="Open existing SQLite database file"
                       className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#22242c] hover:bg-[#2e313d] border border-[#3b3e4f] text-zinc-200 hover:text-white transition-colors cursor-pointer shrink-0 font-medium"
                     >
                       <FolderOpen className="h-3.5 w-3.5 text-blue-400" />
                       <span>Browse...</span>
                     </button>
+                    <button
+                      type="button"
+                      onClick={handleCreateNewSqlite}
+                      title="Create a new SQLite database file"
+                      className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-emerald-600/15 hover:bg-emerald-600/25 border border-emerald-500/40 text-emerald-300 hover:text-emerald-200 transition-colors cursor-pointer shrink-0 font-medium"
+                    >
+                      <FilePlus className="h-3.5 w-3.5 text-emerald-400" />
+                      <span>New...</span>
+                    </button>
                   </div>
+                  <p className="mt-1 text-[10px] text-zinc-500">
+                    Use <span className="text-zinc-400">Browse...</span> to open an existing SQLite file, or <span className="text-emerald-400">New...</span> to create a new database file.
+                  </p>
                 </div>
               ) : (
                 <div className="space-y-3">
@@ -1390,6 +1487,12 @@ export const ConnectionDialog: React.FC = () => {
                       <option value="verify-ca">verify-ca (Verify server CA)</option>
                       <option value="verify-full">verify-full (Verify server CA & hostname)</option>
                     </>
+                  ) : driver === 'oracle' ? (
+                    <>
+                      <option value="require">require (TCPS without certificate verification)</option>
+                      <option value="verify-ca">verify-ca (TCPS with certificate verification)</option>
+                      <option value="verify-full">verify-full (TCPS with Wallet / full verification)</option>
+                    </>
                   ) : (
                     <>
                       <option value="preferred">preferred (Encrypt if supported by server)</option>
@@ -1403,76 +1506,137 @@ export const ConnectionDialog: React.FC = () => {
 
               {sslMode !== 'disable' && (
                 <div className="space-y-3 pt-1">
-                  <div>
-                    <label className="block text-[11px] text-zinc-400 mb-1">
-                      {driver === 'elasticsearch'
-                        ? 'CA Certificate File Path or SHA-256 Fingerprint (Optional)'
-                        : 'CA Certificate (Optional)'}
-                    </label>
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="text"
-                        placeholder={
-                          driver === 'elasticsearch'
-                            ? '/path/to/http_ca.crt or 64-char SHA-256 hex fingerprint'
-                            : '/path/to/server-ca.pem'
-                        }
-                        value={sslCaPath}
-                        onChange={(e) => setSslCaPath(e.target.value)}
-                        className="flex-1 rounded bg-[#121317] border border-[#272932] px-3 py-1.5 text-zinc-200 font-mono text-[11px] focus:border-blue-500 focus:outline-none"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => handleBrowseSslFile(setSslCaPath, 'Select CA Certificate')}
-                        className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#22242c] hover:bg-[#2e313d] border border-[#3b3e4f] text-zinc-200 hover:text-white transition-colors cursor-pointer shrink-0 font-medium"
-                      >
-                        <Shield className="h-3.5 w-3.5 text-blue-400" />
-                        <span>Browse...</span>
-                      </button>
-                    </div>
-                  </div>
+                  {driver === 'oracle' ? (
+                    <>
+                      <div>
+                        <label className="block text-[11px] text-zinc-400 mb-1">
+                          Oracle Wallet Directory (Optional)
+                        </label>
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="text"
+                            placeholder="/path/to/oracle_wallet_dir (containing cwallet.sso or ewallet.p12)"
+                            value={sslCaPath}
+                            onChange={(e) => setSslCaPath(e.target.value)}
+                            className="flex-1 rounded bg-[#121317] border border-[#272932] px-3 py-1.5 text-zinc-200 font-mono text-[11px] focus:border-blue-500 focus:outline-none"
+                          />
+                          <button
+                            type="button"
+                            onClick={handleBrowseOracleWallet}
+                            className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#22242c] hover:bg-[#2e313d] border border-[#3b3e4f] text-zinc-200 hover:text-white transition-colors cursor-pointer shrink-0 font-medium"
+                          >
+                            <FolderOpen className="h-3.5 w-3.5 text-amber-400" />
+                            <span>Browse...</span>
+                          </button>
+                        </div>
+                        <p className="mt-1 text-[10px] text-zinc-500">
+                          Select the directory containing cwallet.sso or ewallet.p12 (for mTLS / Oracle Autonomous Database).
+                        </p>
+                      </div>
 
-                  <div>
-                    <label className="block text-[11px] text-zinc-400 mb-1">Client Certificate (Optional)</label>
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="text"
-                        placeholder="/path/to/client-cert.pem"
-                        value={sslCertPath}
-                        onChange={(e) => setSslCertPath(e.target.value)}
-                        className="flex-1 rounded bg-[#121317] border border-[#272932] px-3 py-1.5 text-zinc-200 font-mono text-[11px] focus:border-blue-500 focus:outline-none"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => handleBrowseSslFile(setSslCertPath, 'Select Client Certificate')}
-                        className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#22242c] hover:bg-[#2e313d] border border-[#3b3e4f] text-zinc-200 hover:text-white transition-colors cursor-pointer shrink-0 font-medium"
-                      >
-                        <Shield className="h-3.5 w-3.5 text-teal-400" />
-                        <span>Browse...</span>
-                      </button>
-                    </div>
-                  </div>
+                      <div>
+                        <label className="block text-[11px] text-zinc-400 mb-1">
+                          Wallet Password (Optional)
+                        </label>
+                        <input
+                          type="password"
+                          placeholder="Leave empty for auto-login wallet (cwallet.sso)"
+                          value={oracleWalletPassword}
+                          onChange={(e) => setOracleWalletPassword(e.target.value)}
+                          className="w-full rounded bg-[#121317] border border-[#272932] px-3 py-1.5 text-zinc-200 font-mono text-[11px] focus:border-blue-500 focus:outline-none"
+                        />
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div>
+                        <label className="block text-[11px] text-zinc-400 mb-1">
+                          {driver === 'elasticsearch'
+                            ? 'CA Certificate File Path or SHA-256 Fingerprint (Optional)'
+                            : 'CA Certificate (Optional)'}
+                        </label>
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="text"
+                            placeholder={
+                              driver === 'elasticsearch'
+                                ? '/path/to/http_ca.crt or 64-char SHA-256 hex fingerprint'
+                                : '/path/to/server-ca.pem'
+                            }
+                            value={sslCaPath}
+                            onChange={(e) => setSslCaPath(e.target.value)}
+                            className="flex-1 rounded bg-[#121317] border border-[#272932] px-3 py-1.5 text-zinc-200 font-mono text-[11px] focus:border-blue-500 focus:outline-none"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => handleBrowseSslFile(setSslCaPath, 'Select CA Certificate')}
+                            className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#22242c] hover:bg-[#2e313d] border border-[#3b3e4f] text-zinc-200 hover:text-white transition-colors cursor-pointer shrink-0 font-medium"
+                          >
+                            <Shield className="h-3.5 w-3.5 text-blue-400" />
+                            <span>Browse...</span>
+                          </button>
+                        </div>
+                        {driver === 'mssql' && (
+                          <p className="mt-1 text-[10px] text-zinc-500">
+                            For SQL Server, only CA Certificate is used for TLS verification.
+                          </p>
+                        )}
+                      </div>
 
-                  <div>
-                    <label className="block text-[11px] text-zinc-400 mb-1">Client Key (Optional)</label>
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="text"
-                        placeholder="/path/to/client-key.pem"
-                        value={sslKeyPath}
-                        onChange={(e) => setSslKeyPath(e.target.value)}
-                        className="flex-1 rounded bg-[#121317] border border-[#272932] px-3 py-1.5 text-zinc-200 font-mono text-[11px] focus:border-blue-500 focus:outline-none"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => handleBrowseSslFile(setSslKeyPath, 'Select Client Key')}
-                        className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#22242c] hover:bg-[#2e313d] border border-[#3b3e4f] text-zinc-200 hover:text-white transition-colors cursor-pointer shrink-0 font-medium"
-                      >
-                        <Key className="h-3.5 w-3.5 text-amber-400" />
-                        <span>Browse...</span>
-                      </button>
-                    </div>
-                  </div>
+                      {driver !== 'mssql' && (
+                        <>
+                          <div>
+                            <label className="block text-[11px] text-zinc-400 mb-1">Client Certificate (Optional)</label>
+                            <div className="flex items-center gap-2">
+                              <input
+                                type="text"
+                                placeholder="/path/to/client-cert.pem"
+                                value={sslCertPath}
+                                onChange={(e) => setSslCertPath(e.target.value)}
+                                className="flex-1 rounded bg-[#121317] border border-[#272932] px-3 py-1.5 text-zinc-200 font-mono text-[11px] focus:border-blue-500 focus:outline-none"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => handleBrowseSslFile(setSslCertPath, 'Select Client Certificate')}
+                                className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#22242c] hover:bg-[#2e313d] border border-[#3b3e4f] text-zinc-200 hover:text-white transition-colors cursor-pointer shrink-0 font-medium"
+                              >
+                                <Shield className="h-3.5 w-3.5 text-teal-400" />
+                                <span>Browse...</span>
+                              </button>
+                            </div>
+                          </div>
+
+                          <div>
+                            <label className="block text-[11px] text-zinc-400 mb-1">Client Key (Optional)</label>
+                            <div className="flex items-center gap-2">
+                              <input
+                                type="text"
+                                placeholder="/path/to/client-key.pem"
+                                value={sslKeyPath}
+                                onChange={(e) => setSslKeyPath(e.target.value)}
+                                className="flex-1 rounded bg-[#121317] border border-[#272932] px-3 py-1.5 text-zinc-200 font-mono text-[11px] focus:border-blue-500 focus:outline-none"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => handleBrowseSslFile(setSslKeyPath, 'Select Client Key')}
+                                className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#22242c] hover:bg-[#2e313d] border border-[#3b3e4f] text-zinc-200 hover:text-white transition-colors cursor-pointer shrink-0 font-medium"
+                              >
+                                <Key className="h-3.5 w-3.5 text-amber-400" />
+                                <span>Browse...</span>
+                              </button>
+                            </div>
+                          </div>
+
+                          {Boolean(sslCertPath.trim()) !== Boolean(sslKeyPath.trim()) && (
+                            <p className="text-[11px] text-amber-400 flex items-center gap-1.5">
+                              <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                              <span>Both Client Certificate and Client Key must be provided together.</span>
+                            </p>
+                          )}
+                        </>
+                      )}
+                    </>
+                  )}
                 </div>
               )}
             </div>

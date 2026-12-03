@@ -181,6 +181,9 @@ func (s *SchemaService) CompareTableData(req DataDiffRequest) (*DataDiffResult, 
 	buildSelectSQL := func(drvType, db, sch, tbl string) string {
 		qPath := qualifyTableForQuery(drvType, db, sch, tbl)
 		if drvType == "qdrant" || drvType == "elasticsearch" || drvType == "es" {
+			if drvType == "elasticsearch" || drvType == "es" {
+				return fmt.Sprintf("SELECT * FROM %s ORDER BY _doc ASC", qPath)
+			}
 			return fmt.Sprintf("SELECT * FROM %s", qPath)
 		}
 		parts := make([]string, len(keyCols))
@@ -256,6 +259,19 @@ func (s *SchemaService) CompareTableData(req DataDiffRequest) (*DataDiffResult, 
 
 	srcMap, srcCols := indexRows(srcRes)
 	dstMap, dstCols := indexRows(dstRes)
+	if strings.EqualFold(srcDriverType, "elasticsearch") || strings.EqualFold(srcDriverType, "es") || strings.EqualFold(dstDriverType, "elasticsearch") || strings.EqualFold(dstDriverType, "es") {
+		dropScore := func(cols []string) []string {
+			out := make([]string, 0, len(cols))
+			for _, c := range cols {
+				if c != "_score" {
+					out = append(out, c)
+				}
+			}
+			return out
+		}
+		srcCols = dropScore(srcCols)
+		dstCols = dropScore(dstCols)
+	}
 
 	// Determine common columns (for Qdrant / Elasticsearch / MongoDB schemaless collections/indices, include union of source & target fields)
 	isSchemalessDst := strings.EqualFold(dstDriverType, "qdrant") || strings.EqualFold(dstDriverType, "elasticsearch") || strings.EqualFold(dstDriverType, "es") || strings.EqualFold(dstDriverType, "mongodb") || strings.EqualFold(dstDriverType, "mongo")

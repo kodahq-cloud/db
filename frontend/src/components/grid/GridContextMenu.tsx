@@ -27,6 +27,7 @@ import { CopyFormat } from '../../stores/useSettingsStore';
 import { StagedRowChange } from '../../stores/useGridEditStore';
 import { COPY_FORMAT_LABELS, COPY_FORMAT_OPTIONS } from './CopyFormatSelector';
 import { ContextMenuState, VisualRow, isMac, modKey } from './gridTypes';
+import { isBlobColumnType, isHexBlobValue } from '../modals/BlobViewerModal';
 
 interface GridContextMenuProps {
   contextMenu: ContextMenuState;
@@ -53,6 +54,13 @@ interface GridContextMenuProps {
   onAddRow: () => void;
   onDeleteActiveRow: () => void;
   onOpenTtlModal: (rowId: number, currentDisplayVal: any, isInsert: boolean) => void;
+  onOpenBlobModal?: (
+    rowId: number,
+    cIdx: number,
+    currentDisplayVal: any,
+    isInsert: boolean,
+    isEditable: boolean
+  ) => void;
   onStartEdit: (rowId: number, cIdx: number, currentVal: any) => void;
   onOpenRedisRenameModal: (oldKeyName: string) => void;
   onOpenUpdateQueryInTab: (globalRowIndex: number, colName: string, currentVal: any) => void;
@@ -104,6 +112,7 @@ export const GridContextMenu: React.FC<GridContextMenuProps> = ({
   onAddRow,
   onDeleteActiveRow,
   onOpenTtlModal,
+  onOpenBlobModal,
   onStartEdit,
   onOpenRedisRenameModal,
   onOpenUpdateQueryInTab,
@@ -545,6 +554,14 @@ export const GridContextMenu: React.FC<GridContextMenuProps> = ({
                           onOpenTtlModal(targetVr.rowId, displayVal, targetVr.isInsert);
                           return;
                         }
+                        if (
+                          onOpenBlobModal &&
+                          (isHexBlobValue(displayVal, col.dataType, col.rawType) ||
+                            isBlobColumnType(col.dataType, col.rawType))
+                        ) {
+                          onOpenBlobModal(targetVr.rowId, cIdx, displayVal, targetVr.isInsert, true);
+                          return;
+                        }
                         onStartEdit(targetVr.rowId, cIdx, displayVal);
                       }
                     }
@@ -557,6 +574,13 @@ export const GridContextMenu: React.FC<GridContextMenuProps> = ({
                         <Clock className="h-3.5 w-3.5 text-amber-400 group-hover:text-white" />
                         <span>Update Key TTL...</span>
                       </>
+                    ) : contextMenu.cIdx !== null &&
+                      columns[contextMenu.cIdx] &&
+                      isBlobColumnType(columns[contextMenu.cIdx].dataType, columns[contextMenu.cIdx].rawType) ? (
+                      <>
+                        <FileText className="h-3.5 w-3.5 text-cyan-400 group-hover:text-white" />
+                        <span>View / Edit BLOB...</span>
+                      </>
                     ) : (
                       <>
                         <Edit3 className="h-3.5 w-3.5 text-zinc-400 group-hover:text-white" />
@@ -567,6 +591,37 @@ export const GridContextMenu: React.FC<GridContextMenuProps> = ({
                   <kbd className="text-[10px] text-zinc-500 group-hover:text-white/80 font-mono">Double-Click</kbd>
                 </button>
               )}
+              {onOpenBlobModal &&
+                contextMenu.vIdx !== null &&
+                contextMenu.cIdx !== null &&
+                !isCellEditable(visualRows[contextMenu.vIdx]?.rowId ?? -1, contextMenu.cIdx) &&
+                (() => {
+                  const targetVr = visualRows[contextMenu.vIdx!];
+                  const col = columns[contextMenu.cIdx!];
+                  if (!targetVr || !col) return null;
+                  const val = targetVr.isInsert
+                    ? targetVr.insertChange?.changes[col.name] ?? null
+                    : targetVr.rowData?.[contextMenu.cIdx!];
+                  if (!isHexBlobValue(val, col.dataType, col.rawType) && !isBlobColumnType(col.dataType, col.rawType)) {
+                    return null;
+                  }
+                  return (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onClose();
+                        onOpenBlobModal(targetVr.rowId, contextMenu.cIdx!, val, targetVr.isInsert, false);
+                      }}
+                      className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                    >
+                      <div className="flex items-center gap-2">
+                        <FileText className="h-3.5 w-3.5 text-cyan-400 group-hover:text-white" />
+                        <span>Inspect / Export BLOB...</span>
+                      </div>
+                      <kbd className="text-[10px] text-zinc-500 group-hover:text-white/80 font-mono">Double-Click</kbd>
+                    </button>
+                  );
+                })()}
 
               {!isReadOnly && isRedis && columns.some((c) => c.name.toLowerCase() === 'key') && (
                 <button

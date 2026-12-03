@@ -21,9 +21,23 @@ import {
 } from 'lucide-react';
 import { ConnectionConfig, WorkbenchTab, resolveConnectionEnv } from '../../types/domain';
 import { MongoUserManagerPanel } from './MongoUserManagerPanel';
-import { QueryService } from '../../../bindings/koda-db/internal/services';
+import { QueryService, SchemaService } from '../../../bindings/koda-db/internal/services';
 import { useConnectionStore } from '../../stores/useConnectionStore';
-import { quoteMySqlAccount, quoteMySqlString, quoteSqlIdentifier } from '../../utils/sqlIdentifier';
+import { mssqlString, quoteMySqlAccount, quoteMySqlString, quoteSqlIdentifier } from '../../utils/sqlIdentifier';
+import {
+  buildMssqlCreateUserSql,
+  buildMssqlDropLoginSql,
+  buildMySqlCreateRoleSql,
+  buildMySqlDropRoleSql,
+  buildMySqlGrantRoleSql,
+  buildMySqlRevokeRoleSql,
+  buildMySqlSetDefaultRoleSql,
+  buildPgCreateRoleSql,
+  buildPgPermissionSql,
+  formatMySqlRoleRef,
+  MssqlMappedDatabaseUser,
+  MySqlLikeDriver,
+} from '../../utils/userManagerSql';
 import { quoteRedisArg } from '../../utils/redisQuote';
 import { alertSuccess, alertError, alertWarning, confirmDialog } from '../../stores/useAlertStore';
 
@@ -36,6 +50,7 @@ interface DatabaseUser {
   username: string;
   host?: string;
   isLocked?: boolean;
+  isRole?: boolean;
   plugin?: string;
   storage?: string;
   defaultRolesAll?: boolean;
@@ -45,6 +60,7 @@ interface DatabaseUser {
   canCreateDb?: boolean;
   canCreateRole?: boolean;
   connLimit?: number;
+  validUntil?: string;
 }
 
 const MYSQL_OBJECT_PRIVILEGES = [
@@ -287,9 +303,26 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
   }, [connection, treeDatabases]);
 
   const [users, setUsers] = useState<DatabaseUser[]>([]);
+  const [mysqlRoles, setMysqlRoles] = useState<DatabaseUser[]>([]);
+  const [mysqlServerInfo, setMysqlServerInfo] = useState<{ supportsRoles: boolean; flavor?: string } | null>(null);
+  const [mysqlActiveTab, setMysqlActiveTab] = useState<'users' | 'roles'>('users');
+  const [mssqlDatabases, setMssqlDatabases] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  // Create MySQL/MariaDB Role Modal State
+  const [createRoleModal, setCreateRoleModal] = useState<{
+    isOpen: boolean;
+    roleName: string;
+    roleHost: string;
+    isExecuting: boolean;
+  }>({
+    isOpen: false,
+    roleName: '',
+    roleHost: '%',
+    isExecuting: false,
+  });
 
   // Create User Modal State
   const [createModal, setCreateModal] = useState<{
@@ -306,6 +339,9 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
     pgCreateDb: boolean;
     pgCreateRole: boolean;
     pgCanLogin: boolean;
+    pgConnLimit: string;
+    pgValidUntil: string;
+    pgApplyToFutureTables: boolean;
     // MySQL / MariaDB specific
     mysqlAuthPlugin: string;
     mysqlRequireSsl: boolean;
@@ -314,6 +350,8 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
     // Oracle specific
     oracleTablespace: string;
     oracleQuota: string;
+    // MSSQL specific
+    mssqlTargetDb: string;
     isExecuting: boolean;
   }>({
     isOpen: false,
@@ -328,12 +366,16 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
     pgCreateDb: false,
     pgCreateRole: false,
     pgCanLogin: true,
+    pgConnLimit: '-1',
+    pgValidUntil: '',
+    pgApplyToFutureTables: false,
     mysqlAuthPlugin: '',
     mysqlRequireSsl: false,
     mysqlPasswordExpire: false,
     mysqlAccountLock: false,
     oracleTablespace: 'USERS',
     oracleQuota: 'UNLIMITED',
+    mssqlTargetDb: '',
     isExecuting: false,
   });
 
@@ -352,6 +394,19 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
     pgCreateDb: boolean;
     pgCreateRole: boolean;
     pgCanLogin: boolean;
+    pgConnLimit: string;
+    pgValidUntil: string;
+    pgApplyToFutureTables: boolean;
+    pgTab: 'privileges' | 'memberOf';
+    pgMemberOf: string[];
+    pgInitialMemberOf: string[];
+    pgRoleToAdd: string;
+    // MySQL / MariaDB role membership & default role
+    mysqlPermTab: 'privileges' | 'roles';
+    mysqlAssignedRoles: { name: string; host?: string; isDefault?: boolean }[];
+    mysqlRoleToGrant: string;
+    mysqlDefaultRoleMode: 'ALL' | 'NONE' | 'SINGLE';
+    mysqlDefaultRoleName: string;
     isExecuting: boolean;
   }>({
     isOpen: false,
@@ -366,6 +421,18 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
     pgCreateDb: false,
     pgCreateRole: false,
     pgCanLogin: true,
+    pgConnLimit: '-1',
+    pgValidUntil: '',
+    pgApplyToFutureTables: false,
+    pgTab: 'privileges',
+    pgMemberOf: [],
+    pgInitialMemberOf: [],
+    pgRoleToAdd: '',
+    mysqlPermTab: 'privileges',
+    mysqlAssignedRoles: [],
+    mysqlRoleToGrant: '',
+    mysqlDefaultRoleMode: 'NONE',
+    mysqlDefaultRoleName: '',
     isExecuting: false,
   });
 
@@ -381,6 +448,35 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
     user: null,
     password: '',
     showPassword: false,
+    isExecuting: false,
+  });
+
+  // MSSQL Delete Login Modal State
+  const [mssqlDeleteModal, setMssqlDeleteModal] = useState<{
+    isOpen: boolean;
+    user: DatabaseUser | null;
+    isLoading: boolean;
+    mappedUsers: MssqlMappedDatabaseUser[];
+    selectedDatabases: string[];
+    activeSessions: {
+      sessionId: number;
+      hostName: string;
+      programName: string;
+      status: string;
+      dbName: string;
+    }[];
+    sessionsError: string | null;
+    killActiveSessions: boolean;
+    isExecuting: boolean;
+  }>({
+    isOpen: false,
+    user: null,
+    isLoading: false,
+    mappedUsers: [],
+    selectedDatabases: [],
+    activeSessions: [],
+    sessionsError: null,
+    killActiveSessions: false,
     isExecuting: false,
   });
 
@@ -401,6 +497,15 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
 
     try {
       if (isMySQLLike(connection.driver)) {
+        let supportsRoles = false;
+        try {
+          const info = await SchemaService.GetServerInfo(connection.id);
+          supportsRoles = Boolean(info?.supportsRoles);
+          setMysqlServerInfo({ supportsRoles, flavor: info?.flavor });
+        } catch {
+          setMysqlServerInfo(null);
+        }
+
         let res: any = null;
         if (connection.driver === 'mariadb') {
           try {
@@ -410,7 +515,7 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
               connectionId: connection.id,
               database: targetDb,
               schema: targetSchema,
-              sql: `SELECT User, Host, IF(JSON_VALUE(Priv, '$.account_locked') IN ('1', 'true'), 'Y', 'N') AS account_locked, COALESCE(JSON_VALUE(Priv, '$.plugin'), '') AS plugin FROM mysql.global_priv ORDER BY User, Host;`,
+              sql: `SELECT User, Host, IF(JSON_VALUE(Priv, '$.account_locked') IN ('1', 'true'), 'Y', 'N') AS account_locked, COALESCE(JSON_VALUE(Priv, '$.plugin'), '') AS plugin FROM mysql.global_priv WHERE COALESCE(JSON_EXTRACT(Priv, '$.is_role'), 0) = 0 ORDER BY User, Host;`,
               limit: 500,
               offset: 0,
             } as any);
@@ -439,7 +544,89 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
               } as any);
             }
           }
+
+          if (res && res.rows) {
+            const parsed: DatabaseUser[] = (res.rows as any[]).filter(Boolean).map((r: any) => ({
+              username: String(r[0] ?? ''),
+              host: String(r[1] ?? '%'),
+              isLocked: r[2] === 'Y',
+              plugin: r[3] ? String(r[3]) : undefined,
+            }));
+            setUsers(parsed);
+          }
+
+          if (supportsRoles) {
+            try {
+              const roleRes = await QueryService.ExecuteQuery({
+                executionId: `${execId}-roles`,
+                skipHistory: true,
+                connectionId: connection.id,
+                database: targetDb,
+                schema: targetSchema,
+                sql: `SELECT User FROM mysql.global_priv WHERE COALESCE(JSON_EXTRACT(Priv, '$.is_role'), 0) = 1 ORDER BY User;`,
+                limit: 500,
+                offset: 0,
+              } as any);
+              const parsedRoles: DatabaseUser[] = ((roleRes?.rows || []) as any[])
+                .filter(Boolean)
+                .map((r: any) => ({
+                  username: String(r[0] ?? ''),
+                  isRole: true,
+                }))
+                .filter((r) => r.username.length > 0);
+              setMysqlRoles(parsedRoles);
+            } catch {
+              try {
+                const appRes = await QueryService.ExecuteQuery({
+                  executionId: `${execId}-app-roles`,
+                  skipHistory: true,
+                  connectionId: connection.id,
+                  database: targetDb,
+                  schema: targetSchema,
+                  sql: `SELECT DISTINCT ROLE_NAME FROM information_schema.applicable_roles ORDER BY ROLE_NAME;`,
+                  limit: 500,
+                  offset: 0,
+                } as any);
+                const parsedRoles: DatabaseUser[] = ((appRes?.rows || []) as any[])
+                  .filter(Boolean)
+                  .map((r: any) => ({
+                    username: String(r[0] ?? ''),
+                    isRole: true,
+                  }))
+                  .filter((r) => r.username.length > 0);
+                setMysqlRoles(parsedRoles);
+              } catch {
+                setMysqlRoles([]);
+              }
+            }
+          } else {
+            setMysqlRoles([]);
+          }
         } else {
+          const roleKeySet = new Set<string>();
+          if (supportsRoles) {
+            try {
+              const edgeRes = await QueryService.ExecuteQuery({
+                executionId: `${execId}-role-edges`,
+                skipHistory: true,
+                connectionId: connection.id,
+                database: targetDb,
+                schema: targetSchema,
+                sql: `SELECT DISTINCT FROM_USER, FROM_HOST FROM mysql.role_edges;`,
+                limit: 500,
+                offset: 0,
+              } as any);
+              for (const r of (edgeRes?.rows || []) as any[]) {
+                if (r && r[0]) {
+                  roleKeySet.add(`${String(r[0])}@${String(r[1] ?? '%')}`);
+                }
+              }
+            } catch {
+              // Ignore if mysql.role_edges is not readable
+            }
+          }
+
+          let hasRoleDetectCols = false;
           try {
             res = await QueryService.ExecuteQuery({
               executionId: execId,
@@ -447,10 +634,13 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
               connectionId: connection.id,
               database: targetDb,
               schema: targetSchema,
-              sql: `SELECT user, host, account_locked, plugin FROM mysql.user ORDER BY user, host;`,
+              sql: supportsRoles
+                ? `SELECT user, host, account_locked, plugin, password_expired, IF(authentication_string = '', 1, 0) FROM mysql.user ORDER BY user, host;`
+                : `SELECT user, host, account_locked, plugin FROM mysql.user ORDER BY user, host;`,
               limit: 500,
               offset: 0,
             } as any);
+            hasRoleDetectCols = supportsRoles;
           } catch {
             // Fallback if older MySQL without account_locked or plugin
             try {
@@ -478,25 +668,39 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
               setErrorMessage('Limited view: SELECT privilege on mysql.* is required to list all users.');
             }
           }
-        }
 
-        if (res && res.rows) {
-          const parsed: DatabaseUser[] = (res.rows as any[]).filter(Boolean).map((r: any) => ({
-            username: String(r[0] ?? ''),
-            host: String(r[1] ?? '%'),
-            isLocked: r[2] === 'Y',
-            plugin: r[3] ? String(r[3]) : undefined,
-          }));
-          setUsers(parsed);
+          if (res && res.rows) {
+            const parsedUsers: DatabaseUser[] = [];
+            const parsedRoles: DatabaseUser[] = [];
+            for (const r of (res.rows as any[]).filter(Boolean)) {
+              const uname = String(r[0] ?? '');
+              const host = String(r[1] ?? '%');
+              const isLocked = r[2] === 'Y';
+              const plugin = r[3] ? String(r[3]) : undefined;
+              const isRoleAccount =
+                supportsRoles &&
+                (roleKeySet.has(`${uname}@${host}`) ||
+                  (hasRoleDetectCols && isLocked && r[4] === 'Y' && Number(r[5]) === 1));
+              if (isRoleAccount) {
+                parsedRoles.push({ username: uname, host, isLocked, plugin, isRole: true });
+              } else {
+                parsedUsers.push({ username: uname, host, isLocked, plugin, isRole: false });
+              }
+            }
+            setUsers(parsedUsers);
+            setMysqlRoles(parsedRoles);
+          }
         }
       } else if (connection.driver === 'postgres') {
+        setMysqlRoles([]);
+        setMysqlServerInfo(null);
         const res = await QueryService.ExecuteQuery({
           executionId: execId,
           skipHistory: true,
           connectionId: connection.id,
           database: targetDb,
           schema: targetSchema,
-          sql: `SELECT rolname, rolsuper, rolinherit, rolcreaterole, rolcreatedb, rolcanlogin, rolconnlimit FROM pg_roles ORDER BY rolname;`,
+          sql: `SELECT rolname, rolsuper, rolinherit, rolcreaterole, rolcreatedb, rolcanlogin, rolconnlimit, rolvaliduntil::text FROM pg_roles ORDER BY rolname;`,
           limit: 500,
           offset: 0,
         } as any);
@@ -509,6 +713,7 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
             canCreateDb: !!r[4],
             canLogin: !!r[5],
             connLimit: typeof r[6] === 'number' ? r[6] : undefined,
+            validUntil: r[7] ? String(r[7]) : undefined,
           }));
           setUsers(parsed);
         }
@@ -643,6 +848,18 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
   // Open Create User Modal
   const handleOpenCreateModal = () => {
     const generated = generateSecurePassword(14);
+    const defaultMssqlDb =
+      connection?.driver === 'mssql'
+        ? connection.databaseName && connection.databaseName.toLowerCase() !== 'master'
+          ? connection.databaseName
+          : (mssqlDatabases.length > 0 ? mssqlDatabases : availableDatabases).find(
+              (db) => !['master', 'tempdb', 'model', 'msdb'].includes(db.toLowerCase())
+            ) ||
+            connection.databaseName ||
+            availableDatabases[0] ||
+            'master'
+        : '';
+
     setCreateModal({
       isOpen: true,
       username: '',
@@ -656,14 +873,40 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
       pgCreateDb: false,
       pgCreateRole: false,
       pgCanLogin: true,
+      pgConnLimit: '-1',
+      pgValidUntil: '',
+      pgApplyToFutureTables: false,
       mysqlAuthPlugin: '',
       mysqlRequireSsl: false,
       mysqlPasswordExpire: false,
       mysqlAccountLock: false,
       oracleTablespace: 'USERS',
       oracleQuota: 'UNLIMITED',
+      mssqlTargetDb: defaultMssqlDb,
       isExecuting: false,
     });
+
+    if (connection?.driver === 'mssql') {
+      SchemaService.GetDatabases(connection.id)
+        .then((dbs) => {
+          const list = (dbs || []).filter(Boolean);
+          if (list.length > 0) {
+            setMssqlDatabases(list);
+            setCreateModal((prev) => {
+              if (prev.mssqlTargetDb && list.includes(prev.mssqlTargetDb)) {
+                return prev;
+              }
+              const preferred =
+                list.find((db) => !['master', 'tempdb', 'model', 'msdb'].includes(db.toLowerCase())) ||
+                list[0];
+              return { ...prev, mssqlTargetDb: preferred };
+            });
+          }
+        })
+        .catch(() => {
+          // Fall back to availableDatabases from connection store
+        });
+    }
   };
 
   // Preset Selection for Create Modal
@@ -762,8 +1005,6 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
 
         alertSuccess(`User '${uname}'@'${host}' created successfully.`, 'User Created');
       } else if (connection.driver === 'postgres') {
-        const pgUser = quoteSqlIdentifier('postgres', uname);
-        const pgSchema = quoteSqlIdentifier('postgres', targetSchema);
         let passClause = '';
         if (createModal.password) {
           const safePgPassword = await buildPostgresPasswordValue(
@@ -774,24 +1015,23 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
           );
           passClause = ` PASSWORD '${safePgPassword.replace(/'/g, "''")}'`;
         }
-        const loginClause = createModal.pgCanLogin ? ' LOGIN' : ' NOLOGIN';
-        const superClause = createModal.pgSuperuser ? ' SUPERUSER' : ' NOSUPERUSER';
-        const dbClause = createModal.pgCreateDb ? ' CREATEDB' : ' NOCREATEDB';
-        const roleClause = createModal.pgCreateRole ? ' CREATEROLE' : ' NOCREATEROLE';
-
-        const createSql = `CREATE ROLE ${pgUser} WITH${loginClause}${superClause}${dbClause}${roleClause}${passClause};`;
-        let grantSql = '';
-        if (createModal.selectedPrivileges.length > 0 && !createModal.pgSuperuser) {
-          const privsStr = createModal.selectedPrivileges.includes('ALL PRIVILEGES')
-            ? 'ALL PRIVILEGES'
-            : createModal.selectedPrivileges.join(', ');
-          grantSql = ` GRANT USAGE ON SCHEMA ${pgSchema} TO ${pgUser}; GRANT ${privsStr} ON ALL TABLES IN SCHEMA ${pgSchema} TO ${pgUser};`;
-          if (createModal.selectedPrivileges.some((p) => ['INSERT', 'UPDATE', 'ALL PRIVILEGES'].includes(p))) {
-            grantSql += ` GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA ${pgSchema} TO ${pgUser};`;
-          }
-        }
-
-        const fullSql = `${createSql}${grantSql}`;
+        const parsedConnLimit =
+          createModal.pgConnLimit.trim() !== '' && !Number.isNaN(Number(createModal.pgConnLimit))
+            ? Number(createModal.pgConnLimit)
+            : undefined;
+        const fullSql = buildPgCreateRoleSql({
+          username: uname,
+          schema: targetSchema,
+          passwordClause: passClause,
+          canLogin: createModal.pgCanLogin,
+          superuser: createModal.pgSuperuser,
+          createDb: createModal.pgCreateDb,
+          createRole: createModal.pgCreateRole,
+          connLimit: parsedConnLimit,
+          validUntil: createModal.pgValidUntil.trim() || undefined,
+          selectedPrivileges: createModal.selectedPrivileges,
+          applyToFutureTables: createModal.pgApplyToFutureTables,
+        });
 
         await QueryService.ExecuteQuery({
           executionId: execId,
@@ -846,16 +1086,13 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
 
         alertSuccess(`Oracle user "${uname}" created successfully.`, 'User Created');
       } else if (connection.driver === 'mssql') {
-        const mssqlUser = quoteSqlIdentifier('mssql', uname);
-        const safePass = createModal.password.replace(/'/g, "''");
-        let fullSql = `CREATE LOGIN ${mssqlUser} WITH PASSWORD = '${safePass}'; CREATE USER ${mssqlUser} FOR LOGIN ${mssqlUser};`;
-        if (createModal.preset === 'admin') {
-          fullSql += ` ALTER SERVER ROLE [sysadmin] ADD MEMBER ${mssqlUser};`;
-        } else if (createModal.preset === 'readonly') {
-          fullSql += ` ALTER ROLE [db_datareader] ADD MEMBER ${mssqlUser};`;
-        } else {
-          fullSql += ` ALTER ROLE [db_datareader] ADD MEMBER ${mssqlUser}; ALTER ROLE [db_datawriter] ADD MEMBER ${mssqlUser};`;
-        }
+        const mssqlTargetDb = createModal.mssqlTargetDb || targetDb || 'master';
+        const fullSql = buildMssqlCreateUserSql(
+          uname,
+          createModal.password,
+          mssqlTargetDb,
+          createModal.preset
+        );
         await QueryService.ExecuteQuery({
           executionId: execId,
           skipHistory: true,
@@ -866,7 +1103,10 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
           limit: 10,
           offset: 0,
         } as any);
-        alertSuccess(`SQL Server login/user [${uname}] created successfully.`, 'User Created');
+        alertSuccess(
+          `SQL Server login/user [${uname}] created in [${mssqlTargetDb}] successfully.`,
+          'User Created'
+        );
       } else if (connection.driver === 'clickhouse') {
         const chUser = quoteSqlIdentifier('clickhouse', uname);
         const passClause = createModal.password ? await buildClickHouseSha256AuthClause(createModal.password) : '';
@@ -955,20 +1195,36 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
       pgCreateDb: !!u.canCreateDb,
       pgCreateRole: !!u.canCreateRole,
       pgCanLogin: u.canLogin !== false,
+      pgConnLimit: u.connLimit !== undefined ? String(u.connLimit) : '-1',
+      pgValidUntil: u.validUntil || '',
+      pgApplyToFutureTables: false,
+      pgTab: 'privileges',
+      pgMemberOf: [],
+      pgInitialMemberOf: [],
+      pgRoleToAdd: '',
+      mysqlPermTab: 'privileges',
+      mysqlAssignedRoles: [],
+      mysqlRoleToGrant: '',
+      mysqlDefaultRoleMode: 'NONE',
+      mysqlDefaultRoleName: '',
       isExecuting: false,
     });
 
     if (isMySQLLike(connection.driver)) {
       try {
+        const driver = connection.driver as MySqlLikeDriver;
         const host = u.host || '%';
         const targetDb = connection.databaseName || '';
+        const targetRef = u.isRole
+          ? formatMySqlRoleRef(driver, u.username, u.host)
+          : quoteMySqlAccount(u.username, host);
         const res = await QueryService.ExecuteQuery({
           executionId: `grants-${Date.now()}`,
           skipHistory: true,
           connectionId: connection.id,
           database: targetDb,
           schema: 'main',
-          sql: `SHOW GRANTS FOR ${quoteMySqlAccount(u.username, host)};`,
+          sql: `SHOW GRANTS FOR ${targetRef};`,
           limit: 100,
           offset: 0,
         } as any);
@@ -989,11 +1245,143 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
 
         const withGrant = grants.some((g) => g.toUpperCase().includes('WITH GRANT OPTION'));
 
+        let assignedRoles: { name: string; host?: string; isDefault?: boolean }[] = [];
+        let defaultMode: 'ALL' | 'NONE' | 'SINGLE' = 'NONE';
+        let defaultRoleName = '';
+
+        if (!u.isRole && mysqlServerInfo?.supportsRoles) {
+          if (driver === 'mariadb') {
+            try {
+              const mapRes = await QueryService.ExecuteQuery({
+                executionId: `mariadb-roles-map-${Date.now()}`,
+                skipHistory: true,
+                connectionId: connection.id,
+                database: targetDb,
+                schema: 'main',
+                sql: `SELECT Role FROM mysql.roles_mapping WHERE User = '${u.username.replace(/'/g, "''")}' AND Host = '${host.replace(/'/g, "''")}' ORDER BY Role;`,
+                limit: 100,
+                offset: 0,
+              } as any);
+              assignedRoles = ((mapRes?.rows || []) as any[])
+                .filter(Boolean)
+                .map((r: any) => ({ name: String(r[0] ?? '') }))
+                .filter((r) => r.name.length > 0);
+            } catch {
+              try {
+                const appRes = await QueryService.ExecuteQuery({
+                  executionId: `mariadb-app-roles-${Date.now()}`,
+                  skipHistory: true,
+                  connectionId: connection.id,
+                  database: targetDb,
+                  schema: 'main',
+                  sql: `SELECT ROLE_NAME, IS_DEFAULT FROM information_schema.applicable_roles WHERE GRANTEE = '''${u.username.replace(/'/g, "''")}''@''${host.replace(/'/g, "''")}''';`,
+                  limit: 100,
+                  offset: 0,
+                } as any);
+                assignedRoles = ((appRes?.rows || []) as any[])
+                  .filter(Boolean)
+                  .map((r: any) => ({
+                    name: String(r[0] ?? ''),
+                    isDefault: String(r[1] ?? '').toUpperCase() === 'YES',
+                  }))
+                  .filter((r) => r.name.length > 0);
+              } catch {
+                // Fallback: parse SHOW GRANTS
+              }
+            }
+
+            try {
+              const defRes = await QueryService.ExecuteQuery({
+                executionId: `mariadb-def-role-${Date.now()}`,
+                skipHistory: true,
+                connectionId: connection.id,
+                database: targetDb,
+                schema: 'main',
+                sql: `SELECT COALESCE(JSON_VALUE(Priv, '$.default_role'), '') FROM mysql.global_priv WHERE User = '${u.username.replace(/'/g, "''")}' AND Host = '${host.replace(/'/g, "''")}';`,
+                limit: 1,
+                offset: 0,
+              } as any);
+              const defVal = String(defRes?.rows?.[0]?.[0] ?? '').trim();
+              if (defVal) {
+                defaultMode = 'SINGLE';
+                defaultRoleName = defVal;
+                assignedRoles = assignedRoles.map((r) => ({
+                  ...r,
+                  isDefault: r.name === defVal,
+                }));
+              }
+            } catch {
+              const defFromApp = assignedRoles.find((r) => r.isDefault);
+              if (defFromApp) {
+                defaultMode = 'SINGLE';
+                defaultRoleName = defFromApp.name;
+              }
+            }
+          } else {
+            try {
+              const edgeRes = await QueryService.ExecuteQuery({
+                executionId: `mysql-role-edges-${Date.now()}`,
+                skipHistory: true,
+                connectionId: connection.id,
+                database: targetDb,
+                schema: 'main',
+                sql: `SELECT FROM_USER, FROM_HOST FROM mysql.role_edges WHERE TO_USER = '${u.username.replace(/'/g, "''")}' AND TO_HOST = '${host.replace(/'/g, "''")}' ORDER BY FROM_USER;`,
+                limit: 100,
+                offset: 0,
+              } as any);
+              assignedRoles = ((edgeRes?.rows || []) as any[])
+                .filter(Boolean)
+                .map((r: any) => ({ name: String(r[0] ?? ''), host: String(r[1] ?? '%') }))
+                .filter((r) => r.name.length > 0);
+            } catch {
+              // Fallback: parse GRANT `role`@`host` TO `user`@`host` from SHOW GRANTS
+              for (const g of grants) {
+                const m = g.match(/^GRANT\s+`([^`]+)`(?:@`([^`]+)`)?\s+TO\s+/i);
+                if (m && m[1]) {
+                  assignedRoles.push({ name: m[1], host: m[2] || '%' });
+                }
+              }
+            }
+
+            try {
+              const defRes = await QueryService.ExecuteQuery({
+                executionId: `mysql-def-roles-${Date.now()}`,
+                skipHistory: true,
+                connectionId: connection.id,
+                database: targetDb,
+                schema: 'main',
+                sql: `SELECT DEFAULT_ROLE_USER, DEFAULT_ROLE_HOST FROM mysql.default_roles WHERE USER = '${u.username.replace(/'/g, "''")}' AND HOST = '${host.replace(/'/g, "''")}';`,
+                limit: 100,
+                offset: 0,
+              } as any);
+              const defRows = ((defRes?.rows || []) as any[]).filter(Boolean);
+              if (defRows.length > 0) {
+                const defSet = new Set(defRows.map((r: any) => `${String(r[0] ?? '')}@${String(r[1] ?? '%')}`));
+                assignedRoles = assignedRoles.map((r) => ({
+                  ...r,
+                  isDefault: defSet.has(`${r.name}@${r.host || '%'}`),
+                }));
+                if (assignedRoles.length > 0 && assignedRoles.every((r) => r.isDefault)) {
+                  defaultMode = 'ALL';
+                } else {
+                  defaultMode = 'SINGLE';
+                  defaultRoleName = String(defRows[0][0] ?? '');
+                }
+              }
+            } catch {
+              // Ignore if mysql.default_roles is not accessible
+            }
+          }
+        }
+
         setPermissionModal((prev) => ({
           ...prev,
           rawGrants: grants,
           selectedPrivileges: detectedPrivs,
           withGrantOption: withGrant,
+          mysqlAssignedRoles: assignedRoles,
+          mysqlDefaultRoleMode: defaultMode,
+          mysqlDefaultRoleName: defaultRoleName,
           isLoadingGrants: false,
         }));
       } catch (err: any) {
@@ -1003,24 +1391,49 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
     } else if (connection.driver === 'postgres') {
       try {
         const targetDb = connection.databaseName || 'postgres';
-        const res = await QueryService.ExecuteQuery({
-          executionId: `grants-${Date.now()}`,
-          skipHistory: true,
-          connectionId: connection.id,
-          database: targetDb,
-          schema: 'public',
-          sql: `SELECT DISTINCT privilege_type FROM information_schema.role_table_grants WHERE grantee = '${u.username.replace(/'/g, "''")}';`,
-          limit: 100,
-          offset: 0,
-        } as any);
+        const escapedUser = u.username.replace(/'/g, "''");
+        const [grantsRes, membersRes] = await Promise.allSettled([
+          QueryService.ExecuteQuery({
+            executionId: `grants-${Date.now()}`,
+            skipHistory: true,
+            connectionId: connection.id,
+            database: targetDb,
+            schema: 'public',
+            sql: `SELECT DISTINCT privilege_type FROM information_schema.role_table_grants WHERE grantee = '${escapedUser}';`,
+            limit: 100,
+            offset: 0,
+          } as any),
+          QueryService.ExecuteQuery({
+            executionId: `pg-members-${Date.now()}`,
+            skipHistory: true,
+            connectionId: connection.id,
+            database: targetDb,
+            schema: 'public',
+            sql: `SELECT r.rolname FROM pg_auth_members m JOIN pg_roles r ON r.oid = m.roleid WHERE m.member = (SELECT oid FROM pg_roles WHERE rolname = '${escapedUser}') ORDER BY r.rolname;`,
+            limit: 200,
+            offset: 0,
+          } as any),
+        ]);
 
-        const privs = ((res?.rows || []) as any[]).filter(Boolean).map((r: any) => String(r[0] ?? '').toUpperCase());
+        const privs =
+          grantsRes.status === 'fulfilled'
+            ? ((grantsRes.value?.rows || []) as any[]).filter(Boolean).map((r: any) => String(r[0] ?? '').toUpperCase())
+            : [];
         const detectedPrivs = privs.filter((p) => POSTGRES_OBJECT_PRIVILEGES.includes(p));
+        const memberRoles =
+          membersRes.status === 'fulfilled'
+            ? ((membersRes.value?.rows || []) as any[])
+                .filter(Boolean)
+                .map((r: any) => String(r[0] ?? ''))
+                .filter(Boolean)
+            : [];
 
         setPermissionModal((prev) => ({
           ...prev,
           rawGrants: privs.map((p) => `TABLE: ${p}`),
           selectedPrivileges: detectedPrivs,
+          pgMemberOf: memberRoles,
+          pgInitialMemberOf: memberRoles,
           isLoadingGrants: false,
         }));
       } catch (err: any) {
@@ -1197,9 +1610,12 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
 
     try {
       if (isMySQLLike(connection.driver)) {
+        const driver = connection.driver as MySqlLikeDriver;
         const host = user.host || '%';
         const scope = dbScope === '*.*' ? '*.*' : `${quoteSqlIdentifier('mysql', dbScope)}.*`;
-        const account = quoteMySqlAccount(user.username, host);
+        const account = user.isRole
+          ? formatMySqlRoleRef(driver, user.username, user.host)
+          : quoteMySqlAccount(user.username, host);
         const grantOpt = withGrantOption ? ' WITH GRANT OPTION' : '';
 
         // Revoke existing on this scope and re-grant chosen privileges
@@ -1224,29 +1640,37 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
           offset: 0,
         } as any);
 
-        alertSuccess(`Permissions updated for '${user.username}'@'${host}'.`, 'Permissions Updated');
+        alertSuccess(
+          user.isRole
+            ? `Permissions updated for role '${user.username}'.`
+            : `Permissions updated for '${user.username}'@'${host}'.`,
+          'Permissions Updated'
+        );
       } else if (connection.driver === 'postgres') {
-        const pgUser = quoteSqlIdentifier('postgres', user.username);
-        const pgSchema = quoteSqlIdentifier('postgres', targetSchema);
-        const superClause = permissionModal.pgSuperuser ? ' SUPERUSER' : ' NOSUPERUSER';
-        const dbClause = permissionModal.pgCreateDb ? ' CREATEDB' : ' NOCREATEDB';
-        const roleClause = permissionModal.pgCreateRole ? ' CREATEROLE' : ' NOCREATEROLE';
-        const loginClause = permissionModal.pgCanLogin ? ' LOGIN' : ' NOLOGIN';
-
-        let sql = `ALTER ROLE ${pgUser} WITH${superClause}${dbClause}${roleClause}${loginClause};`;
-
-        if (!permissionModal.pgSuperuser) {
-          sql += ` REVOKE ALL PRIVILEGES ON ALL TABLES IN SCHEMA ${pgSchema} FROM ${pgUser}; REVOKE ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA ${pgSchema} FROM ${pgUser};`;
-          if (selectedPrivileges.length > 0) {
-            const privsStr = selectedPrivileges.includes('ALL PRIVILEGES')
-              ? 'ALL PRIVILEGES'
-              : selectedPrivileges.join(', ');
-            sql += ` GRANT USAGE ON SCHEMA ${pgSchema} TO ${pgUser}; GRANT ${privsStr} ON ALL TABLES IN SCHEMA ${pgSchema} TO ${pgUser};`;
-            if (selectedPrivileges.some((p) => ['INSERT', 'UPDATE', 'ALL PRIVILEGES'].includes(p))) {
-              sql += ` GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA ${pgSchema} TO ${pgUser};`;
-            }
-          }
-        }
+        const parsedConnLimit =
+          permissionModal.pgConnLimit.trim() !== '' && !Number.isNaN(Number(permissionModal.pgConnLimit))
+            ? Number(permissionModal.pgConnLimit)
+            : null;
+        const grantRoles = permissionModal.pgMemberOf.filter(
+          (r) => !permissionModal.pgInitialMemberOf.includes(r)
+        );
+        const revokeRoles = permissionModal.pgInitialMemberOf.filter(
+          (r) => !permissionModal.pgMemberOf.includes(r)
+        );
+        const sql = buildPgPermissionSql({
+          username: user.username,
+          schema: targetSchema,
+          superuser: permissionModal.pgSuperuser,
+          createDb: permissionModal.pgCreateDb,
+          createRole: permissionModal.pgCreateRole,
+          canLogin: permissionModal.pgCanLogin,
+          selectedPrivileges,
+          applyToFutureTables: permissionModal.pgApplyToFutureTables,
+          connLimit: parsedConnLimit,
+          validUntil: permissionModal.pgValidUntil,
+          grantRoles,
+          revokeRoles,
+        });
 
         await QueryService.ExecuteQuery({
           executionId: execId,
@@ -1366,6 +1790,193 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
     }
   };
 
+  // MySQL / MariaDB Role Management Handlers (MY-24)
+  const handleConfirmCreateRole = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!connection || !isMySQLLike(connection.driver)) return;
+    const roleName = createRoleModal.roleName.trim();
+    if (!roleName) {
+      alertWarning('Please enter a role name.');
+      return;
+    }
+    setCreateRoleModal((prev) => ({ ...prev, isExecuting: true }));
+    const driver = connection.driver as MySqlLikeDriver;
+    const targetDb = connection.databaseName || getDefaultDatabase(connection.driver);
+    try {
+      const sql = buildMySqlCreateRoleSql(
+        driver,
+        roleName,
+        driver === 'mysql' ? createRoleModal.roleHost.trim() || '%' : undefined
+      );
+      await QueryService.ExecuteQuery({
+        executionId: `create-role-${Date.now()}`,
+        skipHistory: true,
+        connectionId: connection.id,
+        database: targetDb,
+        schema: 'main',
+        sql,
+        limit: 10,
+        offset: 0,
+      } as any);
+      alertSuccess(`Role '${roleName}' created successfully.`, 'Role Created');
+      setCreateRoleModal({ isOpen: false, roleName: '', roleHost: '%', isExecuting: false });
+      await loadUsers();
+    } catch (err: any) {
+      setCreateRoleModal((prev) => ({ ...prev, isExecuting: false }));
+      alertError(err?.message || String(err), 'Failed to Create Role');
+    }
+  };
+
+  const handleDeleteMySqlRole = async (role: DatabaseUser) => {
+    if (!connection || !isMySQLLike(connection.driver)) return;
+    const driver = connection.driver as MySqlLikeDriver;
+    const label = driver === 'mysql' && role.host ? `'${role.username}'@'${role.host}'` : `'${role.username}'`;
+    const ok = await confirmDialog({
+      title: 'Drop Role',
+      message: `Are you sure you want to permanently drop role ${label}?`,
+      confirmLabel: 'Drop Role',
+      isDanger: true,
+    });
+    if (!ok) return;
+
+    try {
+      const sql = buildMySqlDropRoleSql(driver, role.username, role.host);
+      await QueryService.ExecuteQuery({
+        executionId: `drop-role-${Date.now()}`,
+        skipHistory: true,
+        connectionId: connection.id,
+        database: connection.databaseName || '',
+        schema: 'main',
+        sql,
+        limit: 10,
+        offset: 0,
+      } as any);
+      alertSuccess(`Role ${label} dropped.`, 'Role Dropped');
+      await loadUsers();
+    } catch (err: any) {
+      alertError(err?.message || String(err), 'Failed to Drop Role');
+    }
+  };
+
+  const handleGrantMySqlRole = async () => {
+    const user = permissionModal.user;
+    const roleVal = permissionModal.mysqlRoleToGrant.trim();
+    if (!connection || !isMySQLLike(connection.driver) || !user || !roleVal) return;
+
+    const driver = connection.driver as MySqlLikeDriver;
+    const matchedRole = mysqlRoles.find((r) => `${r.username}@${r.host || '%'}` === roleVal || r.username === roleVal);
+    const roleName = matchedRole ? matchedRole.username : roleVal;
+    const roleHost = matchedRole?.host;
+    const targetHost = user.host || '%';
+
+    try {
+      const sql = buildMySqlGrantRoleSql(driver, roleName, user.username, targetHost, roleHost);
+      await QueryService.ExecuteQuery({
+        executionId: `grant-role-${Date.now()}`,
+        skipHistory: true,
+        connectionId: connection.id,
+        database: connection.databaseName || '',
+        schema: 'main',
+        sql,
+        limit: 10,
+        offset: 0,
+      } as any);
+      setPermissionModal((prev) => ({
+        ...prev,
+        mysqlAssignedRoles: prev.mysqlAssignedRoles.some(
+          (r) => r.name === roleName && (r.host || '%') === (roleHost || '%')
+        )
+          ? prev.mysqlAssignedRoles
+          : [...prev.mysqlAssignedRoles, { name: roleName, host: roleHost }],
+        mysqlRoleToGrant: '',
+      }));
+      alertSuccess(`Granted role '${roleName}' to '${user.username}'@'${targetHost}'.`, 'Role Granted');
+    } catch (err: any) {
+      alertError(err?.message || String(err), 'Failed to Grant Role');
+    }
+  };
+
+  const handleRevokeMySqlRole = async (roleName: string, roleHost?: string) => {
+    const user = permissionModal.user;
+    if (!connection || !isMySQLLike(connection.driver) || !user) return;
+    const driver = connection.driver as MySqlLikeDriver;
+    const targetHost = user.host || '%';
+
+    try {
+      const sql = buildMySqlRevokeRoleSql(driver, roleName, user.username, targetHost, roleHost);
+      await QueryService.ExecuteQuery({
+        executionId: `revoke-role-${Date.now()}`,
+        skipHistory: true,
+        connectionId: connection.id,
+        database: connection.databaseName || '',
+        schema: 'main',
+        sql,
+        limit: 10,
+        offset: 0,
+      } as any);
+      setPermissionModal((prev) => ({
+        ...prev,
+        mysqlAssignedRoles: prev.mysqlAssignedRoles.filter(
+          (r) => !(r.name === roleName && (r.host || '%') === (roleHost || '%'))
+        ),
+      }));
+      alertSuccess(`Revoked role '${roleName}' from '${user.username}'@'${targetHost}'.`, 'Role Revoked');
+    } catch (err: any) {
+      alertError(err?.message || String(err), 'Failed to Revoke Role');
+    }
+  };
+
+  const handleSetMySqlDefaultRole = async (mode: 'ALL' | 'NONE' | 'SINGLE', roleName?: string) => {
+    const user = permissionModal.user;
+    if (!connection || !isMySQLLike(connection.driver) || !user) return;
+    const driver = connection.driver as MySqlLikeDriver;
+    const targetHost = user.host || '%';
+
+    let rolesArg: { name: string; host?: string }[] | undefined;
+    if (mode === 'SINGLE') {
+      const targetName = roleName || permissionModal.mysqlDefaultRoleName;
+      if (!targetName) {
+        alertWarning('Please select a default role.');
+        return;
+      }
+      const matched = permissionModal.mysqlAssignedRoles.find((r) => r.name === targetName);
+      rolesArg = [{ name: targetName, host: matched?.host }];
+    }
+
+    try {
+      const sql = buildMySqlSetDefaultRoleSql(
+        driver,
+        user.username,
+        targetHost,
+        mode === 'SINGLE' ? 'LIST' : mode,
+        rolesArg
+      );
+      await QueryService.ExecuteQuery({
+        executionId: `set-def-role-${Date.now()}`,
+        skipHistory: true,
+        connectionId: connection.id,
+        database: connection.databaseName || '',
+        schema: 'main',
+        sql,
+        limit: 10,
+        offset: 0,
+      } as any);
+      setPermissionModal((prev) => ({
+        ...prev,
+        mysqlDefaultRoleMode: mode,
+        mysqlDefaultRoleName: mode === 'SINGLE' ? (rolesArg?.[0]?.name || '') : '',
+        mysqlAssignedRoles: prev.mysqlAssignedRoles.map((r) => ({
+          ...r,
+          isDefault:
+            mode === 'ALL' ? true : mode === 'NONE' ? false : r.name === rolesArg?.[0]?.name,
+        })),
+      }));
+      alertSuccess(`Default role updated for '${user.username}'@'${targetHost}'.`, 'Default Role Updated');
+    } catch (err: any) {
+      alertError(err?.message || String(err), 'Failed to Set Default Role');
+    }
+  };
+
   // Toggle Account Lock (MySQL / MariaDB only)
   const handleToggleLockAccount = async (u: DatabaseUser) => {
     if (!connection || !isMySQLLike(connection.driver)) return;
@@ -1457,7 +2068,7 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
         sql = `ALTER ROLE ${pgUser} WITH PASSWORD '${safePgPassword.replace(/'/g, "''")}';`;
       } else if (connection.driver === 'mssql') {
         const mssqlUser = quoteSqlIdentifier('mssql', user.username);
-        sql = `ALTER LOGIN ${mssqlUser} WITH PASSWORD = '${password.replace(/'/g, "''")}';`;
+        sql = `ALTER LOGIN ${mssqlUser} WITH PASSWORD = ${mssqlString(password)};`;
       } else if (connection.driver === 'clickhouse') {
         const chUser = quoteSqlIdentifier('clickhouse', user.username);
         const authClause = await buildClickHouseSha256AuthClause(password);
@@ -1516,6 +2127,11 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
       return;
     }
 
+    if (connection.driver === 'mssql') {
+      await handleOpenMssqlDeleteModal(u);
+      return;
+    }
+
     const identifier =
       isMySQLLike(connection.driver)
         ? `'${u.username}'@'${u.host || '%'}'`
@@ -1537,8 +2153,6 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
       const sql =
         isMySQLLike(connection.driver)
           ? `DROP USER ${quoteMySqlAccount(u.username, u.host || '%')};`
-          : connection.driver === 'mssql'
-          ? `DROP USER IF EXISTS [${u.username.replace(/\]/g, ']]')}]; DROP LOGIN [${u.username.replace(/\]/g, ']]')}];`
           : connection.driver === 'clickhouse'
           ? `DROP USER IF EXISTS \`${u.username.replace(/`/g, '``')}\`;`
           : connection.driver === 'oracle'
@@ -1565,6 +2179,156 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
     }
   };
 
+  // Open MSSQL Delete Login Modal (inspect mapped DBs & active sessions)
+  const handleOpenMssqlDeleteModal = async (u: DatabaseUser) => {
+    if (!connection) return;
+    setMssqlDeleteModal({
+      isOpen: true,
+      user: u,
+      isLoading: true,
+      mappedUsers: [],
+      selectedDatabases: [],
+      activeSessions: [],
+      sessionsError: null,
+      killActiveSessions: false,
+      isExecuting: false,
+    });
+
+    const targetDb = connection.databaseName || 'master';
+    const mappedUsers: MssqlMappedDatabaseUser[] = [];
+    let activeSessions: {
+      sessionId: number;
+      hostName: string;
+      programName: string;
+      status: string;
+      dbName: string;
+    }[] = [];
+    let sessionsError: string | null = null;
+
+    try {
+      // 1. Fetch online databases
+      const dbRes = await QueryService.ExecuteQuery({
+        executionId: `mssql-del-dbs-${Date.now()}`,
+        skipHistory: true,
+        connectionId: connection.id,
+        database: targetDb,
+        schema: 'dbo',
+        sql: `SELECT name FROM sys.databases WHERE state_desc = 'ONLINE' ORDER BY name;`,
+        limit: 500,
+        offset: 0,
+      } as any);
+
+      const onlineDbs = ((dbRes?.rows || []) as any[])
+        .filter(Boolean)
+        .map((r: any) => String(r[0] ?? ''))
+        .filter(Boolean);
+
+      // 2. Query mapped database_principals per online database (avoiding sp_MSforeachdb)
+      const loginLit = mssqlString(u.username);
+      for (const db of onlineDbs) {
+        try {
+          const qDb = quoteSqlIdentifier('mssql', db);
+          const mapRes = await QueryService.ExecuteQuery({
+            executionId: `mssql-del-map-${Date.now()}-${db}`,
+            skipHistory: true,
+            connectionId: connection.id,
+            database: targetDb,
+            schema: 'dbo',
+            sql: `SELECT dp.name FROM ${qDb}.sys.database_principals dp INNER JOIN sys.server_principals sp ON dp.sid = sp.sid WHERE sp.name = ${loginLit} AND dp.type IN ('S', 'U', 'G') AND dp.principal_id > 4;`,
+            limit: 50,
+            offset: 0,
+          } as any);
+          const rows = (mapRes?.rows || []) as any[];
+          for (const row of rows) {
+            if (row && row[0]) {
+              mappedUsers.push({
+                database: db,
+                dbUsername: String(row[0]),
+              });
+            }
+          }
+        } catch {
+          // Skip databases the current user cannot inspect
+        }
+      }
+
+      // 3. Query active sessions for this login
+      try {
+        const sessRes = await QueryService.ExecuteQuery({
+          executionId: `mssql-del-sess-${Date.now()}`,
+          skipHistory: true,
+          connectionId: connection.id,
+          database: targetDb,
+          schema: 'dbo',
+          sql: `SELECT session_id, ISNULL(host_name, ''), ISNULL(program_name, ''), ISNULL(status, ''), ISNULL(DB_NAME(database_id), '') FROM sys.dm_exec_sessions WHERE login_name = ${loginLit};`,
+          limit: 100,
+          offset: 0,
+        } as any);
+        activeSessions = ((sessRes?.rows || []) as any[]).filter(Boolean).map((r: any) => ({
+          sessionId: Number(r[0] ?? 0),
+          hostName: String(r[1] ?? ''),
+          programName: String(r[2] ?? ''),
+          status: String(r[3] ?? ''),
+          dbName: String(r[4] ?? ''),
+        }));
+      } catch (err: any) {
+        sessionsError = err?.message || 'Unable to query active sessions (VIEW SERVER STATE permission may be required).';
+      }
+    } catch (err: any) {
+      alertError(err?.message || String(err), 'Failed to Inspect MSSQL Login');
+    }
+
+    setMssqlDeleteModal((prev) => ({
+      ...prev,
+      isLoading: false,
+      mappedUsers,
+      selectedDatabases: mappedUsers.map((m) => m.database),
+      activeSessions,
+      sessionsError,
+    }));
+  };
+
+  // Confirm MSSQL Delete Login
+  const handleConfirmMssqlDelete = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!connection || !mssqlDeleteModal.user) return;
+
+    setMssqlDeleteModal((prev) => ({ ...prev, isExecuting: true }));
+    const loginName = mssqlDeleteModal.user.username;
+    const selectedMapped = mssqlDeleteModal.mappedUsers.filter((m) =>
+      mssqlDeleteModal.selectedDatabases.includes(m.database)
+    );
+    const killSessionIds = mssqlDeleteModal.killActiveSessions
+      ? mssqlDeleteModal.activeSessions.map((s) => s.sessionId)
+      : [];
+
+    const sql = buildMssqlDropLoginSql({
+      loginName,
+      mappedUsers: selectedMapped,
+      killSessionIds,
+    });
+
+    try {
+      await QueryService.ExecuteQuery({
+        executionId: `del-mssql-login-${Date.now()}`,
+        skipHistory: true,
+        connectionId: connection.id,
+        database: connection.databaseName || 'master',
+        schema: 'dbo',
+        sql,
+        limit: 10,
+        offset: 0,
+      } as any);
+
+      alertSuccess(`Login [${loginName}] has been deleted.`, 'Login Deleted');
+      setMssqlDeleteModal((prev) => ({ ...prev, isOpen: false, isExecuting: false }));
+      await loadUsers();
+    } catch (err: any) {
+      setMssqlDeleteModal((prev) => ({ ...prev, isExecuting: false }));
+      alertError(err?.message || String(err), 'Failed to Delete Login');
+    }
+  };
+
   // Filtered users
   const filteredUsers = useMemo(() => {
     const q = searchQuery.toLowerCase().trim();
@@ -1576,6 +2340,15 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
         (u.plugin && u.plugin.toLowerCase().includes(q))
     );
   }, [users, searchQuery]);
+
+  // Filtered MySQL/MariaDB roles
+  const filteredRoles = useMemo(() => {
+    const q = searchQuery.toLowerCase().trim();
+    if (!q) return mysqlRoles;
+    return mysqlRoles.filter(
+      (r) => r.username.toLowerCase().includes(q) || (r.host && r.host.toLowerCase().includes(q))
+    );
+  }, [mysqlRoles, searchQuery]);
 
   if (!connection) {
     return (
@@ -1611,6 +2384,8 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
   }
 
   const connEnv = resolveConnectionEnv(connection);
+  const showMysqlRoleTabs = isMySQLLike(connection.driver) && Boolean(mysqlServerInfo?.supportsRoles);
+  const isMysqlRolesTab = showMysqlRoleTabs && mysqlActiveTab === 'roles';
 
   return (
     <div className="flex-1 flex flex-col bg-[#191a20] text-zinc-200 min-h-0 select-none">
@@ -1639,9 +2414,36 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
               </span>
             )}
             <span className="text-[11px] text-zinc-400 font-mono">
-              • {users.length} {users.length === 1 ? 'user' : 'users'}
+              • {isMysqlRolesTab ? `${mysqlRoles.length} ${mysqlRoles.length === 1 ? 'role' : 'roles'}` : `${users.length} ${users.length === 1 ? 'user' : 'users'}`}
             </span>
           </div>
+
+          {showMysqlRoleTabs && (
+            <div className="flex items-center gap-1 ml-2 bg-[#191a20] p-0.5 rounded-md border border-[#272932]">
+              <button
+                type="button"
+                onClick={() => setMysqlActiveTab('users')}
+                className={`px-2.5 py-1 rounded text-[11px] font-medium transition-colors cursor-pointer ${
+                  mysqlActiveTab === 'users'
+                    ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                    : 'text-zinc-400 hover:text-zinc-200'
+                }`}
+              >
+                Users ({users.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setMysqlActiveTab('roles')}
+                className={`px-2.5 py-1 rounded text-[11px] font-medium transition-colors cursor-pointer ${
+                  mysqlActiveTab === 'roles'
+                    ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                    : 'text-zinc-400 hover:text-zinc-200'
+                }`}
+              >
+                Roles ({mysqlRoles.length})
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Search & Actions */}
@@ -1650,7 +2452,7 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
             <Search className="absolute left-2.5 h-3.5 w-3.5 text-zinc-500 pointer-events-none" />
             <input
               type="text"
-              placeholder="Search users..."
+              placeholder={isMysqlRolesTab ? 'Search roles...' : 'Search users...'}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="bg-[#191a20] pl-8 pr-3 py-1 rounded text-xs text-zinc-200 placeholder-zinc-500 border border-[#272932] focus:border-blue-500 focus:outline-none w-48 sm:w-60 transition-all"
@@ -1668,14 +2470,27 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
             <span>Refresh</span>
           </button>
 
-          <button
-            type="button"
-            onClick={handleOpenCreateModal}
-            className="flex items-center gap-1.5 px-3 py-1 rounded text-xs bg-amber-500 hover:bg-amber-400 text-zinc-950 font-semibold shadow transition-colors cursor-pointer"
-          >
-            <UserPlus className="h-3.5 w-3.5" />
-            <span>Create User</span>
-          </button>
+          {isMysqlRolesTab ? (
+            <button
+              type="button"
+              onClick={() =>
+                setCreateRoleModal({ isOpen: true, roleName: '', roleHost: '%', isExecuting: false })
+              }
+              className="flex items-center gap-1.5 px-3 py-1 rounded text-xs bg-amber-500 hover:bg-amber-400 text-zinc-950 font-semibold shadow transition-colors cursor-pointer"
+            >
+              <Shield className="h-3.5 w-3.5" />
+              <span>Create Role</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={handleOpenCreateModal}
+              className="flex items-center gap-1.5 px-3 py-1 rounded text-xs bg-amber-500 hover:bg-amber-400 text-zinc-950 font-semibold shadow transition-colors cursor-pointer"
+            >
+              <UserPlus className="h-3.5 w-3.5" />
+              <span>Create User</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -1695,23 +2510,87 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
         </div>
       )}
 
-      {/* Users Table */}
+      {/* Users / Roles Table */}
       <div className="flex-1 overflow-auto p-4 min-h-0">
         <div className="rounded-lg border border-[#272932] bg-[#14151a] overflow-hidden shadow-sm">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
               <tr className="border-b border-[#272932] bg-[#191a20] text-zinc-400 font-medium">
-                <th className="py-2.5 px-3.5">User</th>
-                {isMySQLLike(connection.driver) && <th className="py-2.5 px-3">Host</th>}
+                <th className="py-2.5 px-3.5">{isMysqlRolesTab ? 'Role' : 'User'}</th>
+                {isMySQLLike(connection.driver) && (!isMysqlRolesTab || connection.driver === 'mysql') && (
+                  <th className="py-2.5 px-3">Host</th>
+                )}
                 <th className="py-2.5 px-3">{connection.driver === 'clickhouse' ? 'Storage / Roles' : 'Roles / Status'}</th>
-                {(isMySQLLike(connection.driver) || connection.driver === 'clickhouse') && (
+                {((isMySQLLike(connection.driver) && !isMysqlRolesTab) || connection.driver === 'clickhouse') && (
                   <th className="py-2.5 px-3">{isMySQLLike(connection.driver) ? 'Plugin' : 'Auth Type'}</th>
                 )}
                 <th className="py-2.5 px-3 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#23252f]">
-              {isLoading && users.length === 0 ? (
+              {isMysqlRolesTab ? (
+                isLoading && mysqlRoles.length === 0 ? (
+                  <tr>
+                    <td colSpan={4} className="py-12 text-center text-zinc-500">
+                      <RefreshCw className="h-5 w-5 animate-spin mx-auto text-amber-400 mb-2" />
+                      <span>Loading roles from database...</span>
+                    </td>
+                  </tr>
+                ) : filteredRoles.length === 0 ? (
+                  <tr>
+                    <td colSpan={4} className="py-12 text-center text-zinc-500">
+                      {searchQuery ? `No roles matching "${searchQuery}"` : 'No roles found'}
+                    </td>
+                  </tr>
+                ) : (
+                  filteredRoles.map((r) => (
+                    <tr
+                      key={`role:${r.username}@${r.host || ''}`}
+                      className="hover:bg-[#1d1f27] transition-colors group"
+                    >
+                      <td className="py-2.5 px-3.5">
+                        <div className="flex items-center gap-2">
+                          <div className="w-6 h-6 rounded-full bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400 shrink-0">
+                            <Shield className="h-3 w-3" />
+                          </div>
+                          <span className="font-semibold text-zinc-100 font-mono">{r.username}</span>
+                        </div>
+                      </td>
+                      {connection.driver === 'mysql' && (
+                        <td className="py-2.5 px-3 font-mono text-zinc-300">
+                          {r.host === '%' ? <span className="text-zinc-400">% (any host)</span> : r.host || '%'}
+                        </td>
+                      )}
+                      <td className="py-2.5 px-3">
+                        <span className="inline-flex items-center gap-1 text-[10px] font-mono px-1.5 py-0.2 rounded bg-purple-500/15 border border-purple-500/30 text-purple-300">
+                          ROLE
+                        </span>
+                      </td>
+                      <td className="py-2.5 px-3 text-right">
+                        <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => handleOpenPermissionModal(r)}
+                            className="flex items-center gap-1 px-2 py-1 rounded text-[11px] bg-[#22242c] text-zinc-300 border border-[#2b2e3b] hover:bg-[#2c303c] hover:text-white cursor-pointer transition-colors"
+                            title="Edit Role Privileges"
+                          >
+                            <Shield className="h-3 w-3 text-amber-400" />
+                            <span>Permissions</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteMySqlRole(r)}
+                            className="p-1.5 rounded text-zinc-400 hover:text-rose-400 hover:bg-[#2d303b] cursor-pointer transition-colors"
+                            title="Drop Role"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                )
+              ) : isLoading && users.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="py-12 text-center text-zinc-500">
                     <RefreshCw className="h-5 w-5 animate-spin mx-auto text-amber-400 mb-2" />
@@ -1895,25 +2774,30 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                             <span>Permissions</span>
                           </button>
 
-                          <button
-                            type="button"
-                            disabled={isEditProtected}
-                            onClick={() => handleOpenPasswordModal(u)}
-                            className={`p-1.5 rounded text-zinc-400 transition-colors ${
-                              isEditProtected
-                                ? 'opacity-40 cursor-not-allowed'
-                                : 'hover:text-white hover:bg-[#2d303b] cursor-pointer'
-                            }`}
-                            title={
-                              isClickHouseReadOnly
-                                ? 'Read-only user from users.xml cannot have password changed via SQL'
-                                : isOracleProtected
-                                ? 'Protected Oracle system account cannot have password changed'
-                                : 'Change Password'
-                            }
-                          >
-                            <Key className="h-3.5 w-3.5" />
-                          </button>
+                          {!(
+                            connection.driver === 'mssql' &&
+                            (u.plugin === 'WINDOWS_LOGIN' || u.plugin === 'WINDOWS_GROUP')
+                          ) && (
+                            <button
+                              type="button"
+                              disabled={isEditProtected}
+                              onClick={() => handleOpenPasswordModal(u)}
+                              className={`p-1.5 rounded text-zinc-400 transition-colors ${
+                                isEditProtected
+                                  ? 'opacity-40 cursor-not-allowed'
+                                  : 'hover:text-white hover:bg-[#2d303b] cursor-pointer'
+                              }`}
+                              title={
+                                isClickHouseReadOnly
+                                  ? 'Read-only user from users.xml cannot have password changed via SQL'
+                                  : isOracleProtected
+                                  ? 'Protected Oracle system account cannot have password changed'
+                                  : 'Change Password'
+                              }
+                            >
+                              <Key className="h-3.5 w-3.5" />
+                            </button>
+                          )}
 
                           <button
                             type="button"
@@ -2125,10 +3009,11 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                 </div>
               )}
 
-              {/* Privileges Presets (MySQL, PostgreSQL, Oracle, Redis) */}
+              {/* Privileges Presets (MySQL, PostgreSQL, Oracle, MSSQL, Redis) */}
               {(isMySQLLike(connection.driver) ||
                 connection.driver === 'postgres' ||
                 connection.driver === 'oracle' ||
+                connection.driver === 'mssql' ||
                 connection.driver === 'redis') && (
                 <div>
                   <label className="block text-zinc-300 font-medium mb-1">Privilege Preset</label>
@@ -2251,11 +3136,33 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                         <span className="text-zinc-200 font-medium">Create Roles</span>
                       </label>
                     </div>
+                    <div className="grid grid-cols-2 gap-2.5 pt-2 border-t border-[#232530]">
+                      <div>
+                        <label className="block text-zinc-400 text-[11px] mb-1">CONNECTION LIMIT</label>
+                        <input
+                          type="number"
+                          value={createModal.pgConnLimit}
+                          onChange={(e) => setCreateModal((prev) => ({ ...prev, pgConnLimit: e.target.value }))}
+                          placeholder="-1 (unlimited)"
+                          className="w-full bg-[#131419] px-2 py-1 rounded text-xs text-zinc-100 border border-[#2c303c] focus:border-blue-500 focus:outline-none font-mono"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-zinc-400 text-[11px] mb-1">VALID UNTIL</label>
+                        <input
+                          type="text"
+                          value={createModal.pgValidUntil}
+                          onChange={(e) => setCreateModal((prev) => ({ ...prev, pgValidUntil: e.target.value }))}
+                          placeholder="e.g. 2027-12-31 or blank"
+                          className="w-full bg-[#131419] px-2 py-1 rounded text-xs text-zinc-100 border border-[#2c303c] focus:border-blue-500 focus:outline-none font-mono"
+                        />
+                      </div>
+                    </div>
                   </div>
 
                   {!createModal.pgSuperuser && (
-                    <div className="border border-[#2c303c] p-2.5 rounded bg-[#14151a]">
-                      <span className="text-[11px] font-semibold text-zinc-300 block mb-1.5">
+                    <div className="border border-[#2c303c] p-2.5 rounded bg-[#14151a] space-y-2">
+                      <span className="text-[11px] font-semibold text-zinc-300 block">
                         Table Privileges (public schema)
                       </span>
                       <div className="grid grid-cols-3 sm:grid-cols-4 gap-1.5">
@@ -2289,8 +3196,49 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                           );
                         })}
                       </div>
+                      <label className="flex items-center gap-2 cursor-pointer pt-1.5 border-t border-[#232530]">
+                        <input
+                          type="checkbox"
+                          checked={createModal.pgApplyToFutureTables}
+                          onChange={(e) =>
+                            setCreateModal((prev) => ({ ...prev, pgApplyToFutureTables: e.target.checked }))
+                          }
+                          className="rounded"
+                        />
+                        <span className="text-zinc-300 text-[11px]">
+                          Apply to future tables (<code className="font-mono text-zinc-400">ALTER DEFAULT PRIVILEGES</code>)
+                        </span>
+                      </label>
                     </div>
                   )}
+                </div>
+              )}
+
+              {/* MSSQL Options */}
+              {connection.driver === 'mssql' && (
+                <div className="space-y-2 border border-[#2c303c] p-2.5 rounded bg-[#14151a]">
+                  <div>
+                    <label className="block text-zinc-300 font-medium mb-1">Target Database</label>
+                    <select
+                      value={createModal.mssqlTargetDb}
+                      onChange={(e) => setCreateModal((prev) => ({ ...prev, mssqlTargetDb: e.target.value }))}
+                      className="w-full bg-[#131419] px-2.5 py-1.5 rounded text-xs text-zinc-100 border border-[#2c303c] focus:border-blue-500 focus:outline-none font-mono"
+                    >
+                      {(mssqlDatabases.length > 0
+                        ? mssqlDatabases
+                        : availableDatabases.length > 0
+                        ? availableDatabases
+                        : ['master']
+                      ).map((db) => (
+                        <option key={db} value={db}>
+                          {db}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <p className="text-[10px] text-zinc-400">
+                    Login and database user will be created atomically in a transaction, with database roles applied in the selected target database.
+                  </p>
                 </div>
               )}
 
@@ -2352,22 +3300,182 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
               {/* MySQL / MariaDB Section */}
               {isMySQLLike(connection.driver) ? (
                 <>
-                  {/* Database Scope */}
-                  <div>
-                    <label className="block text-zinc-300 font-medium mb-1">Database Scope</label>
-                    <select
-                      value={permissionModal.dbScope}
-                      onChange={(e) => setPermissionModal((prev) => ({ ...prev, dbScope: e.target.value }))}
-                      className="w-full bg-[#131419] px-2.5 py-1.5 rounded text-xs text-zinc-100 border border-[#2c303c] focus:outline-none"
-                    >
-                      <option value="*.*">*.* (All Databases & Tables)</option>
-                      {availableDatabases.map((db) => (
-                        <option key={db} value={db}>
-                          {db}.* (Database: {db})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                  {!permissionModal.user.isRole && mysqlServerInfo?.supportsRoles && (
+                    <div className="flex items-center gap-1 border-b border-[#282a36] pb-2">
+                      <button
+                        type="button"
+                        onClick={() => setPermissionModal((prev) => ({ ...prev, mysqlPermTab: 'privileges' }))}
+                        className={`px-3 py-1 rounded text-[11px] font-medium cursor-pointer transition-colors ${
+                          permissionModal.mysqlPermTab === 'privileges'
+                            ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                            : 'text-zinc-400 hover:text-zinc-200'
+                        }`}
+                      >
+                        Privileges
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPermissionModal((prev) => ({ ...prev, mysqlPermTab: 'roles' }))}
+                        className={`px-3 py-1 rounded text-[11px] font-medium cursor-pointer transition-colors ${
+                          permissionModal.mysqlPermTab === 'roles'
+                            ? 'bg-purple-500/20 text-purple-300 border border-purple-500/30'
+                            : 'text-zinc-400 hover:text-zinc-200'
+                        }`}
+                      >
+                        Roles &amp; Default Role ({permissionModal.mysqlAssignedRoles.length})
+                      </button>
+                    </div>
+                  )}
+
+                  {!permissionModal.user.isRole &&
+                  mysqlServerInfo?.supportsRoles &&
+                  permissionModal.mysqlPermTab === 'roles' ? (
+                    <div className="space-y-3">
+                      <div className="border border-[#2c303c] p-3 rounded-lg bg-[#14151a] space-y-2">
+                        <span className="font-semibold text-zinc-300 block">Assigned Roles</span>
+                        {permissionModal.mysqlAssignedRoles.length === 0 ? (
+                          <p className="text-[11px] text-zinc-500">No roles assigned to this user.</p>
+                        ) : (
+                          <div className="flex flex-wrap gap-1.5">
+                            {permissionModal.mysqlAssignedRoles.map((r) => (
+                              <span
+                                key={`${r.name}@${r.host || ''}`}
+                                className="inline-flex items-center gap-1.5 px-2 py-1 rounded bg-purple-500/15 border border-purple-500/30 text-purple-200 font-mono text-[11px]"
+                              >
+                                <span>
+                                  {r.name}
+                                  {connection.driver === 'mysql' && r.host ? `@${r.host}` : ''}
+                                </span>
+                                {r.isDefault && (
+                                  <span className="text-[9px] px-1 rounded bg-emerald-500/20 text-emerald-300">
+                                    DEFAULT
+                                  </span>
+                                )}
+                                <button
+                                  type="button"
+                                  disabled={permissionModal.isExecuting}
+                                  onClick={() => handleRevokeMySqlRole(r.name, r.host)}
+                                  className="text-zinc-400 hover:text-rose-400 cursor-pointer"
+                                  title="Revoke Role"
+                                >
+                                  <X className="h-3 w-3" />
+                                </button>
+                              </span>
+                            ))}
+                          </div>
+                        )}
+
+                        <div className="flex items-center gap-2 pt-2 border-t border-[#232530]">
+                          <select
+                            value={permissionModal.mysqlRoleToGrant}
+                            onChange={(e) =>
+                              setPermissionModal((prev) => ({ ...prev, mysqlRoleToGrant: e.target.value }))
+                            }
+                            className="flex-1 bg-[#131419] px-2.5 py-1.5 rounded text-xs text-zinc-100 border border-[#2c303c] focus:outline-none font-mono"
+                          >
+                            <option value="">Select role to grant...</option>
+                            {mysqlRoles
+                              .filter(
+                                (mr) =>
+                                  !permissionModal.mysqlAssignedRoles.some(
+                                    (ar) => ar.name === mr.username && (ar.host || '%') === (mr.host || '%')
+                                  )
+                              )
+                              .map((mr) => {
+                                const val =
+                                  connection.driver === 'mysql' && mr.host
+                                    ? `${mr.username}@${mr.host}`
+                                    : mr.username;
+                                return (
+                                  <option key={`opt:${mr.username}@${mr.host || ''}`} value={val}>
+                                    {mr.username}
+                                    {connection.driver === 'mysql' && mr.host ? `@${mr.host}` : ''}
+                                  </option>
+                                );
+                              })}
+                          </select>
+                          <button
+                            type="button"
+                            disabled={!permissionModal.mysqlRoleToGrant || permissionModal.isExecuting}
+                            onClick={handleGrantMySqlRole}
+                            className="px-3 py-1.5 rounded bg-purple-600 hover:bg-purple-500 text-white text-xs font-medium cursor-pointer disabled:opacity-40"
+                          >
+                            Grant Role
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="border border-[#2c303c] p-3 rounded-lg bg-[#14151a] space-y-2">
+                        <span className="font-semibold text-zinc-300 block">
+                          Default Role ({connection.driver === 'mariadb' ? 'SET DEFAULT ROLE ... FOR' : 'SET DEFAULT ROLE ... TO'})
+                        </span>
+                        <div className="flex flex-wrap items-center gap-2">
+                          {connection.driver === 'mysql' && (
+                            <button
+                              type="button"
+                              disabled={permissionModal.isExecuting}
+                              onClick={() => handleSetMySqlDefaultRole('ALL')}
+                              className="px-2.5 py-1 rounded bg-emerald-600/20 border border-emerald-500/40 text-emerald-300 hover:bg-emerald-600/30 text-[11px] font-mono cursor-pointer disabled:opacity-40"
+                            >
+                              SET DEFAULT ROLE ALL
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            disabled={permissionModal.isExecuting}
+                            onClick={() => handleSetMySqlDefaultRole('NONE')}
+                            className="px-2.5 py-1 rounded bg-zinc-700/30 border border-zinc-600/50 text-zinc-300 hover:bg-zinc-700/50 text-[11px] font-mono cursor-pointer disabled:opacity-40"
+                          >
+                            SET DEFAULT ROLE NONE
+                          </button>
+                        </div>
+                        {permissionModal.mysqlAssignedRoles.length > 0 && (
+                          <div className="flex items-center gap-2 pt-1">
+                            <select
+                              value={permissionModal.mysqlDefaultRoleName}
+                              onChange={(e) =>
+                                setPermissionModal((prev) => ({ ...prev, mysqlDefaultRoleName: e.target.value }))
+                              }
+                              className="flex-1 bg-[#131419] px-2.5 py-1.5 rounded text-xs text-zinc-100 border border-[#2c303c] focus:outline-none font-mono"
+                            >
+                              <option value="">Select default role...</option>
+                              {permissionModal.mysqlAssignedRoles.map((r) => (
+                                <option key={`def:${r.name}@${r.host || ''}`} value={r.name}>
+                                  {r.name}
+                                  {connection.driver === 'mysql' && r.host ? `@${r.host}` : ''}
+                                </option>
+                              ))}
+                            </select>
+                            <button
+                              type="button"
+                              disabled={!permissionModal.mysqlDefaultRoleName || permissionModal.isExecuting}
+                              onClick={() => handleSetMySqlDefaultRole('SINGLE', permissionModal.mysqlDefaultRoleName)}
+                              className="px-3 py-1.5 rounded bg-blue-600 hover:bg-blue-500 text-white text-xs font-medium cursor-pointer disabled:opacity-40"
+                            >
+                              Set Default
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      {/* Database Scope */}
+                      <div>
+                        <label className="block text-zinc-300 font-medium mb-1">Database Scope</label>
+                        <select
+                          value={permissionModal.dbScope}
+                          onChange={(e) => setPermissionModal((prev) => ({ ...prev, dbScope: e.target.value }))}
+                          className="w-full bg-[#131419] px-2.5 py-1.5 rounded text-xs text-zinc-100 border border-[#2c303c] focus:outline-none"
+                        >
+                          <option value="*.*">*.* (All Databases &amp; Tables)</option>
+                          {availableDatabases.map((db) => (
+                            <option key={db} value={db}>
+                              {db}.* (Database: {db})
+                            </option>
+                          ))}
+                        </select>
+                      </div>
 
                   {/* Object Privileges */}
                   <div>
@@ -2499,6 +3607,8 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                         {permissionModal.rawGrants.join('\n')}
                       </pre>
                     </div>
+                  )}
+                    </>
                   )}
                 </>
               ) : connection.driver === 'clickhouse' ? (
@@ -2809,152 +3919,293 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
               ) : (
                 /* PostgreSQL Section */
                 <div className="space-y-3">
-                  <div className="border border-[#2c303c] p-3 rounded-lg bg-[#14151a] space-y-2.5">
-                    <label className="flex items-center gap-2 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={permissionModal.pgCanLogin}
-                        onChange={(e) => setPermissionModal((prev) => ({ ...prev, pgCanLogin: e.target.checked }))}
-                        className="rounded"
-                      />
-                      <div>
-                        <span className="font-semibold text-zinc-200">Can Login (LOGIN)</span>
-                        <p className="text-[10px] text-zinc-500">Allows role to connect to the database directly.</p>
-                      </div>
-                    </label>
-
-                    <label className="flex items-center gap-2 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={permissionModal.pgSuperuser}
-                        onChange={(e) => setPermissionModal((prev) => ({ ...prev, pgSuperuser: e.target.checked }))}
-                        className="rounded"
-                      />
-                      <div>
-                        <span className="font-semibold text-rose-300">Superuser (SUPERUSER)</span>
-                        <p className="text-[10px] text-zinc-500">Full administrative powers across the entire database cluster.</p>
-                      </div>
-                    </label>
-
-                    <label className="flex items-center gap-2 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={permissionModal.pgCreateDb}
-                        onChange={(e) => setPermissionModal((prev) => ({ ...prev, pgCreateDb: e.target.checked }))}
-                        className="rounded"
-                      />
-                      <div>
-                        <span className="font-semibold text-zinc-200">Create Database (CREATEDB)</span>
-                        <p className="text-[10px] text-zinc-500">Permits role to create new PostgreSQL databases.</p>
-                      </div>
-                    </label>
-
-                    <label className="flex items-center gap-2 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={permissionModal.pgCreateRole}
-                        onChange={(e) => setPermissionModal((prev) => ({ ...prev, pgCreateRole: e.target.checked }))}
-                        className="rounded"
-                      />
-                      <div>
-                        <span className="font-semibold text-zinc-200">Create Roles (CREATEROLE)</span>
-                        <p className="text-[10px] text-zinc-500">Permits role to create other users and roles.</p>
-                      </div>
-                    </label>
+                  <div className="flex items-center gap-1 border-b border-[#282a36] pb-2">
+                    <button
+                      type="button"
+                      onClick={() => setPermissionModal((prev) => ({ ...prev, pgTab: 'privileges' }))}
+                      className={`px-3 py-1 rounded text-[11px] font-medium cursor-pointer transition-colors ${
+                        permissionModal.pgTab === 'privileges'
+                          ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                          : 'text-zinc-400 hover:text-zinc-200'
+                      }`}
+                    >
+                      Privileges &amp; Attributes
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPermissionModal((prev) => ({ ...prev, pgTab: 'memberOf' }))}
+                      className={`px-3 py-1 rounded text-[11px] font-medium cursor-pointer transition-colors ${
+                        permissionModal.pgTab === 'memberOf'
+                          ? 'bg-purple-500/20 text-purple-300 border border-purple-500/30'
+                          : 'text-zinc-400 hover:text-zinc-200'
+                      }`}
+                    >
+                      Member Of ({permissionModal.pgMemberOf.length})
+                    </button>
                   </div>
 
-                  {!permissionModal.pgSuperuser && (
-                    <div>
-                      <div className="flex items-center justify-between mb-1.5">
-                        <span className="font-semibold text-zinc-300">Schema &amp; Table Privileges (public schema)</span>
-                        <div className="flex items-center gap-2 text-[10px]">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setPermissionModal((prev) => ({
+                  {permissionModal.pgTab === 'memberOf' ? (
+                    <div className="border border-[#2c303c] p-3 rounded-lg bg-[#14151a] space-y-3">
+                      <span className="font-semibold text-zinc-300 block">Role Memberships</span>
+                      {permissionModal.isLoadingGrants ? (
+                        <div className="text-[11px] text-zinc-400 font-mono">Loading role memberships...</div>
+                      ) : permissionModal.pgMemberOf.length === 0 ? (
+                        <p className="text-[11px] text-zinc-500">Not a member of any roles.</p>
+                      ) : (
+                        <div className="flex flex-wrap gap-1.5">
+                          {permissionModal.pgMemberOf.map((roleName) => (
+                            <span
+                              key={roleName}
+                              className="inline-flex items-center gap-1.5 px-2 py-1 rounded bg-purple-500/15 border border-purple-500/30 text-purple-200 font-mono text-[11px]"
+                            >
+                              <span>{roleName}</span>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setPermissionModal((prev) => ({
+                                    ...prev,
+                                    pgMemberOf: prev.pgMemberOf.filter((r) => r !== roleName),
+                                  }))
+                                }
+                                className="text-zinc-400 hover:text-rose-400 cursor-pointer"
+                                title={`Revoke ${roleName}`}
+                              >
+                                <X className="h-3 w-3" />
+                              </button>
+                            </span>
+                          ))}
+                        </div>
+                      )}
+
+                      <div className="flex items-center gap-2 pt-2 border-t border-[#232530]">
+                        <select
+                          value={permissionModal.pgRoleToAdd}
+                          onChange={(e) =>
+                            setPermissionModal((prev) => ({ ...prev, pgRoleToAdd: e.target.value }))
+                          }
+                          className="flex-1 bg-[#131419] px-2.5 py-1.5 rounded text-xs text-zinc-100 border border-[#2c303c] focus:outline-none font-mono"
+                        >
+                          <option value="">Select role to grant...</option>
+                          {users
+                            .filter(
+                              (r) =>
+                                r.username !== permissionModal.user?.username &&
+                                !permissionModal.pgMemberOf.includes(r.username)
+                            )
+                            .map((r) => (
+                              <option key={r.username} value={r.username}>
+                                {r.username}
+                              </option>
+                            ))}
+                        </select>
+                        <button
+                          type="button"
+                          disabled={!permissionModal.pgRoleToAdd}
+                          onClick={() =>
+                            setPermissionModal((prev) => {
+                              if (!prev.pgRoleToAdd || prev.pgMemberOf.includes(prev.pgRoleToAdd)) return prev;
+                              return {
                                 ...prev,
-                                selectedPrivileges: ['SELECT'],
-                              }))
-                            }
-                            className="text-blue-400 hover:underline cursor-pointer"
-                          >
-                            Read Only
-                          </button>
-                          <span>•</span>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setPermissionModal((prev) => ({
-                                ...prev,
-                                selectedPrivileges: ['SELECT', 'INSERT', 'UPDATE', 'DELETE'],
-                              }))
-                            }
-                            className="text-blue-400 hover:underline cursor-pointer"
-                          >
-                            Read &amp; Write
-                          </button>
-                          <span>•</span>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setPermissionModal((prev) => ({
-                                ...prev,
-                                selectedPrivileges: ['ALL PRIVILEGES'],
-                              }))
-                            }
-                            className="text-amber-400 hover:underline cursor-pointer"
-                          >
-                            All Privileges
-                          </button>
-                          <span>•</span>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setPermissionModal((prev) => ({
-                                ...prev,
-                                selectedPrivileges: [],
-                              }))
-                            }
-                            className="text-zinc-400 hover:underline cursor-pointer"
-                          >
-                            Clear
-                          </button>
+                                pgMemberOf: [...prev.pgMemberOf, prev.pgRoleToAdd],
+                                pgRoleToAdd: '',
+                              };
+                            })
+                          }
+                          className="px-3 py-1.5 rounded bg-purple-600 hover:bg-purple-500 text-white text-xs font-medium cursor-pointer disabled:opacity-40"
+                        >
+                          Grant Role
+                        </button>
+                      </div>
+                      <p className="text-[10px] text-zinc-500">
+                        Changes to role memberships (<code className="font-mono">GRANT</code> / <code className="font-mono">REVOKE</code>) are applied atomically when you click Save Permissions.
+                      </p>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="border border-[#2c303c] p-3 rounded-lg bg-[#14151a] space-y-2.5">
+                        <label className="flex items-center gap-2 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={permissionModal.pgCanLogin}
+                            onChange={(e) => setPermissionModal((prev) => ({ ...prev, pgCanLogin: e.target.checked }))}
+                            className="rounded"
+                          />
+                          <div>
+                            <span className="font-semibold text-zinc-200">Can Login (LOGIN)</span>
+                            <p className="text-[10px] text-zinc-500">Allows role to connect to the database directly.</p>
+                          </div>
+                        </label>
+
+                        <label className="flex items-center gap-2 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={permissionModal.pgSuperuser}
+                            onChange={(e) => setPermissionModal((prev) => ({ ...prev, pgSuperuser: e.target.checked }))}
+                            className="rounded"
+                          />
+                          <div>
+                            <span className="font-semibold text-rose-300">Superuser (SUPERUSER)</span>
+                            <p className="text-[10px] text-zinc-500">Full administrative powers across the entire database cluster.</p>
+                          </div>
+                        </label>
+
+                        <label className="flex items-center gap-2 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={permissionModal.pgCreateDb}
+                            onChange={(e) => setPermissionModal((prev) => ({ ...prev, pgCreateDb: e.target.checked }))}
+                            className="rounded"
+                          />
+                          <div>
+                            <span className="font-semibold text-zinc-200">Create Database (CREATEDB)</span>
+                            <p className="text-[10px] text-zinc-500">Permits role to create new PostgreSQL databases.</p>
+                          </div>
+                        </label>
+
+                        <label className="flex items-center gap-2 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={permissionModal.pgCreateRole}
+                            onChange={(e) => setPermissionModal((prev) => ({ ...prev, pgCreateRole: e.target.checked }))}
+                            className="rounded"
+                          />
+                          <div>
+                            <span className="font-semibold text-zinc-200">Create Roles (CREATEROLE)</span>
+                            <p className="text-[10px] text-zinc-500">Permits role to create other users and roles.</p>
+                          </div>
+                        </label>
+
+                        <div className="grid grid-cols-2 gap-2.5 pt-2 border-t border-[#232530]">
+                          <div>
+                            <label className="block text-zinc-400 text-[11px] mb-1">CONNECTION LIMIT</label>
+                            <input
+                              type="number"
+                              value={permissionModal.pgConnLimit}
+                              onChange={(e) => setPermissionModal((prev) => ({ ...prev, pgConnLimit: e.target.value }))}
+                              placeholder="-1 (unlimited)"
+                              className="w-full bg-[#131419] px-2 py-1 rounded text-xs text-zinc-100 border border-[#2c303c] focus:border-blue-500 focus:outline-none font-mono"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-zinc-400 text-[11px] mb-1">VALID UNTIL</label>
+                            <input
+                              type="text"
+                              value={permissionModal.pgValidUntil}
+                              onChange={(e) => setPermissionModal((prev) => ({ ...prev, pgValidUntil: e.target.value }))}
+                              placeholder="e.g. 2027-12-31 or blank"
+                              className="w-full bg-[#131419] px-2 py-1 rounded text-xs text-zinc-100 border border-[#2c303c] focus:border-blue-500 focus:outline-none font-mono"
+                            />
+                          </div>
                         </div>
                       </div>
-                      <div className="grid grid-cols-3 sm:grid-cols-4 gap-1.5 p-2.5 bg-[#14151a] rounded border border-[#282a36]">
-                        {POSTGRES_OBJECT_PRIVILEGES.map((priv) => {
-                          const isChecked =
-                            permissionModal.selectedPrivileges.includes('ALL PRIVILEGES') ||
-                            permissionModal.selectedPrivileges.includes(priv);
-                          return (
-                            <label
-                              key={priv}
-                              className={`flex items-center gap-1.5 p-1 rounded cursor-pointer transition-colors ${
-                                isChecked ? 'text-zinc-100 bg-blue-500/10' : 'text-zinc-400 hover:text-zinc-200'
-                              }`}
-                            >
-                              <input
-                                type="checkbox"
-                                checked={isChecked}
-                                onChange={() => handleTogglePrivilege(priv)}
-                                className="rounded"
-                              />
-                              <span className="truncate text-[11px] font-mono">{priv}</span>
-                            </label>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  )}
 
-                  {/* Existing Grants Output */}
-                  {permissionModal.rawGrants.length > 0 && (
-                    <div>
-                      <span className="text-zinc-400 block mb-1 font-medium">Detected Table Grants:</span>
-                      <pre className="p-2 bg-[#101115] rounded border border-[#22242c] font-mono text-[10px] text-zinc-400 overflow-x-auto max-h-24">
-                        {permissionModal.rawGrants.join('\n')}
-                      </pre>
-                    </div>
+                      {!permissionModal.pgSuperuser && (
+                        <div>
+                          <div className="flex items-center justify-between mb-1.5">
+                            <span className="font-semibold text-zinc-300">Schema &amp; Table Privileges (public schema)</span>
+                            <div className="flex items-center gap-2 text-[10px]">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setPermissionModal((prev) => ({
+                                    ...prev,
+                                    selectedPrivileges: ['SELECT'],
+                                  }))
+                                }
+                                className="text-blue-400 hover:underline cursor-pointer"
+                              >
+                                Read Only
+                              </button>
+                              <span>•</span>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setPermissionModal((prev) => ({
+                                    ...prev,
+                                    selectedPrivileges: ['SELECT', 'INSERT', 'UPDATE', 'DELETE'],
+                                  }))
+                                }
+                                className="text-blue-400 hover:underline cursor-pointer"
+                              >
+                                Read &amp; Write
+                              </button>
+                              <span>•</span>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setPermissionModal((prev) => ({
+                                    ...prev,
+                                    selectedPrivileges: ['ALL PRIVILEGES'],
+                                  }))
+                                }
+                                className="text-amber-400 hover:underline cursor-pointer"
+                              >
+                                All Privileges
+                              </button>
+                              <span>•</span>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setPermissionModal((prev) => ({
+                                    ...prev,
+                                    selectedPrivileges: [],
+                                  }))
+                                }
+                                className="text-zinc-400 hover:underline cursor-pointer"
+                              >
+                                Clear
+                              </button>
+                            </div>
+                          </div>
+                          <div className="grid grid-cols-3 sm:grid-cols-4 gap-1.5 p-2.5 bg-[#14151a] rounded border border-[#282a36]">
+                            {POSTGRES_OBJECT_PRIVILEGES.map((priv) => {
+                              const isChecked =
+                                permissionModal.selectedPrivileges.includes('ALL PRIVILEGES') ||
+                                permissionModal.selectedPrivileges.includes(priv);
+                              return (
+                                <label
+                                  key={priv}
+                                  className={`flex items-center gap-1.5 p-1 rounded cursor-pointer transition-colors ${
+                                    isChecked ? 'text-zinc-100 bg-blue-500/10' : 'text-zinc-400 hover:text-zinc-200'
+                                  }`}
+                                >
+                                  <input
+                                    type="checkbox"
+                                    checked={isChecked}
+                                    onChange={() => handleTogglePrivilege(priv)}
+                                    className="rounded"
+                                  />
+                                  <span className="truncate text-[11px] font-mono">{priv}</span>
+                                </label>
+                              );
+                            })}
+                          </div>
+                          <label className="flex items-center gap-2 cursor-pointer mt-2">
+                            <input
+                              type="checkbox"
+                              checked={permissionModal.pgApplyToFutureTables}
+                              onChange={(e) =>
+                                setPermissionModal((prev) => ({ ...prev, pgApplyToFutureTables: e.target.checked }))
+                              }
+                              className="rounded"
+                            />
+                            <span className="text-zinc-300 text-[11px]">
+                              Apply to future tables (<code className="font-mono text-zinc-400">ALTER DEFAULT PRIVILEGES</code>)
+                            </span>
+                          </label>
+                        </div>
+                      )}
+
+                      {/* Existing Grants Output */}
+                      {permissionModal.rawGrants.length > 0 && (
+                        <div>
+                          <span className="text-zinc-400 block mb-1 font-medium">Detected Table Grants:</span>
+                          <pre className="p-2 bg-[#101115] rounded border border-[#22242c] font-mono text-[10px] text-zinc-400 overflow-x-auto max-h-24">
+                            {permissionModal.rawGrants.join('\n')}
+                          </pre>
+                        </div>
+                      )}
+                    </>
                   )}
                 </div>
               )}
@@ -3067,6 +4318,189 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                   className="px-4 py-1.5 rounded bg-blue-600 hover:bg-blue-500 text-white font-medium shadow transition-colors cursor-pointer disabled:opacity-50"
                 >
                   {passwordModal.isExecuting ? 'Saving...' : 'Change Password'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* MSSQL DELETE LOGIN MODAL */}
+      {/* ========================================================================= */}
+      {mssqlDeleteModal.isOpen && mssqlDeleteModal.user && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+          onClick={() => !mssqlDeleteModal.isExecuting && setMssqlDeleteModal((prev) => ({ ...prev, isOpen: false }))}
+        >
+          <div
+            className="w-full max-w-lg bg-[#1e1f26] border border-[#2f3241] rounded-xl shadow-2xl flex flex-col text-xs text-zinc-200 overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header */}
+            <div className="flex items-center justify-between px-4 py-3 border-b border-[#282a36] bg-[#16171d]">
+              <div className="flex items-center gap-2">
+                <Trash2 className="h-4 w-4 text-rose-400" />
+                <h3 className="font-semibold text-sm text-white">
+                  Delete SQL Server Login:{' '}
+                  <span className="font-mono text-rose-300">{mssqlDeleteModal.user.username}</span>
+                </h3>
+              </div>
+              <button
+                type="button"
+                disabled={mssqlDeleteModal.isExecuting}
+                onClick={() => setMssqlDeleteModal((prev) => ({ ...prev, isOpen: false }))}
+                className="text-zinc-400 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {/* Body */}
+            <form onSubmit={handleConfirmMssqlDelete} className="p-4 space-y-3 max-h-[75vh] overflow-y-auto">
+              {mssqlDeleteModal.isLoading ? (
+                <div className="py-6 text-center text-zinc-400">
+                  Inspecting mapped database users and active sessions...
+                </div>
+              ) : (
+                <>
+                  {/* Active Sessions */}
+                  <div className="border border-[#2c303c] rounded bg-[#14151a] p-2.5 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="font-semibold text-zinc-300">
+                        Active Sessions ({mssqlDeleteModal.activeSessions.length})
+                      </span>
+                    </div>
+                    {mssqlDeleteModal.sessionsError ? (
+                      <p className="text-[11px] text-amber-400">{mssqlDeleteModal.sessionsError}</p>
+                    ) : mssqlDeleteModal.activeSessions.length === 0 ? (
+                      <p className="text-[11px] text-zinc-400">No active sessions found for this login.</p>
+                    ) : (
+                      <>
+                        <div className="p-2 rounded bg-amber-500/10 border border-amber-500/30 text-amber-300 text-[11px] flex items-start gap-2">
+                          <AlertCircle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+                          <span>
+                            SQL Server will reject <code className="font-mono">DROP LOGIN</code> while this login has active sessions.
+                          </span>
+                        </div>
+                        <div className="max-h-28 overflow-y-auto space-y-1">
+                          {mssqlDeleteModal.activeSessions.map((s) => (
+                            <div
+                              key={s.sessionId}
+                              className="flex items-center justify-between px-2 py-1 rounded bg-[#1a1c24] text-[11px] font-mono text-zinc-300"
+                            >
+                              <span>
+                                SPID {s.sessionId} ({s.status})
+                              </span>
+                              <span className="text-zinc-400 truncate max-w-[260px]">
+                                {s.dbName || '-'} · {s.hostName || '-'} · {s.programName || '-'}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                        <label className="flex items-center gap-2 cursor-pointer pt-1">
+                          <input
+                            type="checkbox"
+                            checked={mssqlDeleteModal.killActiveSessions}
+                            onChange={(e) =>
+                              setMssqlDeleteModal((prev) => ({ ...prev, killActiveSessions: e.target.checked }))
+                            }
+                            className="rounded"
+                          />
+                          <span className="text-zinc-200">
+                            Terminate active sessions (<code className="font-mono text-rose-300">KILL</code>) before dropping login
+                          </span>
+                        </label>
+                      </>
+                    )}
+                  </div>
+
+                  {/* Mapped Databases */}
+                  <div className="border border-[#2c303c] rounded bg-[#14151a] p-2.5 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="font-semibold text-zinc-300">
+                        Mapped Database Users ({mssqlDeleteModal.mappedUsers.length})
+                      </span>
+                      {mssqlDeleteModal.mappedUsers.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setMssqlDeleteModal((prev) => ({
+                              ...prev,
+                              selectedDatabases:
+                                prev.selectedDatabases.length === prev.mappedUsers.length
+                                  ? []
+                                  : prev.mappedUsers.map((m) => m.database),
+                            }))
+                          }
+                          className="text-[10px] text-amber-400 hover:underline cursor-pointer"
+                        >
+                          {mssqlDeleteModal.selectedDatabases.length === mssqlDeleteModal.mappedUsers.length
+                            ? 'Deselect All'
+                            : 'Select All'}
+                        </button>
+                      )}
+                    </div>
+                    {mssqlDeleteModal.mappedUsers.length === 0 ? (
+                      <p className="text-[11px] text-zinc-400">
+                        No mapped database users found across online databases.
+                      </p>
+                    ) : (
+                      <div className="max-h-36 overflow-y-auto space-y-1">
+                        {mssqlDeleteModal.mappedUsers.map((m) => {
+                          const checked = mssqlDeleteModal.selectedDatabases.includes(m.database);
+                          return (
+                            <label
+                              key={`${m.database}:${m.dbUsername}`}
+                              className="flex items-center justify-between px-2 py-1 rounded bg-[#1a1c24] cursor-pointer hover:bg-[#232632]"
+                            >
+                              <div className="flex items-center gap-2">
+                                <input
+                                  type="checkbox"
+                                  checked={checked}
+                                  onChange={(e) =>
+                                    setMssqlDeleteModal((prev) => ({
+                                      ...prev,
+                                      selectedDatabases: e.target.checked
+                                        ? [...prev.selectedDatabases, m.database]
+                                        : prev.selectedDatabases.filter((d) => d !== m.database),
+                                    }))
+                                  }
+                                  className="rounded"
+                                />
+                                <span className="font-mono text-zinc-100">{m.database}</span>
+                              </div>
+                              <span className="font-mono text-[11px] text-zinc-400">
+                                user: {m.dbUsername}
+                              </span>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    )}
+                    <p className="text-[10px] text-zinc-400">
+                      Dropping mapped users prevents orphaned database users after <code className="font-mono">DROP LOGIN</code>.
+                    </p>
+                  </div>
+                </>
+              )}
+
+              {/* Footer */}
+              <div className="pt-2 flex items-center justify-end gap-2 border-t border-[#282a36]">
+                <button
+                  type="button"
+                  disabled={mssqlDeleteModal.isExecuting}
+                  onClick={() => setMssqlDeleteModal((prev) => ({ ...prev, isOpen: false }))}
+                  className="px-3 py-1.5 rounded text-zinc-400 hover:text-white hover:bg-[#282a36] cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={mssqlDeleteModal.isLoading || mssqlDeleteModal.isExecuting}
+                  className="px-4 py-1.5 rounded bg-rose-600 hover:bg-rose-500 text-white font-semibold shadow transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  {mssqlDeleteModal.isExecuting ? 'Deleting...' : 'Delete Login'}
                 </button>
               </div>
             </form>

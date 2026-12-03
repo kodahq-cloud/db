@@ -57,3 +57,10 @@ export function quoteMySqlString(value: string): string {
 export function quoteMySqlAccount(user: string, host: string): string {
   return `${quoteSqlIdentifier('mysql', user)}@${quoteSqlIdentifier('mysql', host)}`;
 }
+
+/**
+ * Quotes a string as an MSSQL Unicode literal (`N'...'`), escaping single quotes.
+ */
+export function mssqlString(value: string): string {
+  return `N'${value.replace(/'/g, "''")}'`;
+}

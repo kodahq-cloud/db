@@ -74,6 +74,7 @@ export const MongoCollectionModal: React.FC<MongoCollectionModalProps> = ({
         sql,
         limit: 500,
         offset: 0,
+        skipHistory: true,
       } as any);
     },
     [connectionId, database]

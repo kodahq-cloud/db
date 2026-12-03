@@ -65,7 +65,7 @@ func newMySQLConfig(cfg store.ConnectionConfig, host string, port int) (*mysqldr
 	if strings.TrimSpace(cfg.OptionsJSON) != "" {
 		var opts mysqlOptions
 		if err := json.Unmarshal([]byte(cfg.OptionsJSON), &opts); err == nil {
-			if sock := strings.TrimSpace(opts.UnixSocket); sock != "" {
+			if sock := strings.TrimSpace(opts.UnixSocket); sock != "" && !cfg.SSHEnabled {
 				mc.Net = "unix"
 				mc.Addr = sock
 			}

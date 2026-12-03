@@ -151,12 +151,12 @@ const CAPABILITY_MAP: Record<string, DriverCapabilities> = {
     supportsSqlParameters: true,
     supportsErDiagram: false,
     supportsMoveTable: true,
-    supportsDatabaseAlter: true,
+    supportsDatabaseAlter: false,
     supportsSqlDmlCopy: true,
     supportsDocumentView: false,
     supportsAggregationPipeline: false,
     supportsVectorSearch: true,
-    backupToolLabel: 'SQL / Native',
+    backupToolLabel: 'Portable SQL',
   },
   postgres: {
     ...DEFAULT_RELATIONAL,
@@ -186,6 +186,7 @@ const CAPABILITY_MAP: Record<string, DriverCapabilities> = {
     identifierQuote: '`',
     systemDatabases: ['information_schema', 'mysql', 'performance_schema', 'sys'],
     supportsTableEngines: true,
+    supportsPartitions: true,
     supportsUpsertOnDuplicateKey: true,
     backupToolLabel: 'mysqldump',
   },
@@ -196,6 +197,7 @@ const CAPABILITY_MAP: Record<string, DriverCapabilities> = {
     identifierQuote: '`',
     systemDatabases: ['information_schema', 'mysql', 'performance_schema', 'sys'],
     supportsTableEngines: true,
+    supportsPartitions: true,
     supportsUpsertOnDuplicateKey: true,
     // Sequences exist in MariaDB 10.3+ only; MySQL has none.
     supportsSequences: true,
@@ -206,6 +208,7 @@ const CAPABILITY_MAP: Record<string, DriverCapabilities> = {
     defaultDatabase: 'main',
     defaultPort: 0,
     supportsMoveTable: false,
+    supportsVacuumAnalyze: true,
     backupToolLabel: 'sqlite3',
   },
   mssql: {
@@ -214,6 +217,11 @@ const CAPABILITY_MAP: Record<string, DriverCapabilities> = {
     defaultPort: 1433,
     identifierQuote: '[]',
     hasSeparateSchemas: true,
+    systemDatabases: ['master', 'model', 'msdb', 'tempdb'],
+    systemSchemas: ['sys', 'INFORMATION_SCHEMA', 'guest'],
+    supportsIdentityColumns: true,
+    supportsSequences: true,
+    supportsSavepoints: true,
     backupToolLabel: 'sqlcmd',
   },
   oracle: {
@@ -221,6 +229,8 @@ const CAPABILITY_MAP: Record<string, DriverCapabilities> = {
     defaultDatabase: 'ORCL',
     defaultPort: 1521,
     hasSeparateSchemas: true,
+    supportsMoveTable: false,
+    supportsDatabaseAlter: false,
     backupToolLabel: 'sqlplus',
   },
   mongodb: {
@@ -339,6 +349,7 @@ export function getDriverCapabilities(driver?: string | null): DriverCapabilitie
   const key = (driver || '').toLowerCase().trim();
   if (key === 'es') return CAPABILITY_MAP.elasticsearch;
   if (key === 'mongo') return CAPABILITY_MAP.mongodb;
+  if (key === 'sqlserver') return CAPABILITY_MAP.mssql;
   return CAPABILITY_MAP[key] || DEFAULT_RELATIONAL;
 }
 

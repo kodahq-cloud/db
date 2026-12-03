@@ -514,5 +514,3 @@ func (u *UpdateService) ApplyUpdate(filePath string) error {
 
 	return nil
 }
-
-

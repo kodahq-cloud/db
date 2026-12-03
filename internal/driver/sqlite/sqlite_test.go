@@ -3,6 +3,7 @@ package sqlite
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"net/url"
 	"os"
@@ -65,8 +66,8 @@ func TestGetTableStructureIndexesAndForeignKeys(t *testing.T) {
 	if err != nil {
 		t.Fatalf("posts structure: %v", err)
 	}
-	if posts.Columns[0].IsAutoIncr {
-		t.Fatalf("expected posts.id (INTEGER PRIMARY KEY without AUTOINCREMENT) not to be auto-increment")
+	if !posts.Columns[0].IsAutoIncr {
+		t.Fatalf("expected posts.id (rowid-alias INTEGER PRIMARY KEY) to be auto-increment")
 	}
 	if len(posts.ForeignKeys) != 1 || posts.ForeignKeys[0].RefTable != "users" || posts.ForeignKeys[0].OnDelete != "CASCADE" {
 		t.Fatalf("unexpected foreign keys: %+v", posts.ForeignKeys)
@@ -474,8 +475,8 @@ func TestGetTableStructure_AutoIncrementAndGeneratedColumns(t *testing.T) {
 	if err != nil {
 		t.Fatalf("plain_pk structure: %v", err)
 	}
-	if plain.Columns[0].IsAutoIncr {
-		t.Fatalf("plain INTEGER PRIMARY KEY should not be marked IsAutoIncr even when another column defaults to 'AUTOINCREMENT'")
+	if !plain.Columns[0].IsAutoIncr {
+		t.Fatalf("plain INTEGER PRIMARY KEY on rowid table should be marked IsAutoIncr")
 	}
 	if plain.Columns[2].ColumnKind != "VIRTUAL" || plain.Columns[3].ColumnKind != "STORED" {
 		t.Fatalf("unexpected generated column kinds: vcol=%q scol=%q", plain.Columns[2].ColumnKind, plain.Columns[3].ColumnKind)
@@ -597,5 +598,385 @@ func TestNonMainMetadataBusyDuringOpenTx(t *testing.T) {
 	_, err = drv.ListObjects(ctx, "temp", "temp")
 	if err == nil || !strings.Contains(err.Error(), "connection busy: a transaction is open in another tab") {
 		t.Fatalf("expected busy error for non-main schema during open tx, got: %v", err)
+	}
+}
+
+func TestPrimaryKeyOrder(t *testing.T) {
+	drv := newTestDriver(t)
+	ctx := context.Background()
+
+	if _, err := drv.Execute(ctx, driver.QueryRequest{SQL: `CREATE TABLE cpk (b TEXT, a TEXT, PRIMARY KEY (a, b));`}); err != nil {
+		t.Fatalf("setup: %v", err)
+	}
+
+	st, err := drv.GetTableStructure(ctx, "main", "main", "cpk")
+	if err != nil {
+		t.Fatalf("GetTableStructure: %v", err)
+	}
+	if len(st.PrimaryKeys) != 2 || st.PrimaryKeys[0] != "a" || st.PrimaryKeys[1] != "b" {
+		t.Fatalf("expected PrimaryKeys [a b], got %v", st.PrimaryKeys)
+	}
+}
+
+func TestAutoIncrDetection(t *testing.T) {
+	drv := newTestDriver(t)
+	ctx := context.Background()
+
+	_, err := drv.Execute(ctx, driver.QueryRequest{SQL: `
+		CREATE TABLE a (id INTEGER PRIMARY KEY);
+		CREATE TABLE b (id INTEGER PRIMARY KEY DESC);
+		CREATE TABLE c (id INTEGER PRIMARY KEY) WITHOUT ROWID;
+		CREATE TABLE w (id INT PRIMARY KEY);
+		CREATE TABLE auto_t (id INTEGER PRIMARY KEY AUTOINCREMENT);
+	`})
+	if err != nil {
+		t.Fatalf("setup: %v", err)
+	}
+
+	cases := []struct {
+		table    string
+		expected bool
+	}{
+		{"a", true},
+		{"b", false},
+		{"c", false},
+		{"w", false},
+		{"auto_t", true},
+	}
+
+	for _, tc := range cases {
+		st, err := drv.GetTableStructure(ctx, "main", "main", tc.table)
+		if err != nil {
+			t.Fatalf("GetTableStructure(%s): %v", tc.table, err)
+		}
+		if len(st.Columns) == 0 {
+			t.Fatalf("%s: expected columns", tc.table)
+		}
+		if st.Columns[0].IsAutoIncr != tc.expected {
+			t.Fatalf("table %s: expected IsAutoIncr=%v, got %v", tc.table, tc.expected, st.Columns[0].IsAutoIncr)
+		}
+	}
+}
+
+func TestGetTableStructureMissingTable(t *testing.T) {
+	drv := newTestDriver(t)
+	ctx := context.Background()
+
+	if _, err := drv.Execute(ctx, driver.QueryRequest{SQL: `CREATE TABLE existing (id INTEGER PRIMARY KEY);`}); err != nil {
+		t.Fatalf("setup: %v", err)
+	}
+
+	_, err := drv.GetTableStructure(ctx, "main", "main", "nope")
+	if err == nil || !strings.Contains(err.Error(), "not found") {
+		t.Fatalf("expected not found error, got: %v", err)
+	}
+}
+
+func TestListObjectsCancelledContext(t *testing.T) {
+	drv := newTestDriver(t)
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+
+	_, err := drv.ListObjects(ctx, "main", "main")
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("expected context.Canceled, got: %v", err)
+	}
+}
+
+func TestListObjectsFilters(t *testing.T) {
+	drv := newTestDriver(t)
+	ctx := context.Background()
+
+	_, err := drv.Execute(ctx, driver.QueryRequest{SQL: `
+		CREATE TABLE sqlite1data (id INTEGER PRIMARY KEY);
+		CREATE TABLE seq_holder (id INTEGER PRIMARY KEY AUTOINCREMENT, v TEXT);
+		CREATE VIRTUAL TABLE ft USING fts5(content);
+	`})
+	if err != nil {
+		t.Fatalf("setup: %v", err)
+	}
+
+	objs, err := drv.ListObjects(ctx, "main", "main")
+	if err != nil {
+		t.Fatalf("ListObjects: %v", err)
+	}
+
+	counts := map[string]driver.ObjectSummary{}
+	dupCount := map[string]int{}
+	for _, obj := range objs {
+		counts[obj.Name] = obj
+		dupCount[obj.Name]++
+	}
+
+	if _, ok := counts["sqlite1data"]; !ok {
+		t.Fatalf("expected sqlite1data to be listed, got: %+v", objs)
+	}
+	if ft, ok := counts["ft"]; !ok || dupCount["ft"] != 1 {
+		t.Fatalf("expected virtual table ft to be listed once, got count=%d objs=%+v", dupCount["ft"], objs)
+	} else if ft.Type != "table" || ft.Comment != "virtual" {
+		t.Fatalf("expected ft to have Type=table Comment=virtual, got: %+v", ft)
+	}
+
+	for _, forbidden := range []string{"sqlite_sequence", "ft_data", "ft_config", "ft_content", "ft_docsize", "ft_idx"} {
+		if _, ok := counts[forbidden]; ok {
+			t.Fatalf("expected %q to be excluded from ListObjects, got: %+v", forbidden, objs)
+		}
+	}
+}
+
+func TestApplyChangesByRowid(t *testing.T) {
+	drv := newTestDriver(t)
+	ctx := context.Background()
+
+	_, err := drv.Execute(ctx, driver.QueryRequest{SQL: `
+		CREATE TABLE nopk (a TEXT, b INTEGER);
+		INSERT INTO nopk (a, b) VALUES ('dup', 10), ('dup', 10);
+	`})
+	if err != nil {
+		t.Fatalf("setup: %v", err)
+	}
+
+	st, err := drv.GetTableStructure(ctx, "main", "main", "nopk")
+	if err != nil {
+		t.Fatalf("GetTableStructure: %v", err)
+	}
+	if len(st.Columns) != 2 {
+		t.Fatalf("expected 2 columns, got %d", len(st.Columns))
+	}
+	if len(st.PrimaryKeys) != 1 || st.PrimaryKeys[0] != "rowid" {
+		t.Fatalf("expected PrimaryKeys=[rowid], got %v", st.PrimaryKeys)
+	}
+
+	// SELECT * without rowid should not mutate returned columns or claim editability.
+	plainRes, err := drv.Execute(ctx, driver.QueryRequest{SQL: "SELECT * FROM nopk ORDER BY rowid"})
+	if err != nil {
+		t.Fatalf("plain select: %v", err)
+	}
+	if plainRes.IsEditable {
+		t.Fatalf("expected IsEditable=false when rowid is not in result columns")
+	}
+
+	// SELECT rowid, * exposes rowid and marks the result editable.
+	res, err := drv.Execute(ctx, driver.QueryRequest{SQL: "SELECT rowid, * FROM nopk ORDER BY rowid"})
+	if err != nil {
+		t.Fatalf("select with rowid: %v", err)
+	}
+	if !res.IsEditable || res.SourceTable != "nopk" || len(res.PrimaryKeys) != 1 || res.PrimaryKeys[0] != "rowid" {
+		t.Fatalf("unexpected editable metadata: isEditable=%v sourceTable=%q primaryKeys=%v", res.IsEditable, res.SourceTable, res.PrimaryKeys)
+	}
+
+	// GenerateDMLPreview maps __dhub_rowid -> rowid and preserves _rowid_/rowid.
+	preview, err := drv.GenerateDMLPreview("main", "main", "nopk", []driver.RowChange{
+		{
+			Type:       "update",
+			PrimaryKey: map[string]any{"__dhub_rowid": int64(2)},
+			Changes:    map[string]any{"a": "changed"},
+		},
+		{
+			Type:       "delete",
+			PrimaryKey: map[string]any{"_rowid_": int64(1)},
+		},
+	})
+	if err != nil {
+		t.Fatalf("GenerateDMLPreview: %v", err)
+	}
+	if len(preview) != 2 {
+		t.Fatalf("expected 2 preview statements, got %d", len(preview))
+	}
+	if preview[0] != `UPDATE "nopk" SET "a" = 'changed' WHERE "rowid" = 2;` {
+		t.Fatalf("unexpected update preview: %s", preview[0])
+	}
+	if preview[1] != `DELETE FROM "nopk" WHERE "_rowid_" = 1;` {
+		t.Fatalf("unexpected delete preview: %s", preview[1])
+	}
+
+	// Update only rowid=2 of two identical rows.
+	affected, err := drv.ApplyChanges(ctx, "main", "main", "nopk", []driver.RowChange{
+		{
+			Type:       "update",
+			PrimaryKey: map[string]any{"rowid": int64(2)},
+			Changes:    map[string]any{"a": "changed", "b": 20},
+		},
+	})
+	if err != nil {
+		t.Fatalf("ApplyChanges update: %v", err)
+	}
+	if affected != 1 {
+		t.Fatalf("expected 1 affected row, got %d", affected)
+	}
+
+	afterUpdate, err := drv.Execute(ctx, driver.QueryRequest{SQL: "SELECT rowid, a, b FROM nopk ORDER BY rowid"})
+	if err != nil {
+		t.Fatalf("query after update: %v", err)
+	}
+	if len(afterUpdate.Rows) != 2 {
+		t.Fatalf("expected 2 rows, got %d", len(afterUpdate.Rows))
+	}
+	if afterUpdate.Rows[0][1] != "dup" || afterUpdate.Rows[0][2].(int64) != 10 {
+		t.Fatalf("row 1 should be unchanged, got %+v", afterUpdate.Rows[0])
+	}
+	if afterUpdate.Rows[1][1] != "changed" || afterUpdate.Rows[1][2].(int64) != 20 {
+		t.Fatalf("row 2 should be updated, got %+v", afterUpdate.Rows[1])
+	}
+
+	// Delete only rowid=1 via __dhub_rowid.
+	affected, err = drv.ApplyChanges(ctx, "main", "main", "nopk", []driver.RowChange{
+		{
+			Type:       "delete",
+			PrimaryKey: map[string]any{"__dhub_rowid": int64(1)},
+		},
+	})
+	if err != nil {
+		t.Fatalf("ApplyChanges delete: %v", err)
+	}
+	if affected != 1 {
+		t.Fatalf("expected 1 deleted row, got %d", affected)
+	}
+
+	afterDelete, err := drv.Execute(ctx, driver.QueryRequest{SQL: "SELECT rowid, a, b FROM nopk ORDER BY rowid"})
+	if err != nil {
+		t.Fatalf("query after delete: %v", err)
+	}
+	if len(afterDelete.Rows) != 1 || afterDelete.Rows[0][0].(int64) != 2 {
+		t.Fatalf("expected only rowid=2 remaining, got %+v", afterDelete.Rows)
+	}
+}
+
+func TestRowidAliasFallbackAndExhaustion(t *testing.T) {
+	drv := newTestDriver(t)
+	ctx := context.Background()
+
+	_, err := drv.Execute(ctx, driver.QueryRequest{SQL: `
+		CREATE TABLE has_rowid_col (rowid TEXT, name TEXT);
+		INSERT INTO has_rowid_col (rowid, name) VALUES ('r1', 'alice'), ('r1', 'bob');
+		CREATE TABLE all_aliases (rowid TEXT, _rowid_ TEXT, oid TEXT);
+		INSERT INTO all_aliases VALUES ('a', 'b', 'c');
+	`})
+	if err != nil {
+		t.Fatalf("setup: %v", err)
+	}
+
+	st1, err := drv.GetTableStructure(ctx, "main", "main", "has_rowid_col")
+	if err != nil {
+		t.Fatalf("GetTableStructure(has_rowid_col): %v", err)
+	}
+	if len(st1.PrimaryKeys) != 1 || st1.PrimaryKeys[0] != "_rowid_" {
+		t.Fatalf("expected fallback PrimaryKeys=[_rowid_], got %v", st1.PrimaryKeys)
+	}
+
+	res, err := drv.Execute(ctx, driver.QueryRequest{SQL: "SELECT _rowid_, * FROM has_rowid_col ORDER BY _rowid_"})
+	if err != nil {
+		t.Fatalf("select _rowid_: %v", err)
+	}
+	if !res.IsEditable || len(res.PrimaryKeys) != 1 || res.PrimaryKeys[0] != "_rowid_" {
+		t.Fatalf("expected IsEditable=true with PrimaryKeys=[_rowid_], got isEditable=%v pks=%v", res.IsEditable, res.PrimaryKeys)
+	}
+
+	affected, err := drv.ApplyChanges(ctx, "main", "main", "has_rowid_col", []driver.RowChange{
+		{
+			Type:       "update",
+			PrimaryKey: map[string]any{"__dhub_rowid": int64(2)},
+			Changes:    map[string]any{"name": "bobby"},
+		},
+	})
+	if err != nil || affected != 1 {
+		t.Fatalf("ApplyChanges with _rowid_ fallback failed: affected=%d err=%v", affected, err)
+	}
+
+	check, err := drv.Execute(ctx, driver.QueryRequest{SQL: "SELECT name FROM has_rowid_col ORDER BY _rowid_"})
+	if err != nil {
+		t.Fatalf("verify: %v", err)
+	}
+	if check.Rows[0][0] != "alice" || check.Rows[1][0] != "bobby" {
+		t.Fatalf("unexpected rows after fallback update: %+v", check.Rows)
+	}
+
+	// When rowid, _rowid_, and oid are all user columns, rowid editing is disabled.
+	st2, err := drv.GetTableStructure(ctx, "main", "main", "all_aliases")
+	if err != nil {
+		t.Fatalf("GetTableStructure(all_aliases): %v", err)
+	}
+	if len(st2.PrimaryKeys) != 0 {
+		t.Fatalf("expected no PrimaryKeys when all rowid aliases are shadowed, got %v", st2.PrimaryKeys)
+	}
+	if _, err := drv.ApplyChanges(ctx, "main", "main", "all_aliases", []driver.RowChange{
+		{
+			Type:       "update",
+			PrimaryKey: map[string]any{"__dhub_rowid": int64(1)},
+			Changes:    map[string]any{"oid": "z"},
+		},
+	}); err == nil {
+		t.Fatalf("expected error when all rowid aliases are shadowed")
+	}
+}
+
+func TestWithoutRowidAndViewDoNotUseRowid(t *testing.T) {
+	drv := newTestDriver(t)
+	ctx := context.Background()
+
+	_, err := drv.Execute(ctx, driver.QueryRequest{SQL: `
+		CREATE TABLE wr (id TEXT PRIMARY KEY, val TEXT) WITHOUT ROWID;
+		INSERT INTO wr (id, val) VALUES ('k1', 'v1');
+		CREATE TABLE base_nopk (a TEXT);
+		INSERT INTO base_nopk (a) VALUES ('x');
+		CREATE VIEW v_nopk AS SELECT a FROM base_nopk;
+	`})
+	if err != nil {
+		t.Fatalf("setup: %v", err)
+	}
+
+	stWR, err := drv.GetTableStructure(ctx, "main", "main", "wr")
+	if err != nil {
+		t.Fatalf("GetTableStructure(wr): %v", err)
+	}
+	if len(stWR.PrimaryKeys) != 1 || stWR.PrimaryKeys[0] != "id" {
+		t.Fatalf("expected WITHOUT ROWID PrimaryKeys=[id], got %v", stWR.PrimaryKeys)
+	}
+
+	if _, err := drv.ApplyChanges(ctx, "main", "main", "wr", []driver.RowChange{
+		{
+			Type:       "update",
+			PrimaryKey: map[string]any{"__dhub_rowid": int64(1)},
+			Changes:    map[string]any{"val": "v2"},
+		},
+	}); err == nil {
+		t.Fatalf("expected error using __dhub_rowid on WITHOUT ROWID table")
+	}
+	if _, err := drv.ApplyChanges(ctx, "main", "main", "wr", []driver.RowChange{
+		{
+			Type:       "delete",
+			PrimaryKey: map[string]any{"_rowid_": int64(1)},
+		},
+	}); err == nil {
+		t.Fatalf("expected error using _rowid_ on WITHOUT ROWID table")
+	}
+
+	// Explicit PK on WITHOUT ROWID works normally.
+	affected, err := drv.ApplyChanges(ctx, "main", "main", "wr", []driver.RowChange{
+		{
+			Type:       "update",
+			PrimaryKey: map[string]any{"id": "k1"},
+			Changes:    map[string]any{"val": "v2"},
+		},
+	})
+	if err != nil || affected != 1 {
+		t.Fatalf("explicit PK update on WITHOUT ROWID failed: affected=%d err=%v", affected, err)
+	}
+
+	// View without PK must not expose rowid.
+	stView, err := drv.GetTableStructure(ctx, "main", "main", "v_nopk")
+	if err != nil {
+		t.Fatalf("GetTableStructure(v_nopk): %v", err)
+	}
+	if len(stView.PrimaryKeys) != 0 {
+		t.Fatalf("expected view to have no PrimaryKeys, got %v", stView.PrimaryKeys)
+	}
+	if _, err := drv.ApplyChanges(ctx, "main", "main", "v_nopk", []driver.RowChange{
+		{
+			Type:       "delete",
+			PrimaryKey: map[string]any{"__dhub_rowid": int64(1)},
+		},
+	}); err == nil {
+		t.Fatalf("expected error using __dhub_rowid on view")
 	}
 }

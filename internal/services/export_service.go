@@ -19,6 +19,7 @@ import (
 
 	"koda-db/internal/app"
 	"koda-db/internal/driver"
+	"koda-db/internal/driver/clickhouse"
 	"koda-db/internal/driver/postgres"
 	"koda-db/internal/manager"
 	"koda-db/internal/store"
@@ -36,7 +37,7 @@ type ExportRequest struct {
 	SQL           string `json:"sql"`
 	Format        string `json:"format"` // "csv" | "json" | "sql_insert"
 	FilePath      string `json:"filePath"`
-	Delimiter     string `json:"delimiter"`      // e.g. ",", ";", "\t"
+	Delimiter     string `json:"delimiter"` // e.g. ",", ";", "\t"
 	IncludeHeader bool   `json:"includeHeader"`
 	UseNativeCopy bool   `json:"useNativeCopy,omitempty"`
 }
@@ -401,7 +402,7 @@ func (e *ExportService) ExportToFile(req ExportRequest) (*ExportResult, error) {
 			cleanQ := strings.TrimSuffix(strings.TrimSpace(querySQL), ";")
 			copySQL := fmt.Sprintf("COPY (%s) TO STDOUT WITH (FORMAT csv, %s, DELIMITER '%s')", cleanQ, headerOpt, strings.ReplaceAll(delimChar, "'", "''"))
 			e.emitProgress(opID, "export", "running", 0, "Streaming via PostgreSQL COPY TO STDOUT...")
-			copied, cErr := pgDrv.CopyToWriter(ctx, req.Database, copySQL, bw)
+			copied, cErr := pgDrv.CopyToWriter(ctx, req.Database, req.Schema, copySQL, bw)
 			if cErr != nil {
 				e.emitProgress(opID, "export", "error", copied, cErr.Error())
 				return nil, fmt.Errorf("PostgreSQL COPY export failed: %w", cErr)
@@ -1009,8 +1010,12 @@ func (e *ExportService) ImportFileToTable(req ImportRequest) (*ImportResult, err
 
 	var batch []driver.RowChange
 	var totalImported int64
-	const batchSize = 250
+	batchSize := 250
 	pgDrv, isPgDrv := drv.(*postgres.PostgresDriver)
+	chDrv, isCHDrv := drv.(*clickhouse.ClickHouseDriver)
+	if isCHDrv {
+		batchSize = 50000
+	}
 	useNativeCopy := isPgDrv && req.UseNativeCopy && req.OnConflict != "do_nothing"
 
 	flushBatch := func() error {
@@ -1019,6 +1024,35 @@ func (e *ExportService) ImportFileToTable(req ImportRequest) (*ImportResult, err
 		}
 		if ctx.Err() != nil {
 			return ctx.Err()
+		}
+		if isCHDrv {
+			colSet := make([]string, 0, len(req.Mappings))
+			seenCol := make(map[string]bool)
+			for _, m := range req.Mappings {
+				if m.TableColumn != "" && !seenCol[m.TableColumn] {
+					seenCol[m.TableColumn] = true
+					colSet = append(colSet, m.TableColumn)
+				}
+			}
+			if len(colSet) > 0 {
+				batchRows := make([][]any, 0, len(batch))
+				for _, ch := range batch {
+					rowVals := make([]any, len(colSet))
+					for i, col := range colSet {
+						rowVals[i] = ch.Changes[col]
+					}
+					batchRows = append(batchRows, rowVals)
+				}
+				affected, cErr := chDrv.InsertBatchRows(ctx, req.Database, req.Schema, req.Table, colSet, batchRows)
+				if cErr != nil {
+					e.emitProgress(opID, "import", "error", totalImported, cErr.Error())
+					return fmt.Errorf("ClickHouse batch insert failed: %w", cErr)
+				}
+				totalImported += affected
+				batch = batch[:0]
+				e.emitProgress(opID, "import", "running", totalImported, fmt.Sprintf("Inserted %d rows...", totalImported))
+				return nil
+			}
 		}
 		if useNativeCopy {
 			colSet := make([]string, 0, len(req.Mappings))

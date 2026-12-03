@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -90,6 +91,14 @@ func (s *SchemaService) CompareSchemas(srcConnID, srcDB, srcSchema, dstConnID, d
 	if dstConn, cErr := s.store.GetConnection(ctx, dstConnID); cErr == nil && dstConn != nil {
 		dstDriverType = strings.ToLower(strings.TrimSpace(dstConn.Driver))
 	}
+	return s.compareSchemasWithDrivers(ctx, srcDrv, dstDrv, srcConnID, dstConnID, srcDB, srcSchema, dstDB, dstSchema, srcDriverType, dstDriverType)
+}
+
+func compareSchemasWithDrivers(ctx context.Context, srcDrv, dstDrv driver.DatabaseDriver, srcDB, srcSchema, dstDB, dstSchema, srcDriverType, dstDriverType string) (*SchemaDiffResult, error) {
+	return (*SchemaService)(nil).compareSchemasWithDrivers(ctx, srcDrv, dstDrv, "", "", srcDB, srcSchema, dstDB, dstSchema, srcDriverType, dstDriverType)
+}
+
+func (s *SchemaService) compareSchemasWithDrivers(ctx context.Context, srcDrv, dstDrv driver.DatabaseDriver, srcConnID, dstConnID, srcDB, srcSchema, dstDB, dstSchema, srcDriverType, dstDriverType string) (*SchemaDiffResult, error) {
 	effectiveDstSchema := dstSchema
 	if (dstDriverType == "mysql" || dstDriverType == "mariadb") && effectiveDstSchema == "" {
 		effectiveDstSchema = dstDB
@@ -391,7 +400,11 @@ func (s *SchemaService) CompareSchemas(srcConnID, srcDB, srcSchema, dstConnID, d
 						} else if dstDriverType == "mysql" || dstDriverType == "mariadb" {
 							alterStmts = append(alterStmts, fmt.Sprintf("ALTER TABLE %s ADD COLUMN %s;", qTable, buildMySQLColumnDefinitionWithOpts(dstDriverType, sc, srcStruct.Collation, crossEngineMySQL)))
 						} else if dstDriverType == "mssql" || dstDriverType == "sqlserver" {
-							alterStmts = append(alterStmts, fmt.Sprintf("ALTER TABLE %s ADD %s;", qTable, formatColumnDef(dstDriverType, sc)))
+							prefix := ""
+							if !sc.IsNullable && strings.TrimSpace(sc.DefaultValue) == "" {
+								prefix = "-- WARNING: NOT NULL column without default will fail if the table contains data\n"
+							}
+							alterStmts = append(alterStmts, fmt.Sprintf("%sALTER TABLE %s ADD %s;", prefix, qTable, formatColumnDef(dstDriverType, sc)))
 						} else if dstDriverType == "oracle" {
 							prefix := ""
 							if !sc.IsNullable && strings.TrimSpace(sc.DefaultValue) == "" {
@@ -470,7 +483,7 @@ func (s *SchemaService) CompareSchemas(srcConnID, srcDB, srcSchema, dstConnID, d
 						idxBody, _ := json.Marshal(map[string]any{"field_name": fieldName, "field_schema": fieldType})
 						alterStmts = append(alterStmts, fmt.Sprintf("PUT /collections/%s/index?wait=true\n%s", url.PathEscape(tblName), string(idxBody)))
 					} else if dstDriverType == "mongodb" || dstDriverType == "mongo" {
-						alterStmts = append(alterStmts, fmt.Sprintf("db.getCollection(%q).createIndex(%s, { name: %q, unique: %v });", tblName, buildMongoIndexKeysJSON(sIdx.Columns), sIdx.Name, sIdx.IsUnique))
+						alterStmts = append(alterStmts, buildMongoCreateIndexMigration(tblName, sIdx, srcStruct.DDL))
 					} else if dstDriverType == "clickhouse" {
 						expr := sIdx.Expression
 						if expr == "" {
@@ -504,7 +517,7 @@ func (s *SchemaService) CompareSchemas(srcConnID, srcDB, srcSchema, dstConnID, d
 						}
 						alterStmts = append(alterStmts, fmt.Sprintf("CREATE %sINDEX %s ON %s (%s);", uniqueKw, quoteIdentifier(dstDriverType, sIdx.Name), qTable, strings.Join(qIdxCols, ", ")))
 					}
-				} else if indexesDiffer(dstDriverType, sIdx, dIdx) {
+				} else if mongoOrStandardIndexesDiffer(dstDriverType, sIdx, dIdx, srcStruct.DDL, dstStruct.DDL) {
 					colDiffs = append(colDiffs, ColumnDiff{
 						ColumnName: "INDEX " + sIdx.Name,
 						Status:     "modified",
@@ -520,6 +533,8 @@ func (s *SchemaService) CompareSchemas(srcConnID, srcDB, srcSchema, dstConnID, d
 						}
 						idxBody, _ := json.Marshal(map[string]any{"field_name": fieldName, "field_schema": fieldType})
 						alterStmts = append(alterStmts, fmt.Sprintf("DELETE /collections/%s/index/%s?wait=true\nPUT /collections/%s/index?wait=true\n%s", url.PathEscape(tblName), url.PathEscape(fieldName), url.PathEscape(tblName), string(idxBody)))
+					} else if dstDriverType == "mongodb" || dstDriverType == "mongo" {
+						alterStmts = append(alterStmts, fmt.Sprintf("db.getCollection(%q).dropIndex(%q);\n%s", tblName, dIdx.Name, buildMongoCreateIndexMigration(tblName, sIdx, srcStruct.DDL)))
 					} else if dstDriverType == "postgres" && sIdx.Definition != "" {
 						def := strings.TrimSpace(rewritePostgresSchemaPrefix(sIdx.Definition, srcSchema, dstSchema, tblName))
 						if !strings.HasSuffix(def, ";") {
@@ -720,17 +735,19 @@ func (s *SchemaService) CompareSchemas(srcConnID, srcDB, srcSchema, dstConnID, d
 		}
 	}
 
-	// F8 / M13: Compare views (and MariaDB sequences) for MySQL / MariaDB schemas.
-	if dstDriverType == "mysql" || dstDriverType == "mariadb" {
+	// F8 / M13 / MG-22: Compare views for MySQL / MariaDB and MongoDB schemas.
+	isMySQLViewDiff := dstDriverType == "mysql" || dstDriverType == "mariadb"
+	isMongoViewDiff := dstDriverType == "mongodb" || dstDriverType == "mongo"
+	if isMySQLViewDiff || isMongoViewDiff {
 		srcViews := make(map[string]driver.ObjectSummary)
 		for _, o := range srcObjs {
-			if o.Type == "view" && !o.IsInternal {
+			if strings.EqualFold(o.Type, "view") && !o.IsInternal {
 				srcViews[o.Name] = o
 			}
 		}
 		dstViews := make(map[string]driver.ObjectSummary)
 		for _, o := range dstObjs {
-			if o.Type == "view" && !o.IsInternal {
+			if strings.EqualFold(o.Type, "view") && !o.IsInternal {
 				dstViews[o.Name] = o
 			}
 		}
@@ -752,6 +769,9 @@ func (s *SchemaService) CompareSchemas(srcConnID, srcDB, srcSchema, dstConnID, d
 			qView := qualifyDiffTable(dstDriverType, effectiveDstSchema, vName)
 			if !inS && inD {
 				mig := fmt.Sprintf("-- Extra view in target: DROP VIEW %s;", qView)
+				if isMongoViewDiff {
+					mig = fmt.Sprintf("// Extra view in target:\n// db.getCollection(%q).drop();", vName)
+				}
 				res.ExtraTarget++
 				res.TableDiffs = append(res.TableDiffs, TableDiff{
 					TableName: "VIEW " + vName,
@@ -765,10 +785,15 @@ func (s *SchemaService) CompareSchemas(srcConnID, srcDB, srcSchema, dstConnID, d
 			if sErr != nil || sSt == nil {
 				continue
 			}
-			sDDL := normalizeMySQLDDL(sSt.DDL)
+			var sDDL string
+			if isMongoViewDiff {
+				sDDL = strings.TrimSpace(sSt.DDL)
+			} else {
+				sDDL = normalizeMySQLDDL(sSt.DDL)
+			}
 			if inS && !inD {
 				mig := strings.TrimSpace(sDDL)
-				if !strings.HasSuffix(mig, ";") {
+				if mig != "" && !strings.HasSuffix(mig, ";") {
 					mig += ";"
 				}
 				res.MissingTarget++
@@ -777,17 +802,34 @@ func (s *SchemaService) CompareSchemas(srcConnID, srcDB, srcSchema, dstConnID, d
 					Status:    "missing_in_target",
 					Migration: mig,
 				})
-				migrationParts = append(migrationParts, mig)
+				if mig != "" {
+					migrationParts = append(migrationParts, mig)
+				}
 				continue
 			}
 			dSt, dErr := dstDrv.GetTableStructure(ctx, dstDB, dstSchema, vName)
 			if dErr != nil || dSt == nil {
 				continue
 			}
-			if sDDL != normalizeMySQLDDL(dSt.DDL) {
-				mig := ensureMySQLCreateOrReplaceView(strings.TrimSpace(sDDL))
-				if !strings.HasSuffix(mig, ";") {
-					mig += ";"
+			var dDDL string
+			if isMongoViewDiff {
+				dDDL = strings.TrimSpace(dSt.DDL)
+			} else {
+				dDDL = normalizeMySQLDDL(dSt.DDL)
+			}
+			if sDDL != dDDL {
+				var mig string
+				if isMongoViewDiff {
+					trimmed := strings.TrimSpace(sDDL)
+					if trimmed != "" && !strings.HasSuffix(trimmed, ";") {
+						trimmed += ";"
+					}
+					mig = fmt.Sprintf("db.getCollection(%q).drop();\n%s", vName, trimmed)
+				} else {
+					mig = ensureMySQLCreateOrReplaceView(strings.TrimSpace(sDDL))
+					if !strings.HasSuffix(mig, ";") {
+						mig += ";"
+					}
 				}
 				res.Modified++
 				res.TableDiffs = append(res.TableDiffs, TableDiff{
@@ -846,7 +888,11 @@ func (s *SchemaService) CompareSchemas(srcConnID, srcDB, srcSchema, dstConnID, d
 					migrationParts = append(migrationParts, mig)
 					continue
 				}
-				sDDL, sErr := s.GetObjectDDL(srcConnID, srcDB, srcSchema, "sequence", seqName)
+				var sDDL string
+				var sErr error
+				if s != nil {
+					sDDL, sErr = s.GetObjectDDL(srcConnID, srcDB, srcSchema, "sequence", seqName)
+				}
 				if inS && !inD {
 					mig := strings.TrimSpace(sDDL)
 					if sErr != nil || mig == "" {
@@ -863,7 +909,11 @@ func (s *SchemaService) CompareSchemas(srcConnID, srcDB, srcSchema, dstConnID, d
 					migrationParts = append(migrationParts, mig)
 					continue
 				}
-				dDDL, dErr := s.GetObjectDDL(dstConnID, dstDB, dstSchema, "sequence", seqName)
+				var dDDL string
+				var dErr error
+				if s != nil {
+					dDDL, dErr = s.GetObjectDDL(dstConnID, dstDB, dstSchema, "sequence", seqName)
+				}
 				if sErr == nil && dErr == nil && strings.TrimSpace(sDDL) != "" {
 					if normalizeMySQLDDL(sDDL) != normalizeMySQLDDL(dDDL) {
 						mig := strings.TrimSpace(sDDL)
@@ -964,6 +1014,32 @@ func indexesDiffer(driverType string, sIdx, dIdx driver.IndexMeta) bool {
 			if mysqlIndexDescAt(sIdx, i) != mysqlIndexDescAt(dIdx, i) {
 				return true
 			}
+		}
+	}
+	if drv == "mongodb" || drv == "mongo" {
+		if !strings.EqualFold(strings.TrimSpace(sIdx.Type), strings.TrimSpace(dIdx.Type)) {
+			return true
+		}
+		if strings.TrimSpace(sIdx.Filter) != strings.TrimSpace(dIdx.Filter) {
+			return true
+		}
+		if strings.TrimSpace(sIdx.Definition) != strings.TrimSpace(dIdx.Definition) {
+			return true
+		}
+	}
+	return false
+}
+
+func mongoOrStandardIndexesDiffer(driverType string, sIdx, dIdx driver.IndexMeta, srcDDL, dstDDL string) bool {
+	if indexesDiffer(driverType, sIdx, dIdx) {
+		return true
+	}
+	drv := strings.ToLower(strings.TrimSpace(driverType))
+	if drv == "mongodb" || drv == "mongo" {
+		sLine := extractMongoIndexDDL(srcDDL, sIdx.Name)
+		dLine := extractMongoIndexDDL(dstDDL, dIdx.Name)
+		if sLine != "" && dLine != "" && sLine != dLine {
+			return true
 		}
 	}
 	return false
@@ -1107,7 +1183,7 @@ func columnsDifferWithOpts(driverType string, sc, dc driver.ColumnMeta, srcTable
 	if drv == "postgres" {
 		return normalizePGDefault(sc) != normalizePGDefault(dc)
 	}
-	if drv == "oracle" {
+	if drv == "oracle" || drv == "mssql" || drv == "sqlserver" {
 		return strings.TrimSpace(sc.DefaultValue) != strings.TrimSpace(dc.DefaultValue)
 	}
 	if drv == "mysql" || drv == "mariadb" {
@@ -1244,7 +1320,19 @@ func buildModifyColumnSQLWithOpts(driverType, qTable string, sc, dc driver.Colum
 		}
 		return strings.Join(parts, "\n")
 	case "mssql", "sqlserver":
-		return fmt.Sprintf("ALTER TABLE %s ALTER COLUMN %s %s %s;", qTable, qCol, sc.DataType, nullStr)
+		stmts := []string{fmt.Sprintf("ALTER TABLE %s ALTER COLUMN %s %s %s;", qTable, qCol, sc.DataType, nullStr)}
+		sDef := strings.TrimSpace(sc.DefaultValue)
+		dDef := strings.TrimSpace(dc.DefaultValue)
+		if sDef != dDef {
+			if dDef != "" {
+				stmts = append(stmts, fmt.Sprintf("DECLARE @dc_%[1]s nvarchar(256) = (SELECT d.name FROM sys.default_constraints d JOIN sys.columns c ON c.object_id = d.parent_object_id AND c.column_id = d.parent_column_id WHERE d.parent_object_id = OBJECT_ID(N'%[2]s') AND c.name = N'%[3]s');\nIF @dc_%[1]s IS NOT NULL EXEC(N'ALTER TABLE %[4]s DROP CONSTRAINT ' + QUOTENAME(@dc_%[1]s) + N';');",
+					mssqlVarSuffix(sc.Name), strings.ReplaceAll(qTable, "'", "''"), strings.ReplaceAll(sc.Name, "'", "''"), strings.ReplaceAll(qTable, "'", "''")))
+			}
+			if sDef != "" {
+				stmts = append(stmts, fmt.Sprintf("ALTER TABLE %s ADD DEFAULT %s FOR %s;", qTable, sDef, qCol))
+			}
+		}
+		return strings.Join(stmts, "\n")
 	case "oracle":
 		defClause := ""
 		sDef := strings.TrimSpace(sc.DefaultValue)
@@ -1266,6 +1354,18 @@ func buildModifyColumnSQLWithOpts(driverType, qTable string, sc, dc driver.Colum
 	default:
 		return fmt.Sprintf("-- Column %s differs: target=%s (nullable=%v), source=%s (nullable=%v)", sc.Name, dc.DataType, dc.IsNullable, sc.DataType, sc.IsNullable)
 	}
+}
+
+func mssqlVarSuffix(name string) string {
+	var b strings.Builder
+	for _, r := range name {
+		if r < 128 && (r == '_' || (r >= '0' && r <= '9') || (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z')) {
+			b.WriteRune(r)
+		} else {
+			b.WriteByte('_')
+		}
+	}
+	return b.String()
 }
 
 func buildQdrantCollectionMigration(collName, ddlJSON string) string {
@@ -1507,4 +1607,81 @@ func buildMongoIndexKeysJSON(cols []string) string {
 		parts = append(parts, fmt.Sprintf("%q: %s", field, dir))
 	}
 	return "{ " + strings.Join(parts, ", ") + " }"
+}
+
+// extractMongoIndexDDL finds the createIndex(...) statement for indexName in a collection's DDL.
+func extractMongoIndexDDL(tableDDL, indexName string) string {
+	if strings.TrimSpace(tableDDL) == "" || strings.TrimSpace(indexName) == "" {
+		return ""
+	}
+	nameNeedle := fmt.Sprintf("name: %q", indexName)
+	for _, line := range strings.Split(tableDDL, "\n") {
+		trimmed := strings.TrimSpace(line)
+		if strings.Contains(trimmed, ".createIndex(") && strings.Contains(trimmed, nameNeedle) {
+			if !strings.HasSuffix(trimmed, ";") {
+				trimmed += ";"
+			}
+			return trimmed
+		}
+	}
+	return ""
+}
+
+// buildMongoCreateIndexMigration builds a MongoDB createIndex(...) statement preserving
+// TTL (expireAfterSeconds), partialFilterExpression, sparse, hidden, and collation options.
+func buildMongoCreateIndexMigration(tblName string, idx driver.IndexMeta, tableDDL string) string {
+	if def := strings.TrimSpace(idx.Definition); def != "" && strings.Contains(def, ".createIndex(") {
+		if !strings.HasSuffix(def, ";") {
+			def += ";"
+		}
+		return def
+	}
+	if ddlLine := extractMongoIndexDDL(tableDDL, idx.Name); ddlLine != "" {
+		return ddlLine
+	}
+
+	var optParts []string
+	if idx.Name != "" {
+		optParts = append(optParts, fmt.Sprintf("name: %q", idx.Name))
+	}
+	if idx.IsUnique {
+		optParts = append(optParts, "unique: true")
+	}
+	upperType := strings.ToUpper(idx.Type)
+	if strings.Contains(upperType, "SPARSE") {
+		optParts = append(optParts, "sparse: true")
+	}
+	if strings.Contains(upperType, "HIDDEN") {
+		optParts = append(optParts, "hidden: true")
+	}
+	if ttlIdx := strings.Index(upperType, "TTL ("); ttlIdx >= 0 {
+		rest := upperType[ttlIdx+len("TTL ("):]
+		if endIdx := strings.Index(rest, "S)"); endIdx > 0 {
+			if ttlSec, err := strconv.Atoi(strings.TrimSpace(rest[:endIdx])); err == nil {
+				optParts = append(optParts, fmt.Sprintf("expireAfterSeconds: %d", ttlSec))
+			}
+		}
+	}
+	if pf := strings.TrimSpace(idx.Filter); pf != "" {
+		optParts = append(optParts, fmt.Sprintf("partialFilterExpression: %s", pf))
+	}
+	if def := strings.TrimSpace(idx.Definition); strings.HasPrefix(def, "{") && strings.HasSuffix(def, "}") {
+		var extra map[string]json.RawMessage
+		if err := json.Unmarshal([]byte(def), &extra); err == nil {
+			extraKeys := make([]string, 0, len(extra))
+			for k := range extra {
+				extraKeys = append(extraKeys, k)
+			}
+			sort.Strings(extraKeys)
+			for _, k := range extraKeys {
+				optParts = append(optParts, fmt.Sprintf("%s: %s", k, string(extra[k])))
+			}
+		}
+	}
+
+	keysJSON := buildMongoIndexKeysJSON(idx.Columns)
+	if len(optParts) > 0 {
+		return fmt.Sprintf("db.getCollection(%q).createIndex(%s, { %s });", tblName, keysJSON, strings.Join(optParts, ", "))
+	}
+	return fmt.Sprintf("db.getCollection(%q).createIndex(%s);", tblName, keysJSON)
 }

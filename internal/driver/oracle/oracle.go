@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"regexp"
 	"sort"
@@ -193,17 +194,22 @@ func (o *OracleDriver) ListObjects(ctx context.Context, database, schema string)
 		SELECT OWNER, TABLE_NAME, NVL(NUM_ROWS, 0)
 		FROM ALL_TABLES
 		WHERE (:1 IS NULL OR OWNER = :2)
+		  AND DROPPED = 'NO'
 		ORDER BY OWNER, TABLE_NAME`
-	if rows, err := o.db.QueryContext(ctx, tblQuery, targetSchema, targetSchema); err == nil {
-		defer rows.Close()
-		for rows.Next() {
-			var oSum driver.ObjectSummary
-			if err := rows.Scan(&oSum.Schema, &oSum.Name, &oSum.RowEstimate); err == nil {
-				oSum.Type = "table"
-				objects = append(objects, oSum)
-			}
+	rows, err := o.db.QueryContext(ctx, tblQuery, targetSchema, targetSchema)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var oSum driver.ObjectSummary
+		if err := rows.Scan(&oSum.Schema, &oSum.Name, &oSum.RowEstimate); err != nil {
+			return nil, err
 		}
-	} else {
+		oSum.Type = "table"
+		objects = append(objects, oSum)
+	}
+	if err := rows.Err(); err != nil {
 		return nil, err
 	}
 
@@ -213,18 +219,24 @@ func (o *OracleDriver) ListObjects(ctx context.Context, database, schema string)
 		FROM ALL_VIEWS
 		WHERE (:1 IS NULL OR OWNER = :2)
 		ORDER BY OWNER, VIEW_NAME`
-	if vRows, vErr := o.db.QueryContext(ctx, viewQuery, targetSchema, targetSchema); vErr == nil {
-		defer vRows.Close()
-		for vRows.Next() {
-			var vSchema, vName string
-			if err := vRows.Scan(&vSchema, &vName); err == nil {
-				objects = append(objects, driver.ObjectSummary{
-					Schema: vSchema,
-					Name:   vName,
-					Type:   "view",
-				})
-			}
+	vRows, vErr := o.db.QueryContext(ctx, viewQuery, targetSchema, targetSchema)
+	if vErr != nil {
+		return nil, vErr
+	}
+	defer vRows.Close()
+	for vRows.Next() {
+		var vSchema, vName string
+		if err := vRows.Scan(&vSchema, &vName); err != nil {
+			return nil, err
 		}
+		objects = append(objects, driver.ObjectSummary{
+			Schema: vSchema,
+			Name:   vName,
+			Type:   "view",
+		})
+	}
+	if err := vRows.Err(); err != nil {
+		return nil, err
 	}
 
 	// Materialized Views
@@ -233,39 +245,113 @@ func (o *OracleDriver) ListObjects(ctx context.Context, database, schema string)
 		FROM ALL_MVIEWS
 		WHERE (:1 IS NULL OR OWNER = :2)
 		ORDER BY OWNER, MVIEW_NAME`
-	if mvRows, mvErr := o.db.QueryContext(ctx, mvQuery, targetSchema, targetSchema); mvErr == nil {
-		defer mvRows.Close()
-		for mvRows.Next() {
-			var mvSchema, mvName string
-			if err := mvRows.Scan(&mvSchema, &mvName); err == nil {
-				objects = append(objects, driver.ObjectSummary{
-					Schema: mvSchema,
-					Name:   mvName,
-					Type:   "materialized_view",
-				})
-			}
+	mvRows, mvErr := o.db.QueryContext(ctx, mvQuery, targetSchema, targetSchema)
+	if mvErr != nil {
+		return nil, mvErr
+	}
+	defer mvRows.Close()
+	for mvRows.Next() {
+		var mvSchema, mvName string
+		if err := mvRows.Scan(&mvSchema, &mvName); err != nil {
+			return nil, err
 		}
+		objects = append(objects, driver.ObjectSummary{
+			Schema: mvSchema,
+			Name:   mvName,
+			Type:   "materialized_view",
+		})
+	}
+	if err := mvRows.Err(); err != nil {
+		return nil, err
 	}
 
-	// Routines (Procedures, Functions, Packages)
+	// Routines (Procedures, Functions, Packages, Package Bodies)
 	routineQuery := `
-		SELECT OWNER, OBJECT_NAME
+		SELECT OWNER, OBJECT_NAME, OBJECT_TYPE
 		FROM ALL_OBJECTS
 		WHERE (:1 IS NULL OR OWNER = :2)
-		  AND OBJECT_TYPE IN ('PROCEDURE', 'FUNCTION', 'PACKAGE')
-		ORDER BY OWNER, OBJECT_NAME`
-	if rRows, rErr := o.db.QueryContext(ctx, routineQuery, targetSchema, targetSchema); rErr == nil {
-		defer rRows.Close()
-		for rRows.Next() {
-			var rSchema, rName string
-			if err := rRows.Scan(&rSchema, &rName); err == nil {
-				objects = append(objects, driver.ObjectSummary{
-					Schema: rSchema,
-					Name:   rName,
-					Type:   "routine",
-				})
-			}
+		  AND OBJECT_TYPE IN ('PROCEDURE', 'FUNCTION', 'PACKAGE', 'PACKAGE BODY')
+		ORDER BY OWNER, OBJECT_NAME, OBJECT_TYPE`
+	rRows, rErr := o.db.QueryContext(ctx, routineQuery, targetSchema, targetSchema)
+	if rErr != nil {
+		return nil, rErr
+	}
+	defer rRows.Close()
+	for rRows.Next() {
+		var rSchema, rName, rType string
+		if err := rRows.Scan(&rSchema, &rName, &rType); err != nil {
+			return nil, err
 		}
+		objects = append(objects, driver.ObjectSummary{
+			Schema:      rSchema,
+			Name:        rName,
+			Type:        "routine",
+			RoutineType: rType,
+		})
+	}
+	if err := rRows.Err(); err != nil {
+		return nil, err
+	}
+
+	// Synonyms
+	synQuery := `
+		SELECT OWNER, SYNONYM_NAME, NVL(TABLE_OWNER, ''), TABLE_NAME, NVL(DB_LINK, '')
+		FROM ALL_SYNONYMS
+		WHERE (:1 IS NULL OR OWNER = :2)
+		ORDER BY OWNER, SYNONYM_NAME`
+	synRows, synErr := o.db.QueryContext(ctx, synQuery, targetSchema, targetSchema)
+	if synErr != nil {
+		return nil, synErr
+	}
+	defer synRows.Close()
+	for synRows.Next() {
+		var sOwner, sName, tOwner, tName, dbLink string
+		if err := synRows.Scan(&sOwner, &sName, &tOwner, &tName, &dbLink); err != nil {
+			return nil, err
+		}
+		target := tName
+		if tOwner != "" && tName != "" {
+			target = tOwner + "." + tName
+		}
+		if dbLink != "" {
+			target += "@" + dbLink
+		}
+		objects = append(objects, driver.ObjectSummary{
+			Schema:      sOwner,
+			Name:        sName,
+			Type:        "synonym",
+			TargetTable: target,
+		})
+	}
+	if err := synRows.Err(); err != nil {
+		return nil, err
+	}
+
+	// Database Links
+	dbLinkQuery := `
+		SELECT OWNER, DB_LINK, NVL(HOST, '')
+		FROM ALL_DB_LINKS
+		WHERE (:1 IS NULL OR OWNER = :2)
+		ORDER BY OWNER, DB_LINK`
+	dlRows, dlErr := o.db.QueryContext(ctx, dbLinkQuery, targetSchema, targetSchema)
+	if dlErr != nil {
+		return nil, dlErr
+	}
+	defer dlRows.Close()
+	for dlRows.Next() {
+		var dlOwner, dlName, dlHost string
+		if err := dlRows.Scan(&dlOwner, &dlName, &dlHost); err != nil {
+			return nil, err
+		}
+		objects = append(objects, driver.ObjectSummary{
+			Schema:  dlOwner,
+			Name:    dlName,
+			Type:    "db_link",
+			Comment: dlHost,
+		})
+	}
+	if err := dlRows.Err(); err != nil {
+		return nil, err
 	}
 
 	// Sequences
@@ -274,18 +360,24 @@ func (o *OracleDriver) ListObjects(ctx context.Context, database, schema string)
 		FROM ALL_SEQUENCES
 		WHERE (:1 IS NULL OR SEQUENCE_OWNER = :2)
 		ORDER BY SEQUENCE_OWNER, SEQUENCE_NAME`
-	if sRows, sErr := o.db.QueryContext(ctx, seqQuery, targetSchema, targetSchema); sErr == nil {
-		defer sRows.Close()
-		for sRows.Next() {
-			var sSchema, sName string
-			if err := sRows.Scan(&sSchema, &sName); err == nil {
-				objects = append(objects, driver.ObjectSummary{
-					Schema: sSchema,
-					Name:   sName,
-					Type:   "sequence",
-				})
-			}
+	sRows, sErr := o.db.QueryContext(ctx, seqQuery, targetSchema, targetSchema)
+	if sErr != nil {
+		return nil, sErr
+	}
+	defer sRows.Close()
+	for sRows.Next() {
+		var sSchema, sName string
+		if err := sRows.Scan(&sSchema, &sName); err != nil {
+			return nil, err
 		}
+		objects = append(objects, driver.ObjectSummary{
+			Schema: sSchema,
+			Name:   sName,
+			Type:   "sequence",
+		})
+	}
+	if err := sRows.Err(); err != nil {
+		return nil, err
 	}
 
 	// Triggers
@@ -294,19 +386,25 @@ func (o *OracleDriver) ListObjects(ctx context.Context, database, schema string)
 		FROM ALL_TRIGGERS
 		WHERE (:1 IS NULL OR OWNER = :2)
 		ORDER BY OWNER, TRIGGER_NAME`
-	if tRows, tErr := o.db.QueryContext(ctx, trigQuery, targetSchema, targetSchema); tErr == nil {
-		defer tRows.Close()
-		for tRows.Next() {
-			var tSchema, tName, tTable string
-			if err := tRows.Scan(&tSchema, &tName, &tTable); err == nil {
-				objects = append(objects, driver.ObjectSummary{
-					Schema:      tSchema,
-					Name:        tName,
-					Type:        "trigger",
-					ParentTable: tTable,
-				})
-			}
+	tRows, tErr := o.db.QueryContext(ctx, trigQuery, targetSchema, targetSchema)
+	if tErr != nil {
+		return nil, tErr
+	}
+	defer tRows.Close()
+	for tRows.Next() {
+		var tSchema, tName, tTable string
+		if err := tRows.Scan(&tSchema, &tName, &tTable); err != nil {
+			return nil, err
 		}
+		objects = append(objects, driver.ObjectSummary{
+			Schema:      tSchema,
+			Name:        tName,
+			Type:        "trigger",
+			ParentTable: tTable,
+		})
+	}
+	if err := tRows.Err(); err != nil {
+		return nil, err
 	}
 
 	return objects, nil
@@ -382,11 +480,11 @@ func (o *OracleDriver) GetTableStructure(ctx context.Context, database, schema, 
 
 		if hasIdentityCol {
 			if err := rows.Scan(&colName, &dataType, &dataLen, &charLen, &charUsed, &numPrec, &numScale, &nullableStr, &colDef, &identityStr, &comment); err != nil {
-				continue
+				return nil, err
 			}
 		} else {
 			if err := rows.Scan(&colName, &dataType, &dataLen, &charLen, &charUsed, &numPrec, &numScale, &nullableStr, &colDef, &comment); err != nil {
-				continue
+				return nil, err
 			}
 		}
 
@@ -416,6 +514,12 @@ func (o *OracleDriver) GetTableStructure(ctx context.Context, database, schema, 
 			Comment:      commentVal,
 		})
 	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	if len(structure.Columns) == 0 {
+		return nil, fmt.Errorf("table %s.%s not found or no columns visible", targetSchema, table)
+	}
 
 	// 2. Primary Keys
 	pkQuery := `
@@ -427,20 +531,26 @@ func (o *OracleDriver) GetTableStructure(ctx context.Context, database, schema, 
 		  AND cons.OWNER = :1
 		  AND cons.TABLE_NAME = :2
 		ORDER BY cols.POSITION`
-	if pkRows, pkErr := o.db.QueryContext(ctx, pkQuery, targetSchema, table); pkErr == nil {
-		defer pkRows.Close()
-		pkMap := make(map[string]bool)
-		for pkRows.Next() {
-			var pkCol string
-			if err := pkRows.Scan(&pkCol); err == nil {
-				structure.PrimaryKeys = append(structure.PrimaryKeys, pkCol)
-				pkMap[pkCol] = true
-			}
+	pkRows, pkErr := o.db.QueryContext(ctx, pkQuery, targetSchema, table)
+	if pkErr != nil {
+		return nil, pkErr
+	}
+	defer pkRows.Close()
+	pkMap := make(map[string]bool)
+	for pkRows.Next() {
+		var pkCol string
+		if err := pkRows.Scan(&pkCol); err != nil {
+			return nil, err
 		}
-		for i := range structure.Columns {
-			if pkMap[structure.Columns[i].Name] {
-				structure.Columns[i].IsPrimaryKey = true
-			}
+		structure.PrimaryKeys = append(structure.PrimaryKeys, pkCol)
+		pkMap[pkCol] = true
+	}
+	if err := pkRows.Err(); err != nil {
+		return nil, err
+	}
+	for i := range structure.Columns {
+		if pkMap[structure.Columns[i].Name] {
+			structure.Columns[i].IsPrimaryKey = true
 		}
 	}
 
@@ -464,22 +574,28 @@ func (o *OracleDriver) GetTableStructure(ctx context.Context, database, schema, 
 		  AND cons.OWNER = :1
 		  AND cons.TABLE_NAME = :2
 		ORDER BY cons.CONSTRAINT_NAME, cols.POSITION`
-	if fkRows, fkErr := o.db.QueryContext(ctx, fkQuery, targetSchema, table); fkErr == nil {
-		defer fkRows.Close()
-		for fkRows.Next() {
-			var cName, colName, refSch, refTbl, refCol, onDel string
-			if err := fkRows.Scan(&cName, &colName, &refSch, &refTbl, &refCol, &onDel); err == nil {
-				structure.ForeignKeys = append(structure.ForeignKeys, driver.ForeignKeyMeta{
-					ConstraintName: cName,
-					ColumnName:     colName,
-					RefSchema:      refSch,
-					RefTable:       refTbl,
-					RefColumn:      refCol,
-					OnUpdate:       "NO ACTION",
-					OnDelete:       onDel,
-				})
-			}
+	fkRows, fkErr := o.db.QueryContext(ctx, fkQuery, targetSchema, table)
+	if fkErr != nil {
+		return nil, fkErr
+	}
+	defer fkRows.Close()
+	for fkRows.Next() {
+		var cName, colName, refSch, refTbl, refCol, onDel string
+		if err := fkRows.Scan(&cName, &colName, &refSch, &refTbl, &refCol, &onDel); err != nil {
+			return nil, err
 		}
+		structure.ForeignKeys = append(structure.ForeignKeys, driver.ForeignKeyMeta{
+			ConstraintName: cName,
+			ColumnName:     colName,
+			RefSchema:      refSch,
+			RefTable:       refTbl,
+			RefColumn:      refCol,
+			OnUpdate:       "NO ACTION",
+			OnDelete:       onDel,
+		})
+	}
+	if err := fkRows.Err(); err != nil {
+		return nil, err
 	}
 
 	// 4. Indexes
@@ -493,28 +609,34 @@ func (o *OracleDriver) GetTableStructure(ctx context.Context, database, schema, 
 		JOIN ALL_IND_COLUMNS icol
 			ON idx.OWNER = icol.INDEX_OWNER AND idx.INDEX_NAME = icol.INDEX_NAME
 		WHERE idx.TABLE_OWNER = :1 AND idx.TABLE_NAME = :2
+		  AND idx.INDEX_NAME NOT LIKE 'BIN$%'
 		ORDER BY idx.INDEX_NAME, icol.COLUMN_POSITION`
-	if idxRows, idxErr := o.db.QueryContext(ctx, idxQuery, targetSchema, table); idxErr == nil {
-		defer idxRows.Close()
-		idxPos := make(map[string]int)
-		for idxRows.Next() {
-			var idxName, colName, uniqueness, idxType string
-			if err := idxRows.Scan(&idxName, &colName, &uniqueness, &idxType); err != nil {
-				continue
-			}
-			pos, exists := idxPos[idxName]
-			if !exists {
-				pos = len(structure.Indexes)
-				idxPos[idxName] = pos
-				structure.Indexes = append(structure.Indexes, driver.IndexMeta{
-					Name:     idxName,
-					Columns:  []string{},
-					IsUnique: strings.EqualFold(uniqueness, "UNIQUE"),
-					Type:     idxType,
-				})
-			}
-			structure.Indexes[pos].Columns = append(structure.Indexes[pos].Columns, colName)
+	idxRows, idxErr := o.db.QueryContext(ctx, idxQuery, targetSchema, table)
+	if idxErr != nil {
+		return nil, idxErr
+	}
+	defer idxRows.Close()
+	idxPos := make(map[string]int)
+	for idxRows.Next() {
+		var idxName, colName, uniqueness, idxType string
+		if err := idxRows.Scan(&idxName, &colName, &uniqueness, &idxType); err != nil {
+			return nil, err
 		}
+		pos, exists := idxPos[idxName]
+		if !exists {
+			pos = len(structure.Indexes)
+			idxPos[idxName] = pos
+			structure.Indexes = append(structure.Indexes, driver.IndexMeta{
+				Name:     idxName,
+				Columns:  []string{},
+				IsUnique: strings.EqualFold(uniqueness, "UNIQUE"),
+				Type:     idxType,
+			})
+		}
+		structure.Indexes[pos].Columns = append(structure.Indexes[pos].Columns, colName)
+	}
+	if err := idxRows.Err(); err != nil {
+		return nil, err
 	}
 
 	// 5. Check Constraints
@@ -526,28 +648,46 @@ func (o *OracleDriver) GetTableStructure(ctx context.Context, database, schema, 
 		  AND TABLE_NAME = :2
 		  AND GENERATED = 'USER NAME'
 		ORDER BY CONSTRAINT_NAME`
-	if chkRows, chkErr := o.db.QueryContext(ctx, chkQuery, targetSchema, table); chkErr == nil {
-		defer chkRows.Close()
-		for chkRows.Next() {
-			var name string
-			var cond sql.NullString
-			if err := chkRows.Scan(&name, &cond); err == nil && cond.Valid {
-				structure.CheckConstraints = append(structure.CheckConstraints, driver.CheckConstraintMeta{
-					Name:   name,
-					Clause: strings.TrimSpace(cond.String),
-				})
-			}
+	chkRows, chkErr := o.db.QueryContext(ctx, chkQuery, targetSchema, table)
+	if chkErr != nil {
+		return nil, chkErr
+	}
+	defer chkRows.Close()
+	for chkRows.Next() {
+		var name string
+		var cond sql.NullString
+		if err := chkRows.Scan(&name, &cond); err != nil {
+			return nil, err
 		}
+		if cond.Valid {
+			structure.CheckConstraints = append(structure.CheckConstraints, driver.CheckConstraintMeta{
+				Name:   name,
+				Clause: strings.TrimSpace(cond.String),
+			})
+		}
+	}
+	if err := chkRows.Err(); err != nil {
+		return nil, err
 	}
 
 	// 6. Generate DDL (check views / materialized views first)
 	var viewDef sql.NullString
-	if err := o.db.QueryRowContext(ctx, `SELECT TEXT FROM ALL_VIEWS WHERE OWNER = :1 AND VIEW_NAME = :2`, targetSchema, table).Scan(&viewDef); err == nil && strings.TrimSpace(viewDef.String) != "" {
+	viewErr := o.db.QueryRowContext(ctx, `SELECT TEXT FROM ALL_VIEWS WHERE OWNER = :1 AND VIEW_NAME = :2`, targetSchema, table).Scan(&viewDef)
+	if viewErr != nil && !errors.Is(viewErr, sql.ErrNoRows) {
+		return nil, viewErr
+	}
+	if viewErr == nil && strings.TrimSpace(viewDef.String) != "" {
 		structure.DDL = fmt.Sprintf("CREATE OR REPLACE VIEW %s AS\n%s", qualifiedName(targetSchema, table), strings.TrimSpace(viewDef.String))
-	} else if err := o.db.QueryRowContext(ctx, `SELECT QUERY FROM ALL_MVIEWS WHERE OWNER = :1 AND MVIEW_NAME = :2`, targetSchema, table).Scan(&viewDef); err == nil && strings.TrimSpace(viewDef.String) != "" {
-		structure.DDL = fmt.Sprintf("CREATE MATERIALIZED VIEW %s AS\n%s", qualifiedName(targetSchema, table), strings.TrimSpace(viewDef.String))
 	} else {
-		structure.DDL = generateOracleDDL(targetSchema, table, structure)
+		mviewErr := o.db.QueryRowContext(ctx, `SELECT QUERY FROM ALL_MVIEWS WHERE OWNER = :1 AND MVIEW_NAME = :2`, targetSchema, table).Scan(&viewDef)
+		if mviewErr != nil && !errors.Is(mviewErr, sql.ErrNoRows) {
+			return nil, mviewErr
+		}
+		if mviewErr == nil && strings.TrimSpace(viewDef.String) != "" {
+			structure.DDL = fmt.Sprintf("CREATE MATERIALIZED VIEW %s AS\n%s", qualifiedName(targetSchema, table), strings.TrimSpace(viewDef.String))
+		} else {
+			structure.DDL = generateOracleDDL(targetSchema, table, structure)
+		}
 	}
 
 	return structure, nil
@@ -884,11 +1024,293 @@ func (o *OracleDriver) Execute(ctx context.Context, req driver.QueryRequest) (*d
 		return res, err
 	}
 
+	useDBMSOutput := hasOraclePLSQLOrCall(req.SQL)
+	if useDBMSOutput {
+		enableOracleDBMSOutput(execCtx, conn)
+	}
+
 	res, err := driver.ExecuteStatementsWithDialect(execCtx, execer, req, "oracle")
+	fetchCtx := execCtx
+	if fetchCtx.Err() != nil && ctx.Err() == nil {
+		fetchCtx = ctx
+	}
+	if useDBMSOutput && res != nil && len(res.Results) > 0 {
+		if lines := fetchOracleDBMSOutput(fetchCtx, conn); len(lines) > 0 {
+			attachDBMSOutputWarnings(res, lines)
+		}
+	}
+	if res != nil && len(res.Results) > 0 {
+		attachOracleCompilationErrors(fetchCtx, conn, req.Schema, res)
+	} else if err != nil && strings.Contains(err.Error(), "ORA-24344") {
+		if objType, owner, name, ok := parseOracleCreatePLSQLObject(req.SQL); ok {
+			if compErrs := fetchOracleCompilationErrors(fetchCtx, conn, req.Schema, objType, owner, name); len(compErrs) > 0 {
+				err = fmt.Errorf("%w\n%s", err, strings.Join(compErrs, "\n"))
+			}
+		}
+	}
 	if res != nil && sessionReset {
 		res.SessionReset = true
 	}
 	return res, err
+}
+
+const maxOracleDBMSOutputLines = 10000
+
+func isOraclePLSQLOrCallStmt(stmt string) bool {
+	clean := strings.TrimSpace(driver.StripLeadingComments(stmt))
+	if clean == "" {
+		return false
+	}
+	upper := strings.ToUpper(clean)
+	for _, kw := range []string{"BEGIN", "DECLARE", "CALL", "EXEC", "EXECUTE"} {
+		if strings.HasPrefix(upper, kw) {
+			if len(upper) == len(kw) {
+				return true
+			}
+			next := upper[len(kw)]
+			if next == ' ' || next == '\t' || next == '\n' || next == '\r' || next == ';' || next == '(' || next == '/' {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func hasOraclePLSQLOrCall(sqlText string) bool {
+	for _, stmt := range driver.SplitStatementsForDialect(sqlText, "oracle") {
+		if isOraclePLSQLOrCallStmt(stmt) {
+			return true
+		}
+	}
+	return false
+}
+
+func enableOracleDBMSOutput(ctx context.Context, conn *sql.Conn) {
+	if conn == nil {
+		return
+	}
+	_, _ = conn.ExecContext(ctx, `BEGIN DBMS_OUTPUT.ENABLE(NULL); END;`)
+}
+
+func fetchOracleDBMSOutput(ctx context.Context, conn *sql.Conn) []string {
+	if conn == nil {
+		return nil
+	}
+	var lines []string
+	for range maxOracleDBMSOutputLines {
+		var line sql.NullString
+		var status int64 = 1
+		if _, err := conn.ExecContext(ctx, `BEGIN DBMS_OUTPUT.GET_LINE(:1, :2); END;`, sql.Out{Dest: &line}, sql.Out{Dest: &status}); err != nil {
+			break
+		}
+		if status != 0 {
+			break
+		}
+		lines = append(lines, line.String)
+	}
+	return lines
+}
+
+func attachDBMSOutputWarnings(res *driver.QueryResult, lines []string) {
+	if res == nil || len(res.Results) == 0 || len(lines) == 0 {
+		return
+	}
+	targetIdx := len(res.Results) - 1
+	for i := len(res.Results) - 1; i >= 0; i-- {
+		if isOraclePLSQLOrCallStmt(res.Results[i].SQL) {
+			targetIdx = i
+			break
+		}
+	}
+	res.Results[targetIdx].Warnings = append(res.Results[targetIdx].Warnings, lines...)
+}
+
+func skipOracleSpaces(s string, i int) int {
+	for i < len(s) && (s[i] == ' ' || s[i] == '\t' || s[i] == '\n' || s[i] == '\r') {
+		i++
+	}
+	return i
+}
+
+func readOracleWord(s string, i int) (string, int) {
+	start := i
+	for i < len(s) {
+		c := s[i]
+		if (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_' || c == '$' || c == '#' {
+			i++
+		} else {
+			break
+		}
+	}
+	return s[start:i], i
+}
+
+func readOracleIdentPart(s string, i int) (string, int, bool) {
+	if i >= len(s) {
+		return "", i, false
+	}
+	if s[i] == '"' {
+		i++
+		var b strings.Builder
+		for i < len(s) {
+			if s[i] == '"' {
+				if i+1 < len(s) && s[i+1] == '"' {
+					b.WriteByte('"')
+					i += 2
+					continue
+				}
+				return b.String(), i + 1, b.Len() > 0
+			}
+			b.WriteByte(s[i])
+			i++
+		}
+		return "", i, false
+	}
+	word, next := readOracleWord(s, i)
+	if word == "" {
+		return "", i, false
+	}
+	return strings.ToUpper(word), next, true
+}
+
+// parseOracleCreatePLSQLObject extracts (objectType, owner, name) from a
+// CREATE [OR REPLACE] [EDITIONABLE|NONEDITIONABLE] PROCEDURE|FUNCTION|PACKAGE [BODY]|TRIGGER|TYPE [BODY] statement.
+func parseOracleCreatePLSQLObject(stmt string) (objType, owner, name string, ok bool) {
+	clean := strings.TrimSpace(driver.StripLeadingComments(stmt))
+	if clean == "" {
+		return "", "", "", false
+	}
+	i := 0
+	kw, next := readOracleWord(clean, i)
+	if !strings.EqualFold(kw, "CREATE") || next == len(clean) {
+		return "", "", "", false
+	}
+	i = skipOracleSpaces(clean, next)
+	if i == next {
+		return "", "", "", false
+	}
+
+	kw, next = readOracleWord(clean, i)
+	if strings.EqualFold(kw, "OR") {
+		i = skipOracleSpaces(clean, next)
+		if i == next {
+			return "", "", "", false
+		}
+		kw, next = readOracleWord(clean, i)
+		if !strings.EqualFold(kw, "REPLACE") {
+			return "", "", "", false
+		}
+		i = skipOracleSpaces(clean, next)
+		if i == next {
+			return "", "", "", false
+		}
+		kw, next = readOracleWord(clean, i)
+	}
+
+	if strings.EqualFold(kw, "EDITIONABLE") || strings.EqualFold(kw, "NONEDITIONABLE") {
+		i = skipOracleSpaces(clean, next)
+		if i == next {
+			return "", "", "", false
+		}
+		kw, next = readOracleWord(clean, i)
+	}
+
+	upperKW := strings.ToUpper(kw)
+	switch upperKW {
+	case "PROCEDURE", "FUNCTION", "TRIGGER":
+		objType = upperKW
+		i = skipOracleSpaces(clean, next)
+	case "PACKAGE", "TYPE":
+		objType = upperKW
+		i = skipOracleSpaces(clean, next)
+		if i > next {
+			maybeBody, bodyNext := readOracleWord(clean, i)
+			if strings.EqualFold(maybeBody, "BODY") {
+				objType = upperKW + " BODY"
+				i = skipOracleSpaces(clean, bodyNext)
+			}
+		}
+	default:
+		return "", "", "", false
+	}
+
+	if i == next {
+		return "", "", "", false
+	}
+
+	first, next, valid := readOracleIdentPart(clean, i)
+	if !valid {
+		return "", "", "", false
+	}
+	i = skipOracleSpaces(clean, next)
+	if i < len(clean) && clean[i] == '.' {
+		i = skipOracleSpaces(clean, i+1)
+		second, _, validSecond := readOracleIdentPart(clean, i)
+		if !validSecond {
+			return "", "", "", false
+		}
+		return objType, first, second, true
+	}
+	return objType, "", first, true
+}
+
+func fetchOracleCompilationErrors(ctx context.Context, conn *sql.Conn, defaultSchema, objType, owner, name string) []string {
+	if conn == nil || objType == "" || name == "" {
+		return nil
+	}
+	targetOwner := strings.TrimSpace(owner)
+	if targetOwner == "" {
+		targetOwner = strings.ToUpper(strings.TrimSpace(defaultSchema))
+	}
+
+	var rows *sql.Rows
+	var err error
+	if targetOwner != "" {
+		rows, err = conn.QueryContext(ctx, `
+			SELECT LINE, POSITION, TEXT
+			FROM ALL_ERRORS
+			WHERE OWNER = :1 AND NAME = :2 AND TYPE = :3
+			ORDER BY SEQUENCE`, targetOwner, name, objType)
+	} else {
+		rows, err = conn.QueryContext(ctx, `
+			SELECT LINE, POSITION, TEXT
+			FROM USER_ERRORS
+			WHERE NAME = :1 AND TYPE = :2
+			ORDER BY SEQUENCE`, name, objType)
+	}
+	if err != nil {
+		return nil
+	}
+	defer rows.Close()
+
+	var errs []string
+	for rows.Next() {
+		var line, pos int64
+		var text sql.NullString
+		if scanErr := rows.Scan(&line, &pos, &text); scanErr != nil {
+			break
+		}
+		errs = append(errs, fmt.Sprintf("%s %s (%d/%d): %s", objType, name, line, pos, strings.TrimSpace(text.String)))
+	}
+	return errs
+}
+
+func attachOracleCompilationErrors(ctx context.Context, conn *sql.Conn, defaultSchema string, res *driver.QueryResult) {
+	if conn == nil || res == nil {
+		return
+	}
+	for i := range res.Results {
+		if res.Results[i].Error != "" && !strings.Contains(res.Results[i].Error, "ORA-24344") {
+			continue
+		}
+		objType, owner, name, ok := parseOracleCreatePLSQLObject(res.Results[i].SQL)
+		if !ok {
+			continue
+		}
+		if compErrs := fetchOracleCompilationErrors(ctx, conn, defaultSchema, objType, owner, name); len(compErrs) > 0 {
+			res.Results[i].Warnings = append(res.Results[i].Warnings, compErrs...)
+		}
+	}
 }
 
 func (o *OracleDriver) registerExecution(executionID, tabID string, sid, serial int, cancel context.CancelFunc) func() {
@@ -1291,4 +1713,112 @@ func coerceOracleBindValue(colType string, val any) (any, error) {
 		}
 	}
 	return val, nil
+}
+
+// RecycleBinObject represents a dropped object in the Oracle Recycle Bin (USER_RECYCLEBIN).
+type RecycleBinObject struct {
+	ObjectName   string `json:"objectName"`
+	OriginalName string `json:"originalName"`
+	Operation    string `json:"operation"`
+	Type         string `json:"type"`
+	DropTime     string `json:"dropTime"`
+	CanUndrop    bool   `json:"canUndrop"`
+	CanPurge     bool   `json:"canPurge"`
+}
+
+// RefreshMaterializedView refreshes an Oracle materialized view using DBMS_MVIEW.REFRESH.
+func (o *OracleDriver) RefreshMaterializedView(ctx context.Context, schema, name, method string) error {
+	mviewName := strings.TrimSpace(name)
+	if mviewName == "" {
+		return fmt.Errorf("materialized view name is required")
+	}
+	targetSchema := strings.TrimSpace(schema)
+	if targetSchema == "" {
+		targetSchema = o.currentSchema(ctx)
+	}
+	qualified := qualifiedName(targetSchema, mviewName)
+	refreshMethod := strings.ToUpper(strings.TrimSpace(method))
+	if refreshMethod == "" {
+		_, err := o.db.ExecContext(ctx, `BEGIN DBMS_MVIEW.REFRESH(:1); END;`, qualified)
+		return err
+	}
+	switch refreshMethod {
+	case "C", "F", "?", "P", "A":
+		_, err := o.db.ExecContext(ctx, `BEGIN DBMS_MVIEW.REFRESH(:1, :2); END;`, qualified, refreshMethod)
+		return err
+	default:
+		return fmt.Errorf("unsupported materialized view refresh method %q (expected C, F, ?, P, or A)", method)
+	}
+}
+
+// ListRecycleBin returns dropped objects currently in USER_RECYCLEBIN.
+func (o *OracleDriver) ListRecycleBin(ctx context.Context) ([]RecycleBinObject, error) {
+	rows, err := o.db.QueryContext(ctx, `
+		SELECT OBJECT_NAME, ORIGINAL_NAME, NVL(OPERATION, ''), NVL(TYPE, ''), NVL(DROPTIME, ''), NVL(CAN_UNDROP, 'NO'), NVL(CAN_PURGE, 'NO')
+		FROM USER_RECYCLEBIN
+		ORDER BY DROPTIME DESC, ORIGINAL_NAME`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var items []RecycleBinObject
+	for rows.Next() {
+		var item RecycleBinObject
+		var canUndrop, canPurge string
+		if err := rows.Scan(&item.ObjectName, &item.OriginalName, &item.Operation, &item.Type, &item.DropTime, &canUndrop, &canPurge); err != nil {
+			return nil, err
+		}
+		item.CanUndrop = strings.EqualFold(strings.TrimSpace(canUndrop), "YES")
+		item.CanPurge = strings.EqualFold(strings.TrimSpace(canPurge), "YES")
+		items = append(items, item)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+// PurgeRecycleBinObject purges a specific table/index from the Recycle Bin, or the entire
+// USER_RECYCLEBIN when name is empty.
+func (o *OracleDriver) PurgeRecycleBinObject(ctx context.Context, objectType, name string) error {
+	trimmedName := strings.TrimSpace(name)
+	if trimmedName == "" {
+		_, err := o.db.ExecContext(ctx, "PURGE RECYCLEBIN")
+		return err
+	}
+	objType := strings.ToUpper(strings.TrimSpace(objectType))
+	if objType == "" {
+		objType = "TABLE"
+	}
+	switch objType {
+	case "TABLE", "INDEX":
+		_, err := o.db.ExecContext(ctx, fmt.Sprintf("PURGE %s %s", objType, quoteIdent(trimmedName)))
+		return err
+	default:
+		return fmt.Errorf("unsupported recycle bin purge object type %q (expected TABLE or INDEX)", objectType)
+	}
+}
+
+// FlashbackTableFromRecycleBin restores a dropped table from the Recycle Bin.
+func (o *OracleDriver) FlashbackTableFromRecycleBin(ctx context.Context, tableName, renameTo string) error {
+	trimmedName := strings.TrimSpace(tableName)
+	if trimmedName == "" {
+		return fmt.Errorf("table name is required for FLASHBACK TABLE")
+	}
+	stmt := fmt.Sprintf("FLASHBACK TABLE %s TO BEFORE DROP", quoteIdent(trimmedName))
+	if trimmedRename := strings.TrimSpace(renameTo); trimmedRename != "" {
+		stmt += fmt.Sprintf(" RENAME TO %s", quoteIdent(trimmedRename))
+	}
+	_, err := o.db.ExecContext(ctx, stmt)
+	return err
+}
+
+// DropTableSQL builds an Oracle DROP TABLE statement with optional PURGE (skip Recycle Bin).
+func DropTableSQL(schema, table string, purge bool) string {
+	stmt := fmt.Sprintf("DROP TABLE %s", qualifiedName(schema, table))
+	if purge {
+		stmt += " PURGE"
+	}
+	return stmt
 }

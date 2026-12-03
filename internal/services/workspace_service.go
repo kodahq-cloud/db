@@ -425,6 +425,3 @@ func (w *WorkspaceService) SetActiveWorkspace(id string) error {
 func (w *WorkspaceService) DeleteWorkspace(id string) error {
 	return w.store.DeleteWorkspace(context.Background(), id)
 }
-
-
-

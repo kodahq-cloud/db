@@ -4,10 +4,11 @@
 	migrate-up migrate-down migrate-reset migrate-force \
 	app\:migrate\:up app\:migrate\:down app\:migrate\:reset app\:migrate\:force \
 	app-migrate-up app-migrate-down app-migrate-reset app-migrate-force \
-	tidy bindings update-assets update-asset sync-version reset\:sqlite reset-sqlite db\:reset reset-db clean
+	wire tidy bindings update-assets update-asset sync-version reset\:sqlite reset-sqlite db\:reset reset-db clean
 
 STEPS ?= 1
 WAILS ?= wails3
+WIRE ?= go run github.com/google/wire/cmd/wire
 APP_NAME ?= koda-db
 BIN_DIR ?= bin
 INSTALL_SCOPE ?= user
@@ -26,6 +27,7 @@ help:
 	@echo "  make build:deb           - Build desktop app for Linux (.deb package)"
 	@echo "  make build:rpm           - Build desktop app for Linux (.rpm package)"
 	@echo "  make build:appimage      - Build desktop app for Linux (AppImage)"
+	@echo "  make wire                - Generate dependency injection (Google Wire)"
 	@echo "  make tidy                - Run go mod tidy"
 	@echo "  make bindings            - Generate Go-TypeScript bindings (wails3 task common:generate:bindings)"
 	@echo "  make update-assets       - Update build assets & sync version everywhere"
@@ -156,6 +158,10 @@ app-migrate-reset: migrate\:reset
 app-migrate-force: migrate\:force
 
 ## Code Generation & Tooling
+wire:
+	@echo "Running wire..."
+	@$(WIRE)
+
 tidy:
 	@echo "Tidying Go dependencies..."
 	@go mod tidy
@@ -178,12 +184,9 @@ sync-version:
 ## Utilities
 reset\:sqlite:
 	@echo "==> Resetting local SQLite database..."
-	@rm -f "$${XDG_CONFIG_HOME:-$$HOME/.config}/koda-db/koda_db_meta.db" \
-	       "$${XDG_CONFIG_HOME:-$$HOME/.config}/koda-db/koda_db_meta.db-wal" \
-	       "$${XDG_CONFIG_HOME:-$$HOME/.config}/koda-db/koda_db_meta.db-shm" \
-	       "$$HOME/Library/Application Support/koda-db/koda_db_meta.db" \
-	       "$$HOME/Library/Application Support/koda-db/koda_db_meta.db-wal" \
-	       "$$HOME/Library/Application Support/koda-db/koda_db_meta.db-shm"
+	@rm -f "$$HOME/.koda-db/koda_db_meta.db" \
+	       "$$HOME/.koda-db/koda_db_meta.db-wal" \
+	       "$$HOME/.koda-db/koda_db_meta.db-shm"
 	@echo "==> SQLite database reset complete."
 
 reset-sqlite: reset\:sqlite

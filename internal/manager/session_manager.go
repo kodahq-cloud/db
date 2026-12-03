@@ -415,76 +415,14 @@ func (m *SessionManager) createDriver(cfg store.ConnectionConfig, host string, p
 		}
 		return mysql.NewMySQLDriverWithInitSQL(mc.FormatDSN(), cfg.IsReadOnly, initSQL)
 	case "redis":
-		if port <= 0 {
-			port = 6379
+		uniOpts, simpleOpts, err := buildRedisConnectionSpec(cfg, host, port)
+		if err != nil {
+			return nil, err
 		}
-		if host == "" {
-			host = "127.0.0.1"
+		if simpleOpts != nil {
+			return redisdriver.NewRedisDriverWithOptions(simpleOpts, cfg.IsReadOnly)
 		}
-		redisOpts := &goredis.Options{
-			Addr:            net.JoinHostPort(host, strconv.Itoa(port)),
-			Username:        cfg.Username,
-			Password:        cfg.Password,
-			DB:              redisdriver.ParseDB(cfg.DatabaseName),
-			DialTimeout:     10 * time.Second,
-			PoolSize:        4,
-			MinIdleConns:    0,
-			ConnMaxIdleTime: 2 * time.Minute,
-		}
-
-		sslModeLower := strings.ToLower(strings.TrimSpace(cfg.SSLMode))
-		if sslModeLower != "" && sslModeLower != "disable" && sslModeLower != "disabled" {
-			tlsCfg := &tls.Config{MinVersion: tls.VersionTLS12}
-			if cfg.SSHEnabled && strings.TrimSpace(cfg.Host) != "" {
-				tlsCfg.ServerName = strings.TrimSpace(cfg.Host)
-			}
-			if strings.TrimSpace(cfg.SSLCAPath) != "" {
-				rootCertPool := x509.NewCertPool()
-				pem, err := os.ReadFile(cfg.SSLCAPath)
-				if err != nil {
-					return nil, fmt.Errorf("failed to read Redis SSL CA file %q: %w", cfg.SSLCAPath, err)
-				}
-				if !rootCertPool.AppendCertsFromPEM(pem) {
-					return nil, fmt.Errorf("failed to parse Redis SSL CA certificates from %q", cfg.SSLCAPath)
-				}
-				tlsCfg.RootCAs = rootCertPool
-			}
-			certPath, keyPath := strings.TrimSpace(cfg.SSLCertPath), strings.TrimSpace(cfg.SSLKeyPath)
-			if (certPath == "") != (keyPath == "") {
-				return nil, fmt.Errorf("Redis SSL client certificate and key must both be set")
-			}
-			if certPath != "" {
-				cert, err := tls.LoadX509KeyPair(certPath, keyPath)
-				if err != nil {
-					return nil, fmt.Errorf("failed to load Redis SSL client certificate/key: %w", err)
-				}
-				tlsCfg.Certificates = []tls.Certificate{cert}
-			}
-			switch sslModeLower {
-			case "require", "required":
-				tlsCfg.InsecureSkipVerify = true
-			case "verify-ca":
-				tlsCfg.InsecureSkipVerify = true
-				roots := tlsCfg.RootCAs
-				tlsCfg.VerifyConnection = func(cs tls.ConnectionState) error {
-					if len(cs.PeerCertificates) == 0 {
-						return fmt.Errorf("server presented no TLS certificates")
-					}
-					opts := x509.VerifyOptions{
-						Roots:         roots,
-						Intermediates: x509.NewCertPool(),
-					}
-					for _, cert := range cs.PeerCertificates[1:] {
-						opts.Intermediates.AddCert(cert)
-					}
-					_, err := cs.PeerCertificates[0].Verify(opts)
-					return err
-				}
-			}
-			redisOpts.TLSConfig = tlsCfg
-		}
-
-		return redisdriver.NewRedisDriverWithOptions(redisOpts, cfg.IsReadOnly)
+		return redisdriver.NewRedisDriverWithUniversalOptions(uniOpts, cfg.IsReadOnly)
 	case "mssql", "sqlserver":
 		dsn, err := buildMSSQLDSN(cfg, host, port)
 		if err != nil {
@@ -662,7 +600,8 @@ func resolveSSHRemoteTarget(cfg store.ConnectionConfig) (string, int) {
 	if strings.HasPrefix(rawHost, "http://") || strings.HasPrefix(rawHost, "https://") ||
 		strings.HasPrefix(rawHost, "clickhouse://") || strings.HasPrefix(rawHost, "mongodb://") ||
 		strings.HasPrefix(rawHost, "mongodb+srv://") || strings.HasPrefix(rawHost, "postgres://") ||
-		strings.HasPrefix(rawHost, "postgresql://") || strings.HasPrefix(rawHost, "oracle://") ||
+		strings.HasPrefix(rawHost, "postgresql://") || strings.HasPrefix(rawHost, "mysql://") ||
+		strings.HasPrefix(rawHost, "mariadb://") || strings.HasPrefix(rawHost, "oracle://") ||
 		strings.HasPrefix(rawHost, "redis://") || strings.HasPrefix(rawHost, "rediss://") {
 		if u, err := url.Parse(rawHost); err == nil && u.Hostname() != "" {
 			remoteHost = u.Hostname()
@@ -682,6 +621,8 @@ func resolveSSHRemoteTarget(cfg store.ConnectionConfig) (string, int) {
 					remotePort = 27017
 				case "postgres", "postgresql":
 					remotePort = 5432
+				case "mysql", "mariadb":
+					remotePort = 3306
 				case "oracle":
 					remotePort = 1521
 				case "redis", "rediss":
@@ -749,6 +690,210 @@ type mongoConnectionOptions struct {
 	LegacyReadPreference string `json:"mongoReadPreference"`
 }
 
+type redisConnectionOptions struct {
+	Mode             string   `json:"mode"`
+	Addrs            []string `json:"addrs"`
+	MasterName       string   `json:"masterName"`
+	SentinelUsername string   `json:"sentinelUsername"`
+	SentinelPassword string   `json:"sentinelPassword"`
+}
+
+func buildRedisTLSConfig(cfg store.ConnectionConfig, base *tls.Config, origHostname string) (*tls.Config, error) {
+	sslModeLower := strings.ToLower(strings.TrimSpace(cfg.SSLMode))
+	if sslModeLower == "" || sslModeLower == "disable" || sslModeLower == "disabled" {
+		if base != nil && cfg.SSHEnabled && origHostname != "" && base.ServerName == "" {
+			cp := base.Clone()
+			cp.ServerName = origHostname
+			return cp, nil
+		}
+		return base, nil
+	}
+
+	var tlsCfg *tls.Config
+	if base != nil {
+		tlsCfg = base.Clone()
+		if tlsCfg.MinVersion == 0 {
+			tlsCfg.MinVersion = tls.VersionTLS12
+		}
+	} else {
+		tlsCfg = &tls.Config{MinVersion: tls.VersionTLS12}
+	}
+	if cfg.SSHEnabled && origHostname != "" {
+		tlsCfg.ServerName = origHostname
+	}
+	if strings.TrimSpace(cfg.SSLCAPath) != "" {
+		rootCertPool := x509.NewCertPool()
+		pem, err := os.ReadFile(cfg.SSLCAPath)
+		if err != nil {
+			return nil, fmt.Errorf("failed to read Redis SSL CA file %q: %w", cfg.SSLCAPath, err)
+		}
+		if !rootCertPool.AppendCertsFromPEM(pem) {
+			return nil, fmt.Errorf("failed to parse Redis SSL CA certificates from %q", cfg.SSLCAPath)
+		}
+		tlsCfg.RootCAs = rootCertPool
+	}
+	certPath, keyPath := strings.TrimSpace(cfg.SSLCertPath), strings.TrimSpace(cfg.SSLKeyPath)
+	if (certPath == "") != (keyPath == "") {
+		return nil, fmt.Errorf("Redis SSL client certificate and key must both be set")
+	}
+	if certPath != "" {
+		cert, err := tls.LoadX509KeyPair(certPath, keyPath)
+		if err != nil {
+			return nil, fmt.Errorf("failed to load Redis SSL client certificate/key: %w", err)
+		}
+		tlsCfg.Certificates = []tls.Certificate{cert}
+	}
+	switch sslModeLower {
+	case "require", "required":
+		tlsCfg.InsecureSkipVerify = true
+	case "verify-ca":
+		tlsCfg.InsecureSkipVerify = true
+		roots := tlsCfg.RootCAs
+		tlsCfg.VerifyConnection = func(cs tls.ConnectionState) error {
+			if len(cs.PeerCertificates) == 0 {
+				return fmt.Errorf("server presented no TLS certificates")
+			}
+			opts := x509.VerifyOptions{
+				Roots:         roots,
+				Intermediates: x509.NewCertPool(),
+			}
+			for _, cert := range cs.PeerCertificates[1:] {
+				opts.Intermediates.AddCert(cert)
+			}
+			_, err := cs.PeerCertificates[0].Verify(opts)
+			return err
+		}
+	}
+	return tlsCfg, nil
+}
+
+func buildRedisConnectionSpec(cfg store.ConnectionConfig, host string, port int) (*goredis.UniversalOptions, *goredis.Options, error) {
+	rawHost := strings.TrimSpace(cfg.Host)
+	lowerHost := strings.ToLower(rawHost)
+	isURI := strings.HasPrefix(lowerHost, "redis://") ||
+		strings.HasPrefix(lowerHost, "rediss://") ||
+		strings.HasPrefix(lowerHost, "unix://")
+
+	var rOpts redisConnectionOptions
+	if strings.TrimSpace(cfg.OptionsJSON) != "" {
+		_ = json.Unmarshal([]byte(cfg.OptionsJSON), &rOpts)
+	}
+	var addrs []string
+	for _, a := range rOpts.Addrs {
+		if trimmed := strings.TrimSpace(a); trimmed != "" {
+			addrs = append(addrs, trimmed)
+		}
+	}
+	mode := strings.ToLower(strings.TrimSpace(rOpts.Mode))
+
+	if isURI {
+		parsed, err := goredis.ParseURL(rawHost)
+		if err != nil {
+			return nil, nil, fmt.Errorf("invalid Redis URI: %w", err)
+		}
+		origHostname := ""
+		if u, uErr := url.Parse(rawHost); uErr == nil && u.Hostname() != "" {
+			origHostname = u.Hostname()
+		}
+		if parsed.Username == "" && cfg.Username != "" {
+			parsed.Username = cfg.Username
+		}
+		if parsed.Password == "" && cfg.Password != "" {
+			parsed.Password = cfg.Password
+		}
+		if parsed.DB == 0 && strings.TrimSpace(cfg.DatabaseName) != "" {
+			parsed.DB = redisdriver.ParseDB(cfg.DatabaseName)
+		}
+		if parsed.DialTimeout == 0 {
+			parsed.DialTimeout = 10 * time.Second
+		}
+		if parsed.PoolSize == 0 {
+			parsed.PoolSize = 4
+		}
+		if parsed.ConnMaxIdleTime == 0 {
+			parsed.ConnMaxIdleTime = 2 * time.Minute
+		}
+		if cfg.SSHEnabled && host != "" && port > 0 && parsed.Network != "unix" {
+			parsed.Addr = net.JoinHostPort(host, strconv.Itoa(port))
+		}
+		tlsCfg, err := buildRedisTLSConfig(cfg, parsed.TLSConfig, origHostname)
+		if err != nil {
+			return nil, nil, err
+		}
+		parsed.TLSConfig = tlsCfg
+
+		if parsed.Network == "unix" && mode != "cluster" && mode != "sentinel" {
+			return nil, parsed, nil
+		}
+
+		uniOpts := &goredis.UniversalOptions{
+			Addrs:            []string{parsed.Addr},
+			DB:               parsed.DB,
+			Username:         parsed.Username,
+			Password:         parsed.Password,
+			DialTimeout:      parsed.DialTimeout,
+			ReadTimeout:      parsed.ReadTimeout,
+			WriteTimeout:     parsed.WriteTimeout,
+			PoolSize:         parsed.PoolSize,
+			MinIdleConns:     parsed.MinIdleConns,
+			ConnMaxIdleTime:  parsed.ConnMaxIdleTime,
+			TLSConfig:        parsed.TLSConfig,
+			IsClusterMode:    mode == "cluster",
+			MasterName:       strings.TrimSpace(rOpts.MasterName),
+			SentinelUsername: rOpts.SentinelUsername,
+			SentinelPassword: rOpts.SentinelPassword,
+		}
+		if mode == "cluster" {
+			uniOpts.DB = 0
+			if len(addrs) > 0 {
+				uniOpts.Addrs = addrs
+			}
+		} else if mode == "sentinel" && len(addrs) > 0 {
+			uniOpts.Addrs = addrs
+		}
+		return uniOpts, nil, nil
+	}
+
+	if port <= 0 {
+		port = 6379
+	}
+	if host == "" {
+		host = "127.0.0.1"
+	}
+	origHostname := rawHost
+	if origHostname == "" {
+		origHostname = host
+	}
+	tlsCfg, err := buildRedisTLSConfig(cfg, nil, origHostname)
+	if err != nil {
+		return nil, nil, err
+	}
+	uniAddrs := []string{net.JoinHostPort(host, strconv.Itoa(port))}
+	if len(addrs) > 0 {
+		uniAddrs = addrs
+	}
+	db := redisdriver.ParseDB(cfg.DatabaseName)
+	if mode == "cluster" {
+		db = 0
+	}
+	uniOpts := &goredis.UniversalOptions{
+		Addrs:            uniAddrs,
+		DB:               db,
+		Username:         cfg.Username,
+		Password:         cfg.Password,
+		DialTimeout:      10 * time.Second,
+		PoolSize:         4,
+		MinIdleConns:     0,
+		ConnMaxIdleTime:  2 * time.Minute,
+		TLSConfig:        tlsCfg,
+		IsClusterMode:    mode == "cluster",
+		MasterName:       strings.TrimSpace(rOpts.MasterName),
+		SentinelUsername: rOpts.SentinelUsername,
+		SentinelPassword: rOpts.SentinelPassword,
+	}
+	return uniOpts, nil, nil
+}
+
 func hasQueryParamCI(q url.Values, key string) bool {
 	for k := range q {
 		if strings.EqualFold(k, key) {
@@ -758,12 +903,27 @@ func hasQueryParamCI(q url.Values, key string) bool {
 	return false
 }
 
+type oracleConnectionOptions struct {
+	ConnectType string `json:"oracleConnectType"`
+	Role        string `json:"oracleRole"`
+}
+
 func buildOracleDSN(cfg store.ConnectionConfig, host string, port int) (string, string) {
 	connStr := strings.TrimSpace(cfg.Host)
 	dbName := strings.TrimSpace(cfg.DatabaseName)
 	if dbName == "" {
 		dbName = "ORCL"
 	}
+	var oraOpts oracleConnectionOptions
+	if strings.TrimSpace(cfg.OptionsJSON) != "" {
+		_ = json.Unmarshal([]byte(cfg.OptionsJSON), &oraOpts)
+	}
+	connectType := strings.ToLower(strings.TrimSpace(oraOpts.ConnectType))
+	role := strings.ToUpper(strings.TrimSpace(oraOpts.Role))
+	if role != "SYSDBA" && role != "SYSOPER" {
+		role = ""
+	}
+
 	oraSSL := strings.ToLower(strings.TrimSpace(cfg.SSLMode))
 	sslEnabled := oraSSL != "" && oraSSL != "disable" && oraSSL != "disabled"
 	sslVerify := "true"
@@ -778,17 +938,27 @@ func buildOracleDSN(cfg store.ConnectionConfig, host string, port int) (string, 
 				bareHost := strings.TrimSuffix(strings.TrimPrefix(strings.TrimSpace(host), "["), "]")
 				u.Host = net.JoinHostPort(bareHost, strconv.Itoa(port))
 			}
+			q := u.Query()
+			changed := false
 			if sslEnabled {
-				q := u.Query()
 				if !hasQueryParamCI(q, "SSL") {
 					q.Set("SSL", "true")
+					changed = true
 				}
 				if !hasQueryParamCI(q, "SSL Verify") {
 					q.Set("SSL Verify", sslVerify)
+					changed = true
 				}
 				if walletPath != "" && !hasQueryParamCI(q, "WALLET") {
 					q.Set("WALLET", walletPath)
+					changed = true
 				}
+			}
+			if role != "" && !hasQueryParamCI(q, "DBA PRIVILEGE") {
+				q.Set("DBA PRIVILEGE", role)
+				changed = true
+			}
+			if changed {
 				u.RawQuery = q.Encode()
 			}
 			connStr = u.String()
@@ -796,13 +966,6 @@ func buildOracleDSN(cfg store.ConnectionConfig, host string, port int) (string, 
 		return connStr, dbName
 	}
 
-	if port <= 0 {
-		port = 1521
-	}
-	host = strings.TrimSpace(host)
-	if host == "" {
-		host = "127.0.0.1"
-	}
 	urlOptions := map[string]string{
 		"CONNECTION TIMEOUT": "10",
 	}
@@ -813,14 +976,49 @@ func buildOracleDSN(cfg store.ConnectionConfig, host string, port int) (string, 
 			urlOptions["WALLET"] = walletPath
 		}
 	}
+	if role != "" {
+		urlOptions["DBA PRIVILEGE"] = role
+	}
+
+	if connectType == "tns" || strings.HasPrefix(strings.ToUpper(connStr), "(DESCRIPTION=") {
+		urlOptions["connStr"] = connStr
+		dsn := go_ora.BuildUrl("", 0, "", cfg.Username, cfg.Password, urlOptions)
+		return dsn, dbName
+	}
+
+	if port <= 0 {
+		port = 1521
+	}
+	host = strings.TrimSpace(host)
+	if host == "" {
+		host = "127.0.0.1"
+	}
+	if connectType == "sid" {
+		urlOptions["SID"] = dbName
+		dsn := go_ora.BuildUrl(host, port, "", cfg.Username, cfg.Password, urlOptions)
+		return dsn, dbName
+	}
 	dsn := go_ora.BuildUrl(host, port, dbName, cfg.Username, cfg.Password, urlOptions)
 	return dsn, dbName
+}
+
+type mssqlConnectionOptions struct {
+	AuthMethod        string `json:"authMethod"`
+	FedAuth           string `json:"fedauth"`
+	AppName           string `json:"appName"`
+	DialTimeout       int    `json:"dialTimeout"`
+	ConnectionTimeout int    `json:"connectionTimeout"`
 }
 
 func buildMSSQLDSN(cfg store.ConnectionConfig, host string, port int) (string, error) {
 	if cfg.SSHEnabled && strings.Contains(cfg.Host, "\\") && cfg.Port <= 0 {
 		return "", fmt.Errorf("named instance via SSH requires an explicit port")
 	}
+	var msOpts mssqlConnectionOptions
+	if strings.TrimSpace(cfg.OptionsJSON) != "" {
+		_ = json.Unmarshal([]byte(cfg.OptionsJSON), &msOpts)
+	}
+
 	host = strings.TrimSpace(host)
 	if host == "" {
 		host = "127.0.0.1"
@@ -856,13 +1054,55 @@ func buildMSSQLDSN(cfg store.ConnectionConfig, host string, port int) (string, e
 		}
 		u.Host = net.JoinHostPort(bareHost, strconv.Itoa(port))
 	}
-	if cfg.Username != "" || cfg.Password != "" {
+
+	authMethod := strings.ToLower(strings.TrimSpace(msOpts.AuthMethod))
+	// For Windows/Integrated auth without explicit DOMAIN\user, omit User so go-mssqldb uses SSPI.
+	if authMethod == "windows" {
+		if strings.TrimSpace(cfg.Username) != "" {
+			u.User = url.UserPassword(cfg.Username, cfg.Password)
+		}
+	} else if cfg.Username != "" || cfg.Password != "" {
 		u.User = url.UserPassword(cfg.Username, cfg.Password)
 	}
+
 	q := u.Query()
 	q.Set("database", dbName)
 	if cfg.IsReadOnly {
 		q.Set("ApplicationIntent", "ReadOnly")
+	}
+
+	appName := strings.TrimSpace(msOpts.AppName)
+	if appName == "" {
+		appName = "DHub"
+	}
+	q.Set("app name", appName)
+
+	dialTimeout := msOpts.DialTimeout
+	if dialTimeout <= 0 {
+		dialTimeout = 15
+	}
+	q.Set("dial timeout", strconv.Itoa(dialTimeout))
+	if msOpts.ConnectionTimeout > 0 {
+		q.Set("connection timeout", strconv.Itoa(msOpts.ConnectionTimeout))
+	}
+
+	fedAuth := strings.TrimSpace(msOpts.FedAuth)
+	if fedAuth == "" {
+		switch authMethod {
+		case "azure-ad-password":
+			fedAuth = "ActiveDirectoryPassword"
+		case "azure-ad-interactive":
+			fedAuth = "ActiveDirectoryInteractive"
+		case "azure-ad-default":
+			fedAuth = "ActiveDirectoryDefault"
+		case "azure-ad-msi", "azure-ad-managed-identity":
+			fedAuth = "ActiveDirectoryManagedIdentity"
+		case "azure-ad-service-principal":
+			fedAuth = "ActiveDirectoryServicePrincipal"
+		}
+	}
+	if fedAuth != "" {
+		q.Set("fedauth", fedAuth)
 	}
 
 	switch strings.ToLower(strings.TrimSpace(cfg.SSLMode)) {
@@ -874,6 +1114,11 @@ func buildMSSQLDSN(cfg store.ConnectionConfig, host string, port int) (string, e
 		q.Set("trustservercertificate", "false")
 		if cfg.SSLCAPath != "" {
 			q.Set("certificate", cfg.SSLCAPath)
+		}
+		// go-mssqldb always verifies the hostname when trustservercertificate=false,
+		// so over SSH (host is 127.0.0.1) validate against the real host.
+		if cfg.SSHEnabled && strings.TrimSpace(cfg.Host) != "" {
+			q.Set("hostNameInCertificate", strings.TrimSpace(cfg.Host))
 		}
 	case "verify-full", "verify-identity":
 		q.Set("encrypt", "true")
@@ -1297,4 +1542,3 @@ func buildHTTPDriverTLSConfig(cfg store.ConnectionConfig, baseURL, origHostname 
 	}
 	return tlsCfg, nil
 }
-

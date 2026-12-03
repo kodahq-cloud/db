@@ -3,6 +3,7 @@ package redis
 import (
 	"bufio"
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
 	"math"
@@ -177,15 +178,27 @@ func TestRedisTTLHandling(t *testing.T) {
 	}
 }
 
+type mockClusterSlot struct {
+	start int
+	end   int
+	host  string
+	port  int
+	id    string
+}
+
 type mockRedisServer struct {
-	ln       net.Listener
-	mu       sync.Mutex
-	commands [][]string
-	lists    map[string][]string
-	types    map[string]string
-	kv       map[string]string
-	scanKeys []string
-	rejectDB bool
+	ln            net.Listener
+	mu            sync.Mutex
+	commands      [][]string
+	lists         map[string][]string
+	types         map[string]string
+	kv            map[string]string
+	scanKeys      []string
+	rejectDB      bool
+	infoServer    string
+	modules       []string
+	moduleListErr string
+	clusterSlots  []mockClusterSlot
 }
 
 func newMockRedisServer(t *testing.T) *mockRedisServer {
@@ -375,6 +388,59 @@ func (s *mockRedisServer) handleConn(c net.Conn) {
 			} else {
 				_, _ = fmt.Fprintf(c, "$%d\r\n%s\r\n", len(val), val)
 			}
+		case "STRLEN":
+			s.mu.Lock()
+			val := s.kv[args[1]]
+			s.mu.Unlock()
+			_, _ = fmt.Fprintf(c, ":%d\r\n", len(val))
+		case "GETRANGE":
+			s.mu.Lock()
+			val := s.kv[args[1]]
+			s.mu.Unlock()
+			startIdx, _ := strconv.Atoi(args[2])
+			endIdx, _ := strconv.Atoi(args[3])
+			if startIdx < 0 {
+				startIdx = len(val) + startIdx
+			}
+			if endIdx < 0 {
+				endIdx = len(val) + endIdx
+			}
+			if startIdx < 0 {
+				startIdx = 0
+			}
+			if endIdx >= len(val) {
+				endIdx = len(val) - 1
+			}
+			var sub string
+			if len(val) > 0 && startIdx <= endIdx && startIdx < len(val) {
+				sub = val[startIdx : endIdx+1]
+			}
+			_, _ = fmt.Fprintf(c, "$%d\r\n%s\r\n", len(sub), sub)
+		case "XLEN":
+			_, _ = c.Write([]byte(":0\r\n"))
+		case "MEMORY":
+			_, _ = c.Write([]byte(":64\r\n"))
+		case "INFO":
+			s.mu.Lock()
+			info := s.infoServer
+			s.mu.Unlock()
+			if info == "" {
+				info = "# Server\r\nredis_version:7.4.1\r\nredis_mode:standalone\r\n"
+			}
+			_, _ = fmt.Fprintf(c, "$%d\r\n%s\r\n", len(info), info)
+		case "MODULE":
+			s.mu.Lock()
+			modErr := s.moduleListErr
+			mods := append([]string(nil), s.modules...)
+			s.mu.Unlock()
+			if modErr != "" {
+				_, _ = fmt.Fprintf(c, "-%s\r\n", modErr)
+			} else {
+				_, _ = fmt.Fprintf(c, "*%d\r\n", len(mods))
+				for _, m := range mods {
+					_, _ = fmt.Fprintf(c, "*4\r\n$4\r\nname\r\n$%d\r\n%s\r\n$3\r\nver\r\n:1\r\n", len(m), m)
+				}
+			}
 		case "HGET":
 			_, _ = c.Write([]byte("$3\r\nval\r\n"))
 		case "ZSCORE":
@@ -387,6 +453,28 @@ func (s *mockRedisServer) handleConn(c net.Conn) {
 			_, _ = c.Write([]byte(":-1\r\n"))
 		case "HSET", "HDEL", "RPUSH", "SADD", "SREM", "ZADD", "ZREM", "XDEL", "JSON.DEL", "DEL", "PEXPIRE", "EXPIRE", "PERSIST":
 			_, _ = c.Write([]byte(":1\r\n"))
+		case "DBSIZE":
+			s.mu.Lock()
+			n := len(s.scanKeys)
+			s.mu.Unlock()
+			_, _ = fmt.Fprintf(c, ":%d\r\n", n)
+		case "CLUSTER":
+			if len(args) > 1 && strings.EqualFold(args[1], "SLOTS") {
+				s.mu.Lock()
+				slots := append([]mockClusterSlot(nil), s.clusterSlots...)
+				s.mu.Unlock()
+				_, _ = fmt.Fprintf(c, "*%d\r\n", len(slots))
+				for _, sl := range slots {
+					_, _ = fmt.Fprintf(c, "*3\r\n:%d\r\n:%d\r\n*3\r\n$%d\r\n%s\r\n:%d\r\n$%d\r\n%s\r\n",
+						sl.start, sl.end,
+						len(sl.host), sl.host,
+						sl.port,
+						len(sl.id), sl.id,
+					)
+				}
+			} else {
+				_, _ = c.Write([]byte("-ERR unknown CLUSTER subcommand\r\n"))
+			}
 		case "FT._LIST":
 			_, _ = c.Write([]byte("*0\r\n"))
 		case "EVALSHA":
@@ -910,6 +998,402 @@ func TestApplyChangesAllCollectionTypes(t *testing.T) {
 		if !seen {
 			t.Errorf("expected command %s to be sent, recorded=%v", k, recorded)
 		}
+	}
+}
+
+func TestExecuteKeysListQueryUsesGetRangeAndStrLen(t *testing.T) {
+	srv := newMockRedisServer(t)
+	bigVal := strings.Repeat("a", 2048)
+	srv.scanKeys = []string{"bigkey", "smallkey"}
+	srv.types["bigkey"] = "string"
+	srv.types["smallkey"] = "string"
+	srv.kv["bigkey"] = bigVal
+	srv.kv["smallkey"] = "hello"
+
+	drv, err := NewRedisDriverWithOptions(&goredis.Options{Addr: srv.addr()}, false)
+	if err != nil {
+		t.Fatalf("NewRedisDriverWithOptions: %v", err)
+	}
+	defer drv.Close()
+
+	res, err := drv.Execute(context.Background(), driver.QueryRequest{
+		Database: "db0",
+		SQL:      "SELECT * FROM keys",
+	})
+	if err != nil {
+		t.Fatalf("Execute keys: %v", err)
+	}
+	if len(res.Rows) != 2 {
+		t.Fatalf("expected 2 rows, got %d", len(res.Rows))
+	}
+
+	// Verify no full GET command was sent and STRLEN + GETRANGE 0 511 were used
+	sawStrLen := false
+	sawGetRange := false
+	for _, cmd := range srv.recorded() {
+		upper := strings.ToUpper(cmd[0])
+		if upper == "GET" {
+			t.Fatalf("unexpected full GET command sent by executeKeysListQuery: %v", cmd)
+		}
+		if upper == "STRLEN" {
+			sawStrLen = true
+		}
+		if upper == "GETRANGE" && len(cmd) == 4 && cmd[2] == "0" && cmd[3] == "511" {
+			sawGetRange = true
+		}
+	}
+	if !sawStrLen || !sawGetRange {
+		t.Fatalf("expected STRLEN (%v) and GETRANGE 0 511 (%v)", sawStrLen, sawGetRange)
+	}
+
+	rowByKey := make(map[string][]any)
+	for _, r := range res.Rows {
+		rowByKey[fmt.Sprint(r[0])] = r
+	}
+	if gotSize := rowByKey["bigkey"][3]; gotSize != int64(2048) {
+		t.Errorf("bigkey size = %v, want 2048", gotSize)
+	}
+	if gotVal := fmt.Sprint(rowByKey["bigkey"][4]); gotVal != strings.Repeat("a", 512)+"…" {
+		t.Errorf("bigkey preview unexpected length=%d", len(gotVal))
+	}
+	if gotSize := rowByKey["smallkey"][3]; gotSize != int64(5) {
+		t.Errorf("smallkey size = %v, want 5", gotSize)
+	}
+	if gotVal := fmt.Sprint(rowByKey["smallkey"][4]); gotVal != "hello" {
+		t.Errorf("smallkey value = %q, want %q", gotVal, "hello")
+	}
+}
+
+func TestNonUTF8ValueEncodedSafely(t *testing.T) {
+	binVal := "\x80\xff\x00"
+	binKey := "bin:\x80\xfe"
+
+	srv := newMockRedisServer(t)
+	srv.scanKeys = []string{binKey}
+	srv.types[binKey] = "string"
+	srv.kv[binKey] = binVal
+
+	drv, err := NewRedisDriverWithOptions(&goredis.Options{Addr: srv.addr()}, false)
+	if err != nil {
+		t.Fatalf("NewRedisDriverWithOptions: %v", err)
+	}
+	defer drv.Close()
+
+	ctx := context.Background()
+
+	// 1. Keys list view encodes non-UTF8 key and value without \ufffd
+	listRes, err := drv.Execute(ctx, driver.QueryRequest{Database: "db0", SQL: "SELECT * FROM keys"})
+	if err != nil {
+		t.Fatalf("Execute keys: %v", err)
+	}
+	if len(listRes.Rows) != 1 {
+		t.Fatalf("expected 1 row, got %d", len(listRes.Rows))
+	}
+	if listRes.Columns[0].RawType != "binary" || listRes.Columns[4].RawType != "binary" {
+		t.Errorf("expected binary RawType on key and value columns, got %+v", listRes.Columns)
+	}
+	if listRes.Rows[0][0] != "0x62696e3a80fe" {
+		t.Errorf("encoded binary key = %v, want 0x62696e3a80fe", listRes.Rows[0][0])
+	}
+	if listRes.Rows[0][4] != "0x80ff00" {
+		t.Errorf("encoded binary value = %v, want 0x80ff00", listRes.Rows[0][4])
+	}
+	if b, err := json.Marshal(listRes); err != nil || strings.Contains(string(b), `\ufffd`) {
+		t.Errorf("JSON serialization corrupted binary data: err=%v json=%s", err, string(b))
+	}
+
+	// 2. Single key view locks plain-text editing and marks binary
+	singleRes, err := drv.Execute(ctx, driver.QueryRequest{Database: "db0", SQL: fmt.Sprintf(`SELECT * FROM "%s"`, binKey)})
+	if err != nil {
+		t.Fatalf("Execute single key: %v", err)
+	}
+	if len(singleRes.Rows) != 1 {
+		t.Fatalf("expected 1 row, got %d", len(singleRes.Rows))
+	}
+	if singleRes.IsEditable {
+		t.Errorf("expected IsEditable=false for binary string key")
+	}
+	if singleRes.Columns[1].RawType != "binary" {
+		t.Errorf("expected value column RawType=binary, got %q", singleRes.Columns[1].RawType)
+	}
+	if singleRes.Rows[0][1] != "0x80ff00" {
+		t.Errorf("single key value = %v, want 0x80ff00", singleRes.Rows[0][1])
+	}
+
+	// 3. formatRedisResult encodes binary string safely
+	cols, rows, _, _ := formatRedisResult("GET", binVal, nil)
+	if cols[0].RawType != "binary" || rows[0][0] != "0x80ff00" {
+		t.Errorf("formatRedisResult binary mismatch: cols=%+v rows=%+v", cols, rows)
+	}
+
+	// 4. Multi-byte UTF-8 rune split at 512-byte boundary is trimmed cleanly instead of hex-encoded
+	splitPreview := strings.Repeat("a", 511) + "\xc3" // first byte of 'é' (\xc3\xa9)
+	gotPreview, isBin := safeRedisPreview(splitPreview, 600, 512)
+	if isBin {
+		t.Errorf("expected split UTF-8 preview not to be treated as binary")
+	}
+	if gotPreview != strings.Repeat("a", 511)+"…" {
+		t.Errorf("unexpected split UTF-8 preview: %q", gotPreview)
+	}
+}
+
+func TestServerInfoFlavorsAndModules(t *testing.T) {
+	ctx := context.Background()
+
+	cases := []struct {
+		name          string
+		infoServer    string
+		modules       []string
+		moduleListErr string
+		wantFlavor    string
+		wantVersion   string
+		wantMajor     int
+		wantMinor     int
+		wantPatch     int
+		wantStr       string
+		wantComment   string
+	}{
+		{
+			name:        "Valkey 8.0 with modules",
+			infoServer:  "# Server\r\nserver_name:valkey\r\nvalkey_version:8.0.2\r\nredis_mode:standalone\r\n",
+			modules:     []string{"search", "ReJSON"},
+			wantFlavor:  "Valkey",
+			wantVersion: "8.0.2",
+			wantMajor:   8,
+			wantMinor:   0,
+			wantPatch:   2,
+			wantStr:     "Valkey 8.0.2",
+			wantComment: "mode: standalone; modules: search, ReJSON",
+		},
+		{
+			name:        "Dragonfly",
+			infoServer:  "# Server\r\ndragonfly_version:1.21.2\r\nredis_mode:standalone\r\n",
+			wantFlavor:  "Dragonfly",
+			wantVersion: "1.21.2",
+			wantMajor:   1,
+			wantMinor:   21,
+			wantPatch:   2,
+			wantStr:     "Dragonfly 1.21.2",
+			wantComment: "mode: standalone",
+		},
+		{
+			name:        "KeyDB",
+			infoServer:  "# Server\r\nkeydb_version:6.3.4\r\nredis_version:6.0.0\r\n",
+			wantFlavor:  "KeyDB",
+			wantVersion: "6.3.4",
+			wantMajor:   6,
+			wantMinor:   3,
+			wantPatch:   4,
+			wantStr:     "KeyDB 6.3.4",
+		},
+		{
+			name:        "Garnet",
+			infoServer:  "# Server\r\ngarnet_version:1.0.30\r\n",
+			wantFlavor:  "Garnet",
+			wantVersion: "1.0.30",
+			wantMajor:   1,
+			wantMinor:   0,
+			wantPatch:   30,
+			wantStr:     "Garnet 1.0.30",
+		},
+		{
+			name:          "Redis 7.4 with MODULE LIST ACL error",
+			infoServer:    "# Server\r\nredis_version:7.4.1\r\nredis_mode:cluster\r\n",
+			moduleListErr: "NOPERM this user has no permissions to run the 'module' command",
+			wantFlavor:    "Redis",
+			wantVersion:   "7.4.1",
+			wantMajor:     7,
+			wantMinor:     4,
+			wantPatch:     1,
+			wantStr:       "Redis 7.4.1",
+			wantComment:   "mode: cluster",
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			srv := newMockRedisServer(t)
+			srv.infoServer = tc.infoServer
+			srv.modules = tc.modules
+			srv.moduleListErr = tc.moduleListErr
+
+			drv, err := NewRedisDriverWithOptions(&goredis.Options{Addr: srv.addr()}, false)
+			if err != nil {
+				t.Fatalf("NewRedisDriverWithOptions: %v", err)
+			}
+			defer drv.Close()
+
+			var sip driver.ServerInfoProvider = drv
+			info, err := sip.ServerInfo(ctx)
+			if err != nil {
+				t.Fatalf("ServerInfo: %v", err)
+			}
+			if info.Flavor != tc.wantFlavor || info.Version != tc.wantVersion {
+				t.Errorf("got Flavor=%q Version=%q, want Flavor=%q Version=%q", info.Flavor, info.Version, tc.wantFlavor, tc.wantVersion)
+			}
+			if info.Major != tc.wantMajor || info.Minor != tc.wantMinor || info.Patch != tc.wantPatch {
+				t.Errorf("got triplet %d.%d.%d, want %d.%d.%d", info.Major, info.Minor, info.Patch, tc.wantMajor, tc.wantMinor, tc.wantPatch)
+			}
+			if info.VersionComment != tc.wantComment {
+				t.Errorf("got VersionComment=%q, want %q", info.VersionComment, tc.wantComment)
+			}
+
+			verStr, err := drv.ServerVersion(ctx)
+			if err != nil {
+				t.Fatalf("ServerVersion: %v", err)
+			}
+			if verStr != tc.wantStr {
+				t.Errorf("ServerVersion = %q, want %q", verStr, tc.wantStr)
+			}
+		})
+	}
+}
+
+func TestRedisClusterForEachMasterScan(t *testing.T) {
+	ctx := context.Background()
+
+	m1 := newMockRedisServer(t)
+	m1.rejectDB = true
+	m1.scanKeys = []string{"alpha:1", "alpha:2"}
+	m1.types["alpha:1"] = "string"
+	m1.types["alpha:2"] = "hash"
+	m1.kv["alpha:1"] = "v1"
+
+	m2 := newMockRedisServer(t)
+	m2.rejectDB = true
+	m2.scanKeys = []string{"beta:1", "beta:2", "beta:3"}
+	m2.types["beta:1"] = "string"
+	m2.types["beta:2"] = "list"
+	m2.types["beta:3"] = "set"
+	m2.kv["beta:1"] = "v2"
+
+	host1, portStr1, _ := net.SplitHostPort(m1.addr())
+	port1, _ := strconv.Atoi(portStr1)
+	host2, portStr2, _ := net.SplitHostPort(m2.addr())
+	port2, _ := strconv.Atoi(portStr2)
+
+	slots := []mockClusterSlot{
+		{start: 0, end: 8191, host: host1, port: port1, id: "node1"},
+		{start: 8192, end: 16383, host: host2, port: port2, id: "node2"},
+	}
+	m1.clusterSlots = slots
+	m2.clusterSlots = slots
+
+	drv, err := NewRedisDriverWithUniversalOptions(&goredis.UniversalOptions{
+		Addrs:         []string{m1.addr(), m2.addr()},
+		IsClusterMode: true,
+	}, false)
+	if err != nil {
+		t.Fatalf("NewRedisDriverWithUniversalOptions: %v", err)
+	}
+	defer drv.Close()
+
+	dbs, err := drv.ListDatabases(ctx)
+	if err != nil {
+		t.Fatalf("ListDatabases: %v", err)
+	}
+	if !reflect.DeepEqual(dbs, []string{"db0"}) {
+		t.Fatalf("ListDatabases = %v, want [db0]", dbs)
+	}
+
+	objs, err := drv.ListObjects(ctx, "db0", "")
+	if err != nil {
+		t.Fatalf("ListObjects: %v", err)
+	}
+	var gotNames []string
+	for _, o := range objs {
+		gotNames = append(gotNames, o.Name)
+	}
+	wantNames := []string{"alpha:1", "alpha:2", "beta:1", "beta:2", "beta:3"}
+	if !reflect.DeepEqual(gotNames, wantNames) {
+		t.Fatalf("ListObjects names = %v, want %v", gotNames, wantNames)
+	}
+
+	countRes, err := drv.Execute(ctx, driver.QueryRequest{
+		Database: "db0",
+		SQL:      "SELECT COUNT(*) FROM keys",
+	})
+	if err != nil {
+		t.Fatalf("Execute COUNT(*): %v", err)
+	}
+	if len(countRes.Rows) != 1 || len(countRes.Rows[0]) != 1 || countRes.Rows[0][0] != int64(5) {
+		t.Fatalf("COUNT(*) rows = %v, want [[5]]", countRes.Rows)
+	}
+
+	listRes, err := drv.Execute(ctx, driver.QueryRequest{
+		Database: "db0",
+		SQL:      "SELECT * FROM keys",
+		Limit:    20,
+	})
+	if err != nil {
+		t.Fatalf("Execute SELECT * FROM keys: %v", err)
+	}
+	if len(listRes.Rows) != 5 {
+		t.Fatalf("SELECT * FROM keys got %d rows, want 5", len(listRes.Rows))
+	}
+}
+
+func TestRedisUniversalOptionsSentinelAndClientForDB(t *testing.T) {
+	drv, err := NewRedisDriverWithUniversalOptions(&goredis.UniversalOptions{
+		Addrs:            []string{"127.0.0.1:26379", "127.0.0.1:26380"},
+		MasterName:       "mymaster",
+		SentinelUsername: "sentinel-user",
+		SentinelPassword: "sentinel-pass",
+		DB:               1,
+	}, true)
+	if err != nil {
+		t.Fatalf("NewRedisDriverWithUniversalOptions: %v", err)
+	}
+	defer drv.Close()
+
+	if drv.isCluster {
+		t.Fatalf("expected Sentinel failover client not to be marked isCluster")
+	}
+	if !drv.readOnly {
+		t.Fatalf("expected readOnly=true")
+	}
+
+	c1 := drv.clientForDB(1)
+	c2 := drv.clientForDB(2)
+	if c1 == nil || c2 == nil {
+		t.Fatalf("expected non-nil clients for db1 and db2")
+	}
+	if c1 == c2 {
+		t.Fatalf("expected distinct client instances for db1 and db2")
+	}
+	if c1Again := drv.clientForDB(1); c1Again != c1 {
+		t.Fatalf("expected cached client for db1")
+	}
+}
+
+func TestRedisUniversalOptionsSentinelAndReadOnly(t *testing.T) {
+	drv, err := NewRedisDriverWithUniversalOptions(&goredis.UniversalOptions{
+		Addrs:            []string{"127.0.0.1:26379", "127.0.0.1:26380"},
+		MasterName:       "mymaster",
+		SentinelUsername: "suser",
+		SentinelPassword: "spass",
+		DB:               1,
+	}, true)
+	if err != nil {
+		t.Fatalf("NewRedisDriverWithUniversalOptions: %v", err)
+	}
+	defer drv.Close()
+
+	if drv.isCluster {
+		t.Fatalf("expected sentinel failover client to have isCluster=false")
+	}
+	c1 := drv.clientForDB(1)
+	c2 := drv.clientForDB(2)
+	if c1 == nil || c2 == nil || c1 == c2 {
+		t.Fatalf("expected distinct per-DB UniversalClient instances for db1 and db2")
+	}
+
+	_, err = drv.Execute(context.Background(), driver.QueryRequest{
+		Database: "db1",
+		SQL:      "SET foo bar",
+	})
+	if err == nil || !strings.Contains(err.Error(), "read-only") {
+		t.Fatalf("expected read-only error, got: %v", err)
 	}
 }
 

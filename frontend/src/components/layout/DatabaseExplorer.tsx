@@ -74,6 +74,9 @@ import {
   Code,
   AlertTriangle,
   ShieldAlert,
+  ShieldCheck,
+  Link2,
+  Unlink,
 } from 'lucide-react';
 import {
   ConnectionConfig,
@@ -544,7 +547,7 @@ export const DatabaseExplorer: React.FC<DatabaseExplorerProps> = ({ onCollapse }
 
   // Hover Tooltip state for long folder, connection, database, table, and view names
   const [hoveredItem, setHoveredItem] = useState<{
-    kind: 'folder' | 'connection' | 'database' | 'schema' | 'table' | 'view';
+    kind: 'folder' | 'connection' | 'database' | 'schema' | 'table' | 'view' | 'trigger';
     title: string;
     badge: string;
     subtitle?: string;
@@ -557,7 +560,7 @@ export const DatabaseExplorer: React.FC<DatabaseExplorerProps> = ({ onCollapse }
   const handleItemMouseEnter = (
     e: React.MouseEvent,
     item: {
-      kind: 'folder' | 'connection' | 'database' | 'schema' | 'table' | 'view';
+      kind: 'folder' | 'connection' | 'database' | 'schema' | 'table' | 'view' | 'trigger';
       title: string;
       badge: string;
       subtitle?: string;
@@ -980,6 +983,22 @@ export const DatabaseExplorer: React.FC<DatabaseExplorerProps> = ({ onCollapse }
     backupProgress: null,
   });
 
+  const [sqliteAttachModal, setSqliteAttachModal] = useState<{
+    isOpen: boolean;
+    connection: ConnectionConfig | null;
+    filePath: string;
+    alias: string;
+    readOnly: boolean;
+    isSubmitting: boolean;
+  }>({
+    isOpen: false,
+    connection: null,
+    filePath: '',
+    alias: '',
+    readOnly: false,
+    isSubmitting: false,
+  });
+
   // Export / Import Table Modal state
   const [exportModal, setExportModal] = useState<{
     isOpen: boolean;
@@ -1050,7 +1069,7 @@ export const DatabaseExplorer: React.FC<DatabaseExplorerProps> = ({ onCollapse }
       case 'oracle':
         return 'sqlplus';
       case 'clickhouse':
-        return drv;
+        return 'Portable SQL';
       default:
         return 'mysqldump';
     }
@@ -1075,7 +1094,7 @@ export const DatabaseExplorer: React.FC<DatabaseExplorerProps> = ({ onCollapse }
       case 'sqlite':
         return 'sqlite3';
       case 'clickhouse':
-        return '';
+        return 'Portable SQL';
       default:
         return 'mysql';
     }
@@ -1586,6 +1605,9 @@ export const DatabaseExplorer: React.FC<DatabaseExplorerProps> = ({ onCollapse }
             safeDbs = filtered.length > 0 ? filtered : redisDbs;
           }
           setTreeDatabases(connId, safeDbs);
+          if (conn?.driver === 'sqlite' && safeDbs.length > 1) {
+            setNodeExpanded(`${connId}:main`, true);
+          }
 
           const currentVisibleList = useConnectionStore.getState().visibleDatabases[connId];
           const prefetchedDbs =
@@ -1599,6 +1621,10 @@ export const DatabaseExplorer: React.FC<DatabaseExplorerProps> = ({ onCollapse }
               : prefetchedDbs[0] || conn?.databaseName || 'main';
           const currentSchema = conn?.driver === 'oracle' ? (conn?.username || '').toUpperCase() : getDefaultSchema(conn?.driver, currentDb);
           setActiveConnection(connId, currentDb, currentSchema);
+
+          if (conn?.driver === 'sqlite' && safeDbs.length > 1) {
+            setNodeExpanded(`${connId}:main`, true);
+          }
 
           // Pre-fetch objects for visible databases in background
           for (const dbName of prefetchedDbs) {
@@ -1723,6 +1749,18 @@ export const DatabaseExplorer: React.FC<DatabaseExplorerProps> = ({ onCollapse }
         safeDbs = filtered.length > 0 ? filtered : redisDbs;
       }
       setTreeDatabases(connId, safeDbs);
+      if (conn?.driver === 'sqlite') {
+        if (safeDbs.length > 1) {
+          setNodeExpanded(`${connId}:main`, true);
+        }
+        for (const dbName of safeDbs) {
+          SchemaService.GetObjects(connId, dbName, dbName)
+            .then((objs) => {
+              if (objs) setTreeObjects(`${connId}:${dbName}:${dbName}`, objs as any);
+            })
+            .catch(() => {});
+        }
+      }
 
       // Refresh currently selected database objects
       const isQdrant = conn?.driver?.toLowerCase() === 'qdrant';
@@ -1739,6 +1777,16 @@ export const DatabaseExplorer: React.FC<DatabaseExplorerProps> = ({ onCollapse }
           : currentDb;
       const objects = (await SchemaService.GetObjects(connId, currentDb, targetSchema)) ?? [];
       setTreeObjects(`${connId}:${currentDb}:${targetSchema}`, objects as any);
+      if (conn?.driver === 'sqlite') {
+        for (const dbName of safeDbs) {
+          if (dbName === currentDb) continue;
+          SchemaService.GetObjects(connId, dbName, dbName)
+            .then((objs) => {
+              if (objs) setTreeObjects(`${connId}:${dbName}:${dbName}`, objs as any);
+            })
+            .catch(() => {});
+        }
+      }
       if (isQdrant) {
         fetchQdrantAliases(connId);
       }
@@ -1794,10 +1842,7 @@ export const DatabaseExplorer: React.FC<DatabaseExplorerProps> = ({ onCollapse }
 
   const handleOpenCreateDatabase = (conn: ConnectionConfig) => {
     if (conn.driver === 'sqlite') {
-      alertInfo(
-        'SQLite uses a local database file. To create a new SQLite database, add a new connection pointing to your desired SQLite file path.',
-        'SQLite Database'
-      );
+      setConnectionDialogOpen(true, null);
       return;
     }
     setCreateDbModal({
@@ -2236,8 +2281,13 @@ export const DatabaseExplorer: React.FC<DatabaseExplorerProps> = ({ onCollapse }
         schema: 'dbo',
         content: `-- Rename Database in SQL Server: ${dbName}\nALTER DATABASE ${qMs(dbName)} MODIFY NAME = ${qMs(`${dbName}_renamed`)};\n`,
       });
-    } else {
+    } else if (conn.driver === 'sqlite') {
       alertInfo('SQLite databases are local files and do not support database modification queries.', 'SQLite Information');
+    } else {
+      alertInfo(
+        `Database modification via SQL is not supported for ${conn.driver || 'this driver'}.`,
+        'Database Modification Not Supported'
+      );
     }
   };
 
@@ -2636,6 +2686,270 @@ export const DatabaseExplorer: React.FC<DatabaseExplorerProps> = ({ onCollapse }
       alertSuccess(`"${table}": ${action.replace(/_/g, ' ')} completed successfully.`, 'Maintenance Completed');
     } catch (err: any) {
       alertError(err?.message || String(err), 'Maintenance Failed');
+    }
+  };
+
+  type SqliteMaintenanceOp =
+    | 'VACUUM'
+    | 'ANALYZE'
+    | 'OPTIMIZE'
+    | 'INTEGRITY_CHECK'
+    | 'FOREIGN_KEY_CHECK'
+    | 'WAL_CHECKPOINT';
+
+  const handleSQLiteMaintenance = async (
+    conn: ConnectionConfig,
+    db: string,
+    op: SqliteMaintenanceOp
+  ) => {
+    const targetDb = db || 'main';
+    const qDb = `"${targetDb.replace(/"/g, '""')}"`;
+    const isWriteOp = op === 'VACUUM' || op === 'ANALYZE' || op === 'OPTIMIZE' || op === 'WAL_CHECKPOINT';
+    if (conn.isReadOnly && isWriteOp) {
+      alertWarning(
+        `Cannot run ${op.replace(/_/g, ' ')} on read-only SQLite connection "${conn.name}".`,
+        'Read-Only Connection'
+      );
+      return;
+    }
+
+    let sql = '';
+    let label = '';
+    switch (op) {
+      case 'VACUUM':
+        sql = targetDb === 'main' ? 'VACUUM;' : `VACUUM ${qDb};`;
+        label = 'VACUUM';
+        break;
+      case 'ANALYZE':
+        sql = targetDb === 'main' ? 'ANALYZE;' : `ANALYZE ${qDb};`;
+        label = 'ANALYZE';
+        break;
+      case 'OPTIMIZE':
+        sql = `PRAGMA ${qDb}.optimize;`;
+        label = 'PRAGMA optimize';
+        break;
+      case 'INTEGRITY_CHECK':
+        sql = `PRAGMA ${qDb}.integrity_check;`;
+        label = 'PRAGMA integrity_check';
+        break;
+      case 'FOREIGN_KEY_CHECK':
+        sql = `PRAGMA ${qDb}.foreign_key_check;`;
+        label = 'PRAGMA foreign_key_check';
+        break;
+      case 'WAL_CHECKPOINT':
+        sql = `PRAGMA ${qDb}.wal_checkpoint(TRUNCATE);`;
+        label = 'PRAGMA wal_checkpoint(TRUNCATE)';
+        break;
+    }
+
+    try {
+      const res = await QueryService.ExecuteQuery({
+        executionId: `sqlite-maint-${op.toLowerCase()}-${Date.now()}`,
+        connectionId: conn.id,
+        database: targetDb,
+        schema: targetDb,
+        sql,
+        limit: 500,
+        offset: 0,
+      } as any);
+
+      if (res?.error) {
+        alertError(`Failed to run ${label}: ${res.error}`, 'SQLite Maintenance Failed');
+        return;
+      }
+
+      if (op === 'INTEGRITY_CHECK') {
+        const rows = res?.rows || [];
+        const firstVal = rows[0]?.[0];
+        if (rows.length === 1 && String(firstVal).toLowerCase() === 'ok') {
+          alertSuccess(`${targetDb}: integrity_check passed (ok).`, 'SQLite Integrity Check');
+        } else {
+          const issues = rows.map((r) => (r || []).join(' | ')).join('\n');
+          alertWarning(
+            issues || 'Integrity check returned warnings.',
+            `Integrity Check (${targetDb})`
+          );
+        }
+        return;
+      }
+
+      if (op === 'FOREIGN_KEY_CHECK') {
+        const rows = res?.rows || [];
+        if (rows.length === 0) {
+          alertSuccess(`${targetDb}: foreign_key_check passed (no violations).`, 'SQLite Foreign Key Check');
+        } else {
+          const preview = rows
+            .slice(0, 10)
+            .map((r) => `table=${r?.[0]}, rowid=${r?.[1]}, parent=${r?.[2]}, fkid=${r?.[3]}`)
+            .join('\n');
+          const more = rows.length > 10 ? `\n...and ${rows.length - 10} more` : '';
+          alertWarning(
+            `Found ${rows.length} foreign key violation(s):\n${preview}${more}`,
+            `Foreign Key Check (${targetDb})`
+          );
+        }
+        return;
+      }
+
+      if (op === 'WAL_CHECKPOINT') {
+        const row = res?.rows?.[0];
+        const summary = row ? ` (busy=${row[0]}, log=${row[1]}, checkpointed=${row[2]})` : '';
+        alertSuccess(`${targetDb}: WAL checkpoint completed${summary}.`, 'SQLite Maintenance');
+        return;
+      }
+
+      alertSuccess(`${targetDb}: ${label} completed successfully.`, 'SQLite Maintenance');
+    } catch (err: any) {
+      alertError(err?.message || String(err), 'SQLite Maintenance Failed');
+    }
+  };
+
+  const handleOpenAttachSQLite = (conn: ConnectionConfig) => {
+    setSqliteAttachModal({
+      isOpen: true,
+      connection: conn,
+      filePath: '',
+      alias: '',
+      readOnly: false,
+      isSubmitting: false,
+    });
+  };
+
+  const handleBrowseAttachSQLite = async () => {
+    try {
+      const selected = await Dialogs.OpenFile({
+        Title: 'Select SQLite Database to Attach',
+        Filters: [
+          { DisplayName: 'SQLite Databases (*.db, *.sqlite, *.sqlite3)', Pattern: '*.db;*.sqlite;*.sqlite3;*.sqlite2;*' },
+          { DisplayName: 'All Files (*.*)', Pattern: '*.*' },
+        ],
+      });
+      if (selected && typeof selected === 'string' && selected.trim()) {
+        const cleanPath = selected.trim();
+        setSqliteAttachModal((prev) => {
+          let nextAlias = prev.alias;
+          if (!nextAlias.trim()) {
+            const parts = cleanPath.split(/[/\\]/);
+            const base = (parts[parts.length - 1] || '').replace(/\.[^/.]+$/, '');
+            const sanitized = base.replace(/[^A-Za-z0-9_]/g, '_');
+            nextAlias = sanitized && /^[A-Za-z_]/.test(sanitized) ? sanitized : sanitized ? `db_${sanitized}` : 'aux';
+          }
+          return { ...prev, filePath: cleanPath, alias: nextAlias };
+        });
+      }
+    } catch (err) {
+      console.error('Attach file picker error:', err);
+    }
+  };
+
+  const handleConfirmAttachSQLite = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    const { connection: conn, filePath, alias, readOnly } = sqliteAttachModal;
+    if (!conn) return;
+
+    const cleanPath = filePath.trim();
+    const cleanAlias = alias.trim();
+    if (!cleanPath) {
+      alertWarning('Please choose or enter a SQLite database file path.', 'Missing File Path');
+      return;
+    }
+    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(cleanAlias)) {
+      alertWarning(
+        'Alias must start with a letter or underscore and contain only letters, digits, and underscores.',
+        'Invalid Alias'
+      );
+      return;
+    }
+    if (cleanAlias.toLowerCase() === 'main' || cleanAlias.toLowerCase() === 'temp') {
+      alertWarning('Cannot use reserved database name "main" or "temp" as an alias.', 'Reserved Alias');
+      return;
+    }
+
+    setSqliteAttachModal((prev) => ({ ...prev, isSubmitting: true }));
+    try {
+      let targetPath = cleanPath;
+      if (readOnly) {
+        if (cleanPath.startsWith('file:')) {
+          targetPath = cleanPath.includes('mode=') ? cleanPath : `${cleanPath}${cleanPath.includes('?') ? '&' : '?'}mode=ro`;
+        } else {
+          targetPath = `file:${cleanPath}?mode=ro`;
+        }
+      }
+      const escapedPath = targetPath.replace(/'/g, "''");
+      const qAlias = `"${cleanAlias.replace(/"/g, '""')}"`;
+      const sql = `ATTACH DATABASE '${escapedPath}' AS ${qAlias};`;
+
+      const res = await QueryService.ExecuteQuery({
+        executionId: `sqlite-attach-${Date.now()}`,
+        connectionId: conn.id,
+        database: 'main',
+        schema: 'main',
+        sql,
+        limit: 10,
+        offset: 0,
+      } as any);
+
+      if (res?.error) {
+        alertError(res.error, 'Attach Database Failed');
+        return;
+      }
+
+      const dbs = (await SchemaService.GetDatabases(conn.id)) ?? [];
+      const safeDbs = dbs.length > 0 ? dbs : ['main', cleanAlias];
+      setTreeDatabases(conn.id, safeDbs);
+      setNodeExpanded(conn.id, true);
+      setNodeExpanded(`${conn.id}:main`, true);
+      setNodeExpanded(`${conn.id}:${cleanAlias}`, true);
+
+      const objs = (await SchemaService.GetObjects(conn.id, cleanAlias, cleanAlias)) ?? [];
+      setTreeObjects(`${conn.id}:${cleanAlias}:${cleanAlias}`, objs as any);
+
+      setSqliteAttachModal((prev) => ({ ...prev, isOpen: false, isSubmitting: false }));
+      alertSuccess(`Attached "${cleanPath}" as "${cleanAlias}".`, 'Database Attached');
+    } catch (err: any) {
+      alertError(err?.message || String(err), 'Attach Database Failed');
+    } finally {
+      setSqliteAttachModal((prev) => ({ ...prev, isSubmitting: false }));
+    }
+  };
+
+  const handleDetachSQLiteDatabase = async (conn: ConnectionConfig, dbAlias: string) => {
+    if (!dbAlias || dbAlias === 'main' || dbAlias === 'temp') return;
+    const ok = await confirmDialog({
+      title: 'Detach Database',
+      message: `Detach attached database "${dbAlias}" from "${conn.name}"?`,
+      connectionContext: buildAlertConnectionContext(conn, {
+        database: dbAlias,
+        targetName: dbAlias,
+        targetLabel: 'Database',
+      }),
+      confirmLabel: 'Detach',
+    });
+    if (!ok) return;
+
+    try {
+      const qAlias = `"${dbAlias.replace(/"/g, '""')}"`;
+      const res = await QueryService.ExecuteQuery({
+        executionId: `sqlite-detach-${Date.now()}`,
+        connectionId: conn.id,
+        database: 'main',
+        schema: 'main',
+        sql: `DETACH DATABASE ${qAlias};`,
+        limit: 10,
+        offset: 0,
+      } as any);
+
+      if (res?.error) {
+        alertError(res.error, 'Detach Database Failed');
+        return;
+      }
+
+      const dbs = (await SchemaService.GetDatabases(conn.id)) ?? [];
+      const safeDbs = dbs.length > 0 ? dbs : ['main'];
+      setTreeDatabases(conn.id, safeDbs);
+      alertSuccess(`Detached database "${dbAlias}".`, 'Database Detached');
+    } catch (err: any) {
+      alertError(err?.message || String(err), 'Detach Database Failed');
     }
   };
 
@@ -3448,72 +3762,224 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
             {/* SQLite / Elasticsearch Direct Mode */}
             {isSQLite ? (
               (() => {
-                const schemaKey = `${c.id}:main:main`;
-                const objects = (treeObjects[schemaKey] || []).filter((o) =>
-                  !filterText ? true : o.name.toLowerCase().includes(filterText.toLowerCase())
-                );
-                return (
-                  <div>
-                    <div className="text-[11px] text-zinc-500 flex items-center justify-between py-0.5 group/tbl">
-                      <div className="flex items-center gap-1">
-                        <Folder className="h-3 w-3" />
-                        <span>tables ({objects.length})</span>
+                const sqliteDbs =
+                  treeDatabases[c.id] && treeDatabases[c.id].length > 0 ? treeDatabases[c.id] : ['main'];
+                const showDbNodes = sqliteDbs.length > 1 || sqliteDbs[0] !== 'main';
+
+                const renderSqliteDbObjects = (dbName: string) => {
+                  const schemaKey = `${c.id}:${dbName}:${dbName}`;
+                  const objects = (treeObjects[schemaKey] || []).filter((o) =>
+                    !filterText ? true : o.name.toLowerCase().includes(filterText.toLowerCase())
+                  );
+                  const tables = objects.filter((o) => o.type !== 'view' && o.type !== 'trigger');
+                  const views = objects.filter((o) => o.type === 'view');
+                  const triggers = objects.filter((o) => o.type === 'trigger');
+
+                  return (
+                    <div className="space-y-1">
+                      <div>
+                        <div className="text-[11px] text-zinc-500 flex items-center justify-between py-0.5 group/tbl">
+                          <div className="flex items-center gap-1">
+                            <Folder className="h-3 w-3" />
+                            <span>tables ({tables.length})</span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleOpenCreateTable(c, dbName, dbName);
+                            }}
+                            className="opacity-0 group-hover/tbl:opacity-100 p-0.5 rounded text-zinc-400 hover:text-white hover:bg-[#2c303c] transition-opacity cursor-pointer"
+                            title="Create New Table"
+                          >
+                            <Plus className="h-3 w-3" />
+                          </button>
+                        </div>
+                        {tables.map((obj) => (
+                          <div
+                            key={`${obj.type || 'table'}:${obj.name}`}
+                            onClick={() => {
+                              handleItemMouseLeave();
+                              handleTableClick(c.id, dbName, dbName, obj.name);
+                            }}
+                            onContextMenu={(e) => {
+                              handleItemMouseLeave();
+                              openContextMenu(e, 'table', {
+                                connection: c,
+                                database: dbName,
+                                schema: dbName,
+                                table: obj,
+                              });
+                            }}
+                            onMouseEnter={(e) =>
+                              handleItemMouseEnter(e, {
+                                kind: 'table',
+                                title: obj.name,
+                                badge: obj.comment === 'virtual' ? 'VIRTUAL TABLE' : 'TABLE',
+                                subtitle: `${c.name} / ${dbName}`,
+                              })
+                            }
+                            onMouseLeave={handleItemMouseLeave}
+                            data-explorer-table={`${c.id}:${dbName}:${dbName}:${obj.name}`}
+                            title={obj.name}
+                            className={`flex items-center gap-1.5 px-2 py-0.5 rounded cursor-pointer hover:bg-[#22242c] text-zinc-400 hover:text-white transition-colors ${
+                              highlightedRevealKey === `${c.id}:${dbName}:${dbName}:${obj.name}`
+                                ? 'bg-blue-600/25 text-white ring-1 ring-blue-400/70'
+                                : ''
+                            }`}
+                          >
+                            <Table className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+                            <span className="truncate">{obj.name}</span>
+                          </div>
+                        ))}
                       </div>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleOpenCreateTable(c, 'main', 'main');
-                        }}
-                        className="opacity-0 group-hover/tbl:opacity-100 p-0.5 rounded text-zinc-400 hover:text-white hover:bg-[#2c303c] transition-opacity cursor-pointer"
-                        title="Create New Table"
-                      >
-                        <Plus className="h-3 w-3" />
-                      </button>
+
+                      {views.length > 0 && (
+                        <div>
+                          <div className="text-[11px] text-zinc-500 flex items-center gap-1 py-0.5">
+                            <Folder className="h-3 w-3" />
+                            <span>views ({views.length})</span>
+                          </div>
+                          {views.map((obj) => (
+                            <div
+                              key={`view:${obj.name}`}
+                              onClick={() => {
+                                handleItemMouseLeave();
+                                handleTableClick(c.id, dbName, dbName, obj.name);
+                              }}
+                              onContextMenu={(e) => {
+                                handleItemMouseLeave();
+                                openContextMenu(e, 'table', {
+                                  connection: c,
+                                  database: dbName,
+                                  schema: dbName,
+                                  table: obj,
+                                });
+                              }}
+                              onMouseEnter={(e) =>
+                                handleItemMouseEnter(e, {
+                                  kind: 'view',
+                                  title: obj.name,
+                                  badge: 'VIEW',
+                                  subtitle: `${c.name} / ${dbName}`,
+                                })
+                              }
+                              onMouseLeave={handleItemMouseLeave}
+                              data-explorer-table={`${c.id}:${dbName}:${dbName}:${obj.name}`}
+                              title={obj.name}
+                              className={`flex items-center gap-1.5 px-2 py-0.5 rounded cursor-pointer hover:bg-[#22242c] text-zinc-400 hover:text-white transition-colors ${
+                                highlightedRevealKey === `${c.id}:${dbName}:${dbName}:${obj.name}`
+                                  ? 'bg-blue-600/25 text-white ring-1 ring-blue-400/70'
+                                  : ''
+                              }`}
+                            >
+                              <Eye className="h-3.5 w-3.5 text-purple-400 shrink-0" />
+                              <span className="truncate">{obj.name}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      {triggers.length > 0 && (
+                        <div>
+                          <div className="text-[11px] text-zinc-500 flex items-center gap-1 py-0.5">
+                            <Folder className="h-3 w-3" />
+                            <span>triggers ({triggers.length})</span>
+                          </div>
+                          {triggers.map((obj) => (
+                            <div
+                              key={`trigger:${obj.name}`}
+                              onClick={() => {
+                                handleItemMouseLeave();
+                                handleTriggerClick(c, dbName, dbName, obj.name);
+                              }}
+                              onContextMenu={(e) => {
+                                handleItemMouseLeave();
+                                openContextMenu(e, 'table', {
+                                  connection: c,
+                                  database: dbName,
+                                  schema: dbName,
+                                  table: obj,
+                                });
+                              }}
+                              onMouseEnter={(e) =>
+                                handleItemMouseEnter(e, {
+                                  kind: 'trigger',
+                                  title: obj.name,
+                                  badge: 'TRIGGER',
+                                  subtitle: `${c.name} / ${dbName}`,
+                                })
+                              }
+                              onMouseLeave={handleItemMouseLeave}
+                              title={obj.name}
+                              className="flex items-center gap-1.5 px-2 py-0.5 rounded cursor-pointer hover:bg-[#22242c] text-zinc-400 hover:text-white transition-colors"
+                            >
+                              <Zap className="h-3.5 w-3.5 text-rose-400 shrink-0" />
+                              <span className="truncate">{obj.name}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
                     </div>
-                    {objects.map((obj) => (
-                      <div
-                        key={obj.name}
-                        onClick={() => {
-                          handleItemMouseLeave();
-                          handleTableClick(c.id, 'main', 'main', obj.name);
-                        }}
-                        onContextMenu={(e) => {
-                          handleItemMouseLeave();
-                          openContextMenu(e, 'table', {
-                            connection: c,
-                            database: 'main',
-                            schema: 'main',
-                            table: obj,
-                          });
-                        }}
-                        onMouseEnter={(e) =>
-                          handleItemMouseEnter(e, {
-                            kind: obj.type === 'view' ? 'view' : 'table',
-                            title: obj.name,
-                            badge: obj.type === 'view' ? 'VIEW' : 'TABLE',
-                            subtitle: `${c.name} / main`,
-                          })
-                        }
-                        onMouseLeave={handleItemMouseLeave}
-                        data-explorer-table={`${c.id}:main:main:${obj.name}`}
-                        title={obj.name}
-                        className={`flex items-center gap-1.5 px-2 py-0.5 rounded cursor-pointer hover:bg-[#22242c] text-zinc-400 hover:text-white transition-colors ${
-                          highlightedRevealKey === `${c.id}:main:main:${obj.name}`
-                            ? 'bg-blue-600/25 text-white ring-1 ring-blue-400/70'
-                            : ''
-                        }`}
-                      >
-                        {obj.type === 'view' ? (
-                          <Eye className="h-3.5 w-3.5 text-purple-400 shrink-0" />
-                        ) : obj.type === 'trigger' ? (
-                          <Zap className="h-3.5 w-3.5 text-rose-400 shrink-0" />
-                        ) : (
-                          <Table className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
-                        )}
-                        <span className="truncate">{obj.name}</span>
-                      </div>
-                    ))}
+                  );
+                };
+
+                if (!showDbNodes) {
+                  return renderSqliteDbObjects('main');
+                }
+
+                return (
+                  <div className="space-y-0.5">
+                    {sqliteDbs.map((dbName) => {
+                      const dbNodeKey = `${c.id}:${dbName}`;
+                      const isDbExpanded = Boolean(expandedNodes[dbNodeKey]);
+                      const isAttached = dbName !== 'main' && dbName !== 'temp';
+                      return (
+                        <div key={dbName}>
+                          <div
+                            onClick={() => handleExpandDatabase(c.id, dbName)}
+                            onContextMenu={(e) =>
+                              openContextMenu(e, 'database', {
+                                connection: c,
+                                database: dbName,
+                              })
+                            }
+                            className="flex items-center gap-1.5 px-1.5 py-1 rounded cursor-pointer hover:bg-[#22242c] text-zinc-300 hover:text-white transition-colors"
+                          >
+                            {isDbExpanded ? (
+                              <ChevronDown className="h-3.5 w-3.5 text-zinc-500 shrink-0" />
+                            ) : (
+                              <ChevronRight className="h-3.5 w-3.5 text-zinc-500 shrink-0" />
+                            )}
+                            <Database
+                              className={`h-3.5 w-3.5 shrink-0 ${
+                                isAttached
+                                  ? 'text-cyan-400'
+                                  : dbName === 'temp'
+                                  ? 'text-amber-400'
+                                  : 'text-emerald-400'
+                              }`}
+                            />
+                            <span className="truncate flex-1">{dbName}</span>
+                            {dbName === 'temp' && (
+                              <span className="text-[9px] font-mono text-amber-400/90 border border-amber-500/30 bg-amber-500/10 px-1 rounded uppercase shrink-0">
+                                TEMP
+                              </span>
+                            )}
+                            {isAttached && (
+                              <span className="text-[9px] font-mono text-cyan-400/90 border border-cyan-500/30 bg-cyan-500/10 px-1 rounded uppercase shrink-0">
+                                ATTACHED
+                              </span>
+                            )}
+                          </div>
+                          {isDbExpanded && (
+                            <div className="ml-3 pl-2 border-l border-[#272932]/80 mt-0.5">
+                              {renderSqliteDbObjects(dbName)}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
                 );
               })()
@@ -3801,7 +4267,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                           >
                             <RefreshCw className="h-3 w-3" />
                           </button>
-                          {dbCaps.hasSeparateSchemas && (
+                          {dbCaps.hasSeparateSchemas && c.driver !== 'oracle' && (
                             <button
                               type="button"
                               onClick={(e) => {
@@ -3983,17 +4449,19 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                                       onClick={(e) => e.stopPropagation()}
                                       className="opacity-0 group-hover/sch:opacity-100 flex items-center gap-0.5 transition-opacity"
                                     >
-                                      <button
-                                        type="button"
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          handleOpenCreateSchema(c, dbName);
-                                        }}
-                                        className="p-0.5 rounded text-zinc-400 hover:text-white hover:bg-[#2c303c] transition-colors"
-                                        title={`Create New Collection / Schema in "${dbName}"`}
-                                      >
-                                        <Layers className="h-2.5 w-2.5 text-cyan-400" />
-                                      </button>
+                                      {c.driver !== 'oracle' && (
+                                        <button
+                                          type="button"
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            handleOpenCreateSchema(c, dbName);
+                                          }}
+                                          className="p-0.5 rounded text-zinc-400 hover:text-white hover:bg-[#2c303c] transition-colors"
+                                          title={`Create New Collection / Schema in "${dbName}"`}
+                                        >
+                                          <Layers className="h-2.5 w-2.5 text-cyan-400" />
+                                        </button>
+                                      )}
                                       <button
                                         type="button"
                                         onClick={(e) => {
@@ -5887,17 +6355,120 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
           {contextMenu.type === 'connection' && contextMenu.connection && (
             <>
               {contextMenu.connection.driver === 'sqlite' ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    closeContextMenu();
-                    handleOpenCreateTable(contextMenu.connection!, 'main', 'main');
-                  }}
-                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group font-medium"
-                >
-                  <Plus className="h-3.5 w-3.5 text-blue-400 group-hover:text-white" />
-                  <span>New Table...</span>
-                </button>
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      closeContextMenu();
+                      handleOpenCreateTable(contextMenu.connection!, 'main', 'main');
+                    }}
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group font-medium"
+                  >
+                    <Plus className="h-3.5 w-3.5 text-blue-400 group-hover:text-white" />
+                    <span>New Table...</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const conn = contextMenu.connection!;
+                      closeContextMenu();
+                      handleOpenAttachSQLite(conn);
+                    }}
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                  >
+                    <Link2 className="h-3.5 w-3.5 text-cyan-400 group-hover:text-white" />
+                    <span>Attach Database...</span>
+                  </button>
+
+                  <div className="my-1 border-t border-[#272932]" />
+                  <div className="px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
+                    SQLite Maintenance
+                  </div>
+
+                  {!contextMenu.connection.isReadOnly && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const conn = contextMenu.connection!;
+                          closeContextMenu();
+                          handleSQLiteMaintenance(conn, 'main', 'VACUUM');
+                        }}
+                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                      >
+                        <Wrench className="h-3.5 w-3.5 text-amber-400 group-hover:text-white" />
+                        <span>VACUUM</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const conn = contextMenu.connection!;
+                          closeContextMenu();
+                          handleSQLiteMaintenance(conn, 'main', 'ANALYZE');
+                        }}
+                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                      >
+                        <Wrench className="h-3.5 w-3.5 text-amber-400 group-hover:text-white" />
+                        <span>ANALYZE</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const conn = contextMenu.connection!;
+                          closeContextMenu();
+                          handleSQLiteMaintenance(conn, 'main', 'OPTIMIZE');
+                        }}
+                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                      >
+                        <Sparkles className="h-3.5 w-3.5 text-amber-400 group-hover:text-white" />
+                        <span>PRAGMA optimize</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const conn = contextMenu.connection!;
+                          closeContextMenu();
+                          handleSQLiteMaintenance(conn, 'main', 'WAL_CHECKPOINT');
+                        }}
+                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                      >
+                        <Wrench className="h-3.5 w-3.5 text-amber-400 group-hover:text-white" />
+                        <span>PRAGMA wal_checkpoint(TRUNCATE)</span>
+                      </button>
+                    </>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const conn = contextMenu.connection!;
+                      closeContextMenu();
+                      handleSQLiteMaintenance(conn, 'main', 'INTEGRITY_CHECK');
+                    }}
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                  >
+                    <ShieldCheck className="h-3.5 w-3.5 text-emerald-400 group-hover:text-white" />
+                    <span>PRAGMA integrity_check</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const conn = contextMenu.connection!;
+                      closeContextMenu();
+                      handleSQLiteMaintenance(conn, 'main', 'FOREIGN_KEY_CHECK');
+                    }}
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                  >
+                    <ShieldCheck className="h-3.5 w-3.5 text-emerald-400 group-hover:text-white" />
+                    <span>PRAGMA foreign_key_check</span>
+                  </button>
+                  <div className="my-1 border-t border-[#272932]" />
+                </>
               ) : contextMenu.connection.driver === 'qdrant' ? (
                 !contextMenu.connection.isReadOnly && (
                   <button
@@ -5926,7 +6497,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                     <span>New Index...</span>
                   </button>
                 )
-              ) : (
+              ) : contextMenu.connection.driver !== 'oracle' ? (
                 <button
                   type="button"
                   onClick={() => {
@@ -5938,7 +6509,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                   <Plus className="h-3.5 w-3.5 text-blue-400 group-hover:text-white" />
                   <span>New Database...</span>
                 </button>
-              )}
+              ) : null}
 
               <button
                 type="button"
@@ -6224,6 +6795,132 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
           {/* Database Menu Items */}
           {contextMenu.type === 'database' && contextMenu.connection && contextMenu.database && (
             <>
+              {contextMenu.connection.driver === 'sqlite' && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const conn = contextMenu.connection!;
+                      closeContextMenu();
+                      handleOpenAttachSQLite(conn);
+                    }}
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                  >
+                    <Link2 className="h-3.5 w-3.5 text-cyan-400 group-hover:text-white" />
+                    <span>Attach Database...</span>
+                  </button>
+
+                  {contextMenu.database !== 'main' && contextMenu.database !== 'temp' && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const conn = contextMenu.connection!;
+                        const dbName = contextMenu.database!;
+                        closeContextMenu();
+                        handleDetachSQLiteDatabase(conn, dbName);
+                      }}
+                      className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-rose-600 hover:text-white text-rose-400 transition-colors text-left cursor-pointer group"
+                    >
+                      <Unlink className="h-3.5 w-3.5 text-rose-400 group-hover:text-white" />
+                      <span>Detach Database...</span>
+                    </button>
+                  )}
+
+                  <div className="my-1 border-t border-[#272932]" />
+                  <div className="px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
+                    SQLite Maintenance ({contextMenu.database})
+                  </div>
+
+                  {!contextMenu.connection.isReadOnly && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const conn = contextMenu.connection!;
+                          const dbName = contextMenu.database!;
+                          closeContextMenu();
+                          handleSQLiteMaintenance(conn, dbName, 'VACUUM');
+                        }}
+                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                      >
+                        <Wrench className="h-3.5 w-3.5 text-amber-400 group-hover:text-white" />
+                        <span>VACUUM</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const conn = contextMenu.connection!;
+                          const dbName = contextMenu.database!;
+                          closeContextMenu();
+                          handleSQLiteMaintenance(conn, dbName, 'ANALYZE');
+                        }}
+                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                      >
+                        <Wrench className="h-3.5 w-3.5 text-amber-400 group-hover:text-white" />
+                        <span>ANALYZE</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const conn = contextMenu.connection!;
+                          const dbName = contextMenu.database!;
+                          closeContextMenu();
+                          handleSQLiteMaintenance(conn, dbName, 'OPTIMIZE');
+                        }}
+                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                      >
+                        <Sparkles className="h-3.5 w-3.5 text-amber-400 group-hover:text-white" />
+                        <span>PRAGMA optimize</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const conn = contextMenu.connection!;
+                          const dbName = contextMenu.database!;
+                          closeContextMenu();
+                          handleSQLiteMaintenance(conn, dbName, 'WAL_CHECKPOINT');
+                        }}
+                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                      >
+                        <Wrench className="h-3.5 w-3.5 text-amber-400 group-hover:text-white" />
+                        <span>PRAGMA wal_checkpoint(TRUNCATE)</span>
+                      </button>
+                    </>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const conn = contextMenu.connection!;
+                      const dbName = contextMenu.database!;
+                      closeContextMenu();
+                      handleSQLiteMaintenance(conn, dbName, 'INTEGRITY_CHECK');
+                    }}
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                  >
+                    <ShieldCheck className="h-3.5 w-3.5 text-emerald-400 group-hover:text-white" />
+                    <span>PRAGMA integrity_check</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const conn = contextMenu.connection!;
+                      const dbName = contextMenu.database!;
+                      closeContextMenu();
+                      handleSQLiteMaintenance(conn, dbName, 'FOREIGN_KEY_CHECK');
+                    }}
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                  >
+                    <ShieldCheck className="h-3.5 w-3.5 text-emerald-400 group-hover:text-white" />
+                    <span>PRAGMA foreign_key_check</span>
+                  </button>
+                  <div className="my-1 border-t border-[#272932]" />
+                </>
+              )}
               {contextMenu.connection.driver?.toLowerCase() === 'redis' && (
                 <>
                   <button
@@ -6455,9 +7152,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                 </button>
               )}
 
-              {contextMenu.connection.driver !== 'redis' &&
-                contextMenu.connection.driver !== 'qdrant' &&
-                contextMenu.connection.driver !== 'mongodb' && (
+              {getDriverCapabilities(contextMenu.connection.driver).supportsDatabaseAlter && (
                 <button
                   type="button"
                   onClick={() => {
@@ -6554,19 +7249,23 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                     </button>
                   )}
 
-                  <div className="my-1 border-t border-[#272932]" />
+                  {contextMenu.connection.driver !== 'oracle' && (
+                    <>
+                      <div className="my-1 border-t border-[#272932]" />
 
-                  <button
-                    type="button"
-                    onClick={() => {
-                      closeContextMenu();
-                      handleDeleteDatabase(contextMenu.connection!, contextMenu.database!);
-                    }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-rose-600 hover:text-white text-rose-400 transition-colors text-left cursor-pointer group"
-                  >
-                    <Trash2 className="h-3.5 w-3.5 text-rose-400 group-hover:text-white" />
-                    <span>Drop Database...</span>
-                  </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          closeContextMenu();
+                          handleDeleteDatabase(contextMenu.connection!, contextMenu.database!);
+                        }}
+                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-rose-600 hover:text-white text-rose-400 transition-colors text-left cursor-pointer group"
+                      >
+                        <Trash2 className="h-3.5 w-3.5 text-rose-400 group-hover:text-white" />
+                        <span>Drop Database...</span>
+                      </button>
+                    </>
+                  )}
                 </>
               )}
             </>
@@ -6591,17 +7290,19 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                 <span>New Table in "{contextMenu.schema}"...</span>
               </button>
 
-              <button
-                type="button"
-                onClick={() => {
-                  closeContextMenu();
-                  handleOpenCreateSchema(contextMenu.connection!, contextMenu.database!);
-                }}
-                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group font-medium"
-              >
-                <Layers className="h-3.5 w-3.5 text-cyan-400 group-hover:text-white" />
-                <span>New Schema...</span>
-              </button>
+              {contextMenu.connection.driver !== 'oracle' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    closeContextMenu();
+                    handleOpenCreateSchema(contextMenu.connection!, contextMenu.database!);
+                  }}
+                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group font-medium"
+                >
+                  <Layers className="h-3.5 w-3.5 text-cyan-400 group-hover:text-white" />
+                  <span>New Schema...</span>
+                </button>
+              )}
 
               <button
                 type="button"
@@ -6678,7 +7379,9 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                 <span>View Schema DDL (No Data)</span>
               </button>
 
-              {contextMenu.schema !== 'public' && !contextMenu.connection!.isReadOnly && (
+              {contextMenu.connection.driver !== 'oracle' &&
+                contextMenu.schema !== 'public' &&
+                !contextMenu.connection!.isReadOnly && (
                 <>
                   <div className="my-1 border-t border-[#272932]" />
                   <button
@@ -8552,6 +9255,90 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
         onClose={() => setIsWorkspaceFilterOpen(false)}
         workspace={activeWorkspace}
       />
+
+      {/* SQLite Attach Database Modal (SL-20) */}
+      {sqliteAttachModal.isOpen && sqliteAttachModal.connection && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs">
+          <div className="w-[460px] rounded-lg bg-[#191a20] border border-[#272932] shadow-2xl text-xs text-zinc-300 overflow-hidden">
+            <div className="flex items-center justify-between px-4 py-3 border-b border-[#272932] bg-[#1e2028]">
+              <div className="flex items-center gap-2">
+                <Link2 className="h-4 w-4 text-cyan-400" />
+                <span className="font-semibold text-zinc-100">
+                  Attach SQLite Database — {sqliteAttachModal.connection.name}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSqliteAttachModal((prev) => ({ ...prev, isOpen: false }))}
+                className="p-1 rounded hover:bg-[#2a2d38] text-zinc-400 hover:text-white cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <form onSubmit={handleConfirmAttachSQLite} className="p-4 space-y-3">
+              <div>
+                <label className="block text-[11px] text-zinc-400 mb-1">SQLite Database File Path</label>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    placeholder="/path/to/other.db"
+                    value={sqliteAttachModal.filePath}
+                    onChange={(e) => setSqliteAttachModal((prev) => ({ ...prev, filePath: e.target.value }))}
+                    className="flex-1 rounded bg-[#121317] border border-[#272932] px-3 py-1.5 text-zinc-200 font-mono text-[11px] focus:border-blue-500 focus:outline-none"
+                    autoFocus
+                  />
+                  <button
+                    type="button"
+                    onClick={handleBrowseAttachSQLite}
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#22242c] hover:bg-[#2e313d] border border-[#3b3e4f] text-zinc-200 hover:text-white transition-colors cursor-pointer shrink-0 font-medium"
+                  >
+                    <FolderOpen className="h-3.5 w-3.5 text-blue-400" />
+                    <span>Browse...</span>
+                  </button>
+                </div>
+              </div>
+              <div>
+                <label className="block text-[11px] text-zinc-400 mb-1">Database Alias (Schema Name)</label>
+                <input
+                  type="text"
+                  placeholder="aux"
+                  value={sqliteAttachModal.alias}
+                  onChange={(e) => setSqliteAttachModal((prev) => ({ ...prev, alias: e.target.value }))}
+                  className="w-full rounded bg-[#121317] border border-[#272932] px-3 py-1.5 text-zinc-200 font-mono text-[11px] focus:border-blue-500 focus:outline-none"
+                />
+                <p className="mt-1 text-[10px] text-zinc-500">
+                  Letters, digits, and underscores only (must start with a letter or underscore; cannot be <code className="text-zinc-400">main</code> or <code className="text-zinc-400">temp</code>).
+                </p>
+              </div>
+              <label className="flex items-center gap-2 text-[11px] text-zinc-300 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={sqliteAttachModal.readOnly}
+                  onChange={(e) => setSqliteAttachModal((prev) => ({ ...prev, readOnly: e.target.checked }))}
+                  className="rounded border-[#3b3e4f] bg-[#121317] text-blue-500 focus:ring-0"
+                />
+                <span>Attach as Read-Only (<code className="text-zinc-400">?mode=ro</code>)</span>
+              </label>
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#272932]">
+                <button
+                  type="button"
+                  onClick={() => setSqliteAttachModal((prev) => ({ ...prev, isOpen: false }))}
+                  className="px-3 py-1.5 rounded bg-[#22242c] hover:bg-[#2e313d] text-zinc-300 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={sqliteAttachModal.isSubmitting}
+                  className="px-3 py-1.5 rounded bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white font-medium cursor-pointer"
+                >
+                  {sqliteAttachModal.isSubmitting ? 'Attaching...' : 'Attach Database'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

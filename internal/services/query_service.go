@@ -804,7 +804,19 @@ func (q *QueryService) ExecutePgVectorSearch(req PgVectorSearchRequest) (*driver
 	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
-	defer cancel()
+	if req.ExecutionID != "" {
+		q.mu.Lock()
+		q.runningOps[req.ExecutionID] = runningOp{cancel: cancel, connectionID: req.ConnectionID}
+		q.mu.Unlock()
+		defer func() {
+			q.mu.Lock()
+			delete(q.runningOps, req.ExecutionID)
+			q.mu.Unlock()
+			cancel()
+		}()
+	} else {
+		defer cancel()
+	}
 
 	qReq := driver.QueryRequest{
 		ExecutionID:  req.ExecutionID,

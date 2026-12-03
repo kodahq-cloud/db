@@ -40,6 +40,7 @@ export const MongoGridFSModal: React.FC<MongoGridFSModalProps> = ({
         sql: `db.getCollection(${JSON.stringify(filesColl)}).find({}).sort({ uploadDate: -1 }).limit(100);`,
         limit: 100,
         offset: 0,
+        skipHistory: true,
       } as any);
       const cols = res?.columns || [];
       const list = (res?.rows || []).map((r: any[] | null) => {
@@ -135,6 +136,7 @@ db.getCollection(${JSON.stringify(filesColl)}).deleteOne({ _id: ${idExpr} });
         sql: mql,
         limit: 10,
         offset: 0,
+        skipHistory: true,
       } as any);
       alertSuccess('GridFS file and chunks deleted.', 'Deleted');
       loadFiles();

@@ -85,6 +85,80 @@ func NewElasticsearchDriver(baseURL, username, password string, tlsCfg *tls.Conf
 	}, nil
 }
 
+func compactNDJSONObjects(raw string) string {
+	if strings.TrimSpace(raw) == "" {
+		return ""
+	}
+	var out bytes.Buffer
+	var compactBuf bytes.Buffer
+	n := len(raw)
+	i := 0
+	for i < n {
+		for i < n && (raw[i] == ' ' || raw[i] == '\t' || raw[i] == '\n' || raw[i] == '\r') {
+			i++
+		}
+		if i >= n {
+			break
+		}
+		if raw[i] != '{' {
+			if !strings.HasSuffix(raw, "\n") {
+				return raw + "\n"
+			}
+			return raw
+		}
+		start := i
+		depth := 0
+		inString := false
+		for i < n {
+			ch := raw[i]
+			if inString {
+				if ch == '\\' {
+					i += 2
+					continue
+				}
+				if ch == '"' {
+					inString = false
+				}
+				i++
+				continue
+			}
+			switch ch {
+			case '"':
+				inString = true
+			case '{':
+				depth++
+			case '}':
+				depth--
+				if depth == 0 {
+					i++
+					goto foundObject
+				}
+			}
+			i++
+		}
+		if !strings.HasSuffix(raw, "\n") {
+			return raw + "\n"
+		}
+		return raw
+
+	foundObject:
+		obj := raw[start:i]
+		compactBuf.Reset()
+		if err := json.Compact(&compactBuf, []byte(obj)); err != nil {
+			if !strings.HasSuffix(raw, "\n") {
+				return raw + "\n"
+			}
+			return raw
+		}
+		out.Write(compactBuf.Bytes())
+		out.WriteByte('\n')
+	}
+	if out.Len() == 0 {
+		return ""
+	}
+	return out.String()
+}
+
 func isNDJSONPath(path string) bool {
 	cleanPath := strings.SplitN(path, "?", 2)[0]
 	cleanPath = strings.TrimRight(strings.ToLower(cleanPath), "/")
@@ -92,6 +166,29 @@ func isNDJSONPath(path string) bool {
 		cleanPath == "/_msearch" ||
 		strings.HasSuffix(cleanPath, "/_bulk") ||
 		strings.HasSuffix(cleanPath, "/_msearch")
+}
+
+func isMappingOrIndexMutation(method, path string) bool {
+	if method != http.MethodPut && method != http.MethodPost && method != http.MethodDelete {
+		return false
+	}
+	cleanPath := strings.ToLower(strings.TrimRight(strings.SplitN(path, "?", 2)[0], "/"))
+	if cleanPath == "" || cleanPath == "/" {
+		return false
+	}
+	for _, roSuffix := range []string{
+		"/_search", "/_msearch", "/_count", "/_sql", "/_sql/translate",
+		"/_plugins/_sql", "/_plugins/_sql/_explain", "/_query",
+		"/_pit", "/_search/scroll", "/_validate/query", "/_explain",
+	} {
+		if cleanPath == roSuffix || strings.HasSuffix(cleanPath, roSuffix) {
+			return false
+		}
+	}
+	if method == http.MethodDelete && (strings.HasPrefix(cleanPath, "/_pit") || strings.HasPrefix(cleanPath, "/_search/scroll")) {
+		return false
+	}
+	return true
 }
 
 func decodeJSONUseNumber(data []byte, target any) error {
@@ -131,13 +228,13 @@ func (e *ElasticsearchDriver) doRequest(ctx context.Context, method, path string
 	if body != nil {
 		switch b := body.(type) {
 		case []byte:
-			if ndjson && len(b) > 0 && b[len(b)-1] != '\n' {
-				b = append(append([]byte(nil), b...), '\n')
+			if ndjson && len(b) > 0 {
+				b = []byte(compactNDJSONObjects(string(b)))
 			}
 			bodyReader = bytes.NewReader(b)
 		case string:
-			if ndjson && b != "" && !strings.HasSuffix(b, "\n") {
-				b += "\n"
+			if ndjson && b != "" {
+				b = compactNDJSONObjects(b)
 			}
 			bodyReader = strings.NewReader(b)
 		default:
@@ -204,7 +301,7 @@ func (e *ElasticsearchDriver) doRequest(ctx context.Context, method, path string
 
 	resp, err := e.client.Do(req)
 	if err != nil {
-		if strings.Contains(err.Error(), "malformed HTTP response") || (strings.HasPrefix(strings.ToLower(e.baseURL), "http://") && errors.Is(err, io.EOF)) {
+		if strings.Contains(err.Error(), "malformed HTTP response") || (strings.HasPrefix(strings.ToLower(e.baseURL), "http://") && (errors.Is(err, io.EOF) || strings.Contains(err.Error(), "connection reset by peer") || strings.Contains(err.Error(), "http: server closed idle connection"))) {
 			return nil, 0, fmt.Errorf("%w %s", err, esPlainHTTPToHTTPSHint)
 		}
 		return nil, 0, err
@@ -269,6 +366,12 @@ func (e *ElasticsearchDriver) doRequest(ctx context.Context, method, path string
 			return respBytes, resp.StatusCode, fmt.Errorf("elasticsearch HTTP %d: %s %s", resp.StatusCode, msg, esPlainHTTPToHTTPSHint)
 		}
 		return respBytes, resp.StatusCode, fmt.Errorf("elasticsearch HTTP %d: %s", resp.StatusCode, msg)
+	}
+
+	if isMappingOrIndexMutation(method, path) {
+		e.mu.Lock()
+		clear(e.keywordSubfieldMap)
+		e.mu.Unlock()
 	}
 
 	return respBytes, resp.StatusCode, nil
@@ -939,6 +1042,7 @@ func lookupNestedField(m map[string]any, path string) any {
 }
 
 var (
+	sqlExplainRegex     = regexp.MustCompile(`(?is)^\s*EXPLAIN(?:\s+([\s\S]+))?\s*$`)
 	sqlSelectCountRegex = regexp.MustCompile(`(?is)^\s*SELECT\s+COUNT\(\*\)\s+FROM\s+([^\s;]+)(?:\s+WHERE\s+(.+?))?\s*;?\s*$`)
 	sqlSelectRegex      = regexp.MustCompile(`(?is)^\s*SELECT\s+(.+?)\s+FROM\s+([^\s;]+)(?:\s+WHERE\s+(.+?))?(?:\s+ORDER\s+BY\s+(.+?))?(?:\s+LIMIT\s+(\d+))?(?:\s+OFFSET\s+(\d+))?\s*;?\s*$`)
 	sqlTruncateRegex    = regexp.MustCompile(`(?i)^\s*TRUNCATE\s+(?:TABLE\s+)?([^\s;]+)\s*;?\s*$`)
@@ -1476,6 +1580,151 @@ func parseESBulkResponseToQueryResult(execID string, respBytes []byte, elapsedMs
 	return res, true
 }
 
+func extractESSubError(rawErr json.RawMessage, status int) string {
+	var errObj struct {
+		Type      string `json:"type"`
+		Reason    string `json:"reason"`
+		RootCause []struct {
+			Type   string `json:"type"`
+			Reason string `json:"reason"`
+		} `json:"root_cause"`
+	}
+	if json.Unmarshal(rawErr, &errObj) == nil && (errObj.Reason != "" || errObj.Type != "" || len(errObj.RootCause) > 0) {
+		errType := errObj.Type
+		reason := errObj.Reason
+		if reason == "" && len(errObj.RootCause) > 0 {
+			reason = errObj.RootCause[0].Reason
+			if errType == "" {
+				errType = errObj.RootCause[0].Type
+			}
+		}
+		if errType != "" && reason != "" {
+			if status > 0 {
+				return fmt.Sprintf("elasticsearch error (%d %s): %s", status, errType, reason)
+			}
+			return fmt.Sprintf("%s: %s", errType, reason)
+		}
+		if reason != "" {
+			return reason
+		}
+		return errType
+	}
+	var errStr string
+	if json.Unmarshal(rawErr, &errStr) == nil && errStr != "" {
+		return errStr
+	}
+	return strings.TrimSpace(string(rawErr))
+}
+
+func (e *ElasticsearchDriver) parseMSearchResponse(ctx context.Context, execID, method, path string, respBytes []byte, totalElapsedMs int64) (*driver.QueryResult, bool) {
+	var msearchResp struct {
+		Took      int64             `json:"took"`
+		Responses []json.RawMessage `json:"responses"`
+	}
+	if err := decodeJSONUseNumber(respBytes, &msearchResp); err != nil || msearchResp.Responses == nil {
+		return nil, false
+	}
+
+	idxName := ""
+	cleanPath := strings.SplitN(strings.TrimPrefix(path, "/"), "?", 2)[0]
+	segs := strings.Split(cleanPath, "/")
+	if len(segs) >= 2 && strings.EqualFold(segs[1], "_msearch") {
+		idxName = segs[0]
+	}
+
+	allResults := make([]driver.StatementResult, 0, len(msearchResp.Responses))
+	var lastRes *driver.QueryResult
+	var lastErr string
+
+	for i, itemBytes := range msearchResp.Responses {
+		subSQL := fmt.Sprintf("%s %s #%d", method, path, i+1)
+		var itemMeta struct {
+			Took   int64           `json:"took"`
+			Status int             `json:"status"`
+			Error  json.RawMessage `json:"error"`
+		}
+		_ = decodeJSONUseNumber(itemBytes, &itemMeta)
+
+		if len(itemMeta.Error) > 0 && string(itemMeta.Error) != "null" {
+			errMsg := extractESSubError(itemMeta.Error, itemMeta.Status)
+			allResults = append(allResults, driver.StatementResult{
+				SQL:       subSQL,
+				Columns:   []driver.ColumnMeta{},
+				Rows:      [][]any{},
+				ElapsedMs: itemMeta.Took,
+				Error:     errMsg,
+			})
+			lastErr = errMsg
+			continue
+		}
+
+		var subResp esSearchResponse
+		if decodeJSONUseNumber(itemBytes, &subResp) == nil && (subResp.Hits.Hits != nil || len(subResp.Aggregations) > 0) {
+			var subRes *driver.QueryResult
+			if len(subResp.Hits.Hits) > 0 || len(subResp.Aggregations) == 0 {
+				subRes = e.hitsToQueryResult(ctx, execID, idxName, subResp, 0, 0, itemMeta.Took, false, nil)
+			} else {
+				subRes = parseESAggregationsToQueryResult(execID, subResp.Aggregations, itemMeta.Took)
+			}
+			if subRes != nil {
+				allResults = append(allResults, driver.StatementResult{
+					SQL:          subSQL,
+					Columns:      subRes.Columns,
+					Rows:         subRes.Rows,
+					RowsAffected: subRes.RowsAffected,
+					ElapsedMs:    subRes.ElapsedMs,
+					HasMore:      subRes.HasMore,
+				})
+				lastRes = subRes
+				lastErr = ""
+				continue
+			}
+		}
+
+		var pretty any
+		display := string(itemBytes)
+		if decodeJSONUseNumber(itemBytes, &pretty) == nil {
+			if b, merr := json.MarshalIndent(pretty, "", "  "); merr == nil {
+				display = string(b)
+			}
+		}
+		subCols := []driver.ColumnMeta{{Name: "response", DataType: "json", RawType: "json"}}
+		subRows := [][]any{{display}}
+		allResults = append(allResults, driver.StatementResult{
+			SQL:          subSQL,
+			Columns:      subCols,
+			Rows:         subRows,
+			RowsAffected: 1,
+			ElapsedMs:    itemMeta.Took,
+		})
+		lastRes = &driver.QueryResult{
+			Columns:      subCols,
+			Rows:         subRows,
+			RowsAffected: 1,
+		}
+		lastErr = ""
+	}
+
+	out := &driver.QueryResult{
+		ExecutionID: execID,
+		Columns:     []driver.ColumnMeta{},
+		Rows:        [][]any{},
+		ElapsedMs:   totalElapsedMs,
+		Error:       lastErr,
+		Results:     allResults,
+	}
+	if lastRes != nil {
+		out.Columns = lastRes.Columns
+		out.Rows = lastRes.Rows
+		out.RowsAffected = lastRes.RowsAffected
+		out.HasMore = lastRes.HasMore
+		out.SourceSchema = lastRes.SourceSchema
+		out.SourceTable = lastRes.SourceTable
+		out.PrimaryKeys = lastRes.PrimaryKeys
+	}
+	return out, true
+}
+
 
 func (e *ElasticsearchDriver) executeDeepSearch(ctx context.Context, idxName string, baseBody map[string]any, offset, limit int) ([]byte, error) {
 	// Deep pagination beyond index.max_result_window (10,000) using PIT + search_after (with _doc fallback for OpenSearch)
@@ -1900,14 +2149,18 @@ func (e *ElasticsearchDriver) Execute(ctx context.Context, req driver.QueryReque
 			lastErr = errMsg
 			continue
 		}
-		allResults = append(allResults, driver.StatementResult{
-			SQL:          stmt,
-			Columns:      res.Columns,
-			Rows:         res.Rows,
-			RowsAffected: res.RowsAffected,
-			ElapsedMs:    res.ElapsedMs,
-			HasMore:      res.HasMore,
-		})
+		if len(res.Results) > 0 {
+			allResults = append(allResults, res.Results...)
+		} else {
+			allResults = append(allResults, driver.StatementResult{
+				SQL:          stmt,
+				Columns:      res.Columns,
+				Rows:         res.Rows,
+				RowsAffected: res.RowsAffected,
+				ElapsedMs:    res.ElapsedMs,
+				HasMore:      res.HasMore,
+			})
+		}
 		lastRes = res
 		lastErr = ""
 	}
@@ -2018,6 +2271,46 @@ func (e *ElasticsearchDriver) executeSingle(ctx context.Context, req driver.Quer
 			Columns:      []driver.ColumnMeta{},
 			Rows:         [][]any{},
 			RowsAffected: delResp.Deleted,
+			ElapsedMs:    time.Since(start).Milliseconds(),
+		}, nil
+	}
+
+	// 1d. SQL EXPLAIN -> /_sql/translate (ES) or /_plugins/_sql/_explain (OpenSearch)
+	if match := sqlExplainRegex.FindStringSubmatch(rawSQL); match != nil {
+		innerSQL := strings.TrimSpace(strings.TrimRight(strings.TrimSpace(match[1]), ";"))
+		upperInner := strings.ToUpper(innerSQL)
+		if !strings.HasPrefix(upperInner, "SELECT ") && !strings.HasPrefix(upperInner, "SELECT\t") && !strings.HasPrefix(upperInner, "SELECT\n") && !strings.HasPrefix(upperInner, "SELECT\r") {
+			return nil, fmt.Errorf("EXPLAIN only supports SELECT queries (translates to Query DSL via /_sql/translate); for Query DSL explanations, use GET /<index>/_validate/query?explain=true")
+		}
+		translatePayload := map[string]any{
+			"query": innerSQL,
+		}
+		endpoint := "/_sql/translate"
+		if e.isOpenSearch() {
+			endpoint = "/_plugins/_sql/_explain"
+		}
+		respBytes, statusCode, err := e.doRequest(ctx, http.MethodPost, endpoint, translatePayload)
+		if err != nil && !e.isOpenSearch() && (statusCode == http.StatusNotFound || statusCode == http.StatusBadRequest || statusCode == http.StatusMethodNotAllowed) {
+			if fallbackBytes, _, fallbackErr := e.doRequest(ctx, http.MethodPost, "/_plugins/_sql/_explain", translatePayload); fallbackErr == nil {
+				respBytes = fallbackBytes
+				err = nil
+			}
+		}
+		if err != nil {
+			return nil, err
+		}
+		formatted := strings.TrimSpace(string(respBytes))
+		var parsed any
+		if decodeJSONUseNumber(respBytes, &parsed) == nil {
+			if pretty, merr := json.MarshalIndent(parsed, "", "  "); merr == nil {
+				formatted = string(pretty)
+			}
+		}
+		return &driver.QueryResult{
+			ExecutionID:  req.ExecutionID,
+			Columns:      []driver.ColumnMeta{{Name: "query_dsl", DataType: "json", RawType: "json"}},
+			Rows:         [][]any{{formatted}},
+			RowsAffected: 1,
 			ElapsedMs:    time.Since(start).Milliseconds(),
 		}, nil
 	}
@@ -2178,6 +2471,14 @@ func (e *ElasticsearchDriver) executeSingle(ctx context.Context, req driver.Quer
 		cleanPathLower := strings.ToLower(strings.SplitN(path, "?", 2)[0])
 		if cleanPathLower == "/_query" || cleanPathLower == "/_sql" || cleanPathLower == "/_plugins/_sql" {
 			if res, ok := parseESQLOrSQLColumnsResult(req.ExecutionID, respBytes, time.Since(start).Milliseconds()); ok {
+				return res, nil
+			}
+		}
+
+		// Render /_msearch responses as separate StatementResult tabs per sub-search
+		trimmedPathLower := strings.TrimRight(cleanPathLower, "/")
+		if trimmedPathLower == "/_msearch" || strings.HasSuffix(trimmedPathLower, "/_msearch") {
+			if res, ok := e.parseMSearchResponse(ctx, req.ExecutionID, method, path, respBytes, time.Since(start).Milliseconds()); ok {
 				return res, nil
 			}
 		}

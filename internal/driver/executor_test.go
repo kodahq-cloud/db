@@ -262,3 +262,50 @@ func TestExecuteMSSQLBatches_MultiResultAndProcedural(t *testing.T) {
 		})
 	}
 }
+
+func TestExecuteMSSQLBatches_GoRepeat(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		sql       string
+		wantCalls int
+	}{
+		{
+			name:      "INSERT with GO 3",
+			sql:       "INSERT INTO dbo.t VALUES (1)\nGO 3",
+			wantCalls: 3,
+		},
+		{
+			name:      "SELECT with GO 3",
+			sql:       "SELECT 1 AS v\nGO 3",
+			wantCalls: 3,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			calls := 0
+			db := sql.OpenDB(&fakeMSSQLConnector{
+				queryFn: func(q string) ([]fakeResultSet, error) {
+					calls++
+					return []fakeResultSet{{
+						cols: []string{"v"},
+						rows: [][]sqldriver.Value{{int64(calls)}},
+					}}, nil
+				},
+			})
+			defer db.Close()
+
+			res, err := ExecuteMSSQLBatches(context.Background(), db, QueryRequest{
+				SQL:   tc.sql,
+				Limit: 100,
+			})
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if calls != tc.wantCalls {
+				t.Fatalf("expected %d executions, got %d", tc.wantCalls, calls)
+			}
+			if len(res.Results) != tc.wantCalls {
+				t.Fatalf("expected %d statement results, got %d", tc.wantCalls, len(res.Results))
+			}
+		})
+	}
+}

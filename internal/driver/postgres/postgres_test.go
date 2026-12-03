@@ -2,12 +2,19 @@ package postgres
 
 import (
 	"context"
+	"database/sql"
+	sqldriver "database/sql/driver"
+	"io"
 	"math"
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 
 	"koda-db/internal/driver"
+	pgx "github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 func TestQuoteIdentEscapesQuotes(t *testing.T) {
@@ -453,4 +460,388 @@ func TestTrackExecutionLifecycle(t *testing.T) {
 		t.Fatal("CloseSession must remove tabPIDs entry")
 	}
 }
+
+func TestGeneratePostgresDDL_PartitionAndVirtual(t *testing.T) {
+	s := &driver.TableStructure{
+		IsUnlogged:   true,
+		PartitionKey: "RANGE (created_at)",
+		Columns: []driver.ColumnMeta{
+			{Name: "id", DataType: "bigint"},
+			{Name: "created_at", DataType: "timestamptz"},
+			{Name: "total", DataType: "numeric", DefaultKind: "GENERATED_VIRTUAL", DefaultValue: "(price * qty)", IsNullable: true},
+		},
+		ConstraintDefs: []string{
+			`CONSTRAINT "custom_pk" PRIMARY KEY (id, created_at)`,
+			`CONSTRAINT "fk_user" FOREIGN KEY (user_id) REFERENCES users(id) DEFERRABLE INITIALLY DEFERRED`,
+			`CONSTRAINT "excl_range" EXCLUDE USING gist (during WITH &&)`,
+		},
+		Indexes: []driver.IndexMeta{
+			{Name: "custom_pk", Columns: []string{"id", "created_at"}, IsPrimary: true, OwnedByConstraint: true},
+			{Name: "excl_range", Columns: []string{}, Method: "gist", OwnedByConstraint: true},
+			{Name: "idx_created", Columns: []string{"created_at"}, Method: "btree"},
+		},
+	}
+
+	ddl := generatePostgresDDL("analytics", "events", s)
+	for _, want := range []string{
+		`CREATE UNLOGGED TABLE "analytics"."events" (`,
+		`"total" numeric GENERATED ALWAYS AS ((price * qty)) VIRTUAL`,
+		`CONSTRAINT "custom_pk" PRIMARY KEY (id, created_at)`,
+		`CONSTRAINT "fk_user" FOREIGN KEY (user_id) REFERENCES users(id) DEFERRABLE INITIALLY DEFERRED`,
+		`CONSTRAINT "excl_range" EXCLUDE USING gist (during WITH &&)`,
+		`) PARTITION BY RANGE (created_at);`,
+		`CREATE INDEX "idx_created" ON "analytics"."events" ("created_at");`,
+	} {
+		if !strings.Contains(ddl, want) {
+			t.Errorf("DDL missing %q\n%s", want, ddl)
+		}
+	}
+	if strings.Contains(ddl, `INDEX "excl_range"`) {
+		t.Errorf("constraint-owned index must not be emitted separately\n%s", ddl)
+	}
+
+	part := &driver.TableStructure{
+		PartitionOf:    "analytics.events",
+		PartitionBound: "FOR VALUES FROM ('2026-01-01') TO ('2026-02-01')",
+	}
+	partDDL := generatePostgresDDL("analytics", "events_2026_01", part)
+	wantPart := `CREATE TABLE "analytics"."events_2026_01" PARTITION OF analytics.events FOR VALUES FROM ('2026-01-01') TO ('2026-02-01');`
+	if partDDL != wantPart {
+		t.Errorf("partition DDL = %q, want %q", partDDL, wantPart)
+	}
+}
+
+func TestListObjects_ErrorWhenContextCancelled(t *testing.T) {
+	drv, err := NewPostgresDriver("postgres://u:p@localhost:5432/appdb?sslmode=disable")
+	if err != nil {
+		t.Fatalf("new: %v", err)
+	}
+	defer drv.Close()
+
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+
+	if _, err := drv.ListObjects(ctx, "", "public"); err == nil {
+		t.Fatal("expected ListObjects to return error when context is cancelled")
+	}
+}
+
+func TestCopyToWriter_ErrorWhenContextCancelled(t *testing.T) {
+	drv, err := NewPostgresDriver("postgres://u:p@localhost:5432/appdb?sslmode=disable")
+	if err != nil {
+		t.Fatalf("new: %v", err)
+	}
+	defer drv.Close()
+
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+
+	var sb strings.Builder
+	if _, err := drv.CopyToWriter(ctx, "", "s1", "COPY (SELECT 1) TO STDOUT", &sb); err == nil {
+		t.Fatal("expected CopyToWriter to return error when context is cancelled")
+	}
+}
+
+func TestParsePgVectorColType_SchemaQualified(t *testing.T) {
+	tests := []struct {
+		input    string
+		wantKind string
+		wantDims int
+		wantOK   bool
+	}{
+		{"vector(3)", "vector", 3, true},
+		{"public.vector(1536)", "vector", 1536, true},
+		{"extensions.vector(3)", "vector", 3, true},
+		{"extensions.halfvec(768)", "halfvec", 768, true},
+		{"custom_schema.sparsevec(128)", "sparsevec", 128, true},
+		{`"my_schema".vector(512)`, "vector", 512, true},
+		{"pg_catalog.bit(64)", "bit", 64, true},
+		{"text", "", 0, false},
+	}
+
+	for _, tc := range tests {
+		kind, dims, ok := parsePgVectorColType(tc.input)
+		if ok != tc.wantOK || kind != tc.wantKind || dims != tc.wantDims {
+			t.Errorf("parsePgVectorColType(%q) = (%q, %d, %v), want (%q, %d, %v)",
+				tc.input, kind, dims, ok, tc.wantKind, tc.wantDims, tc.wantOK)
+		}
+	}
+
+	if kind, dims, ok := pgVectorKindFromType("vector", 3); !ok || kind != "vector" || dims != 3 {
+		t.Errorf("pgVectorKindFromType(vector, 3) = (%q, %d, %v), want (vector, 3, true)", kind, dims, ok)
+	}
+	if kind, dims, ok := pgVectorKindFromType("varbit", 64); !ok || kind != "bit" || dims != 64 {
+		t.Errorf("pgVectorKindFromType(varbit, 64) = (%q, %d, %v), want (bit, 64, true)", kind, dims, ok)
+	}
+}
+
+func TestFormatPGNotice(t *testing.T) {
+	if got := formatPGNotice(nil); got != "" {
+		t.Fatalf("nil notice = %q, want empty", got)
+	}
+	if got := formatPGNotice(&pgconn.Notice{Severity: "NOTICE", Message: "   "}); got != "" {
+		t.Fatalf("blank notice = %q, want empty", got)
+	}
+	if got := formatPGNotice(&pgconn.Notice{Severity: "NOTICE", Message: "hello"}); got != "NOTICE: hello" {
+		t.Fatalf("got %q, want %q", got, "NOTICE: hello")
+	}
+	if got := formatPGNotice(&pgconn.Notice{Severity: "WARNING", Message: "careful"}); got != "WARNING: careful" {
+		t.Fatalf("got %q, want %q", got, "WARNING: careful")
+	}
+	if got := formatPGNotice(&pgconn.Notice{Message: "default sev"}); got != "NOTICE: default sev" {
+		t.Fatalf("got %q, want %q", got, "NOTICE: default sev")
+	}
+}
+
+func TestNoticeSinkAddDrainAndCap(t *testing.T) {
+	sink := newNoticeSink()
+	sink.add(0, &pgconn.Notice{Severity: "NOTICE", Message: "ignored"})
+	sink.add(101, nil)
+	sink.add(101, &pgconn.Notice{Severity: "NOTICE", Message: "first"})
+	sink.add(101, &pgconn.Notice{Severity: "WARNING", Message: "second"})
+	sink.add(202, &pgconn.Notice{Severity: "NOTICE", Message: "other pid"})
+
+	got101 := sink.drain(101)
+	want101 := []string{"NOTICE: first", "WARNING: second"}
+	if !reflect.DeepEqual(got101, want101) {
+		t.Fatalf("drain(101) = %v, want %v", got101, want101)
+	}
+	if again := sink.drain(101); again != nil {
+		t.Fatalf("second drain(101) = %v, want nil", again)
+	}
+
+	got202 := sink.drain(202)
+	if !reflect.DeepEqual(got202, []string{"NOTICE: other pid"}) {
+		t.Fatalf("drain(202) = %v, want [NOTICE: other pid]", got202)
+	}
+
+	for i := 0; i < maxNoticesPerPID+25; i++ {
+		sink.add(303, &pgconn.Notice{Severity: "NOTICE", Message: "msg"})
+	}
+	capped := sink.drain(303)
+	if len(capped) != maxNoticesPerPID {
+		t.Fatalf("capped notices len = %d, want %d", len(capped), maxNoticesPerPID)
+	}
+}
+
+func TestCopyFromRows_EmptyAndCancelled(t *testing.T) {
+	drv, err := NewPostgresDriver("postgres://u:p@localhost:5432/appdb?sslmode=disable")
+	if err != nil {
+		t.Fatalf("new: %v", err)
+	}
+	defer drv.Close()
+
+	n, err := drv.CopyFromRows(context.Background(), "", "public", "items", []string{"id"}, nil)
+	if err != nil || n != 0 {
+		t.Fatalf("CopyFromRows empty = (%d, %v), want (0, nil)", n, err)
+	}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := drv.CopyFromRows(ctx, "", "public", "items", []string{"id"}, [][]any{{1}}); err == nil {
+		t.Fatal("expected CopyFromRows to return error when context is cancelled")
+	}
+}
+
+func TestHasUnregisteredColumnType(t *testing.T) {
+	typeMap := pgtype.NewMap()
+	colTypes := []copyColumnType{
+		{name: "id", oid: pgtype.Int4OID, typType: "b"},
+		{name: "label", oid: pgtype.TextOID, typType: "b"},
+		{name: "embedding", oid: 16385, typType: "b"},
+		{name: "status", oid: 16386, typType: "e"},
+		{name: "email", oid: 16387, typType: "d"},
+	}
+
+	if hasUnregisteredColumnType(typeMap, []string{"id", "label"}, colTypes) {
+		t.Fatal("expected known built-in types not to trigger text COPY")
+	}
+	if !hasUnregisteredColumnType(typeMap, []string{"id", "embedding"}, colTypes) {
+		t.Fatal("expected unregistered extension base type to trigger text COPY")
+	}
+	if !hasUnregisteredColumnType(typeMap, nil, colTypes) {
+		t.Fatal("expected nil column filter to inspect all columns and trigger text COPY")
+	}
+	if hasUnregisteredColumnType(typeMap, []string{"id", "status", "email"}, colTypes) {
+		t.Fatal("expected enum and domain types not to trigger text COPY")
+	}
+}
+
+func TestBuildCopyCSVSQL(t *testing.T) {
+	got := buildCopyCSVSQL(pgx.Identifier{"public", "items"}, []string{"id", "embedding", `weird"col`})
+	want := `COPY "public"."items" ("id", "embedding", "weird""col") FROM STDIN WITH (FORMAT csv, NULL '')`
+	if got != want {
+		t.Fatalf("buildCopyCSVSQL = %q, want %q", got, want)
+	}
+
+	gotNoCols := buildCopyCSVSQL(pgx.Identifier{"items"}, nil)
+	wantNoCols := `COPY "items" FROM STDIN WITH (FORMAT csv, NULL '')`
+	if gotNoCols != wantNoCols {
+		t.Fatalf("buildCopyCSVSQL(no cols) = %q, want %q", gotNoCols, wantNoCols)
+	}
+}
+
+func TestCopyCSVReader(t *testing.T) {
+	ts := time.Date(2026, 5, 1, 12, 30, 0, 0, time.UTC)
+	rows := [][]any{
+		{1, "[1,2,3]", nil, "", true},
+		{2, `hello, "world"` + "\nline2", []byte("raw"), ts, 3.5},
+	}
+
+	r := newCopyCSVReader(rows)
+	var out strings.Builder
+	buf := make([]byte, 5) // small buffer to exercise partial Read across row boundaries
+	for {
+		n, err := r.Read(buf)
+		if n > 0 {
+			out.Write(buf[:n])
+		}
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			t.Fatalf("Read error: %v", err)
+		}
+	}
+
+	want := "1,\"[1,2,3]\",,\"\",true\n" +
+		"2,\"hello, \"\"world\"\"\nline2\",raw,2026-05-01T12:30:00Z,3.5\n"
+	if out.String() != want {
+		t.Fatalf("CSV output =\n%q\nwant:\n%q", out.String(), want)
+	}
+}
+
+type stubPGConnector struct {
+	queries map[string]stubPGRows
+}
+
+func (c *stubPGConnector) Connect(context.Context) (sqldriver.Conn, error) {
+	return &stubPGConn{queries: c.queries}, nil
+}
+
+func (c *stubPGConnector) Driver() sqldriver.Driver { return nil }
+
+type stubPGConn struct {
+	queries map[string]stubPGRows
+}
+
+func (c *stubPGConn) Prepare(string) (sqldriver.Stmt, error) { return nil, nil }
+func (c *stubPGConn) Close() error                         { return nil }
+func (c *stubPGConn) Begin() (sqldriver.Tx, error)         { return nil, nil }
+func (c *stubPGConn) QueryContext(_ context.Context, query string, _ []sqldriver.NamedValue) (sqldriver.Rows, error) {
+	for key, r := range c.queries {
+		if strings.Contains(query, key) {
+			cp := r
+			return &cp, nil
+		}
+	}
+	return &stubPGRows{}, nil
+}
+
+type stubPGRows struct {
+	cols []string
+	data [][]sqldriver.Value
+	idx  int
+}
+
+func (r *stubPGRows) Columns() []string { return r.cols }
+func (r *stubPGRows) Close() error      { return nil }
+func (r *stubPGRows) Next(dest []sqldriver.Value) error {
+	if r.idx >= len(r.data) {
+		return io.EOF
+	}
+	copy(dest, r.data[r.idx])
+	r.idx++
+	return nil
+}
+
+func TestListObjects_MarksExtensionOwnedAndPartitionsInternal(t *testing.T) {
+	db := sql.OpenDB(&stubPGConnector{
+		queries: map[string]stubPGRows{
+			"c.relkind IN ('r', 'v', 'm', 'p', 'f')": {
+				cols: []string{"relname", "obj_type", "row_estimate", "size_pretty", "comment", "relispartition", "parent_table", "is_ext_owned"},
+				data: [][]sqldriver.Value{
+					{"events", "table", int64(100), "16 kB", "", false, "", false},
+					{"events_2026_01", "table", int64(50), "8192 bytes", "", true, "events", false},
+					{"spatial_ref_sys", "table", int64(8500), "696 kB", "", false, "", true},
+				},
+			},
+			"c.relkind = 'S'": {
+				cols: []string{"relname", "comment", "is_ext_owned"},
+				data: [][]sqldriver.Value{
+					{"user_id_seq", "", false},
+					{"ext_internal_seq", "", true},
+				},
+			},
+			"FROM pg_catalog.pg_proc p": {
+				cols: []string{"proname", "kind", "args", "comment", "is_ext_owned"},
+				data: [][]sqldriver.Value{
+					{"my_agg", "AGGREGATE", "integer", "", false},
+					{"my_win", "WINDOW", "integer", "", false},
+					{"vector_in", "FUNCTION", "cstring, oid, integer", "", true},
+				},
+			},
+			"FROM pg_trigger t": {
+				cols: []string{"tgname", "relname", "comment"},
+			},
+			"FROM pg_extension e": {
+				cols: []string{"extname", "extversion", "comment"},
+				data: [][]sqldriver.Value{
+					{"vector", "0.8.0", "vector data type"},
+				},
+			},
+			"FROM pg_type t": {
+				cols: []string{"typname", "kind", "comment", "is_ext_owned"},
+				data: [][]sqldriver.Value{
+					{"order_status", "ENUM", "", false},
+					{"ext_range", "RANGE", "", true},
+				},
+			},
+		},
+	})
+	defer db.Close()
+
+	drv := &PostgresDriver{db: db}
+	objs, err := drv.ListObjects(context.Background(), "", "public")
+	if err != nil {
+		t.Fatalf("ListObjects failed: %v", err)
+	}
+
+	byKey := make(map[string]driver.ObjectSummary, len(objs))
+	for _, o := range objs {
+		byKey[o.Type+":"+o.Name] = o
+	}
+
+	if o := byKey["table:events"]; o.IsInternal || o.ParentTable != "" {
+		t.Errorf("user table events = %+v, want IsInternal=false, ParentTable=''", o)
+	}
+	if o := byKey["table:events_2026_01"]; !o.IsInternal || o.ParentTable != "events" {
+		t.Errorf("child partition events_2026_01 = %+v, want IsInternal=true, ParentTable='events'", o)
+	}
+	if o := byKey["table:spatial_ref_sys"]; !o.IsInternal {
+		t.Errorf("extension table spatial_ref_sys = %+v, want IsInternal=true", o)
+	}
+	if o := byKey["sequence:user_id_seq"]; o.IsInternal {
+		t.Errorf("user sequence = %+v, want IsInternal=false", o)
+	}
+	if o := byKey["sequence:ext_internal_seq"]; !o.IsInternal {
+		t.Errorf("extension sequence = %+v, want IsInternal=true", o)
+	}
+	if o := byKey["routine:my_agg"]; o.IsInternal || !strings.HasPrefix(o.Comment, "[AGGREGATE]") {
+		t.Errorf("user aggregate = %+v, want IsInternal=false and [AGGREGATE] prefix", o)
+	}
+	if o := byKey["routine:my_win"]; o.IsInternal || !strings.HasPrefix(o.Comment, "[WINDOW]") {
+		t.Errorf("user window = %+v, want IsInternal=false and [WINDOW] prefix", o)
+	}
+	if o := byKey["routine:vector_in"]; !o.IsInternal {
+		t.Errorf("extension routine vector_in = %+v, want IsInternal=true", o)
+	}
+	if o := byKey["type:order_status"]; o.IsInternal {
+		t.Errorf("user enum type = %+v, want IsInternal=false", o)
+	}
+	if o := byKey["type:ext_range"]; !o.IsInternal {
+		t.Errorf("extension type = %+v, want IsInternal=true", o)
+	}
+}
+
 

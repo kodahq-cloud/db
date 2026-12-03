@@ -29,16 +29,16 @@ export function detectPgVectorColumnKind(dataType?: string, rawType?: string): P
 
   const check = (src: string): PgVectorColumnKind | null => {
     if (!src) return null;
-    let m = src.match(/^(?:pg_catalog\.)?(?:public\.)?vector(?:\(\s*(\d+)\s*\))?$/);
+    let m = src.match(/^(?:(?:"[^"]+"|[a-z_][a-z0-9_$]*)\.)?vector(?:\(\s*(\d+)\s*\))?$/);
     if (m) return { kind: 'vector', dims: m[1] ? Number(m[1]) : null };
 
-    m = src.match(/^(?:pg_catalog\.)?(?:public\.)?halfvec(?:\(\s*(\d+)\s*\))?$/);
+    m = src.match(/^(?:(?:"[^"]+"|[a-z_][a-z0-9_$]*)\.)?halfvec(?:\(\s*(\d+)\s*\))?$/);
     if (m) return { kind: 'halfvec', dims: m[1] ? Number(m[1]) : null };
 
-    m = src.match(/^(?:pg_catalog\.)?(?:public\.)?sparsevec(?:\(\s*(\d+)\s*\))?$/);
+    m = src.match(/^(?:(?:"[^"]+"|[a-z_][a-z0-9_$]*)\.)?sparsevec(?:\(\s*(\d+)\s*\))?$/);
     if (m) return { kind: 'sparsevec', dims: m[1] ? Number(m[1]) : null };
 
-    m = src.match(/^(?:pg_catalog\.)?(?:bit\s+varying|varbit|bit)\(\s*(\d+)\s*\)$/);
+    m = src.match(/^(?:(?:"[^"]+"|[a-z_][a-z0-9_$]*)\.)?(?:bit\s+varying|varbit|bit)\(\s*(\d+)\s*\)$/);
     if (m) return { kind: 'bit', dims: Number(m[1]) };
 
     if (src === 'bit' || src === 'varbit' || src === 'bit varying') {

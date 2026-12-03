@@ -13,18 +13,22 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
+	"unicode/utf8"
 
 	"koda-db/internal/driver"
 	"github.com/redis/go-redis/v9"
 )
 
 type RedisDriver struct {
-	mu       sync.Mutex
-	client   *redis.Client
-	opts     *redis.Options
-	readOnly bool
-	clients  map[int]*redis.Client
+	mu            sync.Mutex
+	client        redis.UniversalClient
+	opts          *redis.Options
+	universalOpts *redis.UniversalOptions
+	readOnly      bool
+	isCluster     bool
+	clients       map[int]redis.UniversalClient
 }
 
 func NewRedisDriver(opts *redis.Options) (*RedisDriver, error) {
@@ -41,29 +45,66 @@ func NewRedisDriverWithOptions(opts *redis.Options, readOnly bool) (*RedisDriver
 		client:   client,
 		opts:     &cp,
 		readOnly: readOnly,
-		clients:  map[int]*redis.Client{cp.DB: client},
+		clients:  map[int]redis.UniversalClient{cp.DB: client},
 	}, nil
 }
 
-// clientForDB returns a dedicated *redis.Client for the given logical database
-// index, avoiding manual SELECT calls on shared pooled connections.
-// When dbNum == 0, go-redis does not emit SELECT 0, keeping Cluster/ACL/cloud
-// proxies working.
-func (r *RedisDriver) clientForDB(dbNum int) *redis.Client {
+// NewRedisDriverWithUniversalOptions creates a RedisDriver backed by
+// redis.UniversalClient, supporting standalone, Redis Cluster, and Redis Sentinel.
+func NewRedisDriverWithUniversalOptions(opts *redis.UniversalOptions, readOnly bool) (*RedisDriver, error) {
+	var cp redis.UniversalOptions
+	if opts != nil {
+		cp = *opts
+		if len(opts.Addrs) > 0 {
+			cp.Addrs = append([]string(nil), opts.Addrs...)
+		}
+	}
+	client := redis.NewUniversalClient(&cp)
+	_, isCluster := client.(*redis.ClusterClient)
+	db := cp.DB
+	if isCluster {
+		db = 0
+	}
+	return &RedisDriver{
+		client:        client,
+		universalOpts: &cp,
+		readOnly:      readOnly,
+		isCluster:     isCluster,
+		clients:       map[int]redis.UniversalClient{db: client},
+	}, nil
+}
+
+// clientForDB returns a dedicated redis.UniversalClient for the given logical
+// database index, avoiding manual SELECT calls on shared pooled connections.
+// For Redis Cluster (which only has db0), it returns the cluster client directly.
+func (r *RedisDriver) clientForDB(dbNum int) redis.UniversalClient {
+	if r.isCluster {
+		return r.client
+	}
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if r.clients == nil {
-		r.clients = make(map[int]*redis.Client)
+		r.clients = make(map[int]redis.UniversalClient)
 	}
 	if c, ok := r.clients[dbNum]; ok && c != nil {
 		return c
 	}
-	var cp redis.Options
-	if r.opts != nil {
-		cp = *r.opts
+	var c redis.UniversalClient
+	if r.universalOpts != nil {
+		cp := *r.universalOpts
+		if len(r.universalOpts.Addrs) > 0 {
+			cp.Addrs = append([]string(nil), r.universalOpts.Addrs...)
+		}
+		cp.DB = dbNum
+		c = redis.NewUniversalClient(&cp)
+	} else {
+		var cp redis.Options
+		if r.opts != nil {
+			cp = *r.opts
+		}
+		cp.DB = dbNum
+		c = redis.NewClient(&cp)
 	}
-	cp.DB = dbNum
-	c := redis.NewClient(&cp)
 	r.clients[dbNum] = c
 	return c
 }
@@ -76,7 +117,7 @@ func (r *RedisDriver) Close() error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	var firstErr error
-	seen := make(map[*redis.Client]bool)
+	seen := make(map[redis.UniversalClient]bool)
 	for _, c := range r.clients {
 		if c != nil && !seen[c] {
 			seen[c] = true
@@ -103,21 +144,146 @@ func ParseDB(database string) int {
 	return 0
 }
 
-func (r *RedisDriver) ServerVersion(ctx context.Context) (string, error) {
+var _ driver.ServerInfoProvider = (*RedisDriver)(nil)
+
+func parseInfoServerFields(info string) map[string]string {
+	fields := make(map[string]string)
+	for _, line := range strings.Split(info, "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		if idx := strings.IndexByte(line, ':'); idx != -1 {
+			k := strings.TrimSpace(line[:idx])
+			v := strings.TrimSpace(line[idx+1:])
+			fields[k] = v
+		}
+	}
+	return fields
+}
+
+func extractModuleNames(raw any) []string {
+	var modules []string
+	seen := make(map[string]bool)
+	addName := func(name string) {
+		name = strings.TrimSpace(name)
+		if name != "" && !seen[name] {
+			seen[name] = true
+			modules = append(modules, name)
+		}
+	}
+
+	items, ok := raw.([]any)
+	if !ok {
+		return nil
+	}
+	for _, item := range items {
+		switch m := item.(type) {
+		case []any:
+			for i := 0; i+1 < len(m); i += 2 {
+				if strings.EqualFold(fmt.Sprint(m[i]), "name") {
+					addName(fmt.Sprint(m[i+1]))
+					break
+				}
+			}
+		case map[any]any:
+			for k, v := range m {
+				if strings.EqualFold(fmt.Sprint(k), "name") {
+					addName(fmt.Sprint(v))
+					break
+				}
+			}
+		case map[string]any:
+			for k, v := range m {
+				if strings.EqualFold(k, "name") {
+					addName(fmt.Sprint(v))
+					break
+				}
+			}
+		}
+	}
+	return modules
+}
+
+func (r *RedisDriver) ServerInfo(ctx context.Context) (*driver.ServerInfo, error) {
 	info, err := r.client.Info(ctx, "server").Result()
+	if err != nil {
+		return nil, err
+	}
+	fields := parseInfoServerFields(info)
+
+	flavor := ""
+	version := ""
+	switch {
+	case fields["valkey_version"] != "":
+		flavor = "Valkey"
+		version = fields["valkey_version"]
+	case fields["dragonfly_version"] != "":
+		flavor = "Dragonfly"
+		version = fields["dragonfly_version"]
+	case fields["keydb_version"] != "":
+		flavor = "KeyDB"
+		version = fields["keydb_version"]
+	case fields["garnet_version"] != "":
+		flavor = "Garnet"
+		version = fields["garnet_version"]
+	case fields["redis_version"] != "":
+		version = fields["redis_version"]
+		switch strings.ToLower(fields["server_name"]) {
+		case "valkey":
+			flavor = "Valkey"
+		case "dragonfly":
+			flavor = "Dragonfly"
+		case "keydb":
+			flavor = "KeyDB"
+		case "garnet":
+			flavor = "Garnet"
+		default:
+			flavor = "Redis"
+		}
+	}
+
+	major, minor, patch := driver.ParseVersionTriplet(version)
+
+	var commentParts []string
+	if mode := fields["redis_mode"]; mode != "" {
+		commentParts = append(commentParts, "mode: "+mode)
+	}
+	// Best-effort MODULE LIST (ignore errors if disabled by ACL or unsupported)
+	if modRes, modErr := r.client.Do(ctx, "MODULE", "LIST").Result(); modErr == nil {
+		if mods := extractModuleNames(modRes); len(mods) > 0 {
+			commentParts = append(commentParts, "modules: "+strings.Join(mods, ", "))
+		}
+	}
+
+	return &driver.ServerInfo{
+		Flavor:         flavor,
+		Version:        version,
+		Major:          major,
+		Minor:          minor,
+		Patch:          patch,
+		VersionComment: strings.Join(commentParts, "; "),
+	}, nil
+}
+
+func (r *RedisDriver) ServerVersion(ctx context.Context) (string, error) {
+	info, err := r.ServerInfo(ctx)
 	if err != nil {
 		return "", err
 	}
-	for _, line := range strings.Split(info, "\n") {
-		line = strings.TrimSpace(line)
-		if strings.HasPrefix(line, "redis_version:") {
-			return strings.TrimSpace(strings.TrimPrefix(line, "redis_version:")), nil
-		}
+	if info.Flavor != "" && info.Version != "" {
+		return info.Flavor + " " + info.Version, nil
 	}
-	return "", nil
+	if info.Version != "" {
+		return info.Version, nil
+	}
+	return info.Flavor, nil
 }
 
 func (r *RedisDriver) ListDatabases(ctx context.Context) ([]string, error) {
+	if r.isCluster {
+		return []string{"db0"}, nil
+	}
 	count := 16
 	if cfg, err := r.client.ConfigGet(ctx, "databases").Result(); err == nil {
 		if raw, ok := cfg["databases"]; ok {
@@ -144,23 +310,96 @@ func (r *RedisDriver) ListSchemas(ctx context.Context, database string) ([]strin
 	return []string{database}, nil
 }
 
+func scanKeysSingle(ctx context.Context, conn redis.Cmdable, pattern, typeFilter string, scanCount int64, maxKeys int) ([]string, bool, error) {
+	var keys []string
+	var cursor uint64
+	needsTypeFilter := false
+	useScanType := typeFilter != ""
+	for {
+		var batch []string
+		var err error
+		if useScanType {
+			batch, cursor, err = conn.ScanType(ctx, cursor, pattern, scanCount, typeFilter).Result()
+			if err != nil {
+				// Fallback for Redis < 6.0 or servers without SCAN TYPE support
+				useScanType = false
+				needsTypeFilter = true
+				cursor = 0
+				keys = nil
+				continue
+			}
+		} else {
+			batch, cursor, err = conn.Scan(ctx, cursor, pattern, scanCount).Result()
+			if err != nil {
+				return nil, false, err
+			}
+		}
+		keys = append(keys, batch...)
+		if cursor == 0 || (maxKeys > 0 && len(keys) >= maxKeys) {
+			break
+		}
+	}
+	return keys, needsTypeFilter, nil
+}
+
+func scanKeys(ctx context.Context, conn redis.UniversalClient, pattern, typeFilter string, scanCount int64, maxKeys int) ([]string, bool, error) {
+	if cluster, ok := conn.(*redis.ClusterClient); ok {
+		var mu sync.Mutex
+		var allKeys []string
+		seen := make(map[string]struct{})
+		needsTypeFilter := false
+		err := cluster.ForEachMaster(ctx, func(ctx context.Context, master *redis.Client) error {
+			batch, masterNeedsTF, err := scanKeysSingle(ctx, master, pattern, typeFilter, scanCount, maxKeys)
+			if err != nil {
+				return err
+			}
+			mu.Lock()
+			defer mu.Unlock()
+			if masterNeedsTF {
+				needsTypeFilter = true
+			}
+			for _, k := range batch {
+				if maxKeys > 0 && len(allKeys) >= maxKeys {
+					break
+				}
+				if _, exists := seen[k]; !exists {
+					seen[k] = struct{}{}
+					allKeys = append(allKeys, k)
+				}
+			}
+			return nil
+		})
+		if err != nil {
+			return nil, false, err
+		}
+		return allKeys, needsTypeFilter, nil
+	}
+	return scanKeysSingle(ctx, conn, pattern, typeFilter, scanCount, maxKeys)
+}
+
+func dbSize(ctx context.Context, conn redis.UniversalClient) (int64, error) {
+	if cluster, ok := conn.(*redis.ClusterClient); ok {
+		var total int64
+		err := cluster.ForEachMaster(ctx, func(ctx context.Context, master *redis.Client) error {
+			n, err := master.DBSize(ctx).Result()
+			if err != nil {
+				return err
+			}
+			atomic.AddInt64(&total, n)
+			return nil
+		})
+		return total, err
+	}
+	return conn.DBSize(ctx).Result()
+}
+
 func (r *RedisDriver) ListObjects(ctx context.Context, database, schema string) ([]driver.ObjectSummary, error) {
 	dbNum := ParseDB(database)
 	conn := r.clientForDB(dbNum)
 
-	var keys []string
-	var cursor uint64
-	for {
-		var batch []string
-		var err error
-		batch, cursor, err = conn.Scan(ctx, cursor, "*", 250).Result()
-		if err != nil {
-			return nil, err
-		}
-		keys = append(keys, batch...)
-		if cursor == 0 || len(keys) >= 1000 {
-			break
-		}
+	keys, _, err := scanKeys(ctx, conn, "*", "", 250, 1000)
+	if err != nil {
+		return nil, err
 	}
 	sort.Strings(keys)
 
@@ -472,7 +711,7 @@ func (r *RedisDriver) Execute(ctx context.Context, req driver.QueryRequest) (*dr
 		}
 		count := int64(0)
 		if key == "keys" || key == "*" {
-			count, _ = conn.DBSize(ctx).Result()
+			count, _ = dbSize(ctx, conn)
 		} else {
 			kType, _ := conn.Type(ctx, key).Result()
 			switch kType {
@@ -550,11 +789,13 @@ func (r *RedisDriver) Execute(ctx context.Context, req driver.QueryRequest) (*dr
 	}
 
 	if hasStateful {
-		// EphemeralConn discards the underlying socket on Close instead of
-		// returning it to the pool, preventing MULTI/SELECT/AUTH state leaks.
-		eConn := conn.EphemeralConn()
-		defer eConn.Close()
-		execDo = eConn.Do
+		if sc, ok := conn.(*redis.Client); ok {
+			// EphemeralConn discards the underlying socket on Close instead of
+			// returning it to the pool, preventing MULTI/SELECT/AUTH state leaks.
+			eConn := sc.EphemeralConn()
+			defer eConn.Close()
+			execDo = eConn.Do
+		}
 	}
 
 	var allResults []driver.StatementResult
@@ -636,7 +877,7 @@ func (r *RedisDriver) Execute(ctx context.Context, req driver.QueryRequest) (*dr
 	}, nil
 }
 
-func (r *RedisDriver) executeTableQuery(ctx context.Context, conn *redis.Client, req driver.QueryRequest, key string, start time.Time) (*driver.QueryResult, error) {
+func (r *RedisDriver) executeTableQuery(ctx context.Context, conn redis.UniversalClient, req driver.QueryRequest, key string, start time.Time) (*driver.QueryResult, error) {
 	if key == "keys" || key == "*" {
 		return r.executeKeysListQuery(ctx, conn, req, start)
 	}
@@ -661,6 +902,7 @@ func (r *RedisDriver) executeTableQuery(ctx context.Context, conn *redis.Client,
 		offset = 0
 	}
 
+	isEditable := true
 	switch kType {
 	case "hash":
 		cols = []driver.ColumnMeta{
@@ -694,7 +936,9 @@ func (r *RedisDriver) executeTableQuery(ctx context.Context, conn *redis.Client,
 			}
 			if offset < len(collected) {
 				for _, item := range collected[offset:end] {
-					rows = append(rows, []any{item.k, item.v})
+					fk, _ := safeRedisString(item.k)
+					fv, _ := safeRedisString(item.v)
+					rows = append(rows, []any{fk, fv})
 				}
 			}
 		} else {
@@ -711,7 +955,9 @@ func (r *RedisDriver) executeTableQuery(ctx context.Context, conn *redis.Client,
 				}
 				if offset < len(sortedKeys) {
 					for _, f := range sortedKeys[offset:end] {
-						rows = append(rows, []any{f, fields[f]})
+						fk, _ := safeRedisString(f)
+						fv, _ := safeRedisString(fields[f])
+						rows = append(rows, []any{fk, fv})
 					}
 				}
 			}
@@ -727,7 +973,8 @@ func (r *RedisDriver) executeTableQuery(ctx context.Context, conn *redis.Client,
 		items, err := conn.LRange(ctx, key, int64(offset), stop).Result()
 		if err == nil {
 			for i, val := range items {
-				rows = append(rows, []any{int64(offset + i), val})
+				sv, _ := safeRedisString(val)
+				rows = append(rows, []any{int64(offset + i), sv})
 			}
 		}
 
@@ -759,7 +1006,8 @@ func (r *RedisDriver) executeTableQuery(ctx context.Context, conn *redis.Client,
 			}
 			if offset < len(collected) {
 				for _, m := range collected[offset:end] {
-					rows = append(rows, []any{m})
+					sm, _ := safeRedisString(m)
+					rows = append(rows, []any{sm})
 				}
 			}
 		} else {
@@ -772,7 +1020,8 @@ func (r *RedisDriver) executeTableQuery(ctx context.Context, conn *redis.Client,
 				}
 				if offset < len(members) {
 					for _, m := range members[offset:end] {
-						rows = append(rows, []any{m})
+						sm, _ := safeRedisString(m)
+						rows = append(rows, []any{sm})
 					}
 				}
 			}
@@ -788,7 +1037,8 @@ func (r *RedisDriver) executeTableQuery(ctx context.Context, conn *redis.Client,
 		items, err := conn.ZRangeWithScores(ctx, key, int64(offset), stop).Result()
 		if err == nil {
 			for _, item := range items {
-				rows = append(rows, []any{item.Member, item.Score})
+				sm, _ := safeRedisString(fmt.Sprint(item.Member))
+				rows = append(rows, []any{sm, item.Score})
 			}
 		}
 
@@ -835,7 +1085,13 @@ func (r *RedisDriver) executeTableQuery(ctx context.Context, conn *redis.Client,
 			ttlStr = formatRedisTTL(ttl)
 		}
 		if val != "" || kType != "none" {
-			rows = append(rows, []any{key, val, kType, ttlStr})
+			sk, _ := safeRedisString(key)
+			sv, isBin := safeRedisString(val)
+			if isBin {
+				cols[1].RawType = "binary"
+				isEditable = false
+			}
+			rows = append(rows, []any{sk, sv, kType, ttlStr})
 		}
 	}
 
@@ -845,7 +1101,7 @@ func (r *RedisDriver) executeTableQuery(ctx context.Context, conn *redis.Client,
 		Rows:         rows,
 		RowsAffected: int64(len(rows)),
 		ElapsedMs:    time.Since(start).Milliseconds(),
-		IsEditable:   true,
+		IsEditable:   isEditable,
 		SourceSchema: req.Database,
 		SourceTable:  key,
 		PrimaryKeys:  pks,
@@ -1001,7 +1257,7 @@ func matchRedisGlobRunes(p, s []rune) bool {
 	return len(s) == 0
 }
 
-func (r *RedisDriver) executeKeysListQuery(ctx context.Context, conn *redis.Client, req driver.QueryRequest, start time.Time) (*driver.QueryResult, error) {
+func (r *RedisDriver) executeKeysListQuery(ctx context.Context, conn redis.UniversalClient, req driver.QueryRequest, start time.Time) (*driver.QueryResult, error) {
 	cols := []driver.ColumnMeta{
 		{Name: "key", DataType: "string", RawType: "string", IsPrimaryKey: true},
 		{Name: "type", DataType: "string", RawType: "string"},
@@ -1021,33 +1277,9 @@ func (r *RedisDriver) executeKeysListQuery(ctx context.Context, conn *redis.Clie
 	}
 
 	scanPattern, typeFilter := extractScanFilters(req.SQL)
-	var allKeys []string
-	var cursor uint64
-	needsTypeFilter := false
-	useScanType := typeFilter != ""
-	for {
-		var batch []string
-		var err error
-		if useScanType {
-			batch, cursor, err = conn.ScanType(ctx, cursor, scanPattern, 500, typeFilter).Result()
-			if err != nil {
-				// Fallback for Redis < 6.0 or servers without SCAN TYPE support
-				useScanType = false
-				needsTypeFilter = true
-				cursor = 0
-				allKeys = nil
-				continue
-			}
-		} else {
-			batch, cursor, err = conn.Scan(ctx, cursor, scanPattern, 500).Result()
-			if err != nil {
-				return nil, err
-			}
-		}
-		allKeys = append(allKeys, batch...)
-		if cursor == 0 || len(allKeys) >= 10000 {
-			break
-		}
+	allKeys, needsTypeFilter, err := scanKeys(ctx, conn, scanPattern, typeFilter, 500, 10000)
+	if err != nil {
+		return nil, err
 	}
 	sort.Strings(allKeys)
 
@@ -1111,12 +1343,17 @@ func (r *RedisDriver) executeKeysListQuery(ctx context.Context, conn *redis.Clie
 	}
 	_, _ = pipe.Exec(ctx)
 
+	const keysPreviewBytes = 512
+
 	pipe2 := conn.Pipeline()
+	strLenCmds := make(map[string]*redis.IntCmd, len(pageKeys))
 	valCmds := make(map[string]*redis.StringCmd, len(pageKeys))
 	hLenCmds := make(map[string]*redis.IntCmd, len(pageKeys))
 	lLenCmds := make(map[string]*redis.IntCmd, len(pageKeys))
 	sCardCmds := make(map[string]*redis.IntCmd, len(pageKeys))
 	zCardCmds := make(map[string]*redis.IntCmd, len(pageKeys))
+	xLenCmds := make(map[string]*redis.IntCmd, len(pageKeys))
+	memCmds := make(map[string]*redis.IntCmd, len(pageKeys))
 
 	for _, k := range pageKeys {
 		kType := "string"
@@ -1125,7 +1362,8 @@ func (r *RedisDriver) executeKeysListQuery(ctx context.Context, conn *redis.Clie
 		}
 		switch kType {
 		case "string":
-			valCmds[k] = pipe2.Get(ctx, k)
+			strLenCmds[k] = pipe2.StrLen(ctx, k)
+			valCmds[k] = pipe2.GetRange(ctx, k, 0, keysPreviewBytes-1)
 		case "hash":
 			hLenCmds[k] = pipe2.HLen(ctx, k)
 		case "list":
@@ -1134,11 +1372,17 @@ func (r *RedisDriver) executeKeysListQuery(ctx context.Context, conn *redis.Clie
 			sCardCmds[k] = pipe2.SCard(ctx, k)
 		case "zset":
 			zCardCmds[k] = pipe2.ZCard(ctx, k)
+		case "stream":
+			xLenCmds[k] = pipe2.XLen(ctx, k)
+		case "ReJSON-RL", "json":
+			memCmds[k] = pipe2.MemoryUsage(ctx, k)
 		}
 	}
 	_, _ = pipe2.Exec(ctx)
 
 	var rows [][]any
+	hasBinaryKey := false
+	hasBinaryVal := false
 	for _, k := range pageKeys {
 		kType := "string"
 		if cmd, ok := typeCmds[k]; ok && cmd.Err() == nil && cmd.Val() != "" {
@@ -1154,9 +1398,19 @@ func (r *RedisDriver) executeKeysListQuery(ctx context.Context, conn *redis.Clie
 		valStr := ""
 		switch kType {
 		case "string":
+			if cmd, ok := strLenCmds[k]; ok && cmd.Err() == nil {
+				size = cmd.Val()
+			}
 			if cmd, ok := valCmds[k]; ok && cmd.Err() == nil {
-				valStr = cmd.Val()
-				size = int64(len(valStr))
+				preview := cmd.Val()
+				if size == 0 && len(preview) > 0 {
+					size = int64(len(preview))
+				}
+				var isBin bool
+				valStr, isBin = safeRedisPreview(preview, size, keysPreviewBytes)
+				if isBin {
+					hasBinaryVal = true
+				}
 			}
 		case "hash":
 			if cmd, ok := hLenCmds[k]; ok && cmd.Err() == nil {
@@ -1178,11 +1432,36 @@ func (r *RedisDriver) executeKeysListQuery(ctx context.Context, conn *redis.Clie
 				size = cmd.Val()
 				valStr = fmt.Sprintf("(%d members)", size)
 			}
+		case "stream":
+			if cmd, ok := xLenCmds[k]; ok && cmd.Err() == nil {
+				size = cmd.Val()
+				valStr = fmt.Sprintf("(%d entries)", size)
+			} else {
+				valStr = "(stream)"
+			}
+		case "ReJSON-RL", "json":
+			if cmd, ok := memCmds[k]; ok && cmd.Err() == nil {
+				size = cmd.Val()
+				valStr = fmt.Sprintf("(%s, %d bytes)", kType, size)
+			} else {
+				valStr = fmt.Sprintf("(%s)", kType)
+			}
 		default:
 			valStr = fmt.Sprintf("(%s)", kType)
 		}
 
-		rows = append(rows, []any{k, kType, ttlStr, size, valStr})
+		safeKey, keyIsBin := safeRedisString(k)
+		if keyIsBin {
+			hasBinaryKey = true
+		}
+		rows = append(rows, []any{safeKey, kType, ttlStr, size, valStr})
+	}
+
+	if hasBinaryKey {
+		cols[0].RawType = "binary"
+	}
+	if hasBinaryVal {
+		cols[4].RawType = "binary"
 	}
 
 	return &driver.QueryResult{
@@ -1198,10 +1477,44 @@ func (r *RedisDriver) executeKeysListQuery(ctx context.Context, conn *redis.Clie
 	}, nil
 }
 
+// safeRedisString encodes non-UTF-8 strings as "0x<hex>" so encoding/json does not
+// silently corrupt binary data with Unicode replacement characters (\ufffd).
+func safeRedisString(s string) (string, bool) {
+	if utf8.ValidString(s) {
+		return s, false
+	}
+	return "0x" + hex.EncodeToString([]byte(s)), true
+}
+
+// safeRedisPreview formats a truncated GETRANGE preview, trimming an incomplete trailing
+// UTF-8 rune caused by a byte-boundary cut while still hex-encoding true binary data.
+func safeRedisPreview(preview string, totalLen int64, maxBytes int) (string, bool) {
+	truncated := totalLen > int64(maxBytes) || totalLen > int64(len(preview))
+	if truncated && !utf8.ValidString(preview) && len(preview) >= maxBytes {
+		for trim := 1; trim <= 3 && trim < len(preview); trim++ {
+			cand := preview[:len(preview)-trim]
+			if utf8.ValidString(cand) {
+				return cand + "…", false
+			}
+		}
+	}
+	safe, isBin := safeRedisString(preview)
+	if truncated {
+		return safe + "…", isBin
+	}
+	return safe, isBin
+}
+
 func toJSONSafeRedisValue(v any) any {
 	switch val := v.(type) {
 	case nil:
 		return nil
+	case string:
+		s, _ := safeRedisString(val)
+		return s
+	case []byte:
+		s, _ := safeRedisString(string(val))
+		return s
 	case float64:
 		if math.IsInf(val, 1) {
 			return "+inf"
@@ -1246,9 +1559,11 @@ func formatNestedRedisValue(v any) string {
 	case nil:
 		return "(nil)"
 	case string:
-		return val
+		s, _ := safeRedisString(val)
+		return s
 	case []byte:
-		return string(val)
+		s, _ := safeRedisString(string(val))
+		return s
 	case int, int64, uint64, bool:
 		return fmt.Sprint(val)
 	case float64:
@@ -1312,7 +1627,12 @@ func formatRedisResult(cmd string, res any, err error) ([]driver.ColumnMeta, [][
 				{Name: "Value", DataType: "string"},
 			}, rows, int64(len(rows)), ""
 		}
-		return []driver.ColumnMeta{{Name: "Result", DataType: "string"}}, [][]any{{v}}, 1, ""
+		safeVal, isBin := safeRedisString(v)
+		col := driver.ColumnMeta{Name: "Result", DataType: "string"}
+		if isBin {
+			col.RawType = "binary"
+		}
+		return []driver.ColumnMeta{col}, [][]any{{safeVal}}, 1, ""
 	case int64:
 		return []driver.ColumnMeta{{Name: "Result", DataType: "int64"}}, [][]any{{v}}, v, ""
 	case float64:
@@ -1382,7 +1702,8 @@ func formatRedisResult(cmd string, res any, err error) ([]driver.ColumnMeta, [][
 		sort.Strings(keys)
 		rows := make([][]any, 0, len(keys))
 		for _, k := range keys {
-			rows = append(rows, []any{k, formatNestedRedisValue(strMap[k])})
+			sk, _ := safeRedisString(k)
+			rows = append(rows, []any{sk, formatNestedRedisValue(strMap[k])})
 		}
 		return []driver.ColumnMeta{
 			{Name: "Key", DataType: "string"},
@@ -1397,7 +1718,9 @@ func formatRedisResult(cmd string, res any, err error) ([]driver.ColumnMeta, [][
 		sort.Strings(keys)
 		rows := make([][]any, 0, len(keys))
 		for _, k := range keys {
-			rows = append(rows, []any{k, v[k]})
+			sk, _ := safeRedisString(k)
+			sv, _ := safeRedisString(v[k])
+			rows = append(rows, []any{sk, sv})
 		}
 		return []driver.ColumnMeta{
 			{Name: "Key", DataType: "string"},
@@ -1673,7 +1996,7 @@ func newDeleteSentinel() string {
 	return fmt.Sprintf("__koda_db_del_%d__", time.Now().UnixNano())
 }
 
-func deleteListIndexAtomic(ctx context.Context, conn *redis.Client, key string, idx int64) (int64, error) {
+func deleteListIndexAtomic(ctx context.Context, conn redis.UniversalClient, key string, idx int64) (int64, error) {
 	sentinel := newDeleteSentinel()
 	res, err := listDeleteScript.Run(ctx, conn, []string{key}, idx, sentinel).Int64()
 	if err == nil {

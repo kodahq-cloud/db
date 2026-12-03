@@ -47,6 +47,7 @@ export const MongoChangeStreamModal: React.FC<MongoChangeStreamModalProps> = ({
             sql: `db.getCollection(${JSON.stringify(collectionName)}).find({}).sort({ _id: -1 }).limit(10);`,
             limit: 10,
             offset: 0,
+            skipHistory: true,
           } as any);
           setErrorMsg(null);
           const rows = res?.rows || [];

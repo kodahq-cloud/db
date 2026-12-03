@@ -464,6 +464,19 @@ GO -- trailing comment`
 	}
 }
 
+func TestSplitMSSQLBatches_GoCount(t *testing.T) {
+	got := SplitMSSQLBatches("INSERT t VALUES (1)\nGO 3")
+	want := []MSSQLBatch{
+		{
+			SQL:    "INSERT t VALUES (1)",
+			Repeat: 3,
+		},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("SplitMSSQLBatches =\n%#v\nwant:\n%#v", got, want)
+	}
+}
+
 func TestReadOnlyMSSQLBlocksPassThrough(t *testing.T) {
 	blocked := []string{
 		"SELECT * FROM OPENQUERY(LS, 'DELETE FROM t')",

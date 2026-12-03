@@ -136,7 +136,7 @@ func applyPgVectorCapabilities(st *PgVectorStatus) {
 }
 
 var (
-	rePgVecColType = regexp.MustCompile(`^(?:pg_catalog\.)?(?:public\.)?(vector|halfvec|sparsevec|bit(?:\s+varying)?|varbit)(?:\(\s*(\d+)\s*\))?$`)
+	rePgVecColType = regexp.MustCompile(`^(?:(?:"[^"]+"|[a-z_][a-z0-9_$]*)\.)?(vector|halfvec|sparsevec|bit(?:\s+varying)?|varbit)(?:\(\s*(\d+)\s*\))?$`)
 	rePgVecUsing   = regexp.MustCompile(`(?i)\bUSING\s+(hnsw|ivfflat)\s*\(`)
 	rePgVecOpclass = regexp.MustCompile(`(?i)\b([a-z_]+_(?:cosine|l2|ip|l1|hamming|jaccard)_ops)\b`)
 )
@@ -170,6 +170,21 @@ func extractBalancedParens(s string, openIdx int) (inner string, closeIdx int, o
 		}
 	}
 	return "", -1, false
+}
+
+func pgVectorKindFromType(typName string, atttypmod int) (kind string, dims int, ok bool) {
+	switch strings.ToLower(strings.TrimSpace(typName)) {
+	case "vector", "halfvec", "sparsevec":
+		kind = strings.ToLower(strings.TrimSpace(typName))
+	case "bit", "varbit":
+		kind = "bit"
+	default:
+		return "", 0, false
+	}
+	if atttypmod > 0 {
+		dims = atttypmod
+	}
+	return kind, dims, true
 }
 
 func parsePgVectorColType(dataType string) (kind string, dims int, ok bool) {
@@ -328,18 +343,24 @@ func (p *PostgresDriver) GetTableVectorOverview(ctx context.Context, database, s
 		WHERE n.nspname = $1 AND c.relname = $2;`, schema, table).Scan(&overview.RowEstimate)
 
 	colRows, err := db.QueryContext(ctx, `
-		SELECT a.attname, pg_catalog.format_type(a.atttypid, a.atttypmod) AS full_type
+		SELECT a.attname, pg_catalog.format_type(a.atttypid, a.atttypmod) AS full_type, t.typname, a.atttypmod
 		FROM pg_catalog.pg_attribute a
 		JOIN pg_catalog.pg_class c ON c.oid = a.attrelid
 		JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+		JOIN pg_catalog.pg_type t ON t.oid = a.atttypid
 		WHERE n.nspname = $1 AND c.relname = $2 AND a.attnum > 0 AND NOT a.attisdropped
 		ORDER BY a.attnum;`, schema, table)
 	if err == nil {
 		defer colRows.Close()
 		for colRows.Next() {
-			var name, fullType string
-			if colRows.Scan(&name, &fullType) == nil {
-				if kind, dims, ok := parsePgVectorColType(fullType); ok {
+			var name, fullType, typName string
+			var atttypmod int
+			if colRows.Scan(&name, &fullType, &typName, &atttypmod) == nil {
+				kind, dims, ok := pgVectorKindFromType(typName, atttypmod)
+				if !ok {
+					kind, dims, ok = parsePgVectorColType(fullType)
+				}
+				if ok {
 					overview.Columns = append(overview.Columns, PgVectorColumnInfo{
 						Name:     name,
 						DataType: fullType,

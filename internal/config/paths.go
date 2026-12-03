@@ -3,8 +3,6 @@ package config
 import (
 	"os"
 	"path/filepath"
-
-	"github.com/adrg/xdg"
 )
 
 func GetConfigDir() (string, error) {
@@ -14,7 +12,11 @@ func GetConfigDir() (string, error) {
 		}
 		return env, nil
 	}
-	dir := filepath.Join(xdg.ConfigHome, "koda-db")
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return "", err
+	}
+	dir := filepath.Join(home, ".koda-db")
 	if err := os.MkdirAll(dir, 0755); err != nil {
 		return "", err
 	}

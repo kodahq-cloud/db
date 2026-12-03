@@ -36,6 +36,7 @@ export const MongoInfoModal: React.FC<MongoInfoModalProps> = ({
         sql,
         limit: 200,
         offset: 0,
+        skipHistory: true,
       } as any);
     },
     [connectionId]

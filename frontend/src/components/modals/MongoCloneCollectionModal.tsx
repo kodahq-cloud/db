@@ -51,6 +51,7 @@ export const MongoCloneCollectionModal: React.FC<MongoCloneCollectionModalProps>
         sql: mql,
         limit: 10,
         offset: 0,
+        skipHistory: true,
       } as any);
       alertSuccess(
         mode === 'rename'

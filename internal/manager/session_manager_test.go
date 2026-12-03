@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"koda-db/internal/store"
 	"github.com/microsoft/go-mssqldb/msdsn"
+	"koda-db/internal/store"
 	_ "modernc.org/sqlite"
 )
 
@@ -485,6 +485,344 @@ func TestResolveSSHRemoteTarget_Redis(t *testing.T) {
 			cfg:      store.ConnectionConfig{Driver: "redis", Host: "redis://:secret@cache.internal/0", Port: 0},
 			wantHost: "cache.internal",
 			wantPort: 6379,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			gotHost, gotPort := resolveSSHRemoteTarget(tc.cfg)
+			if gotHost != tc.wantHost || gotPort != tc.wantPort {
+				t.Errorf("resolveSSHRemoteTarget() = (%q, %d), want (%q, %d)", gotHost, gotPort, tc.wantHost, tc.wantPort)
+			}
+		})
+	}
+}
+
+func TestBuildMSSQLDSN_VerifyCAWithSSH(t *testing.T) {
+	cfg := store.ConnectionConfig{
+		Driver:     "mssql",
+		Host:       "db.example.com",
+		Username:   "sa",
+		SSLMode:    "verify-ca",
+		SSHEnabled: true,
+	}
+	dsn, err := buildMSSQLDSN(cfg, "127.0.0.1", 15433)
+	if err != nil {
+		t.Fatalf("buildMSSQLDSN failed: %v", err)
+	}
+	u, err := url.Parse(dsn)
+	if err != nil {
+		t.Fatalf("parse dsn: %v", err)
+	}
+	q := u.Query()
+	if got := q.Get("hostNameInCertificate"); got != "db.example.com" {
+		t.Errorf("hostNameInCertificate = %q, want db.example.com", got)
+	}
+	if got := q.Get("trustservercertificate"); got != "false" {
+		t.Errorf("trustservercertificate = %q, want false", got)
+	}
+
+	cfg.SSHEnabled = false
+	dsn, _ = buildMSSQLDSN(cfg, "db.example.com", 1433)
+	if strings.Contains(strings.ToLower(dsn), "hostnameincertificate") {
+		t.Errorf("hostNameInCertificate should not be set without SSH: %s", dsn)
+	}
+}
+
+func TestBuildOracleDSNOptions(t *testing.T) {
+	t.Run("SID and SYSDBA role", func(t *testing.T) {
+		cfg := store.ConnectionConfig{
+			Driver:       "oracle",
+			Host:         "db.internal",
+			Port:         1521,
+			Username:     "sys",
+			Password:     "secret",
+			DatabaseName: "XE",
+			OptionsJSON:  `{"oracleConnectType":"sid","oracleRole":"SYSDBA"}`,
+		}
+		dsn, dbName := buildOracleDSN(cfg, cfg.Host, cfg.Port)
+		if dbName != "XE" {
+			t.Errorf("dbName = %q, want %q", dbName, "XE")
+		}
+		u, err := url.Parse(dsn)
+		if err != nil {
+			t.Fatalf("url.Parse(%q) failed: %v", dsn, err)
+		}
+		if u.Path != "/" {
+			t.Errorf("u.Path = %q, want %q (service path should be empty for SID)", u.Path, "/")
+		}
+		q := u.Query()
+		if got := q.Get("SID"); got != "XE" {
+			t.Errorf("SID = %q, want %q", got, "XE")
+		}
+		if got := q.Get("DBA PRIVILEGE"); got != "SYSDBA" {
+			t.Errorf("DBA PRIVILEGE = %q, want %q", got, "SYSDBA")
+		}
+	})
+
+	t.Run("TNS descriptor and SYSOPER role", func(t *testing.T) {
+		tns := "(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)(HOST=ora.internal)(PORT=1521))(CONNECT_DATA=(SERVICE_NAME=ORCLPDB1)))"
+		cfg := store.ConnectionConfig{
+			Driver:       "oracle",
+			Host:         tns,
+			Username:     "oper",
+			Password:     "secret",
+			DatabaseName: "ORCLPDB1",
+			OptionsJSON:  `{"oracleConnectType":"tns","oracleRole":"SYSOPER"}`,
+		}
+		dsn, _ := buildOracleDSN(cfg, cfg.Host, cfg.Port)
+		u, err := url.Parse(dsn)
+		if err != nil {
+			t.Fatalf("url.Parse(%q) failed: %v", dsn, err)
+		}
+		q := u.Query()
+		if got := q.Get("connStr"); got != tns {
+			t.Errorf("connStr = %q, want %q", got, tns)
+		}
+		if got := q.Get("DBA PRIVILEGE"); got != "SYSOPER" {
+			t.Errorf("DBA PRIVILEGE = %q, want %q", got, "SYSOPER")
+		}
+	})
+
+	t.Run("TNS descriptor auto-detected without explicit oracleConnectType", func(t *testing.T) {
+		tns := "(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)(HOST=ora.internal)(PORT=1521))(CONNECT_DATA=(SID=ORCL)))"
+		cfg := store.ConnectionConfig{
+			Driver:   "oracle",
+			Host:     tns,
+			Username: "hr",
+			Password: "secret",
+		}
+		dsn, _ := buildOracleDSN(cfg, cfg.Host, cfg.Port)
+		u, err := url.Parse(dsn)
+		if err != nil {
+			t.Fatalf("url.Parse(%q) failed: %v", dsn, err)
+		}
+		if got := u.Query().Get("connStr"); got != tns {
+			t.Errorf("connStr = %q, want %q", got, tns)
+		}
+	})
+
+	t.Run("oracle URL with SYSDBA role", func(t *testing.T) {
+		cfg := store.ConnectionConfig{
+			Driver:      "oracle",
+			Host:        "oracle://sys:secret@db.internal:1521/ORCL",
+			OptionsJSON: `{"oracleRole":"SYSDBA"}`,
+		}
+		dsn, _ := buildOracleDSN(cfg, cfg.Host, cfg.Port)
+		u, err := url.Parse(dsn)
+		if err != nil {
+			t.Fatalf("url.Parse(%q) failed: %v", dsn, err)
+		}
+		if got := u.Query().Get("DBA PRIVILEGE"); got != "SYSDBA" {
+			t.Errorf("DBA PRIVILEGE = %q, want %q", got, "SYSDBA")
+		}
+	})
+}
+
+func TestBuildMSSQLDSN_AppName(t *testing.T) {
+	cfg := store.ConnectionConfig{
+		Driver:       "mssql",
+		Host:         "db.example.com",
+		Port:         1433,
+		Username:     "sa",
+		Password:     "secret",
+		DatabaseName: "master",
+	}
+	dsn, err := buildMSSQLDSN(cfg, cfg.Host, cfg.Port)
+	if err != nil {
+		t.Fatalf("buildMSSQLDSN failed: %v", err)
+	}
+	if !strings.Contains(dsn, "app+name=DHub") {
+		t.Errorf("expected DSN %q to contain app+name=DHub", dsn)
+	}
+	parsed, err := msdsn.Parse(dsn)
+	if err != nil {
+		t.Fatalf("msdsn.Parse(%q) failed: %v", dsn, err)
+	}
+	if parsed.AppName != "DHub" {
+		t.Errorf("parsed.AppName = %q, want %q", parsed.AppName, "DHub")
+	}
+	if parsed.DialTimeout.Seconds() != 15 {
+		t.Errorf("parsed.DialTimeout = %v, want 15s", parsed.DialTimeout)
+	}
+}
+
+func TestBuildMSSQLDSN_Options(t *testing.T) {
+	t.Run("windows integrated auth without user (SSPI)", func(t *testing.T) {
+		cfg := store.ConnectionConfig{
+			Driver:       "mssql",
+			Host:         "sql.corp.local",
+			Port:         1433,
+			DatabaseName: "appdb",
+			OptionsJSON:  `{"authMethod":"windows","appName":"DHub-Admin","dialTimeout":20,"connectionTimeout":45}`,
+		}
+		dsn, err := buildMSSQLDSN(cfg, cfg.Host, cfg.Port)
+		if err != nil {
+			t.Fatalf("buildMSSQLDSN failed: %v", err)
+		}
+		u, err := url.Parse(dsn)
+		if err != nil {
+			t.Fatalf("url.Parse(%q) failed: %v", dsn, err)
+		}
+		if u.User != nil {
+			t.Errorf("expected nil User for SSPI windows auth, got %v", u.User)
+		}
+		parsed, err := msdsn.Parse(dsn)
+		if err != nil {
+			t.Fatalf("msdsn.Parse(%q) failed: %v", dsn, err)
+		}
+		if parsed.AppName != "DHub-Admin" {
+			t.Errorf("parsed.AppName = %q, want %q", parsed.AppName, "DHub-Admin")
+		}
+		if parsed.DialTimeout.Seconds() != 20 {
+			t.Errorf("parsed.DialTimeout = %v, want 20s", parsed.DialTimeout)
+		}
+		if parsed.ConnTimeout.Seconds() != 45 {
+			t.Errorf("parsed.ConnTimeout = %v, want 45s", parsed.ConnTimeout)
+		}
+	})
+
+	t.Run("windows NTLM auth with DOMAIN\\user", func(t *testing.T) {
+		cfg := store.ConnectionConfig{
+			Driver:       "mssql",
+			Host:         "sql.corp.local",
+			Port:         1433,
+			Username:     `CORP\alice`,
+			Password:     "secret",
+			DatabaseName: "appdb",
+			OptionsJSON:  `{"authMethod":"windows"}`,
+		}
+		dsn, err := buildMSSQLDSN(cfg, cfg.Host, cfg.Port)
+		if err != nil {
+			t.Fatalf("buildMSSQLDSN failed: %v", err)
+		}
+		parsed, err := msdsn.Parse(dsn)
+		if err != nil {
+			t.Fatalf("msdsn.Parse(%q) failed: %v", dsn, err)
+		}
+		if parsed.User != `CORP\alice` {
+			t.Errorf("parsed.User = %q, want %q", parsed.User, `CORP\alice`)
+		}
+	})
+
+	t.Run("azure ad fedauth mapping and direct fedauth", func(t *testing.T) {
+		cases := []struct {
+			name        string
+			optionsJSON string
+			wantFedAuth string
+		}{
+			{
+				name:        "azure-ad-password",
+				optionsJSON: `{"authMethod":"azure-ad-password"}`,
+				wantFedAuth: "ActiveDirectoryPassword",
+			},
+			{
+				name:        "azure-ad-interactive",
+				optionsJSON: `{"authMethod":"azure-ad-interactive"}`,
+				wantFedAuth: "ActiveDirectoryInteractive",
+			},
+			{
+				name:        "azure-ad-default",
+				optionsJSON: `{"authMethod":"azure-ad-default"}`,
+				wantFedAuth: "ActiveDirectoryDefault",
+			},
+			{
+				name:        "direct fedauth",
+				optionsJSON: `{"fedauth":"ActiveDirectoryManagedIdentity"}`,
+				wantFedAuth: "ActiveDirectoryManagedIdentity",
+			},
+		}
+		for _, tc := range cases {
+			t.Run(tc.name, func(t *testing.T) {
+				cfg := store.ConnectionConfig{
+					Driver:       "mssql",
+					Host:         "myserver.database.windows.net",
+					Port:         1433,
+					Username:     "user@example.com",
+					Password:     "secret",
+					DatabaseName: "mydb",
+					SSLMode:      "verify-full",
+					OptionsJSON:  tc.optionsJSON,
+				}
+				dsn, err := buildMSSQLDSN(cfg, cfg.Host, cfg.Port)
+				if err != nil {
+					t.Fatalf("buildMSSQLDSN failed: %v", err)
+				}
+				u, err := url.Parse(dsn)
+				if err != nil {
+					t.Fatalf("url.Parse(%q) failed: %v", dsn, err)
+				}
+				if got := u.Query().Get("fedauth"); got != tc.wantFedAuth {
+					t.Errorf("fedauth = %q, want %q", got, tc.wantFedAuth)
+				}
+				if _, err := msdsn.Parse(dsn); err != nil {
+					t.Errorf("msdsn.Parse(%q) failed: %v", dsn, err)
+				}
+			})
+		}
+	})
+}
+
+func TestNewMySQLConfig_SSHIgnoresLocalUnixSocket(t *testing.T) {
+	cfg := store.ConnectionConfig{
+		ID:           "c1",
+		Driver:       "mysql",
+		Host:         "db.internal",
+		Username:     "root",
+		DatabaseName: "appdb",
+		SSHEnabled:   true,
+		OptionsJSON:  `{"unixSocket":"/var/run/mysqld/mysqld.sock"}`,
+	}
+	mc, err := newMySQLConfig(cfg, "127.0.0.1", 43306)
+	if err != nil {
+		t.Fatalf("newMySQLConfig failed: %v", err)
+	}
+	if mc.Net != "tcp" {
+		t.Errorf("mc.Net = %q, want %q when SSHEnabled is true", mc.Net, "tcp")
+	}
+	if mc.Addr != "127.0.0.1:43306" {
+		t.Errorf("mc.Addr = %q, want %q", mc.Addr, "127.0.0.1:43306")
+	}
+
+	cfg.SSHEnabled = false
+	mcLocal, err := newMySQLConfig(cfg, "127.0.0.1", 3306)
+	if err != nil {
+		t.Fatalf("newMySQLConfig (local) failed: %v", err)
+	}
+	if mcLocal.Net != "unix" || mcLocal.Addr != "/var/run/mysqld/mysqld.sock" {
+		t.Errorf("local unix socket = (%q, %q), want (%q, %q)", mcLocal.Net, mcLocal.Addr, "unix", "/var/run/mysqld/mysqld.sock")
+	}
+}
+
+func TestResolveSSHRemoteTarget_MySQLDefaultPort3306(t *testing.T) {
+	tests := []struct {
+		name     string
+		cfg      store.ConnectionConfig
+		wantHost string
+		wantPort int
+	}{
+		{
+			name:     "mysql host without port",
+			cfg:      store.ConnectionConfig{Driver: "mysql", Host: "db.internal", Port: 0},
+			wantHost: "db.internal",
+			wantPort: 3306,
+		},
+		{
+			name:     "mariadb host without port",
+			cfg:      store.ConnectionConfig{Driver: "mariadb", Host: "maria.internal", Port: 0},
+			wantHost: "maria.internal",
+			wantPort: 3306,
+		},
+		{
+			name:     "mysql URL without port",
+			cfg:      store.ConnectionConfig{Driver: "mysql", Host: "mysql://user:pass@db.internal/appdb", Port: 0},
+			wantHost: "db.internal",
+			wantPort: 3306,
+		},
+		{
+			name:     "mariadb URL with explicit port",
+			cfg:      store.ConnectionConfig{Driver: "mariadb", Host: "mariadb://user:pass@maria.internal:3307/appdb", Port: 0},
+			wantHost: "maria.internal",
+			wantPort: 3307,
 		},
 	}
 	for _, tc := range tests {

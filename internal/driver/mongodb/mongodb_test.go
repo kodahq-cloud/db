@@ -11,6 +11,7 @@ import (
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/bson/primitive"
 	"go.mongodb.org/mongo-driver/mongo"
+	"go.mongodb.org/mongo-driver/mongo/options"
 )
 
 func TestStripCollectionAndFieldQuotes(t *testing.T) {
@@ -488,5 +489,59 @@ func TestSplitMongoShellStatements_Comments(t *testing.T) {
 	stmts3 := splitMongoShellStatements("db.items.find({ note: \"-- not a comment\" });\n")
 	if len(stmts3) != 1 || !strings.Contains(stmts3[0], "-- not a comment") {
 		t.Fatalf("string with -- was corrupted: %#v", stmts3)
+	}
+}
+
+func TestKillOp_NumericAndShardedStringOpID(t *testing.T) {
+	v, err := parseKillOpID("12345")
+	if err != nil || v != int64(12345) {
+		t.Fatalf("numeric: got %v (%T), err %v", v, v, err)
+	}
+	v, err = parseKillOpID(`"shard01:98412"`)
+	if err != nil || v != "shard01:98412" {
+		t.Fatalf("sharded: got %v (%T), err %v", v, v, err)
+	}
+	if _, err := parseKillOpID("abc"); err == nil {
+		t.Fatal("expected error for invalid opid")
+	}
+	if _, err := parseKillOpID("shard:"); err == nil {
+		t.Fatal("expected error for trailing colon")
+	}
+}
+
+func TestApplyIndexOption(t *testing.T) {
+	opts := options.Index()
+	for _, e := range []bson.E{
+		{Key: "collation", Value: bson.D{{Key: "locale", Value: "en"}, {Key: "strength", Value: int32(2)}}},
+		{Key: "weights", Value: bson.D{{Key: "title", Value: int32(10)}}},
+		{Key: "default_language", Value: "english"},
+		{Key: "language_override", Value: "lang"},
+		{Key: "wildcardProjection", Value: bson.D{{Key: "a", Value: int32(1)}}},
+		{Key: "2dsphereIndexVersion", Value: int32(3)},
+		{Key: "partialFilterExpression", Value: bson.D{{Key: "status", Value: "active"}}},
+	} {
+		applyIndexOption(opts, e)
+	}
+	if opts.Collation == nil || opts.Collation.Locale != "en" || opts.Collation.Strength != 2 {
+		t.Fatalf("collation not applied: %+v", opts.Collation)
+	}
+	if opts.Weights == nil || opts.DefaultLanguage == nil || *opts.DefaultLanguage != "english" ||
+		opts.LanguageOverride == nil || opts.WildcardProjection == nil ||
+		opts.SphereVersion == nil || *opts.SphereVersion != 3 || opts.PartialFilterExpression == nil {
+		t.Fatalf("options not applied: %+v", opts)
+	}
+}
+
+func TestFormatTypeDistribution(t *testing.T) {
+	if got := formatTypeDistribution(map[string]int{"string": 1}, 0, 1); got != "" {
+		t.Fatalf("single type should be empty, got %q", got)
+	}
+	got := formatTypeDistribution(map[string]int{"string": 85}, 15, 100)
+	if got != "string (85%) | null (15%)" {
+		t.Fatalf("got %q", got)
+	}
+	got = formatTypeDistribution(map[string]int{"int": 1, "string": 3}, 0, 4)
+	if got != "string (75%) | int (25%)" {
+		t.Fatalf("got %q", got)
 	}
 }

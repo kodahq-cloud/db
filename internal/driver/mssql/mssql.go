@@ -3,7 +3,9 @@ package mssql
 import (
 	"context"
 	"database/sql"
+	sqldriver "database/sql/driver"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"net/url"
 	"sort"
@@ -12,8 +14,9 @@ import (
 	"time"
 	"unicode"
 
-	"koda-db/internal/driver"
+	"github.com/golang-sql/sqlexp"
 	_ "github.com/microsoft/go-mssqldb"
+	"koda-db/internal/driver"
 )
 
 const maxExtraPools = 8
@@ -207,9 +210,13 @@ func (m *MSSQLDriver) ListDatabases(ctx context.Context) ([]string, error) {
 	var dbs []string
 	for rows.Next() {
 		var name string
-		if err := rows.Scan(&name); err == nil {
-			dbs = append(dbs, name)
+		if err := rows.Scan(&name); err != nil {
+			return nil, err
 		}
+		dbs = append(dbs, name)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
 	}
 	return dbs, nil
 }
@@ -232,9 +239,13 @@ func (m *MSSQLDriver) ListSchemas(ctx context.Context, database string) ([]strin
 	var schemas []string
 	for rows.Next() {
 		var name string
-		if err := rows.Scan(&name); err == nil {
-			schemas = append(schemas, name)
+		if err := rows.Scan(&name); err != nil {
+			return nil, err
 		}
+		schemas = append(schemas, name)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
 	}
 	if len(schemas) == 0 {
 		schemas = []string{"dbo"}
@@ -278,9 +289,13 @@ func (m *MSSQLDriver) ListObjects(ctx context.Context, database, schema string) 
 	var objects []driver.ObjectSummary
 	for rows.Next() {
 		var o driver.ObjectSummary
-		if err := rows.Scan(&o.Schema, &o.Name, &o.Type, &o.RowEstimate); err == nil {
-			objects = append(objects, o)
+		if err := rows.Scan(&o.Schema, &o.Name, &o.Type, &o.RowEstimate); err != nil {
+			return nil, err
 		}
+		objects = append(objects, o)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
 	}
 
 	// Add stored procedures and functions
@@ -289,18 +304,24 @@ func (m *MSSQLDriver) ListObjects(ctx context.Context, database, schema string) 
 		FROM INFORMATION_SCHEMA.ROUTINES
 		WHERE (@p1 = '' OR ROUTINE_SCHEMA = @p1)
 		ORDER BY ROUTINE_SCHEMA, ROUTINE_NAME;`
-	if rRows, rErr := db.QueryContext(ctx, routineQuery, schema); rErr == nil {
-		defer rRows.Close()
-		for rRows.Next() {
-			var rSchema, rName, rType string
-			if err := rRows.Scan(&rSchema, &rName, &rType); err == nil {
-				objects = append(objects, driver.ObjectSummary{
-					Schema: rSchema,
-					Name:   rName,
-					Type:   "routine",
-				})
-			}
+	rRows, err := db.QueryContext(ctx, routineQuery, schema)
+	if err != nil {
+		return nil, err
+	}
+	defer rRows.Close()
+	for rRows.Next() {
+		var rSchema, rName, rType string
+		if err := rRows.Scan(&rSchema, &rName, &rType); err != nil {
+			return nil, err
 		}
+		objects = append(objects, driver.ObjectSummary{
+			Schema: rSchema,
+			Name:   rName,
+			Type:   "routine",
+		})
+	}
+	if err := rRows.Err(); err != nil {
+		return nil, err
 	}
 
 	// Add sequences (SQL Server 2012+)
@@ -310,18 +331,24 @@ func (m *MSSQLDriver) ListObjects(ctx context.Context, database, schema string) 
 		JOIN sys.schemas s ON seq.schema_id = s.schema_id
 		WHERE (@p1 = '' OR s.name = @p1)
 		ORDER BY s.name, seq.name;`
-	if seqRows, seqErr := db.QueryContext(ctx, seqQuery, schema); seqErr == nil {
-		defer seqRows.Close()
-		for seqRows.Next() {
-			var sName, seqName string
-			if err := seqRows.Scan(&sName, &seqName); err == nil {
-				objects = append(objects, driver.ObjectSummary{
-					Schema: sName,
-					Name:   seqName,
-					Type:   "sequence",
-				})
-			}
+	seqRows, err := db.QueryContext(ctx, seqQuery, schema)
+	if err != nil {
+		return nil, err
+	}
+	defer seqRows.Close()
+	for seqRows.Next() {
+		var sName, seqName string
+		if err := seqRows.Scan(&sName, &seqName); err != nil {
+			return nil, err
 		}
+		objects = append(objects, driver.ObjectSummary{
+			Schema: sName,
+			Name:   seqName,
+			Type:   "sequence",
+		})
+	}
+	if err := seqRows.Err(); err != nil {
+		return nil, err
 	}
 
 	return objects, nil
@@ -365,8 +392,9 @@ func (m *MSSQLDriver) GetTableStructure(ctx context.Context, database, schema, t
 			ON cc.object_id = sc.object_id
 			AND cc.column_id = sc.column_id
 		LEFT JOIN sys.extended_properties ep 
-			ON ep.major_id = OBJECT_ID(QUOTENAME(c.TABLE_SCHEMA) + '.' + QUOTENAME(c.TABLE_NAME))
-			AND ep.minor_id = COALESCE(sc.column_id, c.ORDINAL_POSITION)
+			ON ep.class = 1
+			AND ep.major_id = OBJECT_ID(QUOTENAME(c.TABLE_SCHEMA) + '.' + QUOTENAME(c.TABLE_NAME))
+			AND ep.minor_id = sc.column_id
 			AND ep.name = 'MS_Description'
 		WHERE c.TABLE_SCHEMA = @p1 AND c.TABLE_NAME = @p2
 		ORDER BY c.ORDINAL_POSITION;`
@@ -384,7 +412,7 @@ func (m *MSSQLDriver) GetTableStructure(ctx context.Context, database, schema, t
 		var colDef, comment, computedDef sql.NullString
 
 		if err := rows.Scan(&colName, &dataType, &charLen, &numPrec, &numScale, &isNullableStr, &colDef, &isIdentity, &comment, &isComputed, &computedDef, &isPersisted); err != nil {
-			continue
+			return nil, err
 		}
 
 		rawType := strings.ToLower(dataType)
@@ -445,6 +473,12 @@ func (m *MSSQLDriver) GetTableStructure(ctx context.Context, database, schema, t
 			IsGenerated:          isGenerated,
 		})
 	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	if len(structure.Columns) == 0 {
+		return nil, fmt.Errorf("table %s.%s not found or not accessible", schema, table)
+	}
 
 	// 2. Primary Keys
 	pkQuery := `
@@ -460,20 +494,26 @@ func (m *MSSQLDriver) GetTableStructure(ctx context.Context, database, schema, t
 		  AND tc.TABLE_NAME = @p2
 		ORDER BY kcu.ORDINAL_POSITION;`
 
-	if pkRows, pkErr := db.QueryContext(ctx, pkQuery, schema, table); pkErr == nil {
-		defer pkRows.Close()
-		pkMap := make(map[string]bool)
-		for pkRows.Next() {
-			var pkCol string
-			if err := pkRows.Scan(&pkCol); err == nil {
-				structure.PrimaryKeys = append(structure.PrimaryKeys, pkCol)
-				pkMap[pkCol] = true
-			}
+	pkRows, pkErr := db.QueryContext(ctx, pkQuery, schema, table)
+	if pkErr != nil {
+		return nil, pkErr
+	}
+	defer pkRows.Close()
+	pkMap := make(map[string]bool)
+	for pkRows.Next() {
+		var pkCol string
+		if err := pkRows.Scan(&pkCol); err != nil {
+			return nil, err
 		}
-		for i := range structure.Columns {
-			if pkMap[structure.Columns[i].Name] {
-				structure.Columns[i].IsPrimaryKey = true
-			}
+		structure.PrimaryKeys = append(structure.PrimaryKeys, pkCol)
+		pkMap[pkCol] = true
+	}
+	if err := pkRows.Err(); err != nil {
+		return nil, err
+	}
+	for i := range structure.Columns {
+		if pkMap[structure.Columns[i].Name] {
+			structure.Columns[i].IsPrimaryKey = true
 		}
 	}
 
@@ -498,22 +538,28 @@ func (m *MSSQLDriver) GetTableStructure(ctx context.Context, database, schema, t
 		WHERE s.name = @p1 AND t.name = @p2
 		ORDER BY fk.name, fkc.constraint_column_id;`
 
-	if fkRows, fkErr := db.QueryContext(ctx, fkQuery, schema, table); fkErr == nil {
-		defer fkRows.Close()
-		for fkRows.Next() {
-			var cName, colName, refSch, refTbl, refCol, onUpd, onDel string
-			if err := fkRows.Scan(&cName, &colName, &refSch, &refTbl, &refCol, &onUpd, &onDel); err == nil {
-				structure.ForeignKeys = append(structure.ForeignKeys, driver.ForeignKeyMeta{
-					ConstraintName: cName,
-					ColumnName:     colName,
-					RefSchema:      refSch,
-					RefTable:       refTbl,
-					RefColumn:      refCol,
-					OnUpdate:       strings.ReplaceAll(onUpd, "_", " "),
-					OnDelete:       strings.ReplaceAll(onDel, "_", " "),
-				})
-			}
+	fkRows, fkErr := db.QueryContext(ctx, fkQuery, schema, table)
+	if fkErr != nil {
+		return nil, fkErr
+	}
+	defer fkRows.Close()
+	for fkRows.Next() {
+		var cName, colName, refSch, refTbl, refCol, onUpd, onDel string
+		if err := fkRows.Scan(&cName, &colName, &refSch, &refTbl, &refCol, &onUpd, &onDel); err != nil {
+			return nil, err
 		}
+		structure.ForeignKeys = append(structure.ForeignKeys, driver.ForeignKeyMeta{
+			ConstraintName: cName,
+			ColumnName:     colName,
+			RefSchema:      refSch,
+			RefTable:       refTbl,
+			RefColumn:      refCol,
+			OnUpdate:       strings.ReplaceAll(onUpd, "_", " "),
+			OnDelete:       strings.ReplaceAll(onDel, "_", " "),
+		})
+	}
+	if err := fkRows.Err(); err != nil {
+		return nil, err
 	}
 
 	// 4. Indexes
@@ -535,10 +581,16 @@ func (m *MSSQLDriver) GetTableStructure(ctx context.Context, database, schema, t
 		WHERE s.name = @p1 AND t.name = @p2 AND i.is_hypothetical = 0 AND i.name IS NOT NULL
 		ORDER BY i.name, ic.is_included_column, ic.key_ordinal, ic.index_column_id;`
 
-	if idxRows, idxErr := db.QueryContext(ctx, idxQuery, schema, table); idxErr == nil {
-		defer idxRows.Close()
-		structure.Indexes = scanMSSQLIndexRows(idxRows)
+	idxRows, idxErr := db.QueryContext(ctx, idxQuery, schema, table)
+	if idxErr != nil {
+		return nil, idxErr
 	}
+	defer idxRows.Close()
+	indexes, err := scanMSSQLIndexRows(idxRows)
+	if err != nil {
+		return nil, err
+	}
+	structure.Indexes = indexes
 
 	// 4b. Check Constraints
 	chkQuery := `
@@ -548,17 +600,23 @@ func (m *MSSQLDriver) GetTableStructure(ctx context.Context, database, schema, t
 		JOIN sys.schemas s ON t.schema_id = s.schema_id
 		WHERE s.name = @p1 AND t.name = @p2
 		ORDER BY cc.name;`
-	if chkRows, chkErr := db.QueryContext(ctx, chkQuery, schema, table); chkErr == nil {
-		defer chkRows.Close()
-		for chkRows.Next() {
-			var cName, cDef string
-			if err := chkRows.Scan(&cName, &cDef); err == nil {
-				structure.CheckConstraints = append(structure.CheckConstraints, driver.CheckConstraintMeta{
-					Name:   cName,
-					Clause: strings.TrimSpace(cDef),
-				})
-			}
+	chkRows, chkErr := db.QueryContext(ctx, chkQuery, schema, table)
+	if chkErr != nil {
+		return nil, chkErr
+	}
+	defer chkRows.Close()
+	for chkRows.Next() {
+		var cName, cDef string
+		if err := chkRows.Scan(&cName, &cDef); err != nil {
+			return nil, err
 		}
+		structure.CheckConstraints = append(structure.CheckConstraints, driver.CheckConstraintMeta{
+			Name:   cName,
+			Clause: strings.TrimSpace(cDef),
+		})
+	}
+	if err := chkRows.Err(); err != nil {
+		return nil, err
 	}
 
 	// 4c. Triggers
@@ -577,40 +635,50 @@ func (m *MSSQLDriver) GetTableStructure(ctx context.Context, database, schema, t
 		JOIN sys.schemas s ON t.schema_id = s.schema_id
 		WHERE s.name = @p1 AND t.name = @p2
 		ORDER BY tr.name;`
-	if trgRows, trgErr := db.QueryContext(ctx, trgQuery, schema, table); trgErr == nil {
-		defer trgRows.Close()
-		for trgRows.Next() {
-			var tName, timing, event, stmt string
-			if err := trgRows.Scan(&tName, &timing, &event, &stmt); err == nil {
-				structure.Triggers = append(structure.Triggers, driver.TriggerMeta{
-					Name:      tName,
-					Timing:    timing,
-					Event:     event,
-					Statement: strings.TrimSpace(stmt),
-				})
-			}
+	trgRows, trgErr := db.QueryContext(ctx, trgQuery, schema, table)
+	if trgErr != nil {
+		return nil, trgErr
+	}
+	defer trgRows.Close()
+	for trgRows.Next() {
+		var tName, timing, event, stmt string
+		if err := trgRows.Scan(&tName, &timing, &event, &stmt); err != nil {
+			return nil, err
 		}
+		structure.Triggers = append(structure.Triggers, driver.TriggerMeta{
+			Name:      tName,
+			Timing:    timing,
+			Event:     event,
+			Statement: strings.TrimSpace(stmt),
+		})
+	}
+	if err := trgRows.Err(); err != nil {
+		return nil, err
 	}
 
 	// 4d. Table Comment (MS_Description)
 	var tblComment sql.NullString
-	_ = db.QueryRowContext(ctx, `
+	if err := db.QueryRowContext(ctx, `
 		SELECT CAST(ep.value AS NVARCHAR(MAX))
 		FROM sys.extended_properties ep
 		JOIN sys.tables t ON ep.major_id = t.object_id AND ep.minor_id = 0
 		JOIN sys.schemas s ON t.schema_id = s.schema_id
-		WHERE ep.class = 1 AND ep.name = 'MS_Description' AND s.name = @p1 AND t.name = @p2`, schema, table).Scan(&tblComment)
+		WHERE ep.class = 1 AND ep.name = 'MS_Description' AND s.name = @p1 AND t.name = @p2`, schema, table).Scan(&tblComment); err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return nil, err
+	}
 	if tblComment.Valid {
 		structure.Comment = strings.TrimSpace(tblComment.String)
 	}
 
 	// 5. Generate DDL (use view definition for views)
 	var viewDef sql.NullString
-	_ = db.QueryRowContext(ctx, `
+	if err := db.QueryRowContext(ctx, `
 		SELECT OBJECT_DEFINITION(v.object_id)
 		FROM sys.views v
 		JOIN sys.schemas s ON s.schema_id = v.schema_id
-		WHERE s.name = @p1 AND v.name = @p2`, schema, table).Scan(&viewDef)
+		WHERE s.name = @p1 AND v.name = @p2`, schema, table).Scan(&viewDef); err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return nil, err
+	}
 	if viewDef.Valid && strings.TrimSpace(viewDef.String) != "" {
 		structure.DDL = strings.TrimSpace(viewDef.String)
 	} else {
@@ -746,14 +814,14 @@ func generateMSSQLDDL(schema, table string, s *driver.TableStructure) string {
 	return sb.String()
 }
 
-func scanMSSQLIndexRows(idxRows *sql.Rows) []driver.IndexMeta {
+func scanMSSQLIndexRows(idxRows *sql.Rows) ([]driver.IndexMeta, error) {
 	var indexes []driver.IndexMeta
 	idxPos := make(map[string]int)
 	for idxRows.Next() {
 		var idxName, colName, typeDesc, filterDef string
 		var isUnique, isPrimary, isIncluded, isDesc bool
 		if err := idxRows.Scan(&idxName, &colName, &isUnique, &isPrimary, &typeDesc, &isIncluded, &isDesc, &filterDef); err != nil {
-			continue
+			return nil, err
 		}
 		pos, exists := idxPos[idxName]
 		if !exists {
@@ -787,7 +855,10 @@ func scanMSSQLIndexRows(idxRows *sql.Rows) []driver.IndexMeta {
 			indexes[i].Descending = nil
 		}
 	}
-	return indexes
+	if err := idxRows.Err(); err != nil {
+		return nil, err
+	}
+	return indexes, nil
 }
 
 func (m *MSSQLDriver) Execute(ctx context.Context, req driver.QueryRequest) (*driver.QueryResult, error) {
@@ -832,9 +903,12 @@ func (m *MSSQLDriver) Execute(ctx context.Context, req driver.QueryRequest) (*dr
 		return res, err
 	}
 
-	res, err := driver.ExecuteMSSQLBatches(ctx, conn, req)
-	if res != nil && sessionReset {
-		res.SessionReset = true
+	res, err := executeMSSQLConn(ctx, conn, req)
+	if res != nil {
+		mergeForJSONXMLResult(res)
+		if sessionReset {
+			res.SessionReset = true
+		}
 	}
 	return res, err
 }
@@ -986,6 +1060,7 @@ func (m *MSSQLDriver) ApplyChanges(ctx context.Context, database, schema, table 
 	// Fetch column types best-effort so hex binary literals and date/time strings
 	// are coerced into driver-native bind values.
 	colTypes := map[string]string{}
+	colInfo := map[string]insertColInfo{}
 	if st, stErr := m.GetTableStructure(ctx, database, schema, table); stErr == nil && st != nil {
 		for _, col := range st.Columns {
 			colType := col.RawType
@@ -993,6 +1068,11 @@ func (m *MSSQLDriver) ApplyChanges(ctx context.Context, database, schema, table 
 				colType = col.DataType
 			}
 			colTypes[strings.ToLower(col.Name)] = colType
+			colInfo[strings.ToLower(col.Name)] = insertColInfo{
+				identity: col.IsAutoIncr,
+				computed: col.IsGenerated,
+				rowver:   isMSSQLRowversionType(col.RawType),
+			}
 		}
 	}
 
@@ -1004,7 +1084,14 @@ func (m *MSSQLDriver) ApplyChanges(ctx context.Context, database, schema, table 
 			placeholders := []string{}
 			vals := []any{}
 			idx := 1
+			identityInsert := false
 			for _, k := range sortedKeys(c.Changes) {
+				info := colInfo[strings.ToLower(k)]
+				if skip, explicitIdentity := skipMSSQLInsertColumn(info, c.Changes[k]); skip {
+					continue
+				} else if explicitIdentity {
+					identityInsert = true
+				}
 				coerced, cErr := coerceMSSQLBindValue(colTypes[strings.ToLower(k)], c.Changes[k])
 				if cErr != nil {
 					return 0, fmt.Errorf("column %q: %w", k, cErr)
@@ -1019,6 +1106,9 @@ func (m *MSSQLDriver) ApplyChanges(ctx context.Context, database, schema, table 
 				stmt = fmt.Sprintf(`INSERT INTO %s DEFAULT VALUES`, prefix)
 			} else {
 				stmt = fmt.Sprintf(`INSERT INTO %s (%s) VALUES (%s)`, prefix, strings.Join(cols, ", "), strings.Join(placeholders, ", "))
+			}
+			if identityInsert {
+				stmt = fmt.Sprintf("SET IDENTITY_INSERT %s ON; %s; SET IDENTITY_INSERT %s OFF;", prefix, stmt, prefix)
 			}
 			res, err := tx.ExecContext(ctx, stmt, vals...)
 			if err != nil {
@@ -1108,6 +1198,42 @@ func (m *MSSQLDriver) ApplyChanges(ctx context.Context, database, schema, table 
 	return totalAffected, nil
 }
 
+type insertColInfo struct {
+	identity, computed, rowver bool
+}
+
+func isMSSQLRowversionType(rawType string) bool {
+	t := strings.ToLower(strings.TrimSpace(rawType))
+	return t == "timestamp" || t == "rowversion"
+}
+
+func isEmptyMSSQLInsertValue(v any) bool {
+	if v == nil {
+		return true
+	}
+	if s, ok := v.(string); ok {
+		return strings.TrimSpace(s) == ""
+	}
+	return false
+}
+
+// skipMSSQLInsertColumn decides whether a column must be left out of an INSERT.
+// Computed and rowversion columns are never insertable. IDENTITY columns are
+// skipped when the value is empty; otherwise explicitIdentity is true and the
+// caller must wrap the INSERT in SET IDENTITY_INSERT ON/OFF.
+func skipMSSQLInsertColumn(info insertColInfo, v any) (skip, explicitIdentity bool) {
+	if info.computed || info.rowver {
+		return true, false
+	}
+	if info.identity {
+		if isEmptyMSSQLInsertValue(v) {
+			return true, false
+		}
+		return false, true
+	}
+	return false, false
+}
+
 func coerceMSSQLBindValue(colType string, val any) (any, error) {
 	if val == nil {
 		return nil, nil
@@ -1157,3 +1283,349 @@ func coerceMSSQLBindValue(colType string, val any) (any, error) {
 	return val, nil
 }
 
+// executeMSSQLConn executes req on conn, using sqlexp.ReturnMessage when the underlying
+// driver connection supports NamedValueChecker so PRINT/RAISERROR info messages are
+// captured into StatementResult.Warnings. Single-SELECT queries are delegated to
+// ExecuteStatementsWithDialect so server-side paging continues to work.
+func executeMSSQLConn(ctx context.Context, conn *sql.Conn, req driver.QueryRequest) (*driver.QueryResult, error) {
+	batches := driver.SplitMSSQLBatches(req.SQL)
+	if len(batches) == 1 && batches[0].Repeat == 1 && len(driver.SplitStatementsForDialect(req.SQL, "mssql")) == 1 && driver.IsQueryReturningRows(req.SQL) {
+		return driver.ExecuteStatementsWithDialect(ctx, conn, req, "mssql")
+	}
+
+	var supportsReturnMessage bool
+	_ = conn.Raw(func(driverConn any) error {
+		_, supportsReturnMessage = driverConn.(sqldriver.NamedValueChecker)
+		return nil
+	})
+	if !supportsReturnMessage {
+		return driver.ExecuteMSSQLBatches(ctx, conn, req)
+	}
+
+	return executeMSSQLBatchesWithMessages(ctx, conn, req, batches)
+}
+
+func executeMSSQLBatchesWithMessages(ctx context.Context, conn *sql.Conn, req driver.QueryRequest, batches []driver.MSSQLBatch) (*driver.QueryResult, error) {
+	start := time.Now()
+	if len(batches) == 0 {
+		return &driver.QueryResult{
+			ExecutionID: req.ExecutionID,
+			Columns:     []driver.ColumnMeta{},
+			Rows:        [][]any{},
+			ElapsedMs:   0,
+		}, nil
+	}
+
+	limit := req.Limit
+	if limit <= 0 {
+		limit = 100
+	}
+	offset := req.Offset
+	if offset < 0 || strings.Contains(strings.ToUpper(req.SQL), " OFFSET ") {
+		offset = 0
+	}
+
+	const maxMSSQLBatchRepeat = 1000
+	var allResults []driver.StatementResult
+	var lastResultWithRows *driver.StatementResult
+
+	finishResult := func(errMsg string) *driver.QueryResult {
+		totalElapsed := time.Since(start).Milliseconds()
+		var defCols []driver.ColumnMeta
+		var defRows [][]any
+		var defHasMore bool
+		if lastResultWithRows != nil {
+			defCols = lastResultWithRows.Columns
+			defRows = lastResultWithRows.Rows
+			defHasMore = lastResultWithRows.HasMore
+		} else if len(allResults) > 0 {
+			last := allResults[len(allResults)-1]
+			defCols = last.Columns
+			defRows = last.Rows
+			defHasMore = last.HasMore
+		}
+		return &driver.QueryResult{
+			ExecutionID: req.ExecutionID,
+			Columns:     defCols,
+			Rows:        defRows,
+			ElapsedMs:   totalElapsed,
+			HasMore:     defHasMore,
+			Error:       errMsg,
+			Results:     allResults,
+		}
+	}
+
+	failMidScript := func(batchIdx int, batchSQL string, batchElapsed int64, err error, warnings []string) (*driver.QueryResult, error) {
+		if len(allResults) == 0 {
+			return nil, fmt.Errorf("error in batch %d: %w\nSQL: %s", batchIdx+1, err, driver.TruncateSQL(batchSQL, 100))
+		}
+		allResults = append(allResults, driver.StatementResult{
+			SQL:       batchSQL,
+			Columns:   []driver.ColumnMeta{},
+			Rows:      [][]any{},
+			ElapsedMs: batchElapsed,
+			Error:     err.Error(),
+			Warnings:  warnings,
+		})
+		return finishResult(fmt.Sprintf("error in batch %d: %v", batchIdx+1, err)), nil
+	}
+
+	for batchIdx, batch := range batches {
+		repeat := batch.Repeat
+		if repeat <= 0 {
+			repeat = 1
+		}
+		if repeat > maxMSSQLBatchRepeat {
+			repeat = maxMSSQLBatchRepeat
+		}
+
+		for rep := 0; rep < repeat; rep++ {
+			batchStart := time.Now()
+			retmsg := &sqlexp.ReturnMessage{}
+			rows, err := conn.QueryContext(ctx, batch.SQL, retmsg)
+			if err != nil {
+				return failMidScript(batchIdx, batch.SQL, time.Since(batchStart).Milliseconds(), err, nil)
+			}
+
+			var batchResults []driver.StatementResult
+			var pendingMsgs []string
+			var totalRowsAffected int64
+			var msgErr error
+
+			for active := true; active; {
+				msg := retmsg.Message(ctx)
+				if msg == nil {
+					break
+				}
+				switch m := msg.(type) {
+				case sqlexp.MsgNotice:
+					if m.Message != nil {
+						if text := strings.TrimSpace(m.Message.String()); text != "" {
+							pendingMsgs = append(pendingMsgs, text)
+						}
+					}
+				case sqlexp.MsgRowsAffected:
+					totalRowsAffected += m.Count
+					if len(batchResults) > 0 && len(batchResults[len(batchResults)-1].Columns) == 0 {
+						batchResults[len(batchResults)-1].RowsAffected += m.Count
+					}
+				case sqlexp.MsgNext:
+					stmtOffset := 0
+					if batchIdx == 0 && rep == 0 && len(batchResults) == 0 {
+						stmtOffset = offset
+					}
+					cols, scannedRows, hasMore, scanErr := scanMSSQLRowsResultSet(rows, limit, stmtOffset)
+					if scanErr != nil {
+						rows.Close()
+						return failMidScript(batchIdx, batch.SQL, time.Since(batchStart).Milliseconds(), scanErr, pendingMsgs)
+					}
+					batchResults = append(batchResults, driver.StatementResult{
+						SQL:          batch.SQL,
+						Columns:      cols,
+						Rows:         scannedRows,
+						RowsAffected: int64(len(scannedRows)),
+						HasMore:      hasMore,
+						Warnings:     pendingMsgs,
+					})
+					pendingMsgs = nil
+				case sqlexp.MsgNextResultSet:
+					active = rows.NextResultSet()
+				case sqlexp.MsgError:
+					if m.Error != nil && msgErr == nil {
+						msgErr = m.Error
+					}
+				}
+			}
+
+			rowsErr := rows.Err()
+			rows.Close()
+			if msgErr == nil {
+				msgErr = rowsErr
+			}
+			batchElapsed := time.Since(batchStart).Milliseconds()
+			if msgErr != nil {
+				return failMidScript(batchIdx, batch.SQL, batchElapsed, msgErr, pendingMsgs)
+			}
+
+			if len(batchResults) == 0 {
+				allResults = append(allResults, driver.StatementResult{
+					SQL:          batch.SQL,
+					Columns:      []driver.ColumnMeta{},
+					Rows:         [][]any{},
+					RowsAffected: totalRowsAffected,
+					ElapsedMs:    batchElapsed,
+					Warnings:     pendingMsgs,
+				})
+				continue
+			}
+
+			if len(pendingMsgs) > 0 {
+				last := &batchResults[len(batchResults)-1]
+				last.Warnings = append(last.Warnings, pendingMsgs...)
+			}
+			for i := range batchResults {
+				batchResults[i].ElapsedMs = batchElapsed
+				allResults = append(allResults, batchResults[i])
+				if len(batchResults[i].Columns) > 0 {
+					lastResultWithRows = &allResults[len(allResults)-1]
+				}
+			}
+		}
+	}
+
+	return finishResult(""), nil
+}
+
+func scanMSSQLRowsResultSet(rows *sql.Rows, limit, stmtOffset int) ([]driver.ColumnMeta, [][]any, bool, error) {
+	colTypes, err := rows.ColumnTypes()
+	if err != nil {
+		return nil, nil, false, err
+	}
+
+	columns := make([]driver.ColumnMeta, len(colTypes))
+	for cIdx, ct := range colTypes {
+		columns[cIdx] = driver.ColumnMeta{
+			Name:     ct.Name(),
+			DataType: ct.DatabaseTypeName(),
+			RawType:  strings.ToLower(ct.DatabaseTypeName()),
+		}
+	}
+
+	values := make([]any, len(columns))
+	valuePtrs := make([]any, len(columns))
+	for vIdx := range values {
+		valuePtrs[vIdx] = &values[vIdx]
+	}
+
+	capHint := limit
+	if capHint > 256 {
+		capHint = 256
+	}
+	resultRows := make([][]any, 0, capHint)
+	skipped := 0
+	hasMore := false
+
+	for rows.Next() {
+		if skipped < stmtOffset {
+			if err := rows.Scan(valuePtrs...); err == nil {
+				skipped++
+			}
+			continue
+		}
+
+		if len(resultRows) >= limit {
+			hasMore = true
+			break
+		}
+
+		if err := rows.Scan(valuePtrs...); err != nil {
+			continue
+		}
+
+		rowValues := make([]any, len(columns))
+		for vIdx, v := range values {
+			rowValues[vIdx] = normalizeMSSQLScannedValue(v, columns[vIdx].DataType)
+		}
+		resultRows = append(resultRows, rowValues)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, nil, false, err
+	}
+	return columns, resultRows, hasMore, nil
+}
+
+func normalizeMSSQLScannedValue(v any, dataType string) any {
+	if v == nil {
+		return nil
+	}
+	lowerType := strings.ToLower(dataType)
+	if b, ok := v.([]byte); ok {
+		if lowerType == "uniqueidentifier" && len(b) == 16 {
+			return fmt.Sprintf("%02x%02x%02x%02x-%02x%02x-%02x%02x-%02x%02x-%02x%02x%02x%02x%02x%02x",
+				b[3], b[2], b[1], b[0], b[5], b[4], b[7], b[6], b[8], b[9], b[10], b[11], b[12], b[13], b[14], b[15])
+		}
+		if strings.Contains(lowerType, "binary") || lowerType == "image" || lowerType == "rowversion" || lowerType == "timestamp" {
+			return "0x" + hex.EncodeToString(b)
+		}
+		return string(b)
+	}
+	if t, ok := v.(time.Time); ok {
+		if lowerType == "datetimeoffset" {
+			if t.Nanosecond() != 0 {
+				return t.Format("2006-01-02 15:04:05.9999999Z07:00")
+			}
+			return t.Format("2006-01-02 15:04:05Z07:00")
+		}
+		if lowerType == "time" {
+			if t.Nanosecond() != 0 {
+				return t.Format("15:04:05.9999999")
+			}
+			return t.Format("15:04:05")
+		}
+		if t.Nanosecond() != 0 {
+			return t.Format("2006-01-02 15:04:05.000000")
+		}
+		if t.Hour() == 0 && t.Minute() == 0 && t.Second() == 0 && strings.EqualFold(dataType, "date") {
+			return t.Format("2006-01-02")
+		}
+		return t.Format("2006-01-02 15:04:05")
+	}
+	return v
+}
+
+// mergeForJSONRows merges multi-row FOR JSON / FOR XML single-column string chunks
+// (which SQL Server splits at ~2033 chars) into a single row and renames the synthetic
+// GUID column to "JSON" or "XML".
+func mergeForJSONRows(cols []driver.ColumnMeta, rows [][]any) ([]driver.ColumnMeta, [][]any) {
+	if len(cols) != 1 {
+		return cols, rows
+	}
+	upperName := strings.ToUpper(cols[0].Name)
+	var renamed string
+	switch {
+	case strings.HasPrefix(upperName, "JSON_F52E2B61-"):
+		renamed = "JSON"
+	case strings.HasPrefix(upperName, "XML_F52E2B61-"):
+		renamed = "XML"
+	default:
+		return cols, rows
+	}
+
+	mergedCols := make([]driver.ColumnMeta, 1)
+	mergedCols[0] = cols[0]
+	mergedCols[0].Name = renamed
+
+	if len(rows) == 0 {
+		return mergedCols, rows
+	}
+
+	var sb strings.Builder
+	for _, r := range rows {
+		if len(r) == 0 || r[0] == nil {
+			continue
+		}
+		switch v := r[0].(type) {
+		case string:
+			sb.WriteString(v)
+		case []byte:
+			sb.Write(v)
+		default:
+			sb.WriteString(fmt.Sprint(v))
+		}
+	}
+	return mergedCols, [][]any{{sb.String()}}
+}
+
+func mergeForJSONXMLResult(res *driver.QueryResult) {
+	if res == nil {
+		return
+	}
+	res.Columns, res.Rows = mergeForJSONRows(res.Columns, res.Rows)
+	for i := range res.Results {
+		prevLen := len(res.Results[i].Rows)
+		res.Results[i].Columns, res.Results[i].Rows = mergeForJSONRows(res.Results[i].Columns, res.Results[i].Rows)
+		if len(res.Results[i].Rows) != prevLen {
+			res.Results[i].RowsAffected = int64(len(res.Results[i].Rows))
+		}
+	}
+}

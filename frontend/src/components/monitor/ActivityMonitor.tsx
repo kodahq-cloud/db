@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo, useCallback } from 'react';
+import React, { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import {
   Activity,
   RefreshCw,
@@ -7,6 +7,8 @@ import {
   AlertCircle,
   Play,
   Pause,
+  Copy,
+  Check,
 } from 'lucide-react';
 import { ConnectionConfig, WorkbenchTab, resolveConnectionEnv } from '../../types/domain';
 import { QueryService } from '../../../bindings/koda-db/internal/services';
@@ -26,6 +28,12 @@ interface ProcessRow {
   time: string;
   state: string;
   info: string;
+  meta?: {
+    chDatabase?: string;
+    chTable?: string;
+    chMutationId?: string;
+    isDone?: boolean;
+  };
 }
 
 export const ActivityMonitor: React.FC<ActivityMonitorProps> = ({ connection }) => {
@@ -35,7 +43,11 @@ export const ActivityMonitor: React.FC<ActivityMonitorProps> = ({ connection }) 
   const [searchQuery, setSearchQuery] = useState('');
   const [pgTab, setPgTab] = useState<'sessions' | 'locks' | 'stats' | 'bloat' | 'replication'>('sessions');
   const [mysqlTab, setMysqlTab] = useState<'processes' | 'trx' | 'locks' | 'status' | 'variables' | 'innodb' | 'replica'>('processes');
+  const [chTab, setChTab] = useState<'queries' | 'mutations' | 'merges' | 'replicas'>('queries');
+  const [mssqlShowIdle, setMssqlShowIdle] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [copiedInnodb, setCopiedInnodb] = useState(false);
+  const innodbPreRef = useRef<HTMLPreElement>(null);
 
   const loadProcesses = useCallback(async () => {
     if (!connection || connection.driver === 'sqlite') {
@@ -47,11 +59,12 @@ export const ActivityMonitor: React.FC<ActivityMonitorProps> = ({ connection }) 
     setErrorMessage(null);
     const execId = `activity-${Date.now()}`;
     const drv = connection.driver;
+    const isMssql = drv === 'mssql' || (drv as string) === 'sqlserver';
     const targetDb =
       connection.databaseName ||
       (drv === 'postgres'
         ? 'postgres'
-        : drv === 'mssql'
+        : isMssql
         ? 'master'
         : drv === 'clickhouse'
         ? 'default'
@@ -62,13 +75,17 @@ export const ActivityMonitor: React.FC<ActivityMonitorProps> = ({ connection }) 
         : drv === 'mongodb'
         ? 'admin'
         : '');
-    const targetSchema = drv === 'postgres' ? 'public' : drv === 'mssql' ? 'dbo' : '';
+    const targetSchema = drv === 'postgres' ? 'public' : isMssql ? 'dbo' : '';
 
     let sql = '';
+    // Older-server fallbacks tried in order when `sql` fails (MySQL < 8.0.22 / 5.7, older MariaDB)
+    let fallbackSqls: string[] = [];
     if (drv === 'mysql' || drv === 'mariadb') {
       if (mysqlTab === 'trx') {
         sql = `SELECT trx_mysql_thread_id AS id, COALESCE(trx_state, '') AS user, COALESCE(trx_operation_state, '') AS host, '' AS db, 'TRX' AS command, TIMESTAMPDIFF(SECOND, trx_started, NOW()) AS time, CONCAT('locks:', trx_rows_locked, ' mod:', trx_rows_modified) AS state, COALESCE(trx_query, '') AS info FROM information_schema.innodb_trx ORDER BY trx_started ASC;`;
       } else if (mysqlTab === 'locks') {
+        const lockWaitsInfoSchema = `SELECT r.trx_mysql_thread_id AS id, CONCAT('blocked_by:', b.trx_mysql_thread_id) AS user, '' AS host, '' AS db, 'LOCK_WAIT' AS command, TIMESTAMPDIFF(SECOND, r.trx_started, NOW()) AS time, COALESCE(r.trx_state, '') AS state, COALESCE(r.trx_query, '') AS info FROM information_schema.innodb_lock_waits w JOIN information_schema.innodb_trx r ON r.trx_id = w.requesting_trx_id JOIN information_schema.innodb_trx b ON b.trx_id = w.blocking_trx_id;`;
+        if (drv !== 'mariadb') fallbackSqls = [lockWaitsInfoSchema];
         sql =
           drv === 'mariadb'
             ? `SELECT r.trx_mysql_thread_id AS id, CONCAT('blocked_by:', b.trx_mysql_thread_id) AS user, '' AS host, '' AS db, 'LOCK_WAIT' AS command, TIMESTAMPDIFF(SECOND, r.trx_started, NOW()) AS time, COALESCE(r.trx_state, '') AS state, COALESCE(r.trx_query, '') AS info FROM information_schema.innodb_lock_waits w JOIN information_schema.innodb_trx r ON r.trx_id = w.requesting_trx_id JOIN information_schema.innodb_trx b ON b.trx_id = w.blocking_trx_id;`
@@ -80,7 +97,13 @@ export const ActivityMonitor: React.FC<ActivityMonitorProps> = ({ connection }) 
       } else if (mysqlTab === 'innodb') {
         sql = `SHOW ENGINE INNODB STATUS;`;
       } else if (mysqlTab === 'replica') {
-        sql = drv === 'mariadb' ? `SHOW ALL SLAVES STATUS;` : `SHOW REPLICA STATUS;`;
+        if (drv === 'mariadb') {
+          sql = `SHOW ALL REPLICAS STATUS;`;
+          fallbackSqls = [`SHOW ALL SLAVES STATUS;`];
+        } else {
+          sql = `SHOW REPLICA STATUS;`;
+          fallbackSqls = [`SHOW SLAVE STATUS;`];
+        }
       } else {
         sql = `SELECT ID AS id, USER AS user, HOST AS host, COALESCE(DB, '') AS db, COMMAND AS command, TIME AS time, COALESCE(STATE, '') AS state, COALESCE(INFO, '') AS info FROM information_schema.processlist WHERE ID <> CONNECTION_ID() ORDER BY TIME DESC;`;
       }
@@ -96,12 +119,23 @@ export const ActivityMonitor: React.FC<ActivityMonitorProps> = ({ connection }) 
       } else {
         sql = `SELECT pid, COALESCE(usename, '') || CASE WHEN COALESCE(application_name, '') <> '' THEN ' [' || application_name || ']' ELSE '' END, COALESCE(client_addr::text, 'local'), COALESCE(datname, ''), COALESCE(NULLIF(COALESCE(wait_event_type, '') || CASE WHEN wait_event IS NOT NULL THEN ':' || wait_event ELSE '' END, ''), COALESCE(backend_type, '')), COALESCE(EXTRACT(EPOCH FROM (now() - query_start))::int, 0), COALESCE(state, '') || CASE WHEN cardinality(pg_blocking_pids(pid)) > 0 THEN ' [BLOCKED BY ' || array_to_string(pg_blocking_pids(pid), ',') || ']' ELSE '' END, COALESCE(query, '') FROM pg_stat_activity WHERE pid <> pg_backend_pid() ORDER BY query_start DESC NULLS LAST;`;
       }
-    } else if (drv === 'mssql') {
-      sql = `SELECT r.session_id, COALESCE(s.login_name, ''), COALESCE(s.host_name, ''), COALESCE(DB_NAME(r.database_id), ''), COALESCE(r.command, ''), r.total_elapsed_time / 1000, COALESCE(r.status, ''), COALESCE(t.text, '') FROM sys.dm_exec_requests r JOIN sys.dm_exec_sessions s ON r.session_id = s.session_id OUTER APPLY sys.dm_exec_sql_text(r.sql_handle) t WHERE r.session_id <> @@SPID ORDER BY r.total_elapsed_time DESC;`;
+    } else if (isMssql) {
+      const idleFilter = mssqlShowIdle
+        ? ''
+        : ' AND (r.session_id IS NOT NULL OR s.open_transaction_count > 0 OR COALESCE(r.blocking_session_id, 0) > 0)';
+      sql = `SELECT s.session_id, COALESCE(s.login_name, '') + CASE WHEN COALESCE(s.program_name, '') <> '' THEN ' [' + s.program_name + ']' ELSE '' END, COALESCE(s.host_name, ''), COALESCE(DB_NAME(s.database_id), ''), COALESCE(r.command, ''), COALESCE(r.total_elapsed_time / 1000, 0), COALESCE(r.status, s.status, '') + CASE WHEN r.wait_type IS NOT NULL AND r.wait_type <> '' THEN ' (' + r.wait_type + ')' ELSE '' END + CASE WHEN s.open_transaction_count > 0 THEN ' [tx:' + CAST(s.open_transaction_count AS VARCHAR(10)) + ']' ELSE '' END + CASE WHEN COALESCE(r.blocking_session_id, 0) > 0 THEN ' [BLOCKED BY ' + CAST(r.blocking_session_id AS VARCHAR(10)) + ']' ELSE '' END, COALESCE(t.text, '') FROM sys.dm_exec_sessions s LEFT JOIN sys.dm_exec_requests r ON s.session_id = r.session_id LEFT JOIN sys.dm_exec_connections c ON s.session_id = c.session_id OUTER APPLY sys.dm_exec_sql_text(COALESCE(r.sql_handle, c.most_recent_sql_handle)) t WHERE s.is_user_process = 1 AND s.session_id <> @@SPID${idleFilter} ORDER BY CASE WHEN COALESCE(r.blocking_session_id, 0) > 0 THEN 0 ELSE 1 END, COALESCE(r.total_elapsed_time, 0) DESC, s.open_transaction_count DESC, s.session_id ASC;`;
     } else if (drv === 'clickhouse') {
-      sql = `SELECT query_id, user, toString(address), current_database, 'Query', round(elapsed, 2), concat('rows:', toString(read_rows), ' mem:', formatReadableSize(memory_usage)), query FROM system.processes WHERE query_id != currentQueryID() ORDER BY elapsed DESC;`;
+      if (chTab === 'mutations') {
+        sql = `SELECT concat(database, '.', table, ':', mutation_id) AS id, database, table, create_time, parts_to_do, CASE WHEN is_done = 1 THEN 'DONE' WHEN latest_fail_reason != '' THEN concat('FAILED: ', latest_fail_reason) ELSE 'RUNNING' END AS state, command, is_done, mutation_id FROM system.mutations ORDER BY is_done ASC, create_time DESC LIMIT 200;`;
+      } else if (chTab === 'merges') {
+        sql = `SELECT result_part_name AS id, database, table, round(elapsed, 1) AS sec, concat(toString(round(progress * 100, 1)), '%') AS progress, concat('parts:', toString(num_parts), ' size:', formatReadableSize(total_size_bytes_compressed), ' mem:', formatReadableSize(memory_usage)) AS state, merge_type FROM system.merges ORDER BY elapsed DESC;`;
+      } else if (chTab === 'replicas') {
+        sql = `SELECT concat(database, '.', table) AS id, replica_name, CASE WHEN is_readonly = 1 THEN 'READONLY' WHEN is_session_expired = 1 THEN 'EXPIRED' ELSE 'OK' END AS state, queue_size, absolute_delay, total_replicas, active_replicas, zookeeper_exception FROM system.replicas ORDER BY is_readonly DESC, absolute_delay DESC LIMIT 200;`;
+      } else {
+        sql = `SELECT query_id, user, toString(address), current_database, 'Query', round(elapsed, 2), concat('rows:', formatReadableQuantity(read_rows), ' mem:', formatReadableSize(memory_usage), ' peak:', formatReadableSize(peak_memory_usage)), query FROM system.processes WHERE query_id != currentQueryID() ORDER BY elapsed DESC;`;
+      }
     } else if (drv === 'oracle') {
-      sql = `SELECT SID || ',' || SERIAL#, USERNAME, MACHINE, SCHEMANAME, COMMAND, LAST_CALL_ET, STATUS, SQL_ID FROM V$SESSION WHERE TYPE = 'USER' ORDER BY LAST_CALL_ET DESC`;
+      sql = `SELECT s.SID || ',' || s.SERIAL#, s.USERNAME, s.MACHINE, s.SCHEMANAME, s.COMMAND, s.LAST_CALL_ET, s.STATUS || CASE WHEN s.EVENT IS NOT NULL THEN ' (' || s.EVENT || ')' ELSE '' END || CASE WHEN s.BLOCKING_SESSION IS NOT NULL THEN ' [BLOCKED BY ' || s.BLOCKING_SESSION || ']' ELSE '' END, COALESCE(q.SQL_TEXT, s.SQL_ID) FROM V$SESSION s LEFT JOIN V$SQLAREA q ON s.SQL_ID = q.SQL_ID WHERE s.TYPE = 'USER' AND s.SID <> SYS_CONTEXT('USERENV', 'SID') ORDER BY s.LAST_CALL_ET DESC`;
     } else if (drv === 'redis') {
       sql = 'CLIENT LIST';
     } else if (drv === 'mongodb') {
@@ -109,19 +143,39 @@ export const ActivityMonitor: React.FC<ActivityMonitorProps> = ({ connection }) 
     }
 
     try {
-      const res: any = await QueryService.ExecuteQuery({
-        executionId: execId,
-        skipHistory: true,
-        connectionId: connection.id,
-        database: targetDb,
-        schema: targetSchema,
-        sql,
-        limit: 500,
-        offset: 0,
-      } as any);
+      const isFullListTab = (drv === 'mysql' || drv === 'mariadb') && (mysqlTab === 'variables' || mysqlTab === 'status');
+      const runSql = async (q: string): Promise<any> => {
+        const r: any = await QueryService.ExecuteQuery({
+          executionId: execId,
+          skipHistory: true,
+          connectionId: connection.id,
+          database: targetDb,
+          schema: targetSchema,
+          sql: q,
+          // SHOW GLOBAL VARIABLES has >650 rows on MySQL 8; do not truncate at 500
+          limit: isFullListTab ? 5000 : 500,
+          offset: 0,
+        } as any);
+        if (r?.error) {
+          throw new Error(r.error);
+        }
+        return r;
+      };
 
-      if (res?.error) {
-        throw new Error(res.error);
+      let res: any;
+      {
+        const attempts = [sql, ...fallbackSqls];
+        let lastErr: unknown;
+        for (const q of attempts) {
+          try {
+            res = await runSql(q);
+            lastErr = undefined;
+            break;
+          } catch (e) {
+            lastErr = e;
+          }
+        }
+        if (lastErr !== undefined) throw lastErr;
       }
 
       const rows: any[] = res?.rows || [];
@@ -236,6 +290,60 @@ export const ActivityMonitor: React.FC<ActivityMonitorProps> = ({ connection }) 
           info: op.command ? JSON.stringify(op.command) : String(op.msg || ''),
         }));
         setProcesses(parsed);
+      } else if (drv === 'clickhouse' && chTab !== 'queries') {
+        if (chTab === 'mutations') {
+          const parsed: ProcessRow[] = rows.map((r) => {
+            const db = String(r[1] ?? '');
+            const tbl = String(r[2] ?? '');
+            const isDoneVal = Number(r[7] ?? 0) === 1;
+            const mutId = String(r[8] ?? '');
+            return {
+              id: String(r[0] ?? ''),
+              user: `parts:${String(r[4] ?? 0)}`,
+              host: '',
+              database: db && tbl ? `${db}.${tbl}` : db || tbl,
+              command: 'MUTATION',
+              time: String(r[3] ?? ''),
+              state: String(r[5] ?? ''),
+              info: String(r[6] ?? ''),
+              meta: {
+                chDatabase: db,
+                chTable: tbl,
+                chMutationId: mutId,
+                isDone: isDoneVal,
+              },
+            };
+          });
+          setProcesses(parsed);
+        } else if (chTab === 'merges') {
+          const parsed: ProcessRow[] = rows.map((r) => {
+            const db = String(r[1] ?? '');
+            const tbl = String(r[2] ?? '');
+            return {
+              id: String(r[0] ?? ''),
+              user: String(r[6] ?? 'MERGE'),
+              host: '',
+              database: db && tbl ? `${db}.${tbl}` : db || tbl,
+              command: String(r[6] ?? 'MERGE'),
+              time: `${String(r[3] ?? 0)}s`,
+              state: String(r[4] ?? ''),
+              info: String(r[5] ?? ''),
+            };
+          });
+          setProcesses(parsed);
+        } else if (chTab === 'replicas') {
+          const parsed: ProcessRow[] = rows.map((r) => ({
+            id: String(r[0] ?? ''),
+            user: String(r[1] ?? ''),
+            host: '',
+            database: `rep:${String(r[6] ?? 0)}/${String(r[5] ?? 0)}`,
+            command: 'REPLICA',
+            time: `${String(r[4] ?? 0)}s`,
+            state: `${String(r[2] ?? '')} (q:${String(r[3] ?? 0)})`,
+            info: String(r[7] ?? '') || 'Healthy',
+          }));
+          setProcesses(parsed);
+        }
       } else {
         const parsed: ProcessRow[] = rows.map((r) => ({
           id: String(r[0] ?? ''),
@@ -250,11 +358,18 @@ export const ActivityMonitor: React.FC<ActivityMonitorProps> = ({ connection }) 
         setProcesses(parsed);
       }
     } catch (err: any) {
-      setErrorMessage(err?.message || String(err));
+      const rawMsg = err?.message || String(err);
+      if (drv === 'oracle' && rawMsg.toUpperCase().includes('ORA-00942')) {
+        setErrorMessage(
+          `Oracle Activity Monitor requires SELECT privileges on V$SESSION and V$SQLAREA (or SELECT_CATALOG_ROLE) to inspect global sessions. (${rawMsg})`
+        );
+      } else {
+        setErrorMessage(rawMsg);
+      }
     } finally {
       setIsLoading(false);
     }
-  }, [connection, pgTab, mysqlTab]);
+  }, [connection, pgTab, mysqlTab, chTab, mssqlShowIdle]);
 
   useEffect(() => {
     loadProcesses();
@@ -271,14 +386,37 @@ export const ActivityMonitor: React.FC<ActivityMonitorProps> = ({ connection }) 
   const handleKillProcess = async (proc: ProcessRow, queryOnly = false) => {
     if (!connection || connection.isReadOnly) return;
     const drv = connection.driver;
+    const isMssql = drv === 'mssql' || (drv as string) === 'sqlserver';
     if ((drv === 'mysql' || drv === 'mariadb') && !/^\d+$/.test(String(proc.id).trim())) {
       alertError(`Invalid process ID "${proc.id}".`);
       return;
     }
-    const actionLabel = queryOnly ? 'Cancel Query' : 'Kill Process';
+    if (isMssql) {
+      const spid = Number(String(proc.id).trim());
+      if (!Number.isInteger(spid) || spid <= 50) {
+        alertError(`Invalid or protected SQL Server SPID "${proc.id}". System SPIDs (<= 50) cannot be killed.`);
+        return;
+      }
+    }
+    if (drv === 'oracle' && !/^\d+,\d+$/.test(String(proc.id).trim())) {
+      alertError(`Invalid Oracle session identifier "${proc.id}" (expected SID,SERIAL#).`);
+      return;
+    }
+    const isMutationKill = drv === 'clickhouse' && chTab === 'mutations';
+    if (isMutationKill && (!proc.meta?.chDatabase || !proc.meta?.chTable || !proc.meta?.chMutationId)) {
+      alertError(`Missing mutation metadata for "${proc.id}".`);
+      return;
+    }
+    const actionLabel = isMutationKill ? 'Kill Mutation' : queryOnly ? 'Cancel Query' : 'Kill Process';
     const ok = await confirmDialog({
-      title: queryOnly ? 'Cancel Running Query' : 'Terminate Process / Query',
-      message: queryOnly
+      title: isMutationKill
+        ? 'Kill ClickHouse Mutation'
+        : queryOnly
+        ? 'Cancel Running Query'
+        : 'Terminate Process / Query',
+      message: isMutationKill
+        ? `Are you sure you want to kill mutation "${proc.meta?.chMutationId}" on ${proc.meta?.chDatabase}.${proc.meta?.chTable}?`
+        : queryOnly
         ? `Are you sure you want to cancel the running query on session "${proc.id}" (${proc.user || 'unknown'})? The connection will remain open.`
         : `Are you sure you want to kill session "${proc.id}" (${proc.user || 'unknown'})?`,
       confirmLabel: actionLabel,
@@ -291,16 +429,30 @@ export const ActivityMonitor: React.FC<ActivityMonitorProps> = ({ connection }) 
       killSql = queryOnly ? `KILL QUERY ${String(proc.id).trim()};` : `KILL ${String(proc.id).trim()};`;
     } else if (drv === 'postgres') {
       killSql = `SELECT pg_terminate_backend(${proc.id});`;
-    } else if (drv === 'mssql') {
-      killSql = `KILL ${proc.id};`;
+    } else if (isMssql) {
+      killSql = `KILL ${Number(String(proc.id).trim())};`;
     } else if (drv === 'clickhouse') {
-      killSql = `KILL QUERY WHERE query_id = '${proc.id.replace(/'/g, "''")}';`;
+      if (isMutationKill && proc.meta) {
+        const db = (proc.meta.chDatabase || '').replace(/'/g, "''");
+        const tbl = (proc.meta.chTable || '').replace(/'/g, "''");
+        const mutId = (proc.meta.chMutationId || '').replace(/'/g, "''");
+        killSql = `KILL MUTATION WHERE database = '${db}' AND table = '${tbl}' AND mutation_id = '${mutId}';`;
+      } else {
+        killSql = `KILL QUERY WHERE query_id = '${proc.id.replace(/'/g, "''")}';`;
+      }
     } else if (drv === 'oracle') {
-      killSql = `ALTER SYSTEM KILL SESSION '${proc.id.replace(/'/g, "''")}' IMMEDIATE`;
+      killSql = `ALTER SYSTEM KILL SESSION '${proc.id.trim().replace(/'/g, "''")}' IMMEDIATE`;
     } else if (drv === 'redis') {
       killSql = `CLIENT KILL ID ${proc.id}`;
     } else if (drv === 'mongodb') {
-      killSql = `db.killOp(${proc.id});`;
+      const opId = String(proc.id).trim();
+      if (!opId) {
+        alertError(`Invalid MongoDB operation ID "${proc.id}".`);
+        return;
+      }
+      killSql = /^\d+$/.test(opId)
+        ? `db.killOp(${opId});`
+        : `db.killOp(${JSON.stringify(opId)});`;
     } else {
       alertError(`Kill process is not supported for ${drv}.`);
       return;
@@ -311,8 +463,18 @@ export const ActivityMonitor: React.FC<ActivityMonitorProps> = ({ connection }) 
         executionId: `kill-${Date.now()}`,
         skipHistory: true,
         connectionId: connection.id,
-        database: connection.databaseName || (drv === 'postgres' ? 'postgres' : drv === 'clickhouse' ? 'default' : ''),
-        schema: drv === 'postgres' ? 'public' : '',
+        database:
+          connection.databaseName ||
+          (drv === 'postgres'
+            ? 'postgres'
+            : isMssql
+            ? 'master'
+            : drv === 'clickhouse'
+            ? 'default'
+            : drv === 'oracle'
+            ? 'ORCL'
+            : ''),
+        schema: drv === 'postgres' ? 'public' : isMssql ? 'dbo' : '',
         sql: killSql,
         limit: 10,
         offset: 0,
@@ -320,11 +482,11 @@ export const ActivityMonitor: React.FC<ActivityMonitorProps> = ({ connection }) 
       if (drv === 'postgres' && res?.rows?.[0]?.[0] === false) {
         alertError(`pg_terminate_backend(${proc.id}) returned false (insufficient privileges or process already exited).`, 'Terminate Unsuccessful');
       } else {
-        alertSuccess(`Terminated process ${proc.id}.`);
+        alertSuccess(isMutationKill ? `Killed mutation ${proc.meta?.chMutationId}.` : `Terminated process ${proc.id}.`);
       }
       await loadProcesses();
     } catch (err: any) {
-      alertError(err?.message || String(err), 'Failed to Terminate Process');
+      alertError(err?.message || String(err), isMutationKill ? 'Failed to Kill Mutation' : 'Failed to Terminate Process');
     }
   };
 
@@ -470,6 +632,45 @@ export const ActivityMonitor: React.FC<ActivityMonitorProps> = ({ connection }) 
               ))}
             </div>
           )}
+          {connection.driver === 'clickhouse' && (
+            <div className="flex items-center rounded bg-[#191a20] border border-[#272932] p-0.5 text-[11px]">
+              {(
+                [
+                  { id: 'queries', label: 'Queries' },
+                  { id: 'mutations', label: 'Mutations' },
+                  { id: 'merges', label: 'Active Merges' },
+                  { id: 'replicas', label: 'Replicas' },
+                ] as const
+              ).map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setChTab(t.id)}
+                  className={`px-2 py-0.5 rounded transition-colors cursor-pointer ${
+                    chTab === t.id
+                      ? 'bg-blue-600 text-white font-medium'
+                      : 'text-zinc-400 hover:text-zinc-200'
+                  }`}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          )}
+          {(connection.driver === 'mssql' || (connection.driver as string) === 'sqlserver') && (
+            <button
+              type="button"
+              onClick={() => setMssqlShowIdle((v) => !v)}
+              className={`px-2.5 py-1 rounded text-xs border transition-colors cursor-pointer ${
+                mssqlShowIdle
+                  ? 'bg-blue-600/20 border-blue-500/40 text-blue-300'
+                  : 'bg-[#22242c] hover:bg-[#2c303c] border-[#272932] text-zinc-300'
+              }`}
+              title="Toggle idle user sessions (sessions with open transactions are always shown)"
+            >
+              {mssqlShowIdle ? 'Showing Idle' : 'Include Idle'}
+            </button>
+          )}
           <div className="relative flex items-center">
             <Search className="absolute left-2.5 h-3.5 w-3.5 text-zinc-500 pointer-events-none" />
             <input
@@ -514,8 +715,92 @@ export const ActivityMonitor: React.FC<ActivityMonitorProps> = ({ connection }) 
         </div>
       )}
 
-      {/* Process Table */}
-      <div className="flex-1 overflow-auto p-4 min-h-0">
+      {/* Process Table / InnoDB Status Report */}
+      <div className="flex-1 overflow-auto p-4 min-h-0 flex flex-col">
+        {(connection.driver === 'mysql' || connection.driver === 'mariadb') && mysqlTab === 'innodb' ? (
+          (() => {
+            const fullReport = processes.map((p) => p.info).filter(Boolean).join('\n\n');
+            const handleCopyInnodb = async () => {
+              if (!fullReport) return;
+              try {
+                await navigator.clipboard.writeText(fullReport);
+                setCopiedInnodb(true);
+                setTimeout(() => setCopiedInnodb(false), 2000);
+              } catch (err: any) {
+                alertError('Copy Failed', err?.message || 'Failed to copy InnoDB status report');
+              }
+            };
+            const jumpToSection = (sectionMarker: string) => {
+              const pre = innodbPreRef.current;
+              if (!pre || !fullReport) return;
+              const idx = fullReport.indexOf(sectionMarker);
+              if (idx === -1) return;
+              const linesBefore = fullReport.slice(0, idx).split('\n').length - 1;
+              const totalLines = fullReport.split('\n').length;
+              if (totalLines > 0) {
+                pre.scrollTop = Math.max(0, (linesBefore / totalLines) * pre.scrollHeight - 16);
+              }
+            };
+            const hasDeadlockSection = fullReport.includes('LATEST DETECTED DEADLOCK');
+            const hasTrxSection = fullReport.includes('TRANSACTIONS');
+
+            return (
+              <div className="flex-1 flex flex-col min-h-0 rounded-lg border border-[#272932] bg-[#14151a] overflow-hidden shadow-sm">
+                <div className="flex items-center justify-between px-3 py-2 border-b border-[#272932] bg-[#191a20] shrink-0 gap-2 flex-wrap">
+                  <div className="flex items-center gap-2 text-xs text-zinc-300 font-medium">
+                    <span>InnoDB Engine Status</span>
+                    {fullReport && (
+                      <span className="text-[11px] text-zinc-500 font-mono">
+                        ({fullReport.split('\n').length.toLocaleString()} lines · {fullReport.length.toLocaleString()} chars)
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {hasDeadlockSection && (
+                      <button
+                        type="button"
+                        onClick={() => jumpToSection('LATEST DETECTED DEADLOCK')}
+                        className="px-2 py-1 rounded bg-[#232631] hover:bg-[#2d3140] text-amber-300 border border-amber-500/30 text-[11px] font-sans transition-colors cursor-pointer"
+                      >
+                        Jump to Deadlock
+                      </button>
+                    )}
+                    {hasTrxSection && (
+                      <button
+                        type="button"
+                        onClick={() => jumpToSection('TRANSACTIONS')}
+                        className="px-2 py-1 rounded bg-[#232631] hover:bg-[#2d3140] text-zinc-300 border border-[#343846] text-[11px] font-sans transition-colors cursor-pointer"
+                      >
+                        Jump to Transactions
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={handleCopyInnodb}
+                      disabled={!fullReport}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-blue-600/20 hover:bg-blue-600 text-blue-300 hover:text-white border border-blue-500/30 disabled:opacity-40 disabled:pointer-events-none text-[11px] font-sans transition-colors cursor-pointer"
+                    >
+                      {copiedInnodb ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
+                      <span>{copiedInnodb ? 'Copied!' : 'Copy Full Report'}</span>
+                    </button>
+                  </div>
+                </div>
+                {fullReport ? (
+                  <pre
+                    ref={innodbPreRef}
+                    className="flex-1 min-h-0 p-4 whitespace-pre-wrap font-mono text-xs text-zinc-200 overflow-auto select-text leading-relaxed"
+                  >
+                    {fullReport}
+                  </pre>
+                ) : (
+                  <div className="py-10 text-center text-zinc-500 text-xs font-sans">
+                    {isLoading ? 'Loading InnoDB engine status...' : 'No InnoDB status output returned'}
+                  </div>
+                )}
+              </div>
+            );
+          })()
+        ) : (
         <div className="rounded-lg border border-[#272932] bg-[#14151a] overflow-hidden shadow-sm">
           <table className="w-full text-left text-xs border-collapse font-mono">
             <thead>
@@ -554,7 +839,10 @@ export const ActivityMonitor: React.FC<ActivityMonitorProps> = ({ connection }) 
                           (mysqlTab !== 'status' &&
                             mysqlTab !== 'variables' &&
                             mysqlTab !== 'innodb' &&
-                            mysqlTab !== 'replica')) && (
+                            mysqlTab !== 'replica')) &&
+                        (connection.driver !== 'clickhouse' ||
+                          chTab === 'queries' ||
+                          (chTab === 'mutations' && !p.meta?.isDone)) && (
                         <div className="inline-flex items-center gap-1">
                           {connection.driver === 'postgres' && (
                             <button
@@ -580,10 +868,20 @@ export const ActivityMonitor: React.FC<ActivityMonitorProps> = ({ connection }) 
                             type="button"
                             onClick={() => handleKillProcess(p)}
                             className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/30 text-[11px] font-sans transition-colors cursor-pointer"
-                            title={connection.driver === 'postgres' ? 'Terminate backend (pg_terminate_backend)' : 'Terminate this session/query'}
+                            title={
+                              connection.driver === 'postgres'
+                                ? 'Terminate backend (pg_terminate_backend)'
+                                : connection.driver === 'clickhouse' && chTab === 'mutations'
+                                ? 'Kill this mutation (KILL MUTATION)'
+                                : 'Terminate this session/query'
+                            }
                           >
                             <Square className="h-2.5 w-2.5" />
-                            <span>Kill</span>
+                            <span>
+                              {connection.driver === 'clickhouse' && chTab === 'mutations'
+                                ? 'Kill Mutation'
+                                : 'Kill'}
+                            </span>
                           </button>
                         </div>
                       )}
@@ -594,6 +892,7 @@ export const ActivityMonitor: React.FC<ActivityMonitorProps> = ({ connection }) 
             </tbody>
           </table>
         </div>
+        )}
       </div>
     </div>
   );

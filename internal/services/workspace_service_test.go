@@ -220,5 +220,3 @@ func TestWorkspaceService_WorkspaceConnectionFilter(t *testing.T) {
 		t.Fatalf("expected empty ConnectionIDsJSON after reset, got %q", gotAfterReset.ConnectionIDsJSON)
 	}
 }
-
-

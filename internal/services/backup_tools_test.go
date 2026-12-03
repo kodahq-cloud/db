@@ -328,9 +328,11 @@ type mockOracleBackupDriver struct {
 	queries []string
 }
 
-func (m *mockOracleBackupDriver) Ping(context.Context) error                       { return nil }
-func (m *mockOracleBackupDriver) Close() error                                     { return nil }
-func (m *mockOracleBackupDriver) ListDatabases(context.Context) ([]string, error)  { return []string{"ORCL"}, nil }
+func (m *mockOracleBackupDriver) Ping(context.Context) error { return nil }
+func (m *mockOracleBackupDriver) Close() error               { return nil }
+func (m *mockOracleBackupDriver) ListDatabases(context.Context) ([]string, error) {
+	return []string{"ORCL"}, nil
+}
 func (m *mockOracleBackupDriver) ListSchemas(context.Context, string) ([]string, error) {
 	return []string{"HR"}, nil
 }
@@ -809,9 +811,11 @@ type mockClickHouseBackupDriver struct {
 	nextExecErr  string
 }
 
-func (m *mockClickHouseBackupDriver) Ping(context.Context) error                       { return nil }
-func (m *mockClickHouseBackupDriver) Close() error                                     { return nil }
-func (m *mockClickHouseBackupDriver) ListDatabases(context.Context) ([]string, error)  { return []string{"prod"}, nil }
+func (m *mockClickHouseBackupDriver) Ping(context.Context) error { return nil }
+func (m *mockClickHouseBackupDriver) Close() error               { return nil }
+func (m *mockClickHouseBackupDriver) ListDatabases(context.Context) ([]string, error) {
+	return []string{"prod"}, nil
+}
 func (m *mockClickHouseBackupDriver) ListSchemas(context.Context, string) ([]string, error) {
 	return []string{"prod"}, nil
 }
@@ -1126,9 +1130,11 @@ func TestRedisPortableBackupAndRestore_RD06(t *testing.T) {
 
 type mockRedisScriptDriver struct{}
 
-func (m *mockRedisScriptDriver) Ping(context.Context) error                       { return nil }
-func (m *mockRedisScriptDriver) Close() error                                     { return nil }
-func (m *mockRedisScriptDriver) ListDatabases(context.Context) ([]string, error)  { return []string{"db0"}, nil }
+func (m *mockRedisScriptDriver) Ping(context.Context) error { return nil }
+func (m *mockRedisScriptDriver) Close() error               { return nil }
+func (m *mockRedisScriptDriver) ListDatabases(context.Context) ([]string, error) {
+	return []string{"db0"}, nil
+}
 func (m *mockRedisScriptDriver) ListSchemas(context.Context, string) ([]string, error) {
 	return []string{"db0"}, nil
 }
@@ -1388,4 +1394,3 @@ func TestMSSQL_BackupAndRestoreBak_FakeSqlcmd(t *testing.T) {
 		t.Fatalf("expected sqlcmd restore failure on non-zero exit, got: %v", err)
 	}
 }
-

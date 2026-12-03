@@ -6,6 +6,12 @@ import { GridCellEditor } from './GridCellEditor';
 import { ROW_NUM_COL_WIDTH, VisualRow } from './gridTypes';
 import { isSensitiveColumn, maskCellValue } from './piiMasker';
 import { parseVectorPreview } from './gridFormatters';
+import {
+  isBlobColumnType,
+  isHexBlobValue,
+  hexByteLength,
+  formatBlobSize,
+} from '../modals/BlobViewerModal';
 
 export interface DataGridRowProps {
   vr: VisualRow;
@@ -41,6 +47,13 @@ export interface DataGridRowProps {
   onCellContextMenu: (e: React.MouseEvent, vIdx: number, cIdx: number) => void;
   onStartEdit: (rowIndex: number, colIndex: number, currentVal: any) => void;
   onOpenTtlModal: (rowIndex: number, currentDisplayVal: any, isInsert: boolean) => void;
+  onOpenBlobModal: (
+    rowIndex: number,
+    colIndex: number,
+    currentDisplayVal: any,
+    isInsert: boolean,
+    isEditable: boolean
+  ) => void;
   onEditValChange: (val: string) => void;
   onFinishEdit: () => void;
   onCancelEdit: () => void;
@@ -82,6 +95,7 @@ const DataGridRowInner: React.FC<DataGridRowProps> = ({
   onCellContextMenu,
   onStartEdit,
   onOpenTtlModal,
+  onOpenBlobModal,
   onEditValChange,
   onFinishEdit,
   onCancelEdit,
@@ -158,6 +172,10 @@ const DataGridRowInner: React.FC<DataGridRowProps> = ({
               onMouseEnter={() => onCellMouseEnter(vIdx, cIdx)}
               onContextMenu={(e) => onCellContextMenu(e, vIdx, cIdx)}
               onDoubleClick={() => {
+                if (isHexBlobValue(displayVal, col.dataType, col.rawType) || isBlobColumnType(col.dataType, col.rawType)) {
+                  onOpenBlobModal(globalRowIndex, cIdx, displayVal, false, isEditable);
+                  return;
+                }
                 if (isEditable) {
                   if (isRedis && col.name.toLowerCase() === 'ttl') {
                     onOpenTtlModal(globalRowIndex, displayVal, false);
@@ -198,7 +216,11 @@ const DataGridRowInner: React.FC<DataGridRowProps> = ({
                 ...(isFrozen && stickyLeft !== undefined ? { left: stickyLeft } : {}),
               }}
               title={
-                isEditable
+                isHexBlobValue(displayVal, col.dataType, col.rawType) || isBlobColumnType(col.dataType, col.rawType)
+                  ? isEditable
+                    ? 'Double-click to inspect / edit BLOB'
+                    : 'Double-click to inspect / export BLOB'
+                  : isEditable
                   ? isRedis && col.name.toLowerCase() === 'ttl'
                     ? 'Double-click to update TTL (Time-To-Live)'
                     : 'Click to select, type or double-click to edit'
@@ -227,6 +249,21 @@ const DataGridRowInner: React.FC<DataGridRowProps> = ({
                 </span>
               ) : colInputType !== 'text' ? (
                 String(displayVal).replace('T', ' ').replace(/Z$/, '')
+              ) : isHexBlobValue(displayVal, col.dataType, col.rawType) ? (
+                <span className="inline-flex items-center gap-1.5 font-mono text-[11px]">
+                  <span
+                    className={`px-1 py-0.2 rounded text-[10px] font-semibold ${
+                      isSelected
+                        ? 'bg-cyan-500/40 text-cyan-100'
+                        : 'bg-cyan-500/15 text-cyan-300 border border-cyan-500/30'
+                    }`}
+                  >
+                    BLOB
+                  </span>
+                  <span className={isSelected ? 'text-blue-100' : 'text-zinc-300'}>
+                    {formatBlobSize(hexByteLength(String(displayVal)))}
+                  </span>
+                </span>
               ) : (() => {
                 const vec = parseVectorPreview(displayVal, col.dataType, col.rawType);
                 if (vec) {
@@ -349,6 +386,10 @@ const DataGridRowInner: React.FC<DataGridRowProps> = ({
             onMouseEnter={() => onCellMouseEnter(vIdx, cIdx)}
             onContextMenu={(e) => onCellContextMenu(e, vIdx, cIdx)}
             onDoubleClick={() => {
+              if (!isEditing && (isHexBlobValue(displayVal, col.dataType, col.rawType) || isBlobColumnType(col.dataType, col.rawType))) {
+                onOpenBlobModal(change.rowIndex, cIdx, displayVal ?? null, true, isInsEditable);
+                return;
+              }
               if (!isEditing && isInsEditable) {
                 if (isRedis && col.name.toLowerCase() === 'ttl') {
                   onOpenTtlModal(change.rowIndex, displayVal ?? '', true);
@@ -410,6 +451,21 @@ const DataGridRowInner: React.FC<DataGridRowProps> = ({
               </span>
             ) : colInputType !== 'text' ? (
               String(displayVal).replace('T', ' ').replace(/Z$/, '')
+            ) : isHexBlobValue(displayVal, col.dataType, col.rawType) ? (
+              <span className="inline-flex items-center gap-1.5 font-mono text-[11px]">
+                <span
+                  className={`px-1 py-0.2 rounded text-[10px] font-semibold ${
+                    isSelected
+                      ? 'bg-cyan-500/40 text-cyan-100'
+                      : 'bg-cyan-500/15 text-cyan-300 border border-cyan-500/30'
+                  }`}
+                >
+                  BLOB
+                </span>
+                <span className={isSelected ? 'text-blue-100' : 'text-zinc-300'}>
+                  {formatBlobSize(hexByteLength(String(displayVal)))}
+                </span>
+              </span>
             ) : (
               String(displayVal)
             )}

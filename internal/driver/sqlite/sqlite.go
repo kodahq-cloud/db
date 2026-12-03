@@ -248,7 +248,7 @@ func (s *SQLiteDriver) ListDatabases(ctx context.Context) ([]string, error) {
 	}
 	rows, err := qdb.QueryContext(ctx, `PRAGMA database_list`)
 	if err != nil {
-		return []string{"main"}, nil
+		return nil, err
 	}
 	defer rows.Close()
 
@@ -256,9 +256,15 @@ func (s *SQLiteDriver) ListDatabases(ctx context.Context) ([]string, error) {
 	for rows.Next() {
 		var seq int
 		var name, file string
-		if err := rows.Scan(&seq, &name, &file); err == nil && name != "" {
+		if err := rows.Scan(&seq, &name, &file); err != nil {
+			return nil, fmt.Errorf("scan database_list: %w", err)
+		}
+		if name != "" {
 			dbs = append(dbs, name)
 		}
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
 	}
 	if len(dbs) == 0 {
 		return []string{"main"}, nil
@@ -276,8 +282,15 @@ func (s *SQLiteDriver) ListObjects(ctx context.Context, database, schema string)
 	queryCtx, cancel := withMainDBTimeout(ctx, useShortTimeout)
 	defer cancel()
 
-	query := fmt.Sprintf(`SELECT name, type FROM %s.sqlite_master WHERE type IN ('table', 'view', 'trigger') AND name NOT LIKE 'sqlite_%%' ORDER BY name`, quoteSQLiteIdent(targetDB))
-	rows, err := qdb.QueryContext(queryCtx, query)
+	query := fmt.Sprintf(`
+		SELECT name, type FROM pragma_table_list
+		WHERE schema = ? AND type IN ('table', 'view', 'virtual')
+		  AND name NOT LIKE 'sqlite\_%%' ESCAPE '\'
+		UNION ALL
+		SELECT name, 'trigger' FROM %s.sqlite_master
+		WHERE type = 'trigger'
+		ORDER BY name`, quoteSQLiteIdent(targetDB))
+	rows, err := qdb.QueryContext(queryCtx, query, targetDB)
 	if err != nil {
 		return nil, mapSQLiteBusyError(ctx, err, useShortTimeout)
 	}
@@ -287,16 +300,32 @@ func (s *SQLiteDriver) ListObjects(ctx context.Context, database, schema string)
 	for rows.Next() {
 		var name, objType string
 		if err := rows.Scan(&name, &objType); err != nil {
-			continue
+			return nil, fmt.Errorf("scan object list: %w", err)
+		}
+		comment := ""
+		if objType == "virtual" {
+			objType = "table"
+			comment = "virtual"
 		}
 		objects = append(objects, driver.ObjectSummary{
 			Schema:      targetDB,
 			Name:        name,
 			Type:        objType,
 			RowEstimate: -1,
+			Comment:     comment,
 		})
 	}
+	if err := rows.Err(); err != nil {
+		return nil, mapSQLiteBusyError(ctx, err, useShortTimeout)
+	}
 	return objects, nil
+}
+
+func isSQLiteNoSuchErr(ctx context.Context, err error) bool {
+	if err == nil || ctx.Err() != nil {
+		return false
+	}
+	return strings.Contains(strings.ToLower(err.Error()), "no such")
 }
 
 func (s *SQLiteDriver) GetTableStructure(ctx context.Context, database, schema, table string) (*driver.TableStructure, error) {
@@ -324,12 +353,18 @@ func (s *SQLiteDriver) GetTableStructure(ctx context.Context, database, schema, 
 	}
 	defer rows.Close()
 
+	type pkCol struct {
+		order int
+		name  string
+	}
+	var pkCols []pkCol
+
 	for rows.Next() {
 		var cid, notnull, pk, hidden int
 		var name, typeStr string
 		var dfltValue *string
 		if err := rows.Scan(&cid, &name, &typeStr, &notnull, &dfltValue, &pk, &hidden); err != nil {
-			continue
+			return nil, fmt.Errorf("scan table_xinfo: %w", err)
 		}
 		if hidden == 1 {
 			continue
@@ -340,7 +375,7 @@ func (s *SQLiteDriver) GetTableStructure(ctx context.Context, database, schema, 
 		}
 		isPk := pk > 0
 		if isPk {
-			structure.PrimaryKeys = append(structure.PrimaryKeys, name)
+			pkCols = append(pkCols, pkCol{order: pk, name: name})
 		}
 		colMeta := driver.ColumnMeta{
 			Name:         name,
@@ -360,31 +395,56 @@ func (s *SQLiteDriver) GetTableStructure(ctx context.Context, database, schema, 
 		}
 		structure.Columns = append(structure.Columns, colMeta)
 	}
+	if err := rows.Err(); err != nil {
+		return nil, mapSQLiteBusyError(ctx, err, useShortTimeout)
+	}
+	if len(structure.Columns) == 0 {
+		return nil, fmt.Errorf("table %q not found in %q", table, targetDB)
+	}
+
+	sort.Slice(pkCols, func(i, j int) bool {
+		return pkCols[i].order < pkCols[j].order
+	})
+	for _, p := range pkCols {
+		structure.PrimaryKeys = append(structure.PrimaryKeys, p.name)
+	}
 
 	// 2. Get Foreign Keys via PRAGMA foreign_key_list
 	fkRows, err := qdb.QueryContext(queryCtx, fmt.Sprintf("PRAGMA %s.foreign_key_list(%s)", quotedDB, quotedTable))
-	if err == nil {
+	if err != nil {
+		if !isSQLiteNoSuchErr(ctx, err) {
+			return nil, mapSQLiteBusyError(ctx, err, useShortTimeout)
+		}
+	} else {
 		defer fkRows.Close()
 		for fkRows.Next() {
 			var id, seq int
 			var refTable, fromCol, toCol, onUpdate, onDelete, match string
-			if err := fkRows.Scan(&id, &seq, &refTable, &fromCol, &toCol, &onUpdate, &onDelete, &match); err == nil {
-				structure.ForeignKeys = append(structure.ForeignKeys, driver.ForeignKeyMeta{
-					ConstraintName: fmt.Sprintf("fk_%s_%s", table, fromCol),
-					ColumnName:     fromCol,
-					RefSchema:      targetDB,
-					RefTable:       refTable,
-					RefColumn:      toCol,
-					OnUpdate:       onUpdate,
-					OnDelete:       onDelete,
-				})
+			if err := fkRows.Scan(&id, &seq, &refTable, &fromCol, &toCol, &onUpdate, &onDelete, &match); err != nil {
+				return nil, fmt.Errorf("scan foreign_key_list: %w", err)
 			}
+			structure.ForeignKeys = append(structure.ForeignKeys, driver.ForeignKeyMeta{
+				ConstraintName: fmt.Sprintf("fk_%s_%s", table, fromCol),
+				ColumnName:     fromCol,
+				RefSchema:      targetDB,
+				RefTable:       refTable,
+				RefColumn:      toCol,
+				OnUpdate:       onUpdate,
+				OnDelete:       onDelete,
+			})
+		}
+		if err := fkRows.Err(); err != nil {
+			return nil, mapSQLiteBusyError(ctx, err, useShortTimeout)
 		}
 	}
 
 	// 2c. Get Indexes via PRAGMA index_list + index_info
 	idxRows, idxErr := qdb.QueryContext(queryCtx, fmt.Sprintf("PRAGMA %s.index_list(%s)", quotedDB, quotedTable))
-	if idxErr == nil {
+	if idxErr != nil {
+		if !isSQLiteNoSuchErr(ctx, idxErr) {
+			return nil, mapSQLiteBusyError(ctx, idxErr, useShortTimeout)
+		}
+	} else {
 		type rawIdx struct {
 			name   string
 			unique bool
@@ -394,21 +454,40 @@ func (s *SQLiteDriver) GetTableStructure(ctx context.Context, database, schema, 
 		for idxRows.Next() {
 			var seq, unique, partial int
 			var name, origin string
-			if err := idxRows.Scan(&seq, &name, &unique, &origin, &partial); err == nil {
-				rawIdxs = append(rawIdxs, rawIdx{name: name, unique: unique == 1, origin: origin})
+			if err := idxRows.Scan(&seq, &name, &unique, &origin, &partial); err != nil {
+				idxRows.Close()
+				return nil, fmt.Errorf("scan index_list: %w", err)
 			}
+			rawIdxs = append(rawIdxs, rawIdx{name: name, unique: unique == 1, origin: origin})
+		}
+		if err := idxRows.Err(); err != nil {
+			idxRows.Close()
+			return nil, mapSQLiteBusyError(ctx, err, useShortTimeout)
 		}
 		idxRows.Close()
 
 		for _, ri := range rawIdxs {
 			cols := []string{}
-			if infoRows, err := qdb.QueryContext(queryCtx, fmt.Sprintf("PRAGMA %s.index_info(%s)", quotedDB, quoteLiteral(ri.name))); err == nil {
+			infoRows, err := qdb.QueryContext(queryCtx, fmt.Sprintf("PRAGMA %s.index_info(%s)", quotedDB, quoteLiteral(ri.name)))
+			if err != nil {
+				if !isSQLiteNoSuchErr(ctx, err) {
+					return nil, mapSQLiteBusyError(ctx, err, useShortTimeout)
+				}
+			} else {
 				for infoRows.Next() {
 					var seqno, cid int
 					var colName *string
-					if err := infoRows.Scan(&seqno, &cid, &colName); err == nil && colName != nil {
+					if err := infoRows.Scan(&seqno, &cid, &colName); err != nil {
+						infoRows.Close()
+						return nil, fmt.Errorf("scan index_info: %w", err)
+					}
+					if colName != nil {
 						cols = append(cols, *colName)
 					}
+				}
+				if err := infoRows.Err(); err != nil {
+					infoRows.Close()
+					return nil, mapSQLiteBusyError(ctx, err, useShortTimeout)
 				}
 				infoRows.Close()
 			}
@@ -424,35 +503,68 @@ func (s *SQLiteDriver) GetTableStructure(ctx context.Context, database, schema, 
 	}
 
 	// 2d. Get Triggers from sqlite_master
-	if trgRows, trgErr := qdb.QueryContext(queryCtx, fmt.Sprintf("SELECT name, COALESCE(sql, '') FROM %s.sqlite_master WHERE type='trigger' AND tbl_name=? ORDER BY name", quotedDB), table); trgErr == nil {
+	trgRows, trgErr := qdb.QueryContext(queryCtx, fmt.Sprintf("SELECT name, COALESCE(sql, '') FROM %s.sqlite_master WHERE type='trigger' AND tbl_name=? ORDER BY name", quotedDB), table)
+	if trgErr != nil {
+		if !isSQLiteNoSuchErr(ctx, trgErr) {
+			return nil, mapSQLiteBusyError(ctx, trgErr, useShortTimeout)
+		}
+	} else {
 		defer trgRows.Close()
 		for trgRows.Next() {
 			var tName, tSQL string
-			if err := trgRows.Scan(&tName, &tSQL); err == nil {
-				timing, event, body := parseSQLiteTriggerSQL(tSQL)
-				structure.Triggers = append(structure.Triggers, driver.TriggerMeta{
-					Name:       tName,
-					Timing:     timing,
-					Event:      event,
-					Statement:  body,
-					Definition: tSQL,
-				})
+			if err := trgRows.Scan(&tName, &tSQL); err != nil {
+				return nil, fmt.Errorf("scan triggers: %w", err)
 			}
+			timing, event, body := parseSQLiteTriggerSQL(tSQL)
+			structure.Triggers = append(structure.Triggers, driver.TriggerMeta{
+				Name:       tName,
+				Timing:     timing,
+				Event:      event,
+				Statement:  body,
+				Definition: tSQL,
+			})
+		}
+		if err := trgRows.Err(); err != nil {
+			return nil, mapSQLiteBusyError(ctx, err, useShortTimeout)
 		}
 	}
 
 	// 3. Get DDL (tables and views)
 	var ddl string
-	_ = qdb.QueryRowContext(queryCtx, fmt.Sprintf("SELECT sql FROM %s.sqlite_master WHERE type IN ('table', 'view') AND name=?", quotedDB), table).Scan(&ddl)
+	ddlErr := qdb.QueryRowContext(queryCtx, fmt.Sprintf("SELECT COALESCE(sql, '') FROM %s.sqlite_master WHERE type IN ('table', 'view') AND name=?", quotedDB), table).Scan(&ddl)
+	if ddlErr != nil && !errors.Is(ddlErr, sql.ErrNoRows) {
+		if !isSQLiteNoSuchErr(ctx, ddlErr) {
+			return nil, mapSQLiteBusyError(ctx, ddlErr, useShortTimeout)
+		}
+	}
 	structure.DDL = ddl
 	structure.CheckConstraints = extractSQLiteCheckConstraints(ddl)
 
-	// 4. Detect AUTOINCREMENT from CREATE TABLE DDL so plain INTEGER PRIMARY KEY is not falsely marked.
-	if len(structure.PrimaryKeys) == 1 && ddl != "" {
+	// 4. Detect IsAutoIncr: true for a single INTEGER PRIMARY KEY on a rowid table (no origin='pk' index)
+	// or explicit AUTOINCREMENT; false for WITHOUT ROWID, INTEGER PRIMARY KEY DESC, and non-INTEGER types.
+	hasPKIndex := false
+	for _, idx := range structure.Indexes {
+		if idx.IsPrimary {
+			hasPKIndex = true
+			break
+		}
+	}
+	if len(structure.PrimaryKeys) == 1 && !hasPKIndex {
 		for i := range structure.Columns {
 			c := &structure.Columns[i]
-			if c.IsPrimaryKey && hasSQLiteAutoIncrement(ddl, c.Name) {
+			if c.IsPrimaryKey && (strings.EqualFold(c.DataType, "INTEGER") || (ddl != "" && hasSQLiteAutoIncrement(ddl, c.Name))) {
 				c.IsAutoIncr = true
+			}
+		}
+	}
+
+	// 5. For regular rowid tables without an explicit primary key, expose an available
+	// rowid alias (rowid, _rowid_, oid) so single-row updates/deletes can target rows safely.
+	if len(structure.PrimaryKeys) == 0 {
+		isTable, hasRowid, rlErr := querySQLiteTableRowidInfo(queryCtx, qdb, targetDB, table)
+		if rlErr == nil && isTable && hasRowid {
+			if alias := pickSQLiteRowidAlias(structure.Columns); alias != "" {
+				structure.PrimaryKeys = []string{alias}
 			}
 		}
 	}
@@ -741,7 +853,12 @@ func (s *SQLiteDriver) ServerInfo(ctx context.Context) (*driver.ServerInfo, erro
 }
 
 func (s *SQLiteDriver) Execute(ctx context.Context, req driver.QueryRequest) (*driver.QueryResult, error) {
-	return driver.ExecuteStatementsWithDialect(ctx, s.db, req, "sqlite")
+	res, err := driver.ExecuteStatementsWithDialect(ctx, s.db, req, "sqlite")
+	if err != nil || res == nil || res.Error != "" || len(res.Columns) == 0 {
+		return res, err
+	}
+	s.annotateEditableResult(ctx, req, res)
+	return res, nil
 }
 
 func (s *SQLiteDriver) StreamQuery(ctx context.Context, req driver.QueryRequest, onRow func(cols []driver.ColumnMeta, row []any) error) error {
@@ -803,10 +920,14 @@ func (s *SQLiteDriver) GenerateDMLPreview(database, schema, table string, change
 			}
 			where := []string{}
 			for _, k := range sortedKeys(c.PrimaryKey) {
+				colName := k
+				if colName == "__dhub_rowid" {
+					colName = "rowid"
+				}
 				if c.PrimaryKey[k] == nil {
-					where = append(where, fmt.Sprintf(`%s IS NULL`, quoteIdent(k)))
+					where = append(where, fmt.Sprintf(`%s IS NULL`, quoteIdent(colName)))
 				} else {
-					where = append(where, fmt.Sprintf(`%s = %s`, quoteIdent(k), formatSQLVal(c.PrimaryKey[k])))
+					where = append(where, fmt.Sprintf(`%s = %s`, quoteIdent(colName), formatSQLVal(c.PrimaryKey[k])))
 				}
 			}
 			statements = append(statements, fmt.Sprintf(`UPDATE %s SET %s WHERE %s;`, qTable, strings.Join(sets, ", "), strings.Join(where, " AND ")))
@@ -816,10 +937,14 @@ func (s *SQLiteDriver) GenerateDMLPreview(database, schema, table string, change
 			}
 			where := []string{}
 			for _, k := range sortedKeys(c.PrimaryKey) {
+				colName := k
+				if colName == "__dhub_rowid" {
+					colName = "rowid"
+				}
 				if c.PrimaryKey[k] == nil {
-					where = append(where, fmt.Sprintf(`%s IS NULL`, quoteIdent(k)))
+					where = append(where, fmt.Sprintf(`%s IS NULL`, quoteIdent(colName)))
 				} else {
-					where = append(where, fmt.Sprintf(`%s = %s`, quoteIdent(k), formatSQLVal(c.PrimaryKey[k])))
+					where = append(where, fmt.Sprintf(`%s = %s`, quoteIdent(colName), formatSQLVal(c.PrimaryKey[k])))
 				}
 			}
 			statements = append(statements, fmt.Sprintf(`DELETE FROM %s WHERE %s;`, qTable, strings.Join(where, " AND ")))
@@ -851,9 +976,10 @@ func coerceSQLiteBindValue(colType string, val any) (any, error) {
 }
 
 func (s *SQLiteDriver) ApplyChanges(ctx context.Context, database, schema, table string, changes []driver.RowChange) (int64, error) {
-	// Best-effort column type lookup for BLOB hex round-trip before opening write tx.
+	// Best-effort column type & structure lookup before opening write tx.
 	colTypes := make(map[string]string)
-	if st, stErr := s.GetTableStructure(ctx, database, schema, table); stErr == nil && st != nil {
+	st, stErr := s.GetTableStructure(ctx, database, schema, table)
+	if stErr == nil && st != nil {
 		for _, col := range st.Columns {
 			colTypes[strings.ToLower(col.Name)] = col.DataType
 		}
@@ -912,15 +1038,11 @@ func (s *SQLiteDriver) ApplyChanges(ctx context.Context, database, schema, table
 				sets = append(sets, fmt.Sprintf(`%s = ?`, quoteIdent(k)))
 				vals = append(vals, coerced)
 			}
-			where := []string{}
-			for _, k := range sortedKeys(c.PrimaryKey) {
-				if c.PrimaryKey[k] == nil {
-					where = append(where, fmt.Sprintf(`%s IS NULL`, quoteIdent(k)))
-				} else {
-					where = append(where, fmt.Sprintf(`%s = ?`, quoteIdent(k)))
-					vals = append(vals, c.PrimaryKey[k])
-				}
+			where, whereVals, wErr := s.buildSQLiteWhereClause(ctx, st, database, schema, table, c.PrimaryKey)
+			if wErr != nil {
+				return 0, wErr
 			}
+			vals = append(vals, whereVals...)
 			stmt := fmt.Sprintf(`UPDATE %s SET %s WHERE %s`, qTable, strings.Join(sets, ", "), strings.Join(where, " AND "))
 			res, err := tx.ExecContext(ctx, stmt, vals...)
 			if err != nil {
@@ -935,18 +1057,12 @@ func (s *SQLiteDriver) ApplyChanges(ctx context.Context, database, schema, table
 			if len(c.PrimaryKey) == 0 {
 				return 0, fmt.Errorf("cannot delete row without primary key")
 			}
-			where := []string{}
-			vals := []any{}
-			for _, k := range sortedKeys(c.PrimaryKey) {
-				if c.PrimaryKey[k] == nil {
-					where = append(where, fmt.Sprintf(`%s IS NULL`, quoteIdent(k)))
-				} else {
-					where = append(where, fmt.Sprintf(`%s = ?`, quoteIdent(k)))
-					vals = append(vals, c.PrimaryKey[k])
-				}
+			where, whereVals, wErr := s.buildSQLiteWhereClause(ctx, st, database, schema, table, c.PrimaryKey)
+			if wErr != nil {
+				return 0, wErr
 			}
 			stmt := fmt.Sprintf(`DELETE FROM %s WHERE %s`, qTable, strings.Join(where, " AND "))
-			res, err := tx.ExecContext(ctx, stmt, vals...)
+			res, err := tx.ExecContext(ctx, stmt, whereVals...)
 			if err != nil {
 				return 0, err
 			}
@@ -1009,3 +1125,395 @@ func formatSQLVal(v any) string {
 	}
 }
 
+// querySQLiteTableRowidInfo reports whether target is a regular table and has a rowid (wr == 0).
+func querySQLiteTableRowidInfo(ctx context.Context, qdb *sql.DB, targetDB, table string) (isTable bool, hasRowid bool, err error) {
+	var tblType string
+	var withoutRowid int
+	err = qdb.QueryRowContext(ctx,
+		"SELECT type, wr FROM pragma_table_list WHERE schema = ? AND name = ?",
+		targetDB, table,
+	).Scan(&tblType, &withoutRowid)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return false, false, nil
+		}
+		return false, false, err
+	}
+	isTable = tblType == "table"
+	hasRowid = isTable && withoutRowid == 0
+	return isTable, hasRowid, nil
+}
+
+func hasSQLiteColumn(cols []driver.ColumnMeta, name string) bool {
+	for _, c := range cols {
+		if strings.EqualFold(c.Name, name) {
+			return true
+		}
+	}
+	return false
+}
+
+func isSQLiteRowidAlias(name string) bool {
+	switch strings.ToLower(name) {
+	case "rowid", "_rowid_", "oid":
+		return true
+	}
+	return false
+}
+
+// pickSQLiteRowidAlias returns the first SQLite rowid alias not shadowed by a declared column.
+func pickSQLiteRowidAlias(cols []driver.ColumnMeta) string {
+	for _, cand := range []string{"rowid", "_rowid_", "oid"} {
+		if !hasSQLiteColumn(cols, cand) {
+			return cand
+		}
+	}
+	return ""
+}
+
+func (s *SQLiteDriver) buildSQLiteWhereClause(ctx context.Context, st *driver.TableStructure, database, schema, table string, pkMap map[string]any) ([]string, []any, error) {
+	where := make([]string, 0, len(pkMap))
+	vals := make([]any, 0, len(pkMap))
+	targetDB := resolveSQLiteDB(database, schema)
+	qdb, useShortTimeout := s.metadataDB(targetDB)
+
+	checkRowidSupported := func() error {
+		qCtx, cancel := withMainDBTimeout(ctx, useShortTimeout)
+		defer cancel()
+		isTable, hasRowid, err := querySQLiteTableRowidInfo(qCtx, qdb, targetDB, table)
+		if err != nil {
+			return mapSQLiteBusyError(ctx, err, useShortTimeout)
+		}
+		if !isTable || !hasRowid {
+			return fmt.Errorf("table %q does not support rowid editing (WITHOUT ROWID or non-rowid table)", table)
+		}
+		return nil
+	}
+
+	for _, k := range sortedKeys(pkMap) {
+		colName := k
+		if k == "__dhub_rowid" {
+			if err := checkRowidSupported(); err != nil {
+				return nil, nil, err
+			}
+			if st != nil {
+				alias := pickSQLiteRowidAlias(st.Columns)
+				if alias == "" {
+					return nil, nil, fmt.Errorf("table %q has no accessible rowid alias", table)
+				}
+				colName = alias
+			} else {
+				colName = "rowid"
+			}
+		} else if isSQLiteRowidAlias(k) && (st == nil || !hasSQLiteColumn(st.Columns, k)) {
+			if err := checkRowidSupported(); err != nil {
+				return nil, nil, err
+			}
+		}
+
+		if pkMap[k] == nil {
+			where = append(where, fmt.Sprintf(`%s IS NULL`, quoteIdent(colName)))
+		} else {
+			where = append(where, fmt.Sprintf(`%s = ?`, quoteIdent(colName)))
+			vals = append(vals, pkMap[k])
+		}
+	}
+	return where, vals, nil
+}
+
+func (s *SQLiteDriver) annotateEditableResult(ctx context.Context, req driver.QueryRequest, res *driver.QueryResult) {
+	stmts := driver.SplitStatementsForDialect(req.SQL, "sqlite")
+	if len(stmts) != 1 {
+		return
+	}
+	schemaQual, tableName, ok := parseSimpleSQLiteSingleTableSelect(stmts[0])
+	if !ok {
+		return
+	}
+	effectiveSchema := req.Schema
+	if schemaQual != "" {
+		effectiveSchema = schemaQual
+	}
+	st, err := s.GetTableStructure(ctx, req.Database, effectiveSchema, tableName)
+	if err != nil || st == nil || len(st.PrimaryKeys) == 0 {
+		return
+	}
+
+	resColByLower := make(map[string]string, len(res.Columns))
+	for _, col := range res.Columns {
+		lower := strings.ToLower(col.Name)
+		if _, exists := resColByLower[lower]; !exists {
+			resColByLower[lower] = col.Name
+		}
+	}
+
+	// Synthetic rowid key when the table has no explicit primary key.
+	if len(st.PrimaryKeys) == 1 && !hasSQLiteColumn(st.Columns, st.PrimaryKeys[0]) {
+		for _, cand := range []string{"__dhub_rowid", "rowid", "_rowid_", "oid"} {
+			if matched, exists := resColByLower[cand]; exists {
+				if cand == "__dhub_rowid" || !hasSQLiteColumn(st.Columns, cand) {
+					res.IsEditable = true
+					res.SourceSchema = st.Schema
+					res.SourceTable = st.Name
+					res.PrimaryKeys = []string{matched}
+					return
+				}
+			}
+		}
+		// SQLite reports _rowid_ and oid in sqlite3_column_name as "rowid", which can
+		// collide with a user column named "rowid" in resColByLower.
+		if rowidCount := countSQLiteResultCol(res.Columns, "rowid"); rowidCount > 1 ||
+			(rowidCount == 1 && strings.Contains(strings.ToLower(stmts[0]), strings.ToLower(st.PrimaryKeys[0]))) {
+			res.IsEditable = true
+			res.SourceSchema = st.Schema
+			res.SourceTable = st.Name
+			res.PrimaryKeys = []string{st.PrimaryKeys[0]}
+			return
+		}
+		return
+	}
+
+	matchedPKs := make([]string, 0, len(st.PrimaryKeys))
+	for _, pk := range st.PrimaryKeys {
+		matched, exists := resColByLower[strings.ToLower(pk)]
+		if !exists {
+			return
+		}
+		matchedPKs = append(matchedPKs, matched)
+	}
+	res.IsEditable = true
+	res.SourceSchema = st.Schema
+	res.SourceTable = st.Name
+	res.PrimaryKeys = matchedPKs
+}
+
+func countSQLiteResultCol(cols []driver.ColumnMeta, name string) int {
+	n := 0
+	for _, c := range cols {
+		if strings.EqualFold(c.Name, name) {
+			n++
+		}
+	}
+	return n
+}
+
+// parseSimpleSQLiteSingleTableSelect extracts an optional schema qualifier and table name
+// from a simple single-table SELECT without JOINs, CTEs, set operations, DISTINCT, or GROUP BY.
+func parseSimpleSQLiteSingleTableSelect(sqlStr string) (schema, table string, ok bool) {
+	tokens := scanSQLiteTopLevelTokens(sqlStr)
+	if len(tokens) < 4 {
+		return "", "", false
+	}
+	if !strings.EqualFold(tokens[0].text, "SELECT") || tokens[0].quoted {
+		return "", "", false
+	}
+	if strings.EqualFold(tokens[1].text, "DISTINCT") && !tokens[1].quoted {
+		return "", "", false
+	}
+
+	fromIdx := -1
+	for i := 1; i < len(tokens); i++ {
+		if tokens[i].quoted {
+			continue
+		}
+		upper := strings.ToUpper(tokens[i].text)
+		switch upper {
+		case "UNION", "INTERSECT", "EXCEPT", "GROUP", "HAVING", "JOIN":
+			return "", "", false
+		case "FROM":
+			if fromIdx == -1 {
+				fromIdx = i
+			}
+		}
+	}
+	if fromIdx == -1 || fromIdx+1 >= len(tokens) {
+		return "", "", false
+	}
+
+	idx := fromIdx + 1
+	if tokens[idx].text == "(" {
+		return "", "", false
+	}
+	firstIdent, isIdent := unquoteSQLiteToken(tokens[idx])
+	if !isIdent {
+		return "", "", false
+	}
+	idx++
+	if idx+1 < len(tokens) && tokens[idx].text == "." {
+		secondIdent, isSecond := unquoteSQLiteToken(tokens[idx+1])
+		if !isSecond {
+			return "", "", false
+		}
+		schema = firstIdent
+		table = secondIdent
+		idx += 2
+	} else {
+		table = firstIdent
+	}
+
+	// Skip optional table alias: [AS] alias
+	if idx < len(tokens) && !tokens[idx].quoted {
+		upper := strings.ToUpper(tokens[idx].text)
+		if upper == "AS" {
+			idx += 2
+		} else if !isSQLiteClauseStopWord(upper) && tokens[idx].text != "," && tokens[idx].text != ";" {
+			idx++
+		}
+	}
+
+	if idx < len(tokens) && tokens[idx].text == "," {
+		return "", "", false
+	}
+	if idx < len(tokens) && !tokens[idx].quoted && !isSQLiteClauseStopWord(strings.ToUpper(tokens[idx].text)) && tokens[idx].text != ";" {
+		return "", "", false
+	}
+	return schema, table, true
+}
+
+type sqliteToken struct {
+	text   string
+	quoted bool
+}
+
+func isSQLiteClauseStopWord(upper string) bool {
+	switch upper {
+	case "WHERE", "ORDER", "LIMIT", "OFFSET", "WINDOW":
+		return true
+	}
+	return false
+}
+
+func unquoteSQLiteToken(tok sqliteToken) (string, bool) {
+	if tok.text == "" {
+		return "", false
+	}
+	if tok.quoted {
+		return tok.text, true
+	}
+	c := tok.text[0]
+	if (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_' {
+		return tok.text, true
+	}
+	return "", false
+}
+
+func scanSQLiteTopLevelTokens(s string) []sqliteToken {
+	var tokens []sqliteToken
+	depth := 0
+	n := len(s)
+	for i := 0; i < n; {
+		c := s[i]
+		if c == ' ' || c == '\t' || c == '\n' || c == '\r' {
+			i++
+			continue
+		}
+		if c == '-' && i+1 < n && s[i+1] == '-' {
+			i += 2
+			for i < n && s[i] != '\n' {
+				i++
+			}
+			continue
+		}
+		if c == '/' && i+1 < n && s[i+1] == '*' {
+			i += 2
+			for i+1 < n && !(s[i] == '*' && s[i+1] == '/') {
+				i++
+			}
+			i += 2
+			continue
+		}
+		if c == '(' {
+			depth++
+			if depth == 1 {
+				tokens = append(tokens, sqliteToken{text: "("})
+			}
+			i++
+			continue
+		}
+		if c == ')' {
+			if depth > 0 {
+				depth--
+			}
+			i++
+			continue
+		}
+		if depth > 0 {
+			if c == '\'' || c == '"' || c == '`' {
+				q := c
+				i++
+				for i < n {
+					if s[i] == q {
+						if i+1 < n && s[i+1] == q {
+							i += 2
+							continue
+						}
+						i++
+						break
+					}
+					i++
+				}
+				continue
+			}
+			i++
+			continue
+		}
+
+		if c == '"' || c == '`' || c == '\'' {
+			q := c
+			i++
+			var b strings.Builder
+			for i < n {
+				if s[i] == q {
+					if i+1 < n && s[i+1] == q {
+						b.WriteByte(q)
+						i += 2
+						continue
+					}
+					i++
+					break
+				}
+				b.WriteByte(s[i])
+				i++
+			}
+			if q != '\'' {
+				tokens = append(tokens, sqliteToken{text: b.String(), quoted: true})
+			} else {
+				tokens = append(tokens, sqliteToken{text: "''"})
+			}
+			continue
+		}
+		if c == '[' {
+			i++
+			start := i
+			for i < n && s[i] != ']' {
+				i++
+			}
+			tok := s[start:i]
+			if i < n {
+				i++
+			}
+			tokens = append(tokens, sqliteToken{text: tok, quoted: true})
+			continue
+		}
+		if c == '.' || c == ',' || c == ';' {
+			tokens = append(tokens, sqliteToken{text: string(c)})
+			i++
+			continue
+		}
+		if (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_' || (c >= '0' && c <= '9') {
+			start := i
+			for i < n {
+				ch := s[i]
+				if (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9') || ch == '_' || ch == '$' {
+					i++
+				} else {
+					break
+				}
+			}
+			tokens = append(tokens, sqliteToken{text: s[start:i]})
+			continue
+		}
+		i++
+	}
+	return tokens
+}

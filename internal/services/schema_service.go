@@ -16,20 +16,27 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
+type mongoStreamEntry struct {
+	connectionID string
+	cancel       context.CancelFunc
+}
+
 type SchemaService struct {
-	store      *store.LocalStore
-	sessions   *manager.SessionManager
-	appGetter  func() *application.App
-	mu         sync.Mutex
-	runningOps map[string]context.CancelFunc
+	store        *store.LocalStore
+	sessions     *manager.SessionManager
+	appGetter    func() *application.App
+	mu           sync.Mutex
+	runningOps   map[string]context.CancelFunc
+	mongoStreams map[string]*mongoStreamEntry
 }
 
 func NewSchemaService(s *store.LocalStore, sm *manager.SessionManager, appGetter func() *application.App) *SchemaService {
 	return &SchemaService{
-		store:      s,
-		sessions:   sm,
-		appGetter:  appGetter,
-		runningOps: make(map[string]context.CancelFunc),
+		store:        s,
+		sessions:     sm,
+		appGetter:    appGetter,
+		runningOps:   make(map[string]context.CancelFunc),
+		mongoStreams: make(map[string]*mongoStreamEntry),
 	}
 }
 
@@ -50,6 +57,55 @@ func (s *SchemaService) unregisterOp(key string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	delete(s.runningOps, key)
+}
+
+func (s *SchemaService) registerMongoStream(connectionID, streamID string, cancel context.CancelFunc) *mongoStreamEntry {
+	s.mu.Lock()
+	if s.mongoStreams == nil {
+		s.mongoStreams = make(map[string]*mongoStreamEntry)
+	}
+	var oldCancel context.CancelFunc
+	if old, exists := s.mongoStreams[streamID]; exists && old != nil {
+		oldCancel = old.cancel
+	}
+	entry := &mongoStreamEntry{
+		connectionID: connectionID,
+		cancel:       cancel,
+	}
+	s.mongoStreams[streamID] = entry
+	s.mu.Unlock()
+
+	if oldCancel != nil {
+		oldCancel()
+	}
+	return entry
+}
+
+func (s *SchemaService) unregisterMongoStream(streamID string, entry *mongoStreamEntry) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if cur, ok := s.mongoStreams[streamID]; ok && cur == entry {
+		delete(s.mongoStreams, streamID)
+	}
+}
+
+// CleanupConnectionStreams cancels and removes all active MongoDB Change Streams for a connection.
+func (s *SchemaService) CleanupConnectionStreams(connectionID string) {
+	s.mu.Lock()
+	var cancels []context.CancelFunc
+	for streamID, entry := range s.mongoStreams {
+		if entry != nil && entry.connectionID == connectionID {
+			if entry.cancel != nil {
+				cancels = append(cancels, entry.cancel)
+			}
+			delete(s.mongoStreams, streamID)
+		}
+	}
+	s.mu.Unlock()
+
+	for _, cancel := range cancels {
+		cancel()
+	}
 }
 
 // CancelBackupRestore cancels an active backup or restore operation for the given connection and database.

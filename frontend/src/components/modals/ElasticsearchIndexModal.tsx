@@ -79,6 +79,10 @@ export const ElasticsearchIndexModal: React.FC<ElasticsearchIndexModalProps> = (
 }) => {
   const [activeTab, setActiveTab] = useState<'mappings' | 'settings' | 'aliases' | 'shards' | 'maintenance' | 'analyze'>('mappings');
   const [isLoading, setIsLoading] = useState(false);
+  const [concreteIndices, setConcreteIndices] = useState<string[]>([]);
+  // Alias / data stream (or anything not resolving to exactly this concrete index): block destructive ops
+  const isMultiTarget =
+    concreteIndices.length > 1 || (concreteIndices.length === 1 && concreteIndices[0] !== indexName);
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -177,6 +181,7 @@ export const ElasticsearchIndexModal: React.FC<ElasticsearchIndexModalProps> = (
         runESRest(`GET /${esc}/_stats`).catch(() => null),
       ]);
 
+      setConcreteIndices(mapRes ? Object.keys(mapRes) : []);
       const idxMapObj = mapRes?.[indexName] || (mapRes ? Object.values(mapRes)[0] : null);
       const props = (idxMapObj as any)?.mappings?.properties || {};
       setFields(flattenESProperties(props));
@@ -278,6 +283,7 @@ export const ElasticsearchIndexModal: React.FC<ElasticsearchIndexModalProps> = (
 
   const handleSaveDynamicSettings = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isMultiTarget) return;
     setIsBusy(true);
     try {
       const body = {
@@ -345,6 +351,13 @@ export const ElasticsearchIndexModal: React.FC<ElasticsearchIndexModalProps> = (
   };
 
   const handleMaintenanceOp = async (label: string, endpoint: string, confirmMsg?: string) => {
+    if (isMultiTarget && /^_(close|open|forcemerge)/.test(endpoint)) {
+      alertError(
+        `"${indexName}" is an alias / data stream backed by ${concreteIndices.length} concrete index(es). Open the concrete index directly to run ${label}.`,
+        'Action Blocked'
+      );
+      return;
+    }
     if (confirmMsg) {
       const ok = await confirmDialog({
         title: label,
@@ -441,6 +454,17 @@ export const ElasticsearchIndexModal: React.FC<ElasticsearchIndexModalProps> = (
             </div>
           )}
 
+          {isMultiTarget && (
+            <div className="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-950/30 p-3 text-amber-200">
+              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+              <span>
+                Viewing alias / data stream "{indexName}" backed by {concreteIndices.length} concrete index(es):{' '}
+                {concreteIndices.join(', ')}. Showing the first index only; Close/Open, Force Merge and Save Settings are
+                disabled — open a concrete index to run them.
+              </span>
+            </div>
+          )}
+
           {activeTab === 'mappings' && (
             <div className="space-y-4">
               {!connection?.isReadOnly && (
@@ -505,6 +529,7 @@ export const ElasticsearchIndexModal: React.FC<ElasticsearchIndexModalProps> = (
                               <option value="cosine">cosine</option>
                               <option value="dot_product">dot_product</option>
                               <option value="l2_norm">l2_norm</option>
+                              <option value="max_inner_product">max_inner_product</option>
                             </select>
                           )}
                         </div>
@@ -620,7 +645,7 @@ export const ElasticsearchIndexModal: React.FC<ElasticsearchIndexModalProps> = (
                   {!connection?.isReadOnly && (
                     <button
                       type="submit"
-                      disabled={isBusy}
+                      disabled={isBusy || isMultiTarget}
                       className="px-3.5 py-1.5 rounded bg-blue-600 hover:bg-blue-500 text-white font-medium cursor-pointer disabled:opacity-50"
                     >
                       Save Dynamic Settings
@@ -843,7 +868,7 @@ export const ElasticsearchIndexModal: React.FC<ElasticsearchIndexModalProps> = (
                     </button>
                     <button
                       type="button"
-                      disabled={isBusy}
+                      disabled={isBusy || isMultiTarget}
                       onClick={() =>
                         handleMaintenanceOp(
                           'Force Merge Deleted Docs',
@@ -858,7 +883,7 @@ export const ElasticsearchIndexModal: React.FC<ElasticsearchIndexModalProps> = (
                     </button>
                     <button
                       type="button"
-                      disabled={isBusy}
+                      disabled={isBusy || isMultiTarget}
                       onClick={() => handleMaintenanceOp('Open Index', '_open')}
                       className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg bg-emerald-950/40 hover:bg-emerald-900/50 border border-emerald-700/40 text-emerald-200 font-medium cursor-pointer"
                     >
@@ -867,7 +892,7 @@ export const ElasticsearchIndexModal: React.FC<ElasticsearchIndexModalProps> = (
                     </button>
                     <button
                       type="button"
-                      disabled={isBusy}
+                      disabled={isBusy || isMultiTarget}
                       onClick={() =>
                         handleMaintenanceOp(
                           'Close Index',
