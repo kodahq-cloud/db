@@ -94,10 +94,9 @@ func newMySQLConfig(cfg store.ConnectionConfig, host string, port int) (*mysqldr
 				mc.AllowCleartextPasswords = true
 			}
 			if opts.Compress {
-				if mc.Params == nil {
-					mc.Params = make(map[string]string)
+				if err := mc.Apply(mysqldriver.EnableCompression(true)); err != nil {
+					return nil, fmt.Errorf("enable compression: %w", err)
 				}
-				mc.Params["compress"] = "true"
 			}
 			if d, err := time.ParseDuration(strings.TrimSpace(opts.ReadTimeout)); err == nil && d > 0 {
 				mc.ReadTimeout = d

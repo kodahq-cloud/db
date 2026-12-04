@@ -105,6 +105,21 @@ func Apply(ctx context.Context, db *sql.DB, quote Quoter, schema, table string, 
 	// Types are best effort: if the lookup fails, values pass through unconverted.
 	types, _ := mysqlmeta.LoadColumnTypes(ctx, tx, typeSchema, table)
 
+	var (
+		flavorChecked bool
+		isMariaDB     bool
+	)
+	checkMariaDB := func() bool {
+		if !flavorChecked {
+			flavorChecked = true
+			var ver string
+			if err := tx.QueryRowContext(ctx, "SELECT VERSION()").Scan(&ver); err == nil {
+				isMariaDB = strings.Contains(strings.ToLower(ver), "mariadb")
+			}
+		}
+		return isMariaDB
+	}
+
 	var total int64
 	for i := 0; i < len(changes); i++ {
 		c := changes[i]
@@ -123,23 +138,30 @@ func Apply(ctx context.Context, db *sql.DB, quote Quoter, schema, table string, 
 
 			batchEnd := nextInsertBatchEnd(changes, i, cols)
 			qCols := make([]string, len(cols))
-			marks := make([]string, len(cols))
 			for ci, k := range cols {
 				qCols[ci] = quote(k)
-				marks[ci] = "?"
 			}
-			rowTuple := "(" + strings.Join(marks, ", ") + ")"
 			tuples := make([]string, 0, batchEnd-i)
 			args := make([]any, 0, (batchEnd-i)*len(cols))
+			actualEnd := i
 			for b := i; b < batchEnd; b++ {
 				vals, err := mysqlmeta.ConvertRow(types, changes[b].Changes)
 				if err != nil {
 					return 0, fmt.Errorf("change %d: %w", b+1, err)
 				}
-				tuples = append(tuples, rowTuple)
-				for _, k := range cols {
-					args = append(args, vals[k])
+				marks := make([]string, len(cols))
+				rowArgs := make([]any, 0, len(cols))
+				for ci, k := range cols {
+					expr, vArgs := valueExprAndArgs(vals[k], checkMariaDB)
+					marks[ci] = expr
+					rowArgs = append(rowArgs, vArgs...)
 				}
+				if len(tuples) > 0 && len(args)+len(rowArgs) > maxPlaceholdersPerBatch {
+					break
+				}
+				tuples = append(tuples, "("+strings.Join(marks, ", ")+")")
+				args = append(args, rowArgs...)
+				actualEnd = b + 1
 			}
 			stmt := fmt.Sprintf("INSERT INTO %s (%s) VALUES %s", target, strings.Join(qCols, ", "), strings.Join(tuples, ", "))
 			res, err := tx.ExecContext(ctx, stmt, args...)
@@ -148,7 +170,7 @@ func Apply(ctx context.Context, db *sql.DB, quote Quoter, schema, table string, 
 			}
 			n, _ := res.RowsAffected()
 			total += n
-			i = batchEnd - 1
+			i = actualEnd - 1
 
 		case "update":
 			if len(c.Changes) == 0 {
@@ -169,8 +191,9 @@ func Apply(ctx context.Context, db *sql.DB, quote Quoter, schema, table string, 
 			sets := make([]string, 0, len(vals))
 			args := make([]any, 0, len(vals)+len(whereArgs))
 			for _, k := range sortedKeys(vals) {
-				sets = append(sets, quote(k)+" = ?")
-				args = append(args, vals[k])
+				expr, vArgs := valueExprAndArgs(vals[k], checkMariaDB)
+				sets = append(sets, quote(k)+" = "+expr)
+				args = append(args, vArgs...)
 			}
 			args = append(args, whereArgs...)
 			res, err := tx.ExecContext(ctx, fmt.Sprintf("UPDATE %s SET %s WHERE %s", target, strings.Join(sets, ", "), where), args...)
@@ -208,6 +231,20 @@ func Apply(ctx context.Context, db *sql.DB, quote Quoter, schema, table string, 
 		return 0, err
 	}
 	return total, nil
+}
+
+func valueExprAndArgs(v any, checkMariaDB func() bool) (string, []any) {
+	switch val := v.(type) {
+	case mysqlmeta.SpatialWKT:
+		return "ST_GeomFromText(?, ?)", []any{val.WKT, val.SRID}
+	case mysqlmeta.VectorText:
+		if checkMariaDB() {
+			return "VEC_FromText(?)", []any{val.Text}
+		}
+		return "STRING_TO_VECTOR(?)", []any{val.Text}
+	default:
+		return "?", []any{v}
+	}
 }
 
 func rowCountError(n int64) error {

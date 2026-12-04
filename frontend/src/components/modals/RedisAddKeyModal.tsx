@@ -25,6 +25,21 @@ interface RedisAddKeyModalProps {
 
 type RedisKeyType = 'string' | 'hash' | 'list' | 'set' | 'zset';
 
+function isValidZSetScore(raw: string): boolean {
+  const trimmed = raw.trim().toLowerCase();
+  if (trimmed === 'inf' || trimmed === '+inf' || trimmed === '-inf') return true;
+  if (trimmed === '' || trimmed === '+' || trimmed === '-') return false;
+  return Number.isFinite(Number(trimmed));
+}
+
+function normalizeZSetScore(raw: string): string {
+  const trimmed = raw.trim();
+  const lower = trimmed.toLowerCase();
+  if (lower === 'inf' || lower === '+inf') return '+inf';
+  if (lower === '-inf') return '-inf';
+  return trimmed;
+}
+
 export const RedisAddKeyModal: React.FC<RedisAddKeyModalProps> = ({
   isOpen,
   onClose,
@@ -41,8 +56,8 @@ export const RedisAddKeyModal: React.FC<RedisAddKeyModalProps> = ({
   const [listEntries, setListEntries] = useState<string[]>(['']);
   const [listPushSide, setListPushSide] = useState<'RPUSH' | 'LPUSH'>('RPUSH');
   const [setMembers, setSetMembers] = useState<string[]>(['']);
-  const [zsetMembers, setZsetMembers] = useState<{ member: string; score: number }[]>([
-    { member: '', score: 1 },
+  const [zsetMembers, setZsetMembers] = useState<{ member: string; score: string }[]>([
+    { member: '', score: '1' },
   ]);
 
   // TTL settings
@@ -61,7 +76,7 @@ export const RedisAddKeyModal: React.FC<RedisAddKeyModalProps> = ({
       setListEntries(['']);
       setListPushSide('RPUSH');
       setSetMembers(['']);
-      setZsetMembers([{ member: '', score: 1 }]);
+      setZsetMembers([{ member: '', score: '1' }]);
       setTtlMode('persist');
       setTtlAmount('3600');
       setTtlUnit('s');
@@ -135,7 +150,9 @@ export const RedisAddKeyModal: React.FC<RedisAddKeyModalProps> = ({
       case 'zset': {
         const valid = zsetMembers.filter((z) => z.member.trim() !== '');
         if (valid.length > 0) {
-          const parts = valid.map((z) => `${z.score} ${quoteRedisArg(z.member.trim())}`).join(' ');
+          const parts = valid
+            .map((z) => `${isValidZSetScore(z.score) ? normalizeZSetScore(z.score) : '0'} ${quoteRedisArg(z.member.trim())}`)
+            .join(' ');
           cmds.push(`ZADD ${qk} ${parts}`);
         } else {
           cmds.push(`ZADD ${qk} 1 "member1"`);
@@ -161,6 +178,14 @@ export const RedisAddKeyModal: React.FC<RedisAddKeyModalProps> = ({
     if (!finalKey) {
       alertError('Key name cannot be empty');
       return;
+    }
+
+    if (keyType === 'zset') {
+      const invalidScore = zsetMembers.find((z) => z.member.trim() !== '' && !isValidZSetScore(z.score));
+      if (invalidScore) {
+        alertError(`Invalid ZSet score "${invalidScore.score}". Enter a numeric value or +inf / -inf.`);
+        return;
+      }
     }
 
     setIsSubmitting(true);
@@ -458,44 +483,55 @@ export const RedisAddKeyModal: React.FC<RedisAddKeyModalProps> = ({
             {/* ZSet Type */}
             {keyType === 'zset' && (
               <div className="space-y-2">
-                {zsetMembers.map((entry, idx) => (
-                  <div key={idx} className="flex items-center gap-2">
-                    <input
-                      type="number"
-                      placeholder="Score"
-                      value={entry.score}
-                      onChange={(e) => {
-                        const next = [...zsetMembers];
-                        next[idx].score = parseFloat(e.target.value) || 0;
-                        setZsetMembers(next);
-                      }}
-                      className="w-24 bg-[#0d0e12] border border-[#22242c] px-2.5 py-1 text-xs text-white rounded font-mono"
-                    />
-                    <input
-                      type="text"
-                      placeholder="Member"
-                      value={entry.member}
-                      onChange={(e) => {
-                        const next = [...zsetMembers];
-                        next[idx].member = e.target.value;
-                        setZsetMembers(next);
-                      }}
-                      className="flex-1 bg-[#0d0e12] border border-[#22242c] px-2.5 py-1 text-xs text-white rounded font-mono"
-                    />
-                    {zsetMembers.length > 1 && (
-                      <button
-                        type="button"
-                        onClick={() => setZsetMembers(zsetMembers.filter((_, i) => i !== idx))}
-                        className="p-1 text-zinc-500 hover:text-rose-400 cursor-pointer"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    )}
-                  </div>
-                ))}
+                {zsetMembers.map((entry, idx) => {
+                  const trimmedScore = entry.score.trim();
+                  const showInvalidScore =
+                    trimmedScore !== '' &&
+                    trimmedScore !== '-' &&
+                    trimmedScore !== '+' &&
+                    !isValidZSetScore(entry.score);
+                  return (
+                    <div key={idx} className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        inputMode="decimal"
+                        placeholder="Score (+inf/-inf)"
+                        value={entry.score}
+                        onChange={(e) => {
+                          const next = [...zsetMembers];
+                          next[idx].score = e.target.value;
+                          setZsetMembers(next);
+                        }}
+                        className={`w-28 bg-[#0d0e12] border px-2.5 py-1 text-xs text-white rounded font-mono ${
+                          showInvalidScore ? 'border-rose-500/70' : 'border-[#22242c]'
+                        }`}
+                      />
+                      <input
+                        type="text"
+                        placeholder="Member"
+                        value={entry.member}
+                        onChange={(e) => {
+                          const next = [...zsetMembers];
+                          next[idx].member = e.target.value;
+                          setZsetMembers(next);
+                        }}
+                        className="flex-1 bg-[#0d0e12] border border-[#22242c] px-2.5 py-1 text-xs text-white rounded font-mono"
+                      />
+                      {zsetMembers.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => setZsetMembers(zsetMembers.filter((_, i) => i !== idx))}
+                          className="p-1 text-zinc-500 hover:text-rose-400 cursor-pointer"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
                 <button
                   type="button"
-                  onClick={() => setZsetMembers([...zsetMembers, { member: '', score: (zsetMembers.length + 1) }])}
+                  onClick={() => setZsetMembers([...zsetMembers, { member: '', score: String(zsetMembers.length + 1) }])}
                   className="inline-flex items-center gap-1 text-[11px] text-blue-400 hover:text-blue-300 font-medium cursor-pointer"
                 >
                   <Plus className="h-3 w-3" />

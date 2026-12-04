@@ -194,6 +194,7 @@ type mockRedisServer struct {
 	lists         map[string][]string
 	types         map[string]string
 	kv            map[string]string
+	zsets         map[string][]goredis.Z
 	scanKeys      []string
 	rejectDB      bool
 	infoServer    string
@@ -218,9 +219,10 @@ func newMockRedisServer(t *testing.T) *mockRedisServer {
 	}
 	s := &mockRedisServer{
 		ln:    ln,
-		lists: make(map[string][]string),
-		types: make(map[string]string),
+		lists:      make(map[string][]string),
+		types:      make(map[string]string),
 		kv:         make(map[string]string),
+		zsets:      make(map[string][]goredis.Z),
 		pubsubSubs: make(map[net.Conn]*mockPubSubSub),
 	}
 	go s.serve()
@@ -460,6 +462,36 @@ func (s *mockRedisServer) handleConn(c net.Conn) {
 			_, _ = c.Write([]byte("$3\r\nval\r\n"))
 		case "ZSCORE":
 			_, _ = c.Write([]byte("$3\r\n100\r\n"))
+		case "ZRANGE":
+			key := ""
+			if len(args) > 1 {
+				key = args[1]
+			}
+			s.mu.Lock()
+			items := append([]goredis.Z(nil), s.zsets[key]...)
+			s.mu.Unlock()
+			withScores := len(args) > 4 && strings.EqualFold(args[4], "WITHSCORES")
+			if withScores {
+				_, _ = fmt.Fprintf(c, "*%d\r\n", len(items)*2)
+				for _, item := range items {
+					mStr := fmt.Sprint(item.Member)
+					var sStr string
+					if math.IsInf(item.Score, 1) {
+						sStr = "inf"
+					} else if math.IsInf(item.Score, -1) {
+						sStr = "-inf"
+					} else {
+						sStr = strconv.FormatFloat(item.Score, 'g', -1, 64)
+					}
+					_, _ = fmt.Fprintf(c, "$%d\r\n%s\r\n$%d\r\n%s\r\n", len(mStr), mStr, len(sStr), sStr)
+				}
+			} else {
+				_, _ = fmt.Fprintf(c, "*%d\r\n", len(items))
+				for _, item := range items {
+					mStr := fmt.Sprint(item.Member)
+					_, _ = fmt.Fprintf(c, "$%d\r\n%s\r\n", len(mStr), mStr)
+				}
+			}
 		case "XADD":
 			_, _ = c.Write([]byte("$3\r\n1-0\r\n"))
 		case "SET":
@@ -1645,6 +1677,256 @@ func TestRedisPubSubReadOnlyAndValidation(t *testing.T) {
 	// Publish must be blocked on read-only connections.
 	if _, err := roDrv.Publish(context.Background(), "events:login", "hello"); err == nil || !strings.Contains(err.Error(), "read-only") {
 		t.Fatalf("expected read-only error on Publish, got: %v", err)
+	}
+}
+
+func TestZSetInfScoresMarshalAndApply(t *testing.T) {
+	srv := newMockRedisServer(t)
+	srv.types["myzset"] = "zset"
+	srv.zsets["myzset"] = []goredis.Z{
+		{Score: math.Inf(-1), Member: "min"},
+		{Score: 42.5, Member: "mid"},
+		{Score: math.Inf(1), Member: "max"},
+	}
+
+	drv, err := NewRedisDriverWithOptions(&goredis.Options{Addr: srv.addr()}, false)
+	if err != nil {
+		t.Fatalf("NewRedisDriverWithOptions: %v", err)
+	}
+	defer drv.Close()
+	ctx := context.Background()
+
+	res, err := drv.Execute(ctx, driver.QueryRequest{Database: "db0", SQL: `SELECT * FROM "myzset"`})
+	if err != nil {
+		t.Fatalf("Execute SELECT * FROM myzset: %v", err)
+	}
+	if res.Error != "" {
+		t.Fatalf("QueryResult error: %s", res.Error)
+	}
+	if _, err := json.Marshal(res); err != nil {
+		t.Fatalf("json.Marshal(QueryResult) failed with +Inf/-Inf: %v", err)
+	}
+	if len(res.Rows) != 3 {
+		t.Fatalf("expected 3 rows, got %d: %v", len(res.Rows), res.Rows)
+	}
+	if res.Rows[0][0] != "min" || res.Rows[0][1] != "-inf" {
+		t.Errorf("row 0 = %v, want [min -inf]", res.Rows[0])
+	}
+	if res.Rows[1][0] != "mid" || res.Rows[1][1] != 42.5 {
+		t.Errorf("row 1 = %v, want [mid 42.5]", res.Rows[1])
+	}
+	if res.Rows[2][0] != "max" || res.Rows[2][1] != "+inf" {
+		t.Errorf("row 2 = %v, want [max +inf]", res.Rows[2])
+	}
+
+	changes := []driver.RowChange{
+		{Type: "insert", Changes: map[string]any{"member": "neg_inf", "score": "-inf"}},
+		{Type: "insert", Changes: map[string]any{"member": "pos_inf", "score": "+inf"}},
+		{Type: "update", PrimaryKey: map[string]any{"member": "mid"}, Changes: map[string]any{"score": "inf"}},
+	}
+	stmts, err := drv.GenerateDMLPreview("db0", "db0", "myzset", changes)
+	if err != nil {
+		t.Fatalf("GenerateDMLPreview: %v", err)
+	}
+	wantPreview := []string{
+		"ZADD myzset -inf neg_inf",
+		"ZADD myzset +inf pos_inf",
+		"ZADD myzset +inf mid",
+	}
+	if !reflect.DeepEqual(stmts, wantPreview) {
+		t.Errorf("GenerateDMLPreview = %v, want %v", stmts, wantPreview)
+	}
+
+	n, err := drv.ApplyChanges(ctx, "db0", "db0", "myzset", changes)
+	if err != nil || n != 3 {
+		t.Fatalf("ApplyChanges: n=%d err=%v", n, err)
+	}
+
+	var zaddScores []string
+	for _, cmd := range srv.recorded() {
+		if strings.EqualFold(cmd[0], "ZADD") && len(cmd) >= 4 {
+			zaddScores = append(zaddScores, cmd[2]+"="+cmd[3])
+		}
+	}
+	if len(zaddScores) != 3 {
+		t.Fatalf("expected 3 ZADD commands, got %v", zaddScores)
+	}
+	if !strings.EqualFold(zaddScores[0], "-inf=neg_inf") {
+		t.Errorf("zaddScores[0] = %q, want -inf=neg_inf", zaddScores[0])
+	}
+	if !strings.EqualFold(zaddScores[1], "+inf=pos_inf") && !strings.EqualFold(zaddScores[1], "inf=pos_inf") {
+		t.Errorf("zaddScores[1] = %q, want +inf=pos_inf", zaddScores[1])
+	}
+	if !strings.EqualFold(zaddScores[2], "+inf=mid") && !strings.EqualFold(zaddScores[2], "inf=mid") {
+		t.Errorf("zaddScores[2] = %q, want +inf=mid", zaddScores[2])
+	}
+
+	if _, err := parseZSetScore("nan"); err == nil {
+		t.Errorf("expected parseZSetScore('nan') to return error")
+	}
+	if _, err := parseZSetScore("not-a-score"); err == nil {
+		t.Errorf("expected parseZSetScore('not-a-score') to return error")
+	}
+}
+
+func TestDMLPreviewMatchesApplyChangesCommands(t *testing.T) {
+	srv := newMockRedisServer(t)
+	srv.types["myhash"] = "hash"
+	srv.types["mylist"] = "list"
+	srv.lists["mylist"] = []string{"a", "b", "c"}
+	srv.types["myset"] = "set"
+	srv.types["myzset"] = "zset"
+	srv.types["mystream"] = "stream"
+	srv.types["myjson"] = "ReJSON-RL"
+
+	drv, err := NewRedisDriverWithOptions(&goredis.Options{Addr: srv.addr()}, false)
+	if err != nil {
+		t.Fatalf("NewRedisDriverWithOptions: %v", err)
+	}
+	defer drv.Close()
+	ctx := context.Background()
+
+	cases := []struct {
+		name         string
+		table        string
+		changes      []driver.RowChange
+		wantPreviews []string
+		wantCmds     []string
+	}{
+		{
+			name:  "string insert update KEEPTTL and TTL",
+			table: "keys",
+			changes: []driver.RowChange{
+				{Type: "insert", Changes: map[string]any{"key": "s1", "value": "v1"}},
+				{Type: "update", PrimaryKey: map[string]any{"key": "s1"}, Changes: map[string]any{"value": "v2"}},
+				{Type: "update", PrimaryKey: map[string]any{"key": "s1"}, Changes: map[string]any{"ttl": "500ms"}},
+				{Type: "update", PrimaryKey: map[string]any{"key": "s1"}, Changes: map[string]any{"ttl": "no ttl"}},
+				{Type: "delete", PrimaryKey: map[string]any{"key": "s1"}},
+			},
+			wantPreviews: []string{
+				`SET s1 "v1"`,
+				`SET s1 "v2" KEEPTTL`,
+				`PEXPIRE s1 500`,
+				`PERSIST s1`,
+				`DEL s1`,
+			},
+			wantCmds: []string{"SET", "PEXPIRE", "PERSIST", "DEL"},
+		},
+		{
+			name:  "hash insert rename and delete",
+			table: "myhash",
+			changes: []driver.RowChange{
+				{Type: "insert", Changes: map[string]any{"field": "f1", "value": "v1"}},
+				{Type: "update", PrimaryKey: map[string]any{"field": "f1"}, Changes: map[string]any{"field": "f2", "value": "v2"}},
+				{Type: "delete", PrimaryKey: map[string]any{"field": "f2"}},
+			},
+			wantPreviews: []string{
+				`HSET myhash f1 "v1"`,
+				`HSET myhash f2 "v2"; HDEL myhash f1`,
+				`HDEL myhash f2`,
+			},
+			wantCmds: []string{"HSET", "HDEL"},
+		},
+		{
+			name:  "list insert update and delete",
+			table: "mylist",
+			changes: []driver.RowChange{
+				{Type: "insert", Changes: map[string]any{"index": 3, "value": "d"}},
+				{Type: "update", PrimaryKey: map[string]any{"index": 0}, Changes: map[string]any{"value": "a2"}},
+				{Type: "delete", PrimaryKey: map[string]any{"index": 1}},
+			},
+			wantPreviews: []string{
+				`RPUSH mylist "d"`,
+				`LSET mylist 0 "a2"`,
+				`-- remove list item at index 1 from mylist (atomic Lua LSET + LREM)`,
+			},
+			wantCmds: []string{"RPUSH", "LSET"},
+		},
+		{
+			name:  "set insert rename and delete",
+			table: "myset",
+			changes: []driver.RowChange{
+				{Type: "insert", Changes: map[string]any{"member": "m1"}},
+				{Type: "update", PrimaryKey: map[string]any{"member": "m1"}, Changes: map[string]any{"member": "m2"}},
+				{Type: "delete", PrimaryKey: map[string]any{"member": "m2"}},
+			},
+			wantPreviews: []string{
+				`SADD myset m1`,
+				`SREM myset m1; SADD myset m2`,
+				`SREM/ZREM myset m2`,
+			},
+			wantCmds: []string{"SADD", "SREM"},
+		},
+		{
+			name:  "zset insert update and delete",
+			table: "myzset",
+			changes: []driver.RowChange{
+				{Type: "insert", Changes: map[string]any{"member": "z1", "score": 10}},
+				{Type: "update", PrimaryKey: map[string]any{"member": "z1"}, Changes: map[string]any{"member": "z2", "score": "+inf"}},
+				{Type: "delete", PrimaryKey: map[string]any{"member": "z2"}},
+			},
+			wantPreviews: []string{
+				`ZADD myzset 10 z1`,
+				`ZREM myzset z1; ZADD myzset +inf z2`,
+				`SREM/ZREM myzset z2`,
+			},
+			wantCmds: []string{"ZADD", "ZREM"},
+		},
+		{
+			name:  "stream insert and delete",
+			table: "mystream",
+			changes: []driver.RowChange{
+				{Type: "insert", Changes: map[string]any{"id": "*", "fields": `{"k":"v"}`}},
+				{Type: "delete", PrimaryKey: map[string]any{"id": "1-0"}},
+			},
+			wantPreviews: []string{
+				`XADD mystream * {"k":"v"}`,
+				`XDEL mystream 1-0`,
+			},
+			wantCmds: []string{"XADD", "XDEL"},
+		},
+		{
+			name:  "json set and del",
+			table: "myjson",
+			changes: []driver.RowChange{
+				{Type: "update", PrimaryKey: map[string]any{"path": "$.a"}, Changes: map[string]any{"value": "123"}},
+				{Type: "delete", PrimaryKey: map[string]any{"path": "$.a"}},
+			},
+			wantPreviews: []string{
+				`JSON.SET myjson $.a "123"`,
+				`JSON.DEL myjson $.a`,
+			},
+			wantCmds: []string{"JSON.SET", "JSON.DEL"},
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			srv.mu.Lock()
+			srv.commands = nil
+			srv.mu.Unlock()
+
+			previews, err := drv.GenerateDMLPreview("db0", "db0", tc.table, tc.changes)
+			if err != nil {
+				t.Fatalf("GenerateDMLPreview: %v", err)
+			}
+			if !reflect.DeepEqual(previews, tc.wantPreviews) {
+				t.Errorf("previews = %v, want %v", previews, tc.wantPreviews)
+			}
+
+			if _, err := drv.ApplyChanges(ctx, "db0", "db0", tc.table, tc.changes); err != nil {
+				t.Fatalf("ApplyChanges: %v", err)
+			}
+			seen := make(map[string]bool)
+			for _, cmd := range srv.recorded() {
+				seen[strings.ToUpper(cmd[0])] = true
+			}
+			for _, wantCmd := range tc.wantCmds {
+				if !seen[wantCmd] {
+					t.Errorf("expected command %s to be sent, recorded=%v", wantCmd, srv.recorded())
+				}
+			}
+		})
 	}
 }
 

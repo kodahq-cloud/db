@@ -21,6 +21,7 @@ type fakeDB struct {
 	args     [][]driver.Value
 	affected map[string]int64 // statement prefix -> rows affected
 	types    map[string]string
+	version  string
 	commit   int
 	rollback int
 }
@@ -64,7 +65,27 @@ func (s *fakeStmt) Query(args []driver.Value) (driver.Rows, error) {
 	if strings.Contains(s.q, "information_schema.columns") {
 		return &fakeRows{cols: []string{"column_name", "data_type"}, db: s.db}, nil
 	}
+	if s.q == "SELECT VERSION()" && s.db.version != "" {
+		return &fakeSingleRow{col: "version", val: s.db.version}, nil
+	}
 	return &fakeRows{cols: []string{"x"}}, nil
+}
+
+type fakeSingleRow struct {
+	col  string
+	val  string
+	done bool
+}
+
+func (r *fakeSingleRow) Columns() []string { return []string{r.col} }
+func (r *fakeSingleRow) Close() error      { return nil }
+func (r *fakeSingleRow) Next(dest []driver.Value) error {
+	if r.done {
+		return io.EOF
+	}
+	r.done = true
+	dest[0] = r.val
+	return nil
 }
 
 type fakeRows struct {
@@ -324,5 +345,41 @@ func TestApply_SplitsNonHomogeneousInsertBatches(t *testing.T) {
 	want0 := "INSERT INTO `db`.`t` (`a`, `b`) VALUES (?, ?), (?, ?)"
 	if inserts[0] != want0 {
 		t.Errorf("inserts[0] = %q, want %q", inserts[0], want0)
+	}
+}
+
+func TestApply_SpatialAndVector(t *testing.T) {
+	// MySQL 9.0: ST_GeomFromText(?, ?) and STRING_TO_VECTOR(?)
+	fMySQL := &fakeDB{
+		types:   map[string]string{"id": "int", "loc": "point", "emb": "vector"},
+		version: "9.0.1",
+	}
+	_, err := Apply(context.Background(), newDB(t, fMySQL), quote, "db", "places", []drv.RowChange{
+		{Type: "insert", Changes: map[string]any{"id": 1, "loc": "SRID=4326;POINT(106.8 -6.2)", "emb": "[0.1, 0.2]"}},
+		{Type: "update", PrimaryKey: map[string]any{"id": 1}, Changes: map[string]any{"loc": "POINT(1 2)", "emb": "[0.3, 0.4]"}},
+	})
+	if err != nil {
+		t.Fatalf("MySQL Apply: %v", err)
+	}
+	if got := fMySQL.log[0]; got != "INSERT INTO `db`.`places` (`emb`, `id`, `loc`) VALUES (STRING_TO_VECTOR(?), ?, ST_GeomFromText(?, ?))" {
+		t.Errorf("MySQL INSERT = %q", got)
+	}
+	if got := fMySQL.log[1]; got != "UPDATE `db`.`places` SET `emb` = STRING_TO_VECTOR(?), `loc` = ST_GeomFromText(?, ?) WHERE `id` = ?" {
+		t.Errorf("MySQL UPDATE = %q", got)
+	}
+
+	// MariaDB 11.7: VEC_FromText(?)
+	fMaria := &fakeDB{
+		types:   map[string]string{"id": "int", "emb": "vector"},
+		version: "11.7.2-MariaDB",
+	}
+	_, err = Apply(context.Background(), newDB(t, fMaria), quote, "db", "vecs", []drv.RowChange{
+		{Type: "insert", Changes: map[string]any{"id": 1, "emb": "[0.5, 0.6]"}},
+	})
+	if err != nil {
+		t.Fatalf("MariaDB Apply: %v", err)
+	}
+	if got := fMaria.log[0]; got != "INSERT INTO `db`.`vecs` (`emb`, `id`) VALUES (VEC_FromText(?), ?)" {
+		t.Errorf("MariaDB INSERT = %q", got)
 	}
 }

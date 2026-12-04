@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"koda-db/internal/driver"
@@ -26,8 +27,8 @@ type tabSession struct {
 	conn      *sql.Conn
 	connID    int64
 	currentDB string
-	lastUsed  time.Time
-	inTx      bool
+	lastUsed  atomic.Int64
+	inTx      atomic.Bool
 }
 
 // Manager separates metadata/grid operations from per-tab console sessions.
@@ -225,8 +226,9 @@ func (m *Manager) getOrCreateSession(ctx context.Context, tabID string) (*tabSes
 
 	m.mu.Lock()
 	// Evict expired idle sessions that are not in an open transaction.
+	nowNano := now.UnixNano()
 	for id, s := range m.sessions {
-		if id != tabID && !s.inTx && now.Sub(s.lastUsed) > m.idleTimeout {
+		if id != tabID && !s.inTx.Load() && nowNano-s.lastUsed.Load() > m.idleTimeout.Nanoseconds() {
 			toClose = append(toClose, s.conn)
 			delete(m.sessions, id)
 		}
@@ -234,14 +236,15 @@ func (m *Manager) getOrCreateSession(ctx context.Context, tabID string) (*tabSes
 	existing := m.sessions[tabID]
 	if existing == nil && len(m.sessions) >= m.maxSessions {
 		var oldestID string
-		var oldestTime time.Time
+		var oldestNano int64
 		for id, s := range m.sessions {
-			if s.inTx {
+			if s.inTx.Load() {
 				continue
 			}
-			if oldestID == "" || s.lastUsed.Before(oldestTime) {
+			lu := s.lastUsed.Load()
+			if oldestID == "" || lu < oldestNano {
 				oldestID = id
-				oldestTime = s.lastUsed
+				oldestNano = lu
 			}
 		}
 		if oldestID != "" {
@@ -275,8 +278,8 @@ func (m *Manager) getOrCreateSession(ctx context.Context, tabID string) (*tabSes
 		existing.conn = conn
 		existing.connID = queryConnID(ctx, conn)
 		existing.currentDB = m.defaultDB
-		existing.lastUsed = now
-		existing.inTx = false
+		existing.lastUsed.Store(nowNano)
+		existing.inTx.Store(false)
 		existing.mu.Unlock()
 		return existing, true, nil
 	}
@@ -289,8 +292,8 @@ func (m *Manager) getOrCreateSession(ctx context.Context, tabID string) (*tabSes
 		conn:      conn,
 		connID:    queryConnID(ctx, conn),
 		currentDB: m.defaultDB,
-		lastUsed:  now,
 	}
+	sess.lastUsed.Store(nowNano)
 	m.mu.Lock()
 	// Another goroutine may have raced for the same tabID.
 	if race, ok := m.sessions[tabID]; ok {
@@ -317,7 +320,7 @@ func (m *Manager) Execute(ctx context.Context, req driver.QueryRequest, targetDB
 
 	sess.mu.Lock()
 	defer sess.mu.Unlock()
-	sess.lastUsed = time.Now()
+	sess.lastUsed.Store(time.Now().UnixNano())
 
 	if req.ExecutionID != "" && sess.connID > 0 {
 		m.trackConnID(req.ExecutionID, sess.connID)
@@ -406,7 +409,7 @@ func (m *Manager) BeginTxForTab(ctx context.Context, tabID, targetDB string) (*s
 
 	sess.mu.Lock()
 	defer sess.mu.Unlock()
-	sess.lastUsed = time.Now()
+	sess.lastUsed.Store(time.Now().UnixNano())
 
 	if targetDB != "" && targetDB != sess.currentDB {
 		if _, err := sess.conn.ExecContext(ctx, fmt.Sprintf("USE %s", quoteIdent(targetDB))); err != nil {
@@ -425,7 +428,7 @@ func (m *Manager) BeginTxForTab(ctx context.Context, tabID, targetDB string) (*s
 		}
 		return nil, err
 	}
-	sess.inTx = true
+	sess.inTx.Store(true)
 	return tx, nil
 }
 
@@ -441,8 +444,8 @@ func (m *Manager) TxEnded(tabID string) {
 		return
 	}
 	sess.mu.Lock()
-	sess.inTx = false
-	sess.lastUsed = time.Now()
+	sess.inTx.Store(false)
+	sess.lastUsed.Store(time.Now().UnixNano())
 	sess.mu.Unlock()
 }
 

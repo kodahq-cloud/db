@@ -14,6 +14,8 @@ import {
   Play,
   Square,
   AlertTriangle,
+  Code,
+  Upload,
 } from 'lucide-react';
 import { QueryService } from '../../../bindings/koda-db/internal/services';
 import { alertError, alertSuccess, confirmDialog } from '../../stores/useAlertStore';
@@ -52,7 +54,25 @@ interface PrefixMemorySummary {
   sharePct: number;
 }
 
-const DIAGNOSTIC_TABS = ['Overview', 'Slowlog', 'Memory / Big Keys'] as const;
+interface RedisFunctionDef {
+  name: string;
+  description: string;
+  flags: string[];
+}
+
+interface RedisFunctionLibrary {
+  libraryName: string;
+  engine: string;
+  functions: RedisFunctionDef[];
+  libraryCode: string;
+}
+
+interface RedisFunctionStats {
+  engines: Record<string, { librariesCount: number; functionsCount: number }>;
+  runningScript: string | null;
+}
+
+const DIAGNOSTIC_TABS = ['Overview', 'Slowlog', 'Memory / Big Keys', 'Functions (Lua)'] as const;
 
 function formatBytes(bytes: number | null | undefined): string {
   if (bytes == null || Number.isNaN(bytes)) return 'N/A';
@@ -122,6 +142,98 @@ function parseSlowlogRow(row: any[] | null): SlowlogEntry | null {
   };
 }
 
+function tryParseJson(val: any): any {
+  if (typeof val !== 'string') return val;
+  const t = val.trim();
+  if ((t.startsWith('[') && t.endsWith(']')) || (t.startsWith('{') && t.endsWith('}'))) {
+    try {
+      return JSON.parse(t);
+    } catch {
+      return val;
+    }
+  }
+  return val;
+}
+
+function kvToObject(raw: any): Record<string, any> {
+  const val = tryParseJson(raw);
+  if (Array.isArray(val)) {
+    const obj: Record<string, any> = {};
+    for (let i = 0; i + 1 < val.length; i += 2) {
+      obj[String(val[i])] = val[i + 1];
+    }
+    return obj;
+  }
+  if (val && typeof val === 'object') {
+    return val as Record<string, any>;
+  }
+  return {};
+}
+
+function parseFunctionListRows(rows: any[][]): RedisFunctionLibrary[] {
+  if (!Array.isArray(rows)) return [];
+  const libs: RedisFunctionLibrary[] = [];
+  for (const row of rows) {
+    if (!Array.isArray(row) || row.length === 0) continue;
+    const raw = row.length >= 2 ? row[1] : row[0];
+    const obj = kvToObject(raw);
+    const libraryName = String(obj.library_name ?? '').trim();
+    if (!libraryName) continue;
+    const engine = String(obj.engine ?? 'LUA');
+    const libraryCode = obj.library_code != null && obj.library_code !== '(nil)' ? String(obj.library_code) : '';
+    const rawFuncs = Array.isArray(tryParseJson(obj.functions)) ? tryParseJson(obj.functions) : [];
+    const functions: RedisFunctionDef[] = rawFuncs.map((f: any) => {
+      const fObj = kvToObject(f);
+      const rawFlags = tryParseJson(fObj.flags);
+      return {
+        name: String(fObj.name ?? ''),
+        description: fObj.description && fObj.description !== '(nil)' ? String(fObj.description) : '',
+        flags: Array.isArray(rawFlags) ? rawFlags.map(String) : [],
+      };
+    });
+    libs.push({ libraryName, engine, functions, libraryCode });
+  }
+  return libs;
+}
+
+function parseFunctionStatsRows(rows: any[][]): RedisFunctionStats {
+  const stats: RedisFunctionStats = { engines: {}, runningScript: null };
+  if (!Array.isArray(rows) || rows.length === 0) return stats;
+
+  const kv: Record<string, any> = {};
+  const firstKey = String(rows[0]?.[0] ?? '');
+  if (firstKey === 'engines' || firstKey === 'running_script') {
+    for (const row of rows) {
+      if (Array.isArray(row) && row.length >= 2) {
+        kv[String(row[0])] = row[1];
+      }
+    }
+  } else {
+    for (let i = 0; i + 1 < rows.length; i += 2) {
+      const k = String(rows[i]?.[1] ?? rows[i]?.[0] ?? '');
+      const v = rows[i + 1]?.[1] ?? rows[i + 1]?.[0];
+      if (k) kv[k] = v;
+    }
+  }
+
+  if (kv.running_script && kv.running_script !== '(nil)' && kv.running_script !== 'null') {
+    const rs = tryParseJson(kv.running_script);
+    if (rs != null) {
+      stats.runningScript = typeof rs === 'string' ? rs : JSON.stringify(rs);
+    }
+  }
+
+  const enginesObj = kvToObject(kv.engines);
+  for (const [engName, engVal] of Object.entries(enginesObj)) {
+    const eObj = kvToObject(engVal);
+    stats.engines[engName] = {
+      librariesCount: Number(eObj.libraries_count ?? 0) || 0,
+      functionsCount: Number(eObj.functions_count ?? 0) || 0,
+    };
+  }
+  return stats;
+}
+
 export const RedisInfoModal: React.FC<RedisInfoModalProps> = ({
   isOpen,
   onClose,
@@ -153,6 +265,22 @@ export const RedisInfoModal: React.FC<RedisInfoModalProps> = ({
   const [memoryFilter, setMemoryFilter] = useState('');
   const [memoryProgress, setMemoryProgress] = useState<{ scanned: number; total: number } | null>(null);
   const memoryCancelRef = useRef(false);
+
+  // Functions (Lua) state (Redis 7+)
+  const [functionsLoading, setFunctionsLoading] = useState(false);
+  const [functionsError, setFunctionsError] = useState<string | null>(null);
+  const [functionsLoadedForConn, setFunctionsLoadedForConn] = useState<string | null>(null);
+  const [functionLibraries, setFunctionLibraries] = useState<RedisFunctionLibrary[]>([]);
+  const [functionStats, setFunctionStats] = useState<RedisFunctionStats | null>(null);
+  const [selectedLibraryName, setSelectedLibraryName] = useState<string | null>(null);
+  const [functionFilter, setFunctionFilter] = useState('');
+  const [showLoadFunctionForm, setShowLoadFunctionForm] = useState(false);
+  const [loadFunctionCode, setLoadFunctionCode] = useState(
+    `#!lua name=mylib\nredis.register_function('hello', function(keys, args)\n  return 'Hello from Redis Lua Function'\nend)`
+  );
+  const [loadFunctionReplace, setLoadFunctionReplace] = useState(true);
+  const [isLoadingFunction, setIsLoadingFunction] = useState(false);
+  const [deletingLibrary, setDeletingLibrary] = useState<string | null>(null);
 
   const fetchInfo = async () => {
     if (!connectionId) return;
@@ -415,6 +543,121 @@ export const RedisInfoModal: React.FC<RedisInfoModalProps> = ({
     [connectionId, memoryDb]
   );
 
+  const fetchFunctions = useCallback(async () => {
+    if (!connectionId) return;
+    setFunctionsLoading(true);
+    setFunctionsError(null);
+    try {
+      const [listRes, statsRes] = await Promise.all([
+        QueryService.ExecuteQuery({
+          executionId: 'fn-list-' + Date.now(),
+          connectionId,
+          database: 'db0',
+          sql: 'FUNCTION LIST WITHCODE',
+          limit: 500,
+          offset: 0,
+        } as any),
+        QueryService.ExecuteQuery({
+          executionId: 'fn-stats-' + Date.now(),
+          connectionId,
+          database: 'db0',
+          sql: 'FUNCTION STATS',
+          limit: 100,
+          offset: 0,
+        } as any).catch(() => null),
+      ]);
+
+      if (listRes?.error) {
+        setFunctionsError(listRes.error);
+        setFunctionLibraries([]);
+        setFunctionStats(null);
+        return;
+      }
+
+      const libs = parseFunctionListRows((listRes?.rows || []) as any[][]);
+      setFunctionLibraries(libs);
+      setFunctionsLoadedForConn(connectionId);
+      setSelectedLibraryName((prev) =>
+        prev && libs.some((l) => l.libraryName === prev) ? prev : libs[0]?.libraryName ?? null
+      );
+
+      if (statsRes && !statsRes.error && statsRes.rows) {
+        setFunctionStats(parseFunctionStatsRows(statsRes.rows as any[][]));
+      } else {
+        setFunctionStats(null);
+      }
+    } catch (e: any) {
+      setFunctionsError(e?.message || 'Error fetching Redis Lua functions');
+    } finally {
+      setFunctionsLoading(false);
+    }
+  }, [connectionId]);
+
+  const handleLoadFunctionLibrary = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isReadOnly || !connectionId) return;
+    const code = loadFunctionCode.trim();
+    if (!code) {
+      alertError('Function library code cannot be empty.');
+      return;
+    }
+    setIsLoadingFunction(true);
+    try {
+      const sql = `FUNCTION LOAD ${loadFunctionReplace ? 'REPLACE ' : ''}${quoteRedisArg(code)}`;
+      const res = await QueryService.ExecuteQuery({
+        executionId: 'fn-load-' + Date.now(),
+        connectionId,
+        database: 'db0',
+        sql,
+        limit: 10,
+        offset: 0,
+      } as any);
+      if (res?.error) {
+        alertError(`Failed to load function library: ${res.error}`);
+        return;
+      }
+      alertSuccess('Lua function library loaded.');
+      setShowLoadFunctionForm(false);
+      await fetchFunctions();
+    } catch (err: any) {
+      alertError(err?.message || 'Failed to load function library');
+    } finally {
+      setIsLoadingFunction(false);
+    }
+  };
+
+  const handleDeleteFunctionLibrary = async (libName: string) => {
+    if (isReadOnly || !connectionId) return;
+    const confirmed = await confirmDialog({
+      title: 'Delete Function Library',
+      message: `Delete Redis Lua function library "${libName}" (\`FUNCTION DELETE\`)?`,
+      confirmLabel: 'Delete Library',
+    });
+    if (!confirmed) return;
+
+    setDeletingLibrary(libName);
+    try {
+      const res = await QueryService.ExecuteQuery({
+        executionId: 'fn-del-' + Date.now(),
+        connectionId,
+        database: 'db0',
+        sql: `FUNCTION DELETE ${quoteRedisArg(libName)}`,
+        limit: 10,
+        offset: 0,
+      } as any);
+      if (res?.error) {
+        alertError(`Failed to delete library "${libName}": ${res.error}`);
+        return;
+      }
+      alertSuccess(`Library "${libName}" deleted.`);
+      await fetchFunctions();
+    } catch (err: any) {
+      alertError(err?.message || 'Failed to delete library');
+    } finally {
+      setDeletingLibrary(null);
+    }
+  };
+
   useEffect(() => {
     if (isOpen) {
       fetchInfo();
@@ -433,6 +676,12 @@ export const RedisInfoModal: React.FC<RedisInfoModalProps> = ({
       !memoryScanning
     ) {
       scanMemoryKeys('0', false);
+    } else if (
+      selectedSection === 'Functions (Lua)' &&
+      functionsLoadedForConn !== connectionId &&
+      !functionsLoading
+    ) {
+      fetchFunctions();
     }
   }, [
     isOpen,
@@ -442,8 +691,11 @@ export const RedisInfoModal: React.FC<RedisInfoModalProps> = ({
     slowlogLoading,
     memoryLoadedForConn,
     memoryScanning,
+    functionsLoadedForConn,
+    functionsLoading,
     fetchSlowlog,
     scanMemoryKeys,
+    fetchFunctions,
   ]);
 
   // Key stats extraction
@@ -566,6 +818,8 @@ export const RedisInfoModal: React.FC<RedisInfoModalProps> = ({
       fetchSlowlog();
     } else if (selectedSection === 'Memory / Big Keys') {
       scanMemoryKeys('0', false);
+    } else if (selectedSection === 'Functions (Lua)') {
+      fetchFunctions();
     } else {
       fetchInfo();
     }
@@ -575,7 +829,9 @@ export const RedisInfoModal: React.FC<RedisInfoModalProps> = ({
       ? slowlogLoading
       : selectedSection === 'Memory / Big Keys'
         ? memoryScanning
-        : loading;
+        : selectedSection === 'Functions (Lua)'
+          ? functionsLoading
+          : loading;
 
   return (
     <div
@@ -644,6 +900,7 @@ export const RedisInfoModal: React.FC<RedisInfoModalProps> = ({
                   {tab === 'Overview' && <Activity className="h-3.5 w-3.5 shrink-0" />}
                   {tab === 'Slowlog' && <Clock className="h-3.5 w-3.5 shrink-0" />}
                   {tab === 'Memory / Big Keys' && <BarChart3 className="h-3.5 w-3.5 shrink-0" />}
+                  {tab === 'Functions (Lua)' && <Code className="h-3.5 w-3.5 shrink-0" />}
                   <span className="truncate">{tab}</span>
                 </span>
                 {tab === 'Slowlog' && slowlogTotalLen !== null && (
@@ -651,6 +908,9 @@ export const RedisInfoModal: React.FC<RedisInfoModalProps> = ({
                 )}
                 {tab === 'Memory / Big Keys' && memorySamples.length > 0 && (
                   <span className="text-[10px] text-zinc-500 font-mono">{memorySamples.length}</span>
+                )}
+                {tab === 'Functions (Lua)' && functionLibraries.length > 0 && (
+                  <span className="text-[10px] text-zinc-500 font-mono">{functionLibraries.length}</span>
                 )}
               </button>
             ))}
@@ -1110,6 +1370,255 @@ export const RedisInfoModal: React.FC<RedisInfoModalProps> = ({
                     </table>
                   </div>
                 </div>
+              </div>
+            ) : selectedSection === 'Functions (Lua)' ? (
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h4 className="text-xs font-semibold text-zinc-200 uppercase tracking-wider flex items-center gap-2">
+                      <span>Redis 7+ Lua Functions &amp; Libraries</span>
+                      {functionStats &&
+                        Object.entries(functionStats.engines).map(([eng, st]) => (
+                          <span
+                            key={eng}
+                            className="px-1.5 py-0.5 rounded bg-purple-500/15 text-purple-300 border border-purple-500/30 font-mono text-[10px] normal-case"
+                          >
+                            {eng}: {st.librariesCount} libs · {st.functionsCount} funcs
+                          </span>
+                        ))}
+                    </h4>
+                    <p className="text-[11px] text-zinc-500 mt-0.5">
+                      Inspected via <span className="font-mono text-zinc-400">FUNCTION LIST WITHCODE</span> &amp;{' '}
+                      <span className="font-mono text-zinc-400">FUNCTION STATS</span>
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <div className="relative w-48">
+                      <Search className="h-3.5 w-3.5 text-zinc-500 absolute left-2.5 top-1.5" />
+                      <input
+                        type="text"
+                        placeholder="Filter libraries/funcs..."
+                        value={functionFilter}
+                        onChange={(e) => setFunctionFilter(e.target.value)}
+                        className="w-full bg-[#101115] border border-[#272932] focus:border-blue-500 pl-8 pr-2.5 py-1 text-xs text-white rounded-lg outline-none font-mono"
+                      />
+                    </div>
+                    {!isReadOnly ? (
+                      <button
+                        type="button"
+                        onClick={() => setShowLoadFunctionForm((v) => !v)}
+                        className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-600/20 hover:bg-blue-600/30 text-blue-300 border border-blue-500/30 text-xs font-medium cursor-pointer transition-colors"
+                      >
+                        <Upload className="h-3.5 w-3.5" />
+                        <span>{showLoadFunctionForm ? 'Cancel Load' : 'Load Library'}</span>
+                      </button>
+                    ) : (
+                      <span className="px-2 py-1 rounded bg-zinc-800/80 text-zinc-400 text-[10px] font-mono border border-zinc-700/60">
+                        Read-Only
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                {functionStats?.runningScript && (
+                  <div className="p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs font-mono">
+                    Running script: {functionStats.runningScript}
+                  </div>
+                )}
+
+                {showLoadFunctionForm && !isReadOnly && (
+                  <form
+                    onSubmit={handleLoadFunctionLibrary}
+                    className="rounded-lg border border-blue-500/30 bg-[#121318] p-3.5 space-y-3"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-semibold text-zinc-200">
+                        Load Lua Library (<span className="font-mono text-blue-300">FUNCTION LOAD</span>)
+                      </span>
+                      <label className="flex items-center gap-1.5 text-[11px] text-zinc-300 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={loadFunctionReplace}
+                          onChange={(e) => setLoadFunctionReplace(e.target.checked)}
+                          className="rounded"
+                        />
+                        <span className="font-mono">REPLACE</span>
+                      </label>
+                    </div>
+                    <textarea
+                      rows={6}
+                      value={loadFunctionCode}
+                      onChange={(e) => setLoadFunctionCode(e.target.value)}
+                      placeholder="#!lua name=mylib&#10;redis.register_function('myfunc', function(keys, args) return 'ok' end)"
+                      className="w-full bg-[#0d0e12] border border-[#272932] focus:border-blue-500 rounded-lg p-2.5 text-xs text-zinc-100 font-mono outline-none resize-y"
+                      spellCheck={false}
+                    />
+                    <div className="flex items-center justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setShowLoadFunctionForm(false)}
+                        className="px-3 py-1 rounded text-xs text-zinc-400 hover:text-zinc-200 cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={isLoadingFunction}
+                        className="flex items-center gap-1.5 px-3 py-1 rounded bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white text-xs font-medium cursor-pointer"
+                      >
+                        <Upload className="h-3.5 w-3.5" />
+                        <span>{isLoadingFunction ? 'Loading...' : 'Execute FUNCTION LOAD'}</span>
+                      </button>
+                    </div>
+                  </form>
+                )}
+
+                {functionsError ? (
+                  <div className="p-3 rounded-lg bg-rose-950/30 border border-rose-500/30 text-rose-200 text-xs flex items-start gap-2">
+                    <AlertTriangle className="h-4 w-4 text-rose-400 shrink-0 mt-0.5" />
+                    <div>
+                      <div className="font-semibold">Unable to load Redis Functions</div>
+                      <div className="text-[11px] text-rose-300/80 font-mono mt-0.5">{functionsError}</div>
+                      <div className="text-[11px] text-zinc-400 mt-1">
+                        Requires Redis 7.0+ / Valkey with Functions support.
+                      </div>
+                    </div>
+                  </div>
+                ) : functionsLoading && functionLibraries.length === 0 ? (
+                  <div className="py-10 text-center text-xs text-zinc-500 font-mono">
+                    Loading Lua function libraries...
+                  </div>
+                ) : (() => {
+                  const q = functionFilter.trim().toLowerCase();
+                  const filteredLibs = functionLibraries.filter((lib) =>
+                    q
+                      ? lib.libraryName.toLowerCase().includes(q) ||
+                        lib.functions.some((f) => f.name.toLowerCase().includes(q))
+                      : true
+                  );
+                  if (filteredLibs.length === 0) {
+                    return (
+                      <div className="py-10 text-center text-xs text-zinc-500 border border-[#272932] rounded-lg bg-[#121318]">
+                        {functionLibraries.length === 0
+                          ? 'No Lua function libraries registered on this server.'
+                          : `No libraries matching "${functionFilter}".`}
+                      </div>
+                    );
+                  }
+                  const activeLib =
+                    filteredLibs.find((l) => l.libraryName === selectedLibraryName) || filteredLibs[0];
+                  return (
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                      <div className="space-y-1.5">
+                        {filteredLibs.map((lib) => {
+                          const isSelected = activeLib?.libraryName === lib.libraryName;
+                          return (
+                            <div
+                              key={lib.libraryName}
+                              onClick={() => setSelectedLibraryName(lib.libraryName)}
+                              className={`p-2.5 rounded-lg border cursor-pointer transition-colors ${
+                                isSelected
+                                  ? 'border-blue-500/50 bg-blue-500/10'
+                                  : 'border-[#272932] bg-[#121318] hover:bg-[#181922]'
+                              }`}
+                            >
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="font-mono text-xs font-semibold text-zinc-100 truncate">
+                                  {lib.libraryName}
+                                </span>
+                                <span className="px-1.5 py-0.5 rounded bg-[#1e2029] text-[10px] font-mono text-purple-300 shrink-0">
+                                  {lib.engine}
+                                </span>
+                              </div>
+                              <div className="flex items-center justify-between mt-1.5 text-[10px] text-zinc-400 font-mono">
+                                <span>{lib.functions.length} function(s)</span>
+                                {!isReadOnly && (
+                                  <button
+                                    type="button"
+                                    disabled={deletingLibrary === lib.libraryName}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleDeleteFunctionLibrary(lib.libraryName);
+                                    }}
+                                    className="text-zinc-500 hover:text-rose-400 p-0.5 cursor-pointer disabled:opacity-40"
+                                    title={`Delete library ${lib.libraryName}`}
+                                  >
+                                    <Trash2 className="h-3 w-3" />
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      {activeLib && (
+                        <div className="md:col-span-2 space-y-3">
+                          <div className="rounded-lg border border-[#272932] bg-[#121318] p-3 space-y-2">
+                            <div className="text-xs font-semibold text-zinc-200 flex items-center justify-between">
+                              <span className="font-mono">{activeLib.libraryName} — Registered Functions</span>
+                              <span className="text-[10px] text-zinc-500 font-mono">
+                                {activeLib.functions.length} total
+                              </span>
+                            </div>
+                            {activeLib.functions.length === 0 ? (
+                              <div className="text-[11px] text-zinc-500">No functions listed.</div>
+                            ) : (
+                              <div className="divide-y divide-[#1e2029]">
+                                {activeLib.functions.map((fn) => (
+                                  <div key={fn.name} className="py-1.5 flex items-start justify-between gap-2">
+                                    <div>
+                                      <div className="font-mono text-xs text-emerald-300 font-semibold">
+                                        {fn.name}
+                                      </div>
+                                      {fn.description && (
+                                        <div className="text-[11px] text-zinc-400 mt-0.5">{fn.description}</div>
+                                      )}
+                                    </div>
+                                    <div className="flex flex-wrap gap-1 justify-end">
+                                      {fn.flags.map((fl) => (
+                                        <span
+                                          key={fl}
+                                          className="px-1.5 py-0.5 rounded bg-blue-500/15 text-blue-300 border border-blue-500/30 font-mono text-[10px]"
+                                        >
+                                          {fl}
+                                        </span>
+                                      ))}
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+
+                          <div className="rounded-lg border border-[#272932] bg-[#121318] overflow-hidden">
+                            <div className="px-3 py-2 border-b border-[#272932] bg-[#16171f] flex items-center justify-between">
+                              <span className="text-[11px] font-semibold text-zinc-300 font-mono">
+                                Library Source Code (WITHCODE)
+                              </span>
+                              {activeLib.libraryCode && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    navigator.clipboard?.writeText(activeLib.libraryCode);
+                                    alertSuccess('Library code copied to clipboard.');
+                                  }}
+                                  className="text-[10px] text-blue-400 hover:text-blue-300 font-medium cursor-pointer"
+                                >
+                                  Copy Code
+                                </button>
+                              )}
+                            </div>
+                            <pre className="p-3 text-[11px] font-mono text-zinc-200 overflow-x-auto max-h-72 whitespace-pre-wrap break-words">
+                              {activeLib.libraryCode || '-- (no source code returned)'}
+                            </pre>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
               </div>
             ) : (
               /* Specific Section Key-Value Table */

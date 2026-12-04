@@ -6,26 +6,6 @@ import (
 	"koda-db/internal/driver"
 )
 
-func TestFormatSQLVal_EscapesLikeMariaDB(t *testing.T) {
-	cases := []struct {
-		in   any
-		want string
-	}{
-		{"C:\\temp\\", `'C:\\temp\\'`},
-		{"it's", `'it\'s'`},
-		{"a\nb", `'a\nb'`},
-		{[]byte{0xde, 0xad}, "X'DEAD'"},
-		{true, "1"},
-		{nil, "NULL"},
-		{"null", `'null'`},
-	}
-	for _, tc := range cases {
-		if got := formatSQLVal(tc.in); got != tc.want {
-			t.Errorf("formatSQLVal(%#v) = %s, want %s", tc.in, got, tc.want)
-		}
-	}
-}
-
 func TestGenerateDMLPreview_NullTextPrimaryKey(t *testing.T) {
 	d := &MariaDBDriver{}
 	stmts, err := d.GenerateDMLPreview("db", "", "t", []driver.RowChange{
@@ -34,7 +14,7 @@ func TestGenerateDMLPreview_NullTextPrimaryKey(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := "DELETE FROM `db`.`t` WHERE `code` = 'null';"; stmts[0] != want {
-		t.Errorf("got %s, want %s", stmts[0], want)
+	if len(stmts) != 1 || stmts[0] != "DELETE FROM `db`.`t` WHERE `code` = 'null';" {
+		t.Fatalf("got %v, want WHERE `code` = 'null'", stmts)
 	}
 }

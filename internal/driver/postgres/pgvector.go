@@ -3,6 +3,7 @@ package postgres
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"regexp"
 	"strconv"
@@ -281,6 +282,9 @@ func (p *PostgresDriver) GetPgVectorStatus(ctx context.Context, database string)
 		JOIN pg_namespace n ON n.oid = e.extnamespace
 		WHERE e.extname = 'vector'
 		LIMIT 1;`).Scan(&extVer, &extSchema)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return nil, err
+	}
 	if err == nil && extVer.Valid {
 		status.Installed = true
 		status.InstalledVersion = extVer.String
@@ -289,31 +293,48 @@ func (p *PostgresDriver) GetPgVectorStatus(ctx context.Context, database string)
 	}
 
 	var defVer sql.NullString
-	if err := db.QueryRowContext(ctx, `SELECT default_version FROM pg_available_extensions WHERE name = 'vector' LIMIT 1;`).Scan(&defVer); err == nil && defVer.Valid {
+	err = db.QueryRowContext(ctx, `SELECT default_version FROM pg_available_extensions WHERE name = 'vector' LIMIT 1;`).Scan(&defVer)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return nil, err
+	}
+	if err == nil && defVer.Valid {
 		status.DefaultVersion = defVer.String
 	}
 
 	var trgmCount int
-	if err := db.QueryRowContext(ctx, `SELECT count(*) FROM pg_extension WHERE extname = 'pg_trgm';`).Scan(&trgmCount); err == nil && trgmCount > 0 {
+	if err := db.QueryRowContext(ctx, `SELECT count(*) FROM pg_extension WHERE extname = 'pg_trgm';`).Scan(&trgmCount); err != nil {
+		return nil, err
+	}
+	if trgmCount > 0 {
 		status.HasPgTrgm = true
 	}
 
 	return status, nil
 }
 
-func (p *PostgresDriver) InstallOrUpgradePgVector(ctx context.Context, database, action string) (*PgVectorStatus, error) {
+func buildInstallOrUpgradePgVectorSQL(action, schema string) string {
+	switch strings.ToLower(strings.TrimSpace(action)) {
+	case "upgrade", "update":
+		return `ALTER EXTENSION vector UPDATE;`
+	default:
+		if targetSchema := strings.TrimSpace(schema); targetSchema != "" {
+			return fmt.Sprintf(`CREATE EXTENSION IF NOT EXISTS vector SCHEMA %s;`, quoteIdent(targetSchema))
+		}
+		return `CREATE EXTENSION IF NOT EXISTS vector;`
+	}
+}
+
+func (p *PostgresDriver) InstallOrUpgradePgVector(ctx context.Context, database, action string, schema ...string) (*PgVectorStatus, error) {
 	db, err := p.dbFor(database)
 	if err != nil {
 		return nil, err
 	}
 
-	var stmt string
-	switch strings.ToLower(strings.TrimSpace(action)) {
-	case "upgrade", "update":
-		stmt = `ALTER EXTENSION vector UPDATE;`
-	default:
-		stmt = `CREATE EXTENSION IF NOT EXISTS vector;`
+	targetSchema := ""
+	if len(schema) > 0 {
+		targetSchema = schema[0]
 	}
+	stmt := buildInstallOrUpgradePgVectorSQL(action, targetSchema)
 	if _, err := db.ExecContext(ctx, stmt); err != nil {
 		return nil, err
 	}
@@ -336,11 +357,14 @@ func (p *PostgresDriver) GetTableVectorOverview(ctx context.Context, database, s
 		RowEstimate: -1,
 	}
 
-	_ = db.QueryRowContext(ctx, `
+	err = db.QueryRowContext(ctx, `
 		SELECT GREATEST(COALESCE(c.reltuples::bigint, -1), -1)
 		FROM pg_catalog.pg_class c
 		JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
 		WHERE n.nspname = $1 AND c.relname = $2;`, schema, table).Scan(&overview.RowEstimate)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return nil, err
+	}
 
 	colRows, err := db.QueryContext(ctx, `
 		SELECT a.attname, pg_catalog.format_type(a.atttypid, a.atttypmod) AS full_type, t.typname, a.atttypmod
@@ -350,26 +374,31 @@ func (p *PostgresDriver) GetTableVectorOverview(ctx context.Context, database, s
 		JOIN pg_catalog.pg_type t ON t.oid = a.atttypid
 		WHERE n.nspname = $1 AND c.relname = $2 AND a.attnum > 0 AND NOT a.attisdropped
 		ORDER BY a.attnum;`, schema, table)
-	if err == nil {
-		defer colRows.Close()
-		for colRows.Next() {
-			var name, fullType, typName string
-			var atttypmod int
-			if colRows.Scan(&name, &fullType, &typName, &atttypmod) == nil {
-				kind, dims, ok := pgVectorKindFromType(typName, atttypmod)
-				if !ok {
-					kind, dims, ok = parsePgVectorColType(fullType)
-				}
-				if ok {
-					overview.Columns = append(overview.Columns, PgVectorColumnInfo{
-						Name:     name,
-						DataType: fullType,
-						Kind:     kind,
-						Dims:     dims,
-					})
-				}
-			}
+	if err != nil {
+		return nil, err
+	}
+	defer colRows.Close()
+	for colRows.Next() {
+		var name, fullType, typName string
+		var atttypmod int
+		if err := colRows.Scan(&name, &fullType, &typName, &atttypmod); err != nil {
+			return nil, err
 		}
+		kind, dims, ok := pgVectorKindFromType(typName, atttypmod)
+		if !ok {
+			kind, dims, ok = parsePgVectorColType(fullType)
+		}
+		if ok {
+			overview.Columns = append(overview.Columns, PgVectorColumnInfo{
+				Name:     name,
+				DataType: fullType,
+				Kind:     kind,
+				Dims:     dims,
+			})
+		}
+	}
+	if err := colRows.Err(); err != nil {
+		return nil, err
 	}
 
 	idxRows, err := db.QueryContext(ctx, `
@@ -388,16 +417,21 @@ func (p *PostgresDriver) GetTableVectorOverview(ctx context.Context, database, s
 		LEFT JOIN pg_catalog.pg_stat_user_indexes st ON st.indexrelid = i.oid
 		WHERE n.nspname = $1 AND t.relname = $2 AND am.amname IN ('hnsw', 'ivfflat')
 		ORDER BY i.relname;`, schema, table)
-	if err == nil {
-		defer idxRows.Close()
-		for idxRows.Next() {
-			var iName, amName, def, sizePretty string
-			var isValid bool
-			var idxScan int64
-			if idxRows.Scan(&iName, &amName, &def, &isValid, &sizePretty, &idxScan) == nil {
-				overview.Indexes = append(overview.Indexes, parsePgVectorIndexDef(iName, amName, def, isValid, sizePretty, idxScan))
-			}
+	if err != nil {
+		return nil, err
+	}
+	defer idxRows.Close()
+	for idxRows.Next() {
+		var iName, amName, def, sizePretty string
+		var isValid bool
+		var idxScan int64
+		if err := idxRows.Scan(&iName, &amName, &def, &isValid, &sizePretty, &idxScan); err != nil {
+			return nil, err
 		}
+		overview.Indexes = append(overview.Indexes, parsePgVectorIndexDef(iName, amName, def, isValid, sizePretty, idxScan))
+	}
+	if err := idxRows.Err(); err != nil {
+		return nil, err
 	}
 
 	progRows, err := db.QueryContext(ctx, `
@@ -413,19 +447,24 @@ func (p *PostgresDriver) GetTableVectorOverview(ctx context.Context, database, s
 		JOIN pg_catalog.pg_namespace n ON n.oid = tc.relnamespace
 		LEFT JOIN pg_catalog.pg_class ic ON ic.oid = p.index_relid
 		WHERE n.nspname = $1 AND tc.relname = $2;`, schema, table)
-	if err == nil {
-		defer progRows.Close()
-		for progRows.Next() {
-			var info PgVectorProgressInfo
-			if progRows.Scan(&info.IndexName, &info.Phase, &info.TuplesDone, &info.TuplesTotal, &info.BlocksDone, &info.BlocksTotal) == nil {
-				if info.TuplesTotal > 0 {
-					info.Percent = float64(info.TuplesDone) * 100.0 / float64(info.TuplesTotal)
-				} else if info.BlocksTotal > 0 {
-					info.Percent = float64(info.BlocksDone) * 100.0 / float64(info.BlocksTotal)
-				}
-				overview.InProgress = append(overview.InProgress, info)
-			}
+	if err != nil {
+		return nil, err
+	}
+	defer progRows.Close()
+	for progRows.Next() {
+		var info PgVectorProgressInfo
+		if err := progRows.Scan(&info.IndexName, &info.Phase, &info.TuplesDone, &info.TuplesTotal, &info.BlocksDone, &info.BlocksTotal); err != nil {
+			return nil, err
 		}
+		if info.TuplesTotal > 0 {
+			info.Percent = float64(info.TuplesDone) * 100.0 / float64(info.TuplesTotal)
+		} else if info.BlocksTotal > 0 {
+			info.Percent = float64(info.BlocksDone) * 100.0 / float64(info.BlocksTotal)
+		}
+		overview.InProgress = append(overview.InProgress, info)
+	}
+	if err := progRows.Err(); err != nil {
+		return nil, err
 	}
 
 	return overview, nil

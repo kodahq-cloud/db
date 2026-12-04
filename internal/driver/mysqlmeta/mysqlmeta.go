@@ -160,8 +160,14 @@ func IsBinaryType(typeName string) bool {
 	return false
 }
 
-// FormatRead converts raw bytes of a binary or BIT column into a value the UI can show and send
-// back unchanged: binary becomes "0x<hex>", BIT becomes a number (a string above 2^53).
+// FormatRead converts raw bytes of a binary, BIT, spatial, or VECTOR column into a value
+// the UI can show and send back:
+//   - BIT becomes a number (or string above 2^53)
+//   - Spatial types (POINT, POLYGON, GEOMETRY, ...) become WKT (with "SRID=<n>;" if SRID != 0),
+//     falling back to "0x<hex>" if bytes cannot be decoded
+//   - VECTOR becomes "[f1, f2, ...]", falling back to "0x<hex>" on invalid byte length
+//   - Binary types become "0x<hex>"
+//
 // ok is false for any other type, so the caller keeps its default handling.
 func FormatRead(typeName string, b []byte) (value any, ok bool) {
 	t := strings.ToUpper(strings.TrimSpace(typeName))
@@ -174,6 +180,12 @@ func FormatRead(typeName string, b []byte) (value any, ok bool) {
 			return fmt.Sprintf("%d", n), true
 		}
 		return n, true
+	}
+	if IsSpatialType(t) {
+		return FormatSpatialRead(b), true
+	}
+	if IsVectorType(t) {
+		return FormatVectorRead(b), true
 	}
 	if IsBinaryType(t) {
 		return "0x" + hex.EncodeToString(b), true
@@ -225,6 +237,27 @@ func ConvertForWrite(dataType string, v any) (any, error) {
 			return uint64(0), nil
 		}
 		return v, nil
+	case IsSpatialType(t):
+		if s, ok := v.(string); ok {
+			if len(s) >= 2 && s[0] == '0' && (s[1] == 'x' || s[1] == 'X') {
+				raw, err := hex.DecodeString(s[2:])
+				if err != nil {
+					return nil, fmt.Errorf("spatial value %q is not valid hex: %w", s, err)
+				}
+				return raw, nil
+			}
+			return ParseSpatialWKT(s)
+		}
+		return v, nil
+	case IsVectorType(t):
+		if s, ok := v.(string); ok && len(s) >= 2 && s[0] == '0' && (s[1] == 'x' || s[1] == 'X') {
+			raw, err := hex.DecodeString(s[2:])
+			if err != nil {
+				return nil, fmt.Errorf("vector value %q is not valid hex: %w", s, err)
+			}
+			return raw, nil
+		}
+		return ParseVectorValue(v)
 	case IsBinaryType(t):
 		s, ok := v.(string)
 		if !ok {

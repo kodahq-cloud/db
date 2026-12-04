@@ -580,7 +580,7 @@ const CustomTypeSelect: React.FC<CustomTypeSelectProps> = ({ value, onChange, ty
         className="w-full h-7 rounded bg-[#2b2d30] hover:bg-[#323438] border border-[#393b40] hover:border-[#4b4e54] px-2.5 text-xs font-mono text-[#cf8e6d] flex items-center justify-between gap-1 transition-colors cursor-pointer select-none font-semibold"
         title="Select Data Type"
       >
-        <span className="truncate">{value ? value.toLowerCase() : 'select type'}</span>
+        <span className="truncate">{value ? (value.includes('"') ? value : value.toLowerCase()) : 'select type'}</span>
         <ChevronDown
           className={`h-3 w-3 text-[#999ca3] shrink-0 transition-transform duration-150 ${
             isOpen ? 'rotate-180 text-[#3574f0]' : ''
@@ -629,7 +629,7 @@ const CustomTypeSelect: React.FC<CustomTypeSelectProps> = ({ value, onChange, ty
                               : 'text-[#cf8e6d] hover:bg-[#35373c] hover:text-white'
                           }`}
                         >
-                          <span>{t.toLowerCase()}</span>
+                          <span>{t.includes('"') ? t : t.toLowerCase()}</span>
                           {isSelected && <Check className="h-3 w-3 text-white shrink-0" />}
                         </div>
                       );
@@ -645,6 +645,32 @@ const CustomTypeSelect: React.FC<CustomTypeSelectProps> = ({ value, onChange, ty
   );
 };
 
+const PG_BUILTIN_TYPE_KEYWORDS = new Set<string>([
+  'INTEGER', 'INT', 'INT2', 'INT4', 'INT8',
+  'BIGINT', 'SMALLINT', 'NUMERIC', 'DECIMAL',
+  'REAL', 'FLOAT4', 'FLOAT8', 'DOUBLE PRECISION',
+  'SERIAL', 'BIGSERIAL', 'SMALLSERIAL', 'MONEY', 'OID',
+  'VARCHAR', 'CHARACTER VARYING', 'TEXT', 'CHAR', 'CHARACTER', 'CITEXT',
+  'TIMESTAMPTZ', 'TIMESTAMP', 'TIMESTAMP WITH TIME ZONE', 'TIMESTAMP WITHOUT TIME ZONE',
+  'DATE', 'TIME', 'TIMETZ', 'TIME WITH TIME ZONE', 'TIME WITHOUT TIME ZONE', 'INTERVAL',
+  'BOOLEAN', 'BOOL',
+  'JSONB', 'JSON', 'UUID', 'BYTEA',
+  'BIT', 'VARBIT', 'BIT VARYING',
+  'INET', 'CIDR', 'MACADDR', 'POINT', 'LINE', 'BOX', 'POLYGON',
+  'INT4RANGE', 'INT8RANGE', 'NUMRANGE', 'TSRANGE', 'TSTZRANGE', 'DATERANGE',
+  'TSVECTOR', 'TSQUERY', 'XML',
+  'VECTOR', 'HALFVEC', 'SPARSEVEC',
+]);
+
+export function formatPgTypeName(base: string): string {
+  const trimmed = base.trim();
+  if (!trimmed) return '';
+  // Preserve quoted/custom/domain/enum type names (e.g. "OrderStatus", public."OrderStatus")
+  if (trimmed.includes('"')) return trimmed;
+  const upper = trimmed.toUpperCase().replace(/\s+/g, ' ');
+  return PG_BUILTIN_TYPE_KEYWORDS.has(upper) ? upper : trimmed;
+}
+
 export function parsePgColumnType(typeStr: string): { baseType: string; lengthOrValues: string; arraySuffix: string } {
   if (!typeStr) return { baseType: 'VARCHAR', lengthOrValues: '255', arraySuffix: '' };
   let s = typeStr.trim();
@@ -656,23 +682,28 @@ export function parsePgColumnType(typeStr: string): { baseType: string; lengthOr
   }
   const parenMatch = s.match(/^(.+?)\s*\(([^)]*)\)\s*(.*)$/);
   if (parenMatch) {
-    const base = (parenMatch[1].trim() + (parenMatch[3].trim() ? ' ' + parenMatch[3].trim() : '')).toUpperCase();
-    return { baseType: base, lengthOrValues: parenMatch[2].trim(), arraySuffix };
+    const base = parenMatch[1].trim() + (parenMatch[3].trim() ? ' ' + parenMatch[3].trim() : '');
+    return { baseType: formatPgTypeName(base), lengthOrValues: parenMatch[2].trim(), arraySuffix };
   }
-  return { baseType: s.toUpperCase(), lengthOrValues: '', arraySuffix };
+  return { baseType: formatPgTypeName(s), lengthOrValues: '', arraySuffix };
 }
 
 export function buildPgFullType(base: string, len: string, arr = ''): string {
-  const b = base.trim().toUpperCase();
+  const b = formatPgTypeName(base);
   const l = len.trim();
   const m = b.match(/^(TIMESTAMP|TIME)\s+(WITH|WITHOUT)\s+TIME\s+ZONE$/);
   if (m && l) return `${m[1]}(${l}) ${m[2]} TIME ZONE${arr}`;
-  if (/^INTERVAL\b/.test(b) && l) return `${b}(${l})${arr}`;
+  if (/^INTERVAL\b/i.test(b) && l) return `${b}(${l})${arr}`;
   return l ? `${b}(${l})${arr}` : `${b}${arr}`;
 }
 
 export function normalizePgType(typeStr: string): string {
-  let s = (typeStr || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  const raw = (typeStr || '').trim().replace(/\s+/g, ' ');
+  // Preserve case for quoted custom/domain/enum identifiers (e.g. "OrderStatus" vs "orderstatus")
+  if (raw.includes('"')) {
+    return raw;
+  }
+  let s = raw.toLowerCase();
   let arr = '';
   const arrMatch = s.match(/((?:\[\])+)$/);
   if (arrMatch) {
@@ -1342,8 +1373,8 @@ export function generateAlterSql({
     }
   } else if (isPostgres) {
     originalColumns.forEach((orig) => {
-      const stillExists = validNewCols.some(
-        (c) => c.originalName === orig.name || c.name.trim().toLowerCase() === orig.name.toLowerCase()
+      const stillExists = validNewCols.some((c) =>
+        c.originalName ? c.originalName === orig.name : c.name.trim() === orig.name
       );
       if (!stillExists) {
         statements.push(`ALTER TABLE ${tableTarget} DROP COLUMN "${orig.name}";`);
@@ -1352,8 +1383,8 @@ export function generateAlterSql({
 
     validNewCols.forEach((col) => {
       const colName = col.name.trim();
-      const origMatch = originalColumns.find(
-        (o) => o.name === col.originalName || o.name.toLowerCase() === colName.toLowerCase()
+      const origMatch = originalColumns.find((o) =>
+        col.originalName ? o.name === col.originalName : o.name === colName
       );
       const kind = col.columnKind || 'NORMAL';
       const isGenerated = kind === 'STORED';
@@ -2482,11 +2513,9 @@ export function generateCreateTableSql({
       const isGenerated = kind === 'STORED';
       const upperType = col.dataType.toUpperCase();
       const isSerial = upperType === 'SERIAL' || upperType === 'BIGSERIAL' || upperType === 'SMALLSERIAL';
+      const fullType = buildPgFullType(col.dataType, col.lengthOrValues, col.arraySuffix || '');
 
-      let colDef = `  "${cName}" ${upperType}`;
-      if (col.lengthOrValues.trim()) {
-        colDef += `(${col.lengthOrValues.trim()})`;
-      }
+      let colDef = `  "${cName}" ${fullType}`;
       if (isGenerated && col.defaultValue.trim()) {
         colDef += ` GENERATED ALWAYS AS (${col.defaultValue.trim()}) STORED`;
       }
@@ -3808,12 +3837,12 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
 
     const nameSet = new Set<string>();
     for (const c of validCols) {
-      const lower = c.name.trim().toLowerCase();
-      if (nameSet.has(lower)) {
+      const colKey = driver === 'postgres' ? c.name.trim() : c.name.trim().toLowerCase();
+      if (nameSet.has(colKey)) {
         alertWarning(`Duplicate column name detected: "${c.name.trim()}".`, 'Duplicate Column Name');
         return;
       }
-      nameSet.add(lower);
+      nameSet.add(colKey);
     }
 
     setIsSubmitting(true);
@@ -3892,12 +3921,12 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
 
     const nameSet = new Set<string>();
     for (const c of validCols) {
-      const lower = c.name.trim().toLowerCase();
-      if (nameSet.has(lower)) {
+      const colKey = driver === 'postgres' ? c.name.trim() : c.name.trim().toLowerCase();
+      if (nameSet.has(colKey)) {
         alertWarning(`Duplicate column name detected: "${c.name.trim()}".`, 'Duplicate Column Name');
         return;
       }
-      nameSet.add(lower);
+      nameSet.add(colKey);
     }
 
     setIsSubmitting(true);
@@ -4381,7 +4410,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                               </span>
 
                               <span className="text-[10px] text-[#cf8e6d] truncate font-mono">
-                                {col.dataType.toLowerCase()}
+                                {col.dataType.includes('"') ? col.dataType : col.dataType.toLowerCase()}
                                 {col.lengthOrValues ? `(${col.lengthOrValues})` : ''}
                               </span>
 

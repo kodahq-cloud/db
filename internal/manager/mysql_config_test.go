@@ -1,6 +1,7 @@
 package manager
 
 import (
+	"strings"
 	"testing"
 
 	"koda-db/internal/store"
@@ -24,5 +25,24 @@ func TestNewMySQLConfig_SafeDefaults(t *testing.T) {
 		if mc.Addr != "db.local:3306" || mc.DBName != "d" {
 			t.Errorf("%s: unexpected addr/db %q %q", drv, mc.Addr, mc.DBName)
 		}
+	}
+}
+
+func TestNewMySQLConfig_CompressOptionDoesNotPolluteSystemVarParams(t *testing.T) {
+	mc, err := newMySQLConfig(store.ConnectionConfig{
+		ID:           "c1",
+		Driver:       "mysql",
+		Username:     "u",
+		DatabaseName: "d",
+		OptionsJSON:  `{"compress":true}`,
+	}, "db.local", 3306)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, exists := mc.Params["compress"]; exists {
+		t.Errorf("mc.Params[\"compress\"] should not be set as a system variable, got %q", mc.Params["compress"])
+	}
+	if dsn := mc.FormatDSN(); !strings.Contains(dsn, "compress=true") {
+		t.Errorf("FormatDSN() = %q, expected compress=true", dsn)
 	}
 }

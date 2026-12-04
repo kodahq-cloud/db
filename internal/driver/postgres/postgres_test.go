@@ -4,10 +4,13 @@ import (
 	"context"
 	"database/sql"
 	sqldriver "database/sql/driver"
+	"errors"
+	"fmt"
 	"io"
 	"math"
 	"reflect"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -713,22 +716,29 @@ func TestCopyCSVReader(t *testing.T) {
 
 type stubPGConnector struct {
 	queries map[string]stubPGRows
+	errs    map[string]error
 }
 
 func (c *stubPGConnector) Connect(context.Context) (sqldriver.Conn, error) {
-	return &stubPGConn{queries: c.queries}, nil
+	return &stubPGConn{queries: c.queries, errs: c.errs}, nil
 }
 
 func (c *stubPGConnector) Driver() sqldriver.Driver { return nil }
 
 type stubPGConn struct {
 	queries map[string]stubPGRows
+	errs    map[string]error
 }
 
 func (c *stubPGConn) Prepare(string) (sqldriver.Stmt, error) { return nil, nil }
 func (c *stubPGConn) Close() error                         { return nil }
 func (c *stubPGConn) Begin() (sqldriver.Tx, error)         { return nil, nil }
 func (c *stubPGConn) QueryContext(_ context.Context, query string, _ []sqldriver.NamedValue) (sqldriver.Rows, error) {
+	for key, err := range c.errs {
+		if strings.Contains(query, key) {
+			return nil, err
+		}
+	}
 	for key, r := range c.queries {
 		if strings.Contains(query, key) {
 			cp := r
@@ -841,6 +851,198 @@ func TestListObjects_MarksExtensionOwnedAndPartitionsInternal(t *testing.T) {
 	}
 	if o := byKey["type:ext_range"]; !o.IsInternal {
 		t.Errorf("extension type = %+v, want IsInternal=true", o)
+	}
+}
+
+func TestNormalizePGQueryResult_TimestamptzAndBC(t *testing.T) {
+	jakarta := time.FixedZone("Asia/Jakarta", 7*3600)
+	ny := time.FixedZone("America/New_York", -5*3600)
+
+	// Simulate time.Time values as well as pre-normalized strings from executor.go
+	// (which formats timestamptz using pgx's OS-local time.Location).
+	tsInstant := time.Date(2026, 12, 4, 9, 30, 0, 123456000, jakarta)
+	bcDate := time.Date(-44, 3, 15, 0, 0, 0, 0, time.UTC)
+
+	res := &driver.QueryResult{
+		Columns: []driver.ColumnMeta{
+			{Name: "ts_from_str", DataType: "timestamptz"},
+			{Name: "ts_from_time", DataType: "timestamp with time zone"},
+			{Name: "bc_date_str", DataType: "date"},
+			{Name: "bc_year0_str", DataType: "date"},
+			{Name: "bc_ts_str", DataType: "timestamp"},
+			{Name: "bc_date_time", DataType: "date"},
+		},
+		Rows: [][]any{
+			{
+				"2026-12-04 09:30:00.123456+07:00",
+				tsInstant,
+				"-0044-03-15",
+				"0000-01-01",
+				"-0044-03-15 12:00:00",
+				bcDate,
+			},
+		},
+	}
+
+	normalizePGQueryResultInLoc(res, time.UTC)
+	row := res.Rows[0]
+	if row[0] != "2026-12-04 02:30:00.123456Z" {
+		t.Errorf("ts_from_str UTC = %v, want 2026-12-04 02:30:00.123456Z", row[0])
+	}
+	if row[1] != "2026-12-04 02:30:00.123456Z" {
+		t.Errorf("ts_from_time UTC = %v, want 2026-12-04 02:30:00.123456Z", row[1])
+	}
+	if row[2] != "0045-03-15 BC" {
+		t.Errorf("bc_date_str = %v, want 0045-03-15 BC", row[2])
+	}
+	if row[3] != "0001-01-01 BC" {
+		t.Errorf("bc_year0_str = %v, want 0001-01-01 BC", row[3])
+	}
+	if row[4] != "0045-03-15 12:00:00 BC" {
+		t.Errorf("bc_ts_str = %v, want 0045-03-15 12:00:00 BC", row[4])
+	}
+	if row[5] != "0045-03-15 BC" {
+		t.Errorf("bc_date_time = %v, want 0045-03-15 BC", row[5])
+	}
+
+	// Verify explicit server TimeZone conversion (e.g. America/New_York -05:00).
+	resNY := &driver.QueryResult{
+		Columns: []driver.ColumnMeta{{Name: "ts", DataType: "timestamptz"}},
+		Rows:    [][]any{{"2026-12-04 09:30:00+07:00"}},
+	}
+	normalizePGQueryResultInLoc(resNY, ny)
+	if resNY.Rows[0][0] != "2026-12-03 21:30:00-05:00" {
+		t.Errorf("ts NY = %v, want 2026-12-03 21:30:00-05:00", resNY.Rows[0][0])
+	}
+
+	if got := formatSQLVal(bcDate); got != "'0045-03-15 00:00:00Z BC'" {
+		t.Errorf("formatSQLVal(bcDate) = %q, want '0045-03-15 00:00:00Z BC'", got)
+	}
+	if got, ok := formatCopyCSVValue(bcDate); !ok || got != "0045-03-15T00:00:00Z BC" {
+		t.Errorf("formatCopyCSVValue(bcDate) = (%q, %v), want ('0045-03-15T00:00:00Z BC', true)", got, ok)
+	}
+}
+
+func TestPgVector_SchemaSQLAndErrorPropagation(t *testing.T) {
+	if got := buildInstallOrUpgradePgVectorSQL("install", ""); got != `CREATE EXTENSION IF NOT EXISTS vector;` {
+		t.Errorf("default install SQL = %q", got)
+	}
+	if got := buildInstallOrUpgradePgVectorSQL("install", "extensions"); got != `CREATE EXTENSION IF NOT EXISTS vector SCHEMA "extensions";` {
+		t.Errorf("schema install SQL = %q", got)
+	}
+	if got := buildInstallOrUpgradePgVectorSQL("install", `my"schema`); got != `CREATE EXTENSION IF NOT EXISTS vector SCHEMA "my""schema";` {
+		t.Errorf("quoted schema install SQL = %q", got)
+	}
+	if got := buildInstallOrUpgradePgVectorSQL("upgrade", "extensions"); got != `ALTER EXTENSION vector UPDATE;` {
+		t.Errorf("upgrade SQL = %q", got)
+	}
+
+	permErr := errors.New("permission denied for table pg_extension")
+	errDB := sql.OpenDB(&stubPGConnector{
+		errs: map[string]error{
+			"FROM pg_extension e": permErr,
+		},
+	})
+	defer errDB.Close()
+
+	drv := &PostgresDriver{db: errDB}
+	if _, err := drv.GetPgVectorStatus(context.Background(), ""); !errors.Is(err, permErr) {
+		t.Fatalf("GetPgVectorStatus error = %v, want %v", err, permErr)
+	}
+
+	// sql.ErrNoRows for extension/available_extensions should NOT fail GetPgVectorStatus.
+	noRowsDB := sql.OpenDB(&stubPGConnector{
+		queries: map[string]stubPGRows{
+			"pg_extension WHERE extname = 'pg_trgm'": {
+				cols: []string{"count"},
+				data: [][]sqldriver.Value{{int64(0)}},
+			},
+		},
+	})
+	defer noRowsDB.Close()
+	drvNoRows := &PostgresDriver{db: noRowsDB}
+	status, err := drvNoRows.GetPgVectorStatus(context.Background(), "")
+	if err != nil {
+		t.Fatalf("GetPgVectorStatus with no extension rows returned unexpected error: %v", err)
+	}
+	if status.Installed {
+		t.Errorf("expected Installed=false when pg_extension has no rows")
+	}
+
+	colErr := errors.New("permission denied for relation pg_attribute")
+	overviewErrDB := sql.OpenDB(&stubPGConnector{
+		errs: map[string]error{
+			"FROM pg_catalog.pg_attribute": colErr,
+		},
+	})
+	defer overviewErrDB.Close()
+	drvOverview := &PostgresDriver{db: overviewErrDB}
+	if _, err := drvOverview.GetTableVectorOverview(context.Background(), "", "public", "items"); !errors.Is(err, colErr) {
+		t.Fatalf("GetTableVectorOverview error = %v, want %v", err, colErr)
+	}
+}
+
+func TestDbFor_ConcurrentLRUEvictionDoesNotCloseInFlightPool(t *testing.T) {
+	drv, err := NewPostgresDriver("postgres://u:p@localhost:5432/appdb?sslmode=disable")
+	if err != nil {
+		t.Fatalf("new: %v", err)
+	}
+	drv.retireDelay = 25 * time.Millisecond
+	defer drv.Close()
+
+	const workers = 20
+	const numDBs = 12
+	var wg sync.WaitGroup
+	errs := make(chan error, workers*3)
+
+	for w := 0; w < workers; w++ {
+		wg.Add(1)
+		go func(id int) {
+			defer wg.Done()
+			for step := 0; step < 3; step++ {
+				dbName := fmt.Sprintf("db_%d", (id+step)%numDBs)
+				pool, err := drv.dbFor(dbName)
+				if err != nil {
+					errs <- fmt.Errorf("dbFor(%s): %w", dbName, err)
+					return
+				}
+				// Verify pool was not synchronously closed right after dbFor returned it:
+				// Wait up to 5ms (well under retireDelay) and check Stats/Ping doesn't see "sql: database is closed".
+				// Note: PingContext fails with dial error because localhost:5432 isn't running,
+				// so we specifically assert it is NOT sql.ErrConnDone / "sql: database is closed".
+				ctx, cancel := context.WithTimeout(context.Background(), 5*time.Millisecond)
+				pingErr := pool.PingContext(ctx)
+				cancel()
+				if pingErr != nil && strings.Contains(pingErr.Error(), "database is closed") {
+					errs <- fmt.Errorf("pool for %s was closed while in use: %v", dbName, pingErr)
+					return
+				}
+			}
+		}(w)
+	}
+	wg.Wait()
+	close(errs)
+
+	for err := range errs {
+		t.Fatal(err)
+	}
+
+	// Wait past retireDelay so retired pools are asynchronously closed.
+	deadline := time.Now().Add(500 * time.Millisecond)
+	for {
+		drv.mu.Lock()
+		retiredCount := len(drv.retired)
+		drv.mu.Unlock()
+		if retiredCount == 0 || time.Now().After(deadline) {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	drv.mu.Lock()
+	remaining := len(drv.retired)
+	drv.mu.Unlock()
+	if remaining != 0 {
+		t.Errorf("expected retired pools to be asynchronously closed, %d still remaining", remaining)
 	}
 }
 

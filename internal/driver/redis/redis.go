@@ -1038,7 +1038,7 @@ func (r *RedisDriver) executeTableQuery(ctx context.Context, conn redis.Universa
 		if err == nil {
 			for _, item := range items {
 				sm, _ := safeRedisString(fmt.Sprint(item.Member))
-				rows = append(rows, []any{sm, item.Score})
+				rows = append(rows, []any{sm, formatZSetScore(item.Score)})
 			}
 		}
 
@@ -1754,13 +1754,191 @@ func formatRedisPreviewArg(s string) string {
 	return s
 }
 
-func (r *RedisDriver) GenerateDMLPreview(database, schema, table string, changes []driver.RowChange) ([]string, error) {
-	if isRediSearchChanges(changes) {
-		return generateRediSearchDML(changes), nil
+func formatZSetScore(score float64) any {
+	if math.IsInf(score, 1) {
+		return "+inf"
 	}
-	var statements []string
+	if math.IsInf(score, -1) {
+		return "-inf"
+	}
+	if math.IsNaN(score) {
+		return "nan"
+	}
+	return score
+}
+
+func formatZSetScoreArg(score float64) string {
+	if math.IsInf(score, 1) {
+		return "+inf"
+	}
+	if math.IsInf(score, -1) {
+		return "-inf"
+	}
+	if math.IsNaN(score) {
+		return "nan"
+	}
+	return strconv.FormatFloat(score, 'g', -1, 64)
+}
+
+func parseZSetScore(raw any) (float64, error) {
+	switch v := raw.(type) {
+	case float64:
+		if math.IsNaN(v) {
+			return 0, fmt.Errorf("zset score cannot be NaN")
+		}
+		return v, nil
+	case float32:
+		f := float64(v)
+		if math.IsNaN(f) {
+			return 0, fmt.Errorf("zset score cannot be NaN")
+		}
+		return f, nil
+	case int:
+		return float64(v), nil
+	case int64:
+		return float64(v), nil
+	case uint64:
+		return float64(v), nil
+	}
+	s := strings.TrimSpace(strings.ToLower(fmt.Sprintf("%v", raw)))
+	switch s {
+	case "+inf", "inf":
+		return math.Inf(1), nil
+	case "-inf":
+		return math.Inf(-1), nil
+	case "nan":
+		return 0, fmt.Errorf("zset score cannot be NaN")
+	}
+	f, err := strconv.ParseFloat(s, 64)
+	if err != nil {
+		return 0, err
+	}
+	if math.IsNaN(f) {
+		return 0, fmt.Errorf("zset score cannot be NaN")
+	}
+	return f, nil
+}
+
+type redisMutationOp int
+
+const (
+	redisOpComment redisMutationOp = iota
+	redisOpHSet
+	redisOpHashRename
+	redisOpHDel
+	redisOpLSet
+	redisOpRPush
+	redisOpListDelete
+	redisOpZAdd
+	redisOpZSetRename
+	redisOpZRem
+	redisOpSAdd
+	redisOpSetRename
+	redisOpSRem
+	redisOpMemberRem
+	redisOpJSONSet
+	redisOpJSONDel
+	redisOpXAdd
+	redisOpXDel
+	redisOpSet
+	redisOpPersist
+	redisOpExpire
+	redisOpDel
+)
+
+type redisPlannedMutation struct {
+	op        redisMutationOp
+	key       string
+	field     string
+	oldField  string
+	value     string
+	index     int64
+	member    string
+	oldMember string
+	score     float64
+	path      string
+	streamID  string
+	fieldsMap map[string]any
+	fieldsRaw string
+	ttl       time.Duration
+	comment   string
+}
+
+type redisMutationResolver struct {
+	keyType func(key string) string
+	hGet    func(key, field string) (string, error)
+	zScore  func(key, member string) (float64, error)
+}
+
+func (m redisPlannedMutation) formatPreview() string {
+	qKey := formatRedisPreviewArg(m.key)
+	switch m.op {
+	case redisOpComment:
+		return m.comment
+	case redisOpHSet:
+		return fmt.Sprintf("HSET %s %s %q", qKey, formatRedisPreviewArg(m.field), m.value)
+	case redisOpHashRename:
+		return fmt.Sprintf("HSET %s %s %q; HDEL %s %s", qKey, formatRedisPreviewArg(m.field), m.value, qKey, formatRedisPreviewArg(m.oldField))
+	case redisOpHDel:
+		return fmt.Sprintf("HDEL %s %s", qKey, formatRedisPreviewArg(m.field))
+	case redisOpLSet:
+		return fmt.Sprintf("LSET %s %d %q", qKey, m.index, m.value)
+	case redisOpRPush:
+		return fmt.Sprintf("RPUSH %s %q", qKey, m.value)
+	case redisOpListDelete:
+		return fmt.Sprintf("-- remove list item at index %d from %s (atomic Lua LSET + LREM)", m.index, qKey)
+	case redisOpZAdd:
+		return fmt.Sprintf("ZADD %s %s %s", qKey, formatZSetScoreArg(m.score), formatRedisPreviewArg(m.member))
+	case redisOpZSetRename:
+		return fmt.Sprintf("ZREM %s %s; ZADD %s %s %s", qKey, formatRedisPreviewArg(m.oldMember), qKey, formatZSetScoreArg(m.score), formatRedisPreviewArg(m.member))
+	case redisOpZRem:
+		return fmt.Sprintf("ZREM %s %s", qKey, formatRedisPreviewArg(m.member))
+	case redisOpSAdd:
+		return fmt.Sprintf("SADD %s %s", qKey, formatRedisPreviewArg(m.member))
+	case redisOpSetRename:
+		return fmt.Sprintf("SREM %s %s; SADD %s %s", qKey, formatRedisPreviewArg(m.oldMember), qKey, formatRedisPreviewArg(m.member))
+	case redisOpSRem:
+		return fmt.Sprintf("SREM %s %s", qKey, formatRedisPreviewArg(m.member))
+	case redisOpMemberRem:
+		return fmt.Sprintf("SREM/ZREM %s %s", qKey, formatRedisPreviewArg(m.member))
+	case redisOpJSONSet:
+		return fmt.Sprintf("JSON.SET %s %s %q", qKey, formatRedisPreviewArg(m.path), m.value)
+	case redisOpJSONDel:
+		return fmt.Sprintf("JSON.DEL %s %s", qKey, formatRedisPreviewArg(m.path))
+	case redisOpXAdd:
+		return fmt.Sprintf("XADD %s %s %s", qKey, formatRedisPreviewArg(m.streamID), m.fieldsRaw)
+	case redisOpXDel:
+		return fmt.Sprintf("XDEL %s %s", qKey, formatRedisPreviewArg(m.streamID))
+	case redisOpSet:
+		if m.ttl == redis.KeepTTL {
+			return fmt.Sprintf("SET %s %q KEEPTTL", qKey, m.value)
+		}
+		if m.ttl > 0 {
+			if m.ttl < time.Second || m.ttl%time.Second != 0 {
+				return fmt.Sprintf("SET %s %q PX %d", qKey, m.value, m.ttl.Milliseconds())
+			}
+			return fmt.Sprintf("SET %s %q EX %d", qKey, m.value, int64(m.ttl.Seconds()))
+		}
+		return fmt.Sprintf("SET %s %q", qKey, m.value)
+	case redisOpPersist:
+		return fmt.Sprintf("PERSIST %s", qKey)
+	case redisOpExpire:
+		if m.ttl < time.Second || m.ttl%time.Second != 0 {
+			return fmt.Sprintf("PEXPIRE %s %d", qKey, m.ttl.Milliseconds())
+		}
+		return fmt.Sprintf("EXPIRE %s %d", qKey, int64(m.ttl.Seconds()))
+	case redisOpDel:
+		return fmt.Sprintf("DEL %s", qKey)
+	default:
+		return ""
+	}
+}
+
+func planRedisMutations(table string, changes []driver.RowChange, resolver *redisMutationResolver) ([]redisPlannedMutation, error) {
 	isKeysListView := table == "keys" || table == "*"
 	isSingleKeyView := !isKeysListView
+	var ops []redisPlannedMutation
+
 	for _, c := range changes {
 		targetKey := table
 		if isKeysListView {
@@ -1770,134 +1948,377 @@ func (r *RedisDriver) GenerateDMLPreview(database, schema, table string, changes
 				targetKey = fmt.Sprintf("%v", k)
 			}
 		}
-		qKey := formatRedisPreviewArg(targetKey)
 
 		switch c.Type {
 		case "insert", "update":
+			kType := ""
+			if isSingleKeyView && resolver != nil {
+				kType = resolver.keyType(targetKey)
+			}
+			var ttlApplied bool
+
 			if field, okField := c.PrimaryKey["field"]; okField && isSingleKeyView {
 				oldField := fmt.Sprintf("%v", field)
 				newField := oldField
 				if nf, okNew := c.Changes["field"]; okNew && fmt.Sprintf("%v", nf) != "" {
 					newField = fmt.Sprintf("%v", nf)
 				}
-				valStr := ""
-				if val, ok := c.Changes["value"]; ok && val != nil {
-					valStr = fmt.Sprintf("%v", val)
-				}
 				if newField != oldField {
-					statements = append(statements, fmt.Sprintf("HSET %s %s %q; HDEL %s %s", qKey, formatRedisPreviewArg(newField), valStr, qKey, formatRedisPreviewArg(oldField)))
-				} else if _, ok := c.Changes["value"]; ok {
-					statements = append(statements, fmt.Sprintf("HSET %s %s %q", qKey, formatRedisPreviewArg(oldField), valStr))
+					var valStr string
+					if val, ok := c.Changes["value"]; ok && val != nil {
+						valStr = fmt.Sprintf("%v", val)
+					} else if resolver != nil {
+						curVal, gErr := resolver.hGet(targetKey, oldField)
+						if gErr != nil && gErr != redis.Nil {
+							return nil, fmt.Errorf("HGET failed on %q: %w", targetKey, gErr)
+						}
+						valStr = curVal
+					}
+					ops = append(ops, redisPlannedMutation{
+						op:       redisOpHashRename,
+						key:      targetKey,
+						field:    newField,
+						oldField: oldField,
+						value:    valStr,
+					})
+				} else if val, ok := c.Changes["value"]; ok {
+					valStr := ""
+					if val != nil {
+						valStr = fmt.Sprintf("%v", val)
+					}
+					ops = append(ops, redisPlannedMutation{
+						op:    redisOpHSet,
+						key:   targetKey,
+						field: oldField,
+						value: valStr,
+					})
 				}
-				continue
-			}
-			if fieldVal, hasFieldChange := c.Changes["field"]; hasFieldChange && isSingleKeyView {
-				statements = append(statements, fmt.Sprintf("HSET %s %s %q", qKey, formatRedisPreviewArg(fmt.Sprintf("%v", fieldVal)), fmt.Sprintf("%v", c.Changes["value"])))
-				continue
-			}
-			if idxVal, okIdx := c.PrimaryKey["index"]; okIdx && isSingleKeyView {
-				if val, ok := c.Changes["value"]; ok {
-					statements = append(statements, fmt.Sprintf("LSET %s %v %q", qKey, idxVal, fmt.Sprintf("%v", val)))
+			} else if kType == "hash" || (kType == "" && hasMapKey(c.Changes, "field") && isSingleKeyView) {
+				fieldVal, okField := c.Changes["field"]
+				if !okField || fmt.Sprintf("%v", fieldVal) == "" {
+					return nil, fmt.Errorf("hash insert requires a 'field' name")
 				}
-				continue
-			}
-			if _, okIdx := c.Changes["index"]; okIdx && isSingleKeyView {
-				if val, ok := c.Changes["value"]; ok {
-					statements = append(statements, fmt.Sprintf("RPUSH %s %q", qKey, fmt.Sprintf("%v", val)))
+				valStr := ""
+				if v, ok := c.Changes["value"]; ok && v != nil {
+					valStr = fmt.Sprintf("%v", v)
 				}
-				continue
-			}
-			if member, okMember := c.PrimaryKey["member"]; okMember && isSingleKeyView {
-				if score, okScore := c.Changes["score"]; okScore {
-					statements = append(statements, fmt.Sprintf("ZADD %s %v %s", qKey, score, formatRedisPreviewArg(fmt.Sprintf("%v", member))))
-				} else if newMember, okNew := c.Changes["member"]; okNew {
-					statements = append(statements, fmt.Sprintf("SREM %s %s; SADD %s %s", qKey, formatRedisPreviewArg(fmt.Sprintf("%v", member)), qKey, formatRedisPreviewArg(fmt.Sprintf("%v", newMember))))
-				}
-				continue
-			}
-			if memberVal, okMember := c.Changes["member"]; okMember && isSingleKeyView {
-				if score, okScore := c.Changes["score"]; okScore {
-					statements = append(statements, fmt.Sprintf("ZADD %s %v %s", qKey, score, formatRedisPreviewArg(fmt.Sprintf("%v", memberVal))))
-				} else {
-					statements = append(statements, fmt.Sprintf("SADD %s %s", qKey, formatRedisPreviewArg(fmt.Sprintf("%v", memberVal))))
-				}
-				continue
-			}
-			if pathVal, okPath := c.PrimaryKey["path"]; okPath && isSingleKeyView {
-				pathStr := fmt.Sprintf("%v", pathVal)
-				if np, okNP := c.Changes["path"]; okNP && fmt.Sprintf("%v", np) != "" {
-					pathStr = fmt.Sprintf("%v", np)
-				}
-				if val, ok := c.Changes["value"]; ok {
-					statements = append(statements, fmt.Sprintf("JSON.SET %s %s %q", qKey, formatRedisPreviewArg(pathStr), fmt.Sprintf("%v", val)))
-				}
-				continue
-			}
-			if pathVal, okPath := c.Changes["path"]; okPath && isSingleKeyView {
-				pathStr := fmt.Sprintf("%v", pathVal)
-				if pathStr == "" {
-					pathStr = "$"
+				ops = append(ops, redisPlannedMutation{
+					op:    redisOpHSet,
+					key:   targetKey,
+					field: fmt.Sprintf("%v", fieldVal),
+					value: valStr,
+				})
+			} else if idxVal, okIdx := c.PrimaryKey["index"]; okIdx && isSingleKeyView {
+				idx, convErr := strconv.ParseInt(fmt.Sprintf("%v", idxVal), 10, 64)
+				if convErr != nil {
+					return nil, fmt.Errorf("invalid list index %v: %w", idxVal, convErr)
 				}
 				if val, ok := c.Changes["value"]; ok {
-					statements = append(statements, fmt.Sprintf("JSON.SET %s %s %q", qKey, formatRedisPreviewArg(pathStr), fmt.Sprintf("%v", val)))
+					ops = append(ops, redisPlannedMutation{
+						op:    redisOpLSet,
+						key:   targetKey,
+						index: idx,
+						value: fmt.Sprintf("%v", val),
+					})
 				}
-				continue
-			}
-			if _, okID := c.PrimaryKey["id"]; okID && isSingleKeyView {
-				statements = append(statements, fmt.Sprintf("-- Redis Stream entries on %s are immutable", qKey))
-				continue
-			}
-			if fieldsVal, okFields := c.Changes["fields"]; okFields && isSingleKeyView {
+			} else if kType == "list" || (kType == "" && hasMapKey(c.Changes, "index") && isSingleKeyView) {
+				valStr := ""
+				if v, ok := c.Changes["value"]; ok && v != nil {
+					valStr = fmt.Sprintf("%v", v)
+				}
+				ops = append(ops, redisPlannedMutation{
+					op:    redisOpRPush,
+					key:   targetKey,
+					value: valStr,
+				})
+			} else if member, okMember := c.PrimaryKey["member"]; okMember && isSingleKeyView {
+				oldMember := fmt.Sprintf("%v", member)
+				_, hasScore := c.Changes["score"]
+				isZSet := kType == "zset" || (kType == "" && hasScore)
+				if isZSet {
+					score := 0.0
+					if sVal, okScore := c.Changes["score"]; okScore {
+						parsed, pErr := parseZSetScore(sVal)
+						if pErr != nil {
+							return nil, fmt.Errorf("invalid zset score %v: %w", sVal, pErr)
+						}
+						score = parsed
+					} else if resolver != nil {
+						curScore, sErr := resolver.zScore(targetKey, oldMember)
+						if sErr != nil {
+							return nil, fmt.Errorf("ZSCORE failed on %q: %w", targetKey, sErr)
+						}
+						score = curScore
+					}
+					newMember := oldMember
+					if mVal, okNew := c.Changes["member"]; okNew && fmt.Sprintf("%v", mVal) != "" {
+						newMember = fmt.Sprintf("%v", mVal)
+					}
+					if newMember != oldMember {
+						ops = append(ops, redisPlannedMutation{
+							op:        redisOpZSetRename,
+							key:       targetKey,
+							member:    newMember,
+							oldMember: oldMember,
+							score:     score,
+						})
+					} else {
+						ops = append(ops, redisPlannedMutation{
+							op:     redisOpZAdd,
+							key:    targetKey,
+							member: newMember,
+							score:  score,
+						})
+					}
+				} else if kType == "set" || kType == "" {
+					if mVal, okNew := c.Changes["member"]; okNew && fmt.Sprintf("%v", mVal) != "" && fmt.Sprintf("%v", mVal) != oldMember {
+						ops = append(ops, redisPlannedMutation{
+							op:        redisOpSetRename,
+							key:       targetKey,
+							member:    fmt.Sprintf("%v", mVal),
+							oldMember: oldMember,
+						})
+					}
+				}
+			} else if kType == "zset" || (kType == "" && hasMapKey(c.Changes, "member") && hasMapKey(c.Changes, "score") && isSingleKeyView) {
+				mVal, okM := c.Changes["member"]
+				if !okM || fmt.Sprintf("%v", mVal) == "" {
+					return nil, fmt.Errorf("zset insert requires a 'member'")
+				}
+				score := 0.0
+				if sVal, okS := c.Changes["score"]; okS && sVal != nil {
+					parsed, pErr := parseZSetScore(sVal)
+					if pErr != nil {
+						return nil, fmt.Errorf("invalid zset score %v: %w", sVal, pErr)
+					}
+					score = parsed
+				}
+				ops = append(ops, redisPlannedMutation{
+					op:     redisOpZAdd,
+					key:    targetKey,
+					member: fmt.Sprintf("%v", mVal),
+					score:  score,
+				})
+			} else if kType == "set" || (kType == "" && hasMapKey(c.Changes, "member") && isSingleKeyView) {
+				mVal, okM := c.Changes["member"]
+				if !okM || fmt.Sprintf("%v", mVal) == "" {
+					return nil, fmt.Errorf("set insert requires a 'member'")
+				}
+				ops = append(ops, redisPlannedMutation{
+					op:     redisOpSAdd,
+					key:    targetKey,
+					member: fmt.Sprintf("%v", mVal),
+				})
+			} else if kType == "ReJSON-RL" || kType == "json" || (kType == "" && (hasMapKey(c.PrimaryKey, "path") || hasMapKey(c.Changes, "path")) && isSingleKeyView) {
+				pathStr := "$"
+				if p, okP := c.Changes["path"]; okP && fmt.Sprintf("%v", p) != "" {
+					pathStr = fmt.Sprintf("%v", p)
+				} else if p, okP := c.PrimaryKey["path"]; okP && fmt.Sprintf("%v", p) != "" {
+					pathStr = fmt.Sprintf("%v", p)
+				}
+				val, okVal := c.Changes["value"]
+				if !okVal {
+					if resolver != nil {
+						return nil, fmt.Errorf("JSON.SET requires a 'value' on %q (%s)", targetKey, pathStr)
+					}
+					continue
+				}
+				valStr := fmt.Sprintf("%v", val)
+				if resolver != nil && !json.Valid([]byte(valStr)) {
+					return nil, fmt.Errorf("invalid JSON value for %q (%s)", targetKey, pathStr)
+				}
+				ops = append(ops, redisPlannedMutation{
+					op:    redisOpJSONSet,
+					key:   targetKey,
+					path:  pathStr,
+					value: valStr,
+				})
+			} else if kType == "stream" || (kType == "" && (hasMapKey(c.PrimaryKey, "id") || hasMapKey(c.Changes, "fields")) && isSingleKeyView) {
+				if _, hasID := c.PrimaryKey["id"]; hasID || (kType == "stream" && c.Type == "update") {
+					if resolver != nil {
+						return nil, fmt.Errorf("Redis Stream entries on %q are immutable and cannot be updated in-place", targetKey)
+					}
+					ops = append(ops, redisPlannedMutation{
+						op:      redisOpComment,
+						key:     targetKey,
+						comment: fmt.Sprintf("-- Redis Stream entries on %s are immutable", formatRedisPreviewArg(targetKey)),
+					})
+					continue
+				}
 				idStr := "*"
 				if idVal, okID := c.Changes["id"]; okID && fmt.Sprintf("%v", idVal) != "" {
 					idStr = fmt.Sprintf("%v", idVal)
 				}
-				statements = append(statements, fmt.Sprintf("XADD %s %s %s", qKey, formatRedisPreviewArg(idStr), fmt.Sprintf("%v", fieldsVal)))
-				continue
-			}
-			if val, ok := c.Changes["value"]; ok {
-				if c.Type == "update" {
-					if _, hasTTL := c.Changes["ttl"]; !hasTTL {
-						statements = append(statements, fmt.Sprintf("SET %s %q KEEPTTL", qKey, fmt.Sprintf("%v", val)))
-					} else {
-						statements = append(statements, fmt.Sprintf("SET %s %q", qKey, fmt.Sprintf("%v", val)))
-					}
-				} else {
-					statements = append(statements, fmt.Sprintf("SET %s %q", qKey, fmt.Sprintf("%v", val)))
+				fieldsVal, okFields := c.Changes["fields"]
+				if !okFields || fieldsVal == nil {
+					return nil, fmt.Errorf("stream insert requires a non-empty JSON object for 'fields'")
 				}
+				var fieldsMap map[string]any
+				fieldsRaw := fmt.Sprintf("%v", fieldsVal)
+				if resolver != nil {
+					switch fv := fieldsVal.(type) {
+					case map[string]any:
+						fieldsMap = fv
+					default:
+						if err := json.Unmarshal([]byte(fieldsRaw), &fieldsMap); err != nil {
+							return nil, fmt.Errorf("invalid JSON for stream 'fields': %w", err)
+						}
+					}
+					if len(fieldsMap) == 0 {
+						return nil, fmt.Errorf("stream insert requires at least one field in 'fields'")
+					}
+				}
+				ops = append(ops, redisPlannedMutation{
+					op:        redisOpXAdd,
+					key:       targetKey,
+					streamID:  idStr,
+					fieldsMap: fieldsMap,
+					fieldsRaw: fieldsRaw,
+				})
+			} else if val, ok := c.Changes["value"]; ok {
+				if resolver != nil {
+					existingType := resolver.keyType(targetKey)
+					if existingType != "" && existingType != "none" && existingType != "string" {
+						return nil, fmt.Errorf("cannot overwrite %s key %q with string SET; open the key directly to edit its items", existingType, targetKey)
+					}
+				}
+				var exp time.Duration = redis.KeepTTL
+				if c.Type == "insert" {
+					exp = 0
+				}
+				if ttlVal, okTTL := c.Changes["ttl"]; okTTL {
+					dur, isPersist, err := parseRedisTTL(ttlVal)
+					if err != nil {
+						return nil, err
+					}
+					if isPersist {
+						exp = 0
+					} else {
+						exp = dur
+					}
+					ttlApplied = true
+				}
+				ops = append(ops, redisPlannedMutation{
+					op:    redisOpSet,
+					key:   targetKey,
+					value: fmt.Sprintf("%v", val),
+					ttl:   exp,
+				})
 			}
-			if ttlVal, ok := c.Changes["ttl"]; ok {
+
+			if ttlVal, ok := c.Changes["ttl"]; ok && !ttlApplied {
 				dur, isPersist, err := parseRedisTTL(ttlVal)
-				if isPersist {
-					statements = append(statements, fmt.Sprintf("PERSIST %s", qKey))
-				} else if err == nil {
-					if dur < time.Second || dur%time.Second != 0 {
-						statements = append(statements, fmt.Sprintf("PEXPIRE %s %d", qKey, dur.Milliseconds()))
-					} else {
-						statements = append(statements, fmt.Sprintf("EXPIRE %s %d", qKey, int64(dur.Seconds())))
+				if err != nil {
+					if resolver == nil {
+						continue
 					}
+					return nil, err
+				}
+				if isPersist {
+					ops = append(ops, redisPlannedMutation{
+						op:  redisOpPersist,
+						key: targetKey,
+					})
+				} else {
+					ops = append(ops, redisPlannedMutation{
+						op:  redisOpExpire,
+						key: targetKey,
+						ttl: dur,
+					})
 				}
 			}
+
 		case "delete":
 			if field, okField := c.PrimaryKey["field"]; okField && isSingleKeyView {
-				statements = append(statements, fmt.Sprintf("HDEL %s %s", qKey, formatRedisPreviewArg(fmt.Sprintf("%v", field))))
+				ops = append(ops, redisPlannedMutation{
+					op:    redisOpHDel,
+					key:   targetKey,
+					field: fmt.Sprintf("%v", field),
+				})
 			} else if idxVal, okIdx := c.PrimaryKey["index"]; okIdx && isSingleKeyView {
-				statements = append(statements, fmt.Sprintf("-- remove list item at index %v from %s (atomic Lua LSET + LREM)", idxVal, qKey))
+				idx, convErr := strconv.ParseInt(fmt.Sprintf("%v", idxVal), 10, 64)
+				if convErr != nil {
+					return nil, fmt.Errorf("invalid list index %v: %w", idxVal, convErr)
+				}
+				ops = append(ops, redisPlannedMutation{
+					op:    redisOpListDelete,
+					key:   targetKey,
+					index: idx,
+				})
 			} else if member, okMember := c.PrimaryKey["member"]; okMember && isSingleKeyView {
-				statements = append(statements, fmt.Sprintf("SREM/ZREM %s %s", qKey, formatRedisPreviewArg(fmt.Sprintf("%v", member))))
+				memberStr := fmt.Sprintf("%v", member)
+				if resolver != nil {
+					kType := resolver.keyType(targetKey)
+					if kType == "zset" {
+						ops = append(ops, redisPlannedMutation{op: redisOpZRem, key: targetKey, member: memberStr})
+					} else {
+						ops = append(ops, redisPlannedMutation{op: redisOpSRem, key: targetKey, member: memberStr})
+					}
+				} else {
+					ops = append(ops, redisPlannedMutation{op: redisOpMemberRem, key: targetKey, member: memberStr})
+				}
 			} else if idVal, okID := c.PrimaryKey["id"]; okID && isSingleKeyView {
-				statements = append(statements, fmt.Sprintf("XDEL %s %s", qKey, formatRedisPreviewArg(fmt.Sprintf("%v", idVal))))
+				ops = append(ops, redisPlannedMutation{
+					op:       redisOpXDel,
+					key:      targetKey,
+					streamID: fmt.Sprintf("%v", idVal),
+				})
 			} else if pathVal, okPath := c.PrimaryKey["path"]; okPath && isSingleKeyView {
 				pathStr := fmt.Sprintf("%v", pathVal)
 				if pathStr == "$" || pathStr == "" {
-					statements = append(statements, fmt.Sprintf("-- cannot delete root JSON path '$' on %s (use Delete Key instead)", qKey))
+					if resolver != nil {
+						return nil, fmt.Errorf("cannot delete root JSON path '$' on %q via row delete; delete the key instead", targetKey)
+					}
+					ops = append(ops, redisPlannedMutation{
+						op:      redisOpComment,
+						key:     targetKey,
+						comment: fmt.Sprintf("-- cannot delete root JSON path '$' on %s (use Delete Key instead)", formatRedisPreviewArg(targetKey)),
+					})
 				} else {
-					statements = append(statements, fmt.Sprintf("JSON.DEL %s %s", qKey, formatRedisPreviewArg(pathStr)))
+					ops = append(ops, redisPlannedMutation{
+						op:   redisOpJSONDel,
+						key:  targetKey,
+						path: pathStr,
+					})
 				}
 			} else {
-				statements = append(statements, fmt.Sprintf("DEL %s", qKey))
+				if isSingleKeyView && resolver != nil {
+					if _, hasKeyPK := c.PrimaryKey["key"]; !hasKeyPK {
+						kType := resolver.keyType(targetKey)
+						if kType != "" && kType != "none" && kType != "string" {
+							return nil, fmt.Errorf("cannot delete entire %s key %q via row delete without explicit key primary key", kType, targetKey)
+						}
+					}
+				}
+				ops = append(ops, redisPlannedMutation{
+					op:  redisOpDel,
+					key: targetKey,
+				})
 			}
 		}
+	}
+	return ops, nil
+}
+
+func hasMapKey(m map[string]any, key string) bool {
+	if m == nil {
+		return false
+	}
+	_, ok := m[key]
+	return ok
+}
+
+func (r *RedisDriver) GenerateDMLPreview(database, schema, table string, changes []driver.RowChange) ([]string, error) {
+	if isRediSearchChanges(changes) {
+		return generateRediSearchDML(changes), nil
+	}
+	ops, err := planRedisMutations(table, changes, nil)
+	if err != nil {
+		return nil, err
+	}
+	statements := make([]string, 0, len(ops))
+	for _, op := range ops {
+		statements = append(statements, op.formatPreview())
 	}
 	return statements, nil
 }
@@ -2029,337 +2450,151 @@ func (r *RedisDriver) ApplyChanges(ctx context.Context, database, schema, table 
 		return applyRediSearchChanges(ctx, conn, changes)
 	}
 
-	isKeysListView := table == "keys" || table == "*"
-	isSingleKeyView := !isKeysListView
+	resolver := &redisMutationResolver{
+		keyType: func(key string) string {
+			t, _ := conn.Type(ctx, key).Result()
+			return t
+		},
+		hGet: func(key, field string) (string, error) {
+			return conn.HGet(ctx, key, field).Result()
+		},
+		zScore: func(key, member string) (float64, error) {
+			return conn.ZScore(ctx, key, member).Result()
+		},
+	}
+	ops, err := planRedisMutations(table, changes, resolver)
+	if err != nil {
+		return 0, err
+	}
+
 	var affected int64
 	listDeletes := make(map[string][]int64)
 	var listDeleteKeys []string
-	for _, c := range changes {
-		targetKey := table
-		if isKeysListView {
-			if k, ok := c.PrimaryKey["key"]; ok && fmt.Sprintf("%v", k) != "" {
-				targetKey = fmt.Sprintf("%v", k)
-			} else if k, ok := c.Changes["key"]; ok && fmt.Sprintf("%v", k) != "" {
-				targetKey = fmt.Sprintf("%v", k)
-			}
-		}
 
-		switch c.Type {
-		case "insert", "update":
-			var rowUpdated bool
-			var ttlApplied bool
-			kType := ""
-			if isSingleKeyView {
-				kType, _ = conn.Type(ctx, targetKey).Result()
+	for _, m := range ops {
+		switch m.op {
+		case redisOpHSet:
+			if err := conn.HSet(ctx, m.key, m.field, m.value).Err(); err != nil {
+				return affected, fmt.Errorf("HSET failed on %q: %w", m.key, err)
 			}
-
-			// Hash mutations
-			if field, okField := c.PrimaryKey["field"]; okField && isSingleKeyView {
-				oldField := fmt.Sprintf("%v", field)
-				newField := oldField
-				if nf, okNew := c.Changes["field"]; okNew && fmt.Sprintf("%v", nf) != "" {
-					newField = fmt.Sprintf("%v", nf)
-				}
-				if newField != oldField {
-					var valStr string
-					if val, ok := c.Changes["value"]; ok && val != nil {
-						valStr = fmt.Sprintf("%v", val)
-					} else {
-						curVal, gErr := conn.HGet(ctx, targetKey, oldField).Result()
-						if gErr != nil && gErr != redis.Nil {
-							return affected, fmt.Errorf("HGET failed on %q: %w", targetKey, gErr)
-						}
-						valStr = curVal
-					}
-					if _, err := conn.TxPipelined(ctx, func(pipe redis.Pipeliner) error {
-						pipe.HSet(ctx, targetKey, newField, valStr)
-						pipe.HDel(ctx, targetKey, oldField)
-						return nil
-					}); err != nil {
-						return affected, fmt.Errorf("HSET/HDEL failed on %q: %w", targetKey, err)
-					}
-					rowUpdated = true
-				} else if val, ok := c.Changes["value"]; ok {
-					if err := conn.HSet(ctx, targetKey, oldField, fmt.Sprintf("%v", val)).Err(); err != nil {
-						return affected, fmt.Errorf("HSET failed on %q: %w", targetKey, err)
-					}
-					rowUpdated = true
-				}
-			} else if kType == "hash" {
-				fieldVal, okField := c.Changes["field"]
-				if !okField || fmt.Sprintf("%v", fieldVal) == "" {
-					return affected, fmt.Errorf("hash insert requires a 'field' name")
-				}
-				valStr := ""
-				if v, ok := c.Changes["value"]; ok && v != nil {
-					valStr = fmt.Sprintf("%v", v)
-				}
-				if err := conn.HSet(ctx, targetKey, fmt.Sprintf("%v", fieldVal), valStr).Err(); err != nil {
-					return affected, fmt.Errorf("HSET failed on %q: %w", targetKey, err)
-				}
-				rowUpdated = true
-			} else if idxVal, okIdx := c.PrimaryKey["index"]; okIdx && isSingleKeyView {
-				// List update by index
-				idx, convErr := strconv.ParseInt(fmt.Sprintf("%v", idxVal), 10, 64)
-				if convErr != nil {
-					return affected, fmt.Errorf("invalid list index %v: %w", idxVal, convErr)
-				}
-				if val, ok := c.Changes["value"]; ok {
-					if err := conn.LSet(ctx, targetKey, idx, fmt.Sprintf("%v", val)).Err(); err != nil {
-						return affected, fmt.Errorf("LSET failed on %q[%d]: %w", targetKey, idx, err)
-					}
-					rowUpdated = true
-				}
-			} else if kType == "list" {
-				// List insert
-				valStr := ""
-				if v, ok := c.Changes["value"]; ok && v != nil {
-					valStr = fmt.Sprintf("%v", v)
-				}
-				if err := conn.RPush(ctx, targetKey, valStr).Err(); err != nil {
-					return affected, fmt.Errorf("RPUSH failed on %q: %w", targetKey, err)
-				}
-				rowUpdated = true
-			} else if member, okMember := c.PrimaryKey["member"]; okMember && isSingleKeyView {
-				// Set or ZSet update
-				oldMember := fmt.Sprintf("%v", member)
-				if kType == "zset" {
-					score := 0.0
-					if sVal, okScore := c.Changes["score"]; okScore {
-						parsed, pErr := strconv.ParseFloat(fmt.Sprintf("%v", sVal), 64)
-						if pErr != nil {
-							return affected, fmt.Errorf("invalid zset score %v: %w", sVal, pErr)
-						}
-						score = parsed
-					} else {
-						curScore, sErr := conn.ZScore(ctx, targetKey, oldMember).Result()
-						if sErr != nil {
-							return affected, fmt.Errorf("ZSCORE failed on %q: %w", targetKey, sErr)
-						}
-						score = curScore
-					}
-					newMember := oldMember
-					if mVal, okNew := c.Changes["member"]; okNew && fmt.Sprintf("%v", mVal) != "" {
-						newMember = fmt.Sprintf("%v", mVal)
-					}
-					if newMember != oldMember {
-						if _, err := conn.TxPipelined(ctx, func(pipe redis.Pipeliner) error {
-							pipe.ZRem(ctx, targetKey, oldMember)
-							pipe.ZAdd(ctx, targetKey, redis.Z{Score: score, Member: newMember})
-							return nil
-						}); err != nil {
-							return affected, fmt.Errorf("ZREM/ZADD failed on %q: %w", targetKey, err)
-						}
-					} else {
-						if err := conn.ZAdd(ctx, targetKey, redis.Z{Score: score, Member: newMember}).Err(); err != nil {
-							return affected, fmt.Errorf("ZADD failed on %q: %w", targetKey, err)
-						}
-					}
-					rowUpdated = true
-				} else if kType == "set" {
-					if mVal, okNew := c.Changes["member"]; okNew && fmt.Sprintf("%v", mVal) != "" && fmt.Sprintf("%v", mVal) != oldMember {
-						newMember := fmt.Sprintf("%v", mVal)
-						if _, err := conn.TxPipelined(ctx, func(pipe redis.Pipeliner) error {
-							pipe.SRem(ctx, targetKey, oldMember)
-							pipe.SAdd(ctx, targetKey, newMember)
-							return nil
-						}); err != nil {
-							return affected, fmt.Errorf("SREM/SADD failed on %q: %w", targetKey, err)
-						}
-						rowUpdated = true
-					}
-				}
-			} else if kType == "zset" {
-				mVal, okM := c.Changes["member"]
-				if !okM || fmt.Sprintf("%v", mVal) == "" {
-					return affected, fmt.Errorf("zset insert requires a 'member'")
-				}
-				score := 0.0
-				if sVal, okS := c.Changes["score"]; okS && sVal != nil {
-					parsed, pErr := strconv.ParseFloat(fmt.Sprintf("%v", sVal), 64)
-					if pErr != nil {
-						return affected, fmt.Errorf("invalid zset score %v: %w", sVal, pErr)
-					}
-					score = parsed
-				}
-				if err := conn.ZAdd(ctx, targetKey, redis.Z{Score: score, Member: fmt.Sprintf("%v", mVal)}).Err(); err != nil {
-					return affected, fmt.Errorf("ZADD failed on %q: %w", targetKey, err)
-				}
-				rowUpdated = true
-			} else if kType == "set" {
-				mVal, okM := c.Changes["member"]
-				if !okM || fmt.Sprintf("%v", mVal) == "" {
-					return affected, fmt.Errorf("set insert requires a 'member'")
-				}
-				if err := conn.SAdd(ctx, targetKey, fmt.Sprintf("%v", mVal)).Err(); err != nil {
-					return affected, fmt.Errorf("SADD failed on %q: %w", targetKey, err)
-				}
-				rowUpdated = true
-			} else if kType == "ReJSON-RL" || kType == "json" {
-				pathStr := "$"
-				if p, okP := c.Changes["path"]; okP && fmt.Sprintf("%v", p) != "" {
-					pathStr = fmt.Sprintf("%v", p)
-				} else if p, okP := c.PrimaryKey["path"]; okP && fmt.Sprintf("%v", p) != "" {
-					pathStr = fmt.Sprintf("%v", p)
-				}
-				val, okVal := c.Changes["value"]
-				if !okVal {
-					return affected, fmt.Errorf("JSON.SET requires a 'value' on %q (%s)", targetKey, pathStr)
-				}
-				valStr := fmt.Sprintf("%v", val)
-				if !json.Valid([]byte(valStr)) {
-					return affected, fmt.Errorf("invalid JSON value for %q (%s)", targetKey, pathStr)
-				}
-				if err := conn.Do(ctx, "JSON.SET", targetKey, pathStr, valStr).Err(); err != nil {
-					return affected, fmt.Errorf("JSON.SET failed on %q (%s): %w", targetKey, pathStr, err)
-				}
-				rowUpdated = true
-			} else if kType == "stream" {
-				if _, hasID := c.PrimaryKey["id"]; hasID || c.Type == "update" {
-					return affected, fmt.Errorf("Redis Stream entries on %q are immutable and cannot be updated in-place", targetKey)
-				}
-				idStr := "*"
-				if idVal, okID := c.Changes["id"]; okID && fmt.Sprintf("%v", idVal) != "" {
-					idStr = fmt.Sprintf("%v", idVal)
-				}
-				fieldsVal, okFields := c.Changes["fields"]
-				if !okFields || fieldsVal == nil {
-					return affected, fmt.Errorf("stream insert requires a non-empty JSON object for 'fields'")
-				}
-				var fieldsMap map[string]any
-				switch fv := fieldsVal.(type) {
-				case map[string]any:
-					fieldsMap = fv
-				default:
-					if err := json.Unmarshal([]byte(fmt.Sprintf("%v", fv)), &fieldsMap); err != nil {
-						return affected, fmt.Errorf("invalid JSON for stream 'fields': %w", err)
-					}
-				}
-				if len(fieldsMap) == 0 {
-					return affected, fmt.Errorf("stream insert requires at least one field in 'fields'")
-				}
-				if err := conn.XAdd(ctx, &redis.XAddArgs{
-					Stream: targetKey,
-					ID:     idStr,
-					Values: fieldsMap,
-				}).Err(); err != nil {
-					return affected, fmt.Errorf("XADD failed on %q: %w", targetKey, err)
-				}
-				rowUpdated = true
-			} else {
-				// String or keys-list view: guard against overwriting structured keys with SET
-				if val, ok := c.Changes["value"]; ok {
-					existingType, _ := conn.Type(ctx, targetKey).Result()
-					if existingType != "" && existingType != "none" && existingType != "string" {
-						return affected, fmt.Errorf("cannot overwrite %s key %q with string SET; open the key directly to edit its items", existingType, targetKey)
-					}
-					var exp time.Duration = redis.KeepTTL
-					if c.Type == "insert" {
-						exp = 0
-					}
-					if ttlVal, okTTL := c.Changes["ttl"]; okTTL {
-						dur, isPersist, err := parseRedisTTL(ttlVal)
-						if err != nil {
-							return affected, err
-						}
-						if isPersist {
-							exp = 0
-						} else {
-							exp = dur
-						}
-						ttlApplied = true
-					}
-					if err := conn.Set(ctx, targetKey, fmt.Sprintf("%v", val), exp).Err(); err != nil {
-						return affected, fmt.Errorf("SET failed on %q: %w", targetKey, err)
-					}
-					rowUpdated = true
-				}
+			affected++
+		case redisOpHashRename:
+			if _, err := conn.TxPipelined(ctx, func(pipe redis.Pipeliner) error {
+				pipe.HSet(ctx, m.key, m.field, m.value)
+				pipe.HDel(ctx, m.key, m.oldField)
+				return nil
+			}); err != nil {
+				return affected, fmt.Errorf("HSET/HDEL failed on %q: %w", m.key, err)
 			}
-
-			if ttlVal, ok := c.Changes["ttl"]; ok && !ttlApplied {
-				dur, isPersist, err := parseRedisTTL(ttlVal)
-				if err != nil {
-					return affected, err
-				}
-				if isPersist {
-					if err := conn.Persist(ctx, targetKey).Err(); err != nil {
-						return affected, fmt.Errorf("PERSIST failed on %q: %w", targetKey, err)
-					}
-					rowUpdated = true
-				} else {
-					if err := conn.PExpire(ctx, targetKey, dur).Err(); err != nil {
-						return affected, fmt.Errorf("PEXPIRE failed on %q: %w", targetKey, err)
-					}
-					rowUpdated = true
-				}
+			affected++
+		case redisOpHDel:
+			n, err := conn.HDel(ctx, m.key, m.field).Result()
+			if err != nil {
+				return affected, fmt.Errorf("HDEL failed on %q: %w", m.key, err)
 			}
-
-			if rowUpdated {
-				affected++
+			affected += n
+		case redisOpLSet:
+			if err := conn.LSet(ctx, m.key, m.index, m.value).Err(); err != nil {
+				return affected, fmt.Errorf("LSET failed on %q[%d]: %w", m.key, m.index, err)
 			}
-		case "delete":
-			if field, okField := c.PrimaryKey["field"]; okField && isSingleKeyView {
-				n, err := conn.HDel(ctx, targetKey, fmt.Sprintf("%v", field)).Result()
-				if err != nil {
-					return affected, fmt.Errorf("HDEL failed on %q: %w", targetKey, err)
-				}
-				affected += n
-			} else if idxVal, okIdx := c.PrimaryKey["index"]; okIdx && isSingleKeyView {
-				idx, convErr := strconv.ParseInt(fmt.Sprintf("%v", idxVal), 10, 64)
-				if convErr != nil {
-					return affected, fmt.Errorf("invalid list index %v: %w", idxVal, convErr)
-				}
-				if _, exists := listDeletes[targetKey]; !exists {
-					listDeleteKeys = append(listDeleteKeys, targetKey)
-				}
-				listDeletes[targetKey] = append(listDeletes[targetKey], idx)
-			} else if member, okMember := c.PrimaryKey["member"]; okMember && isSingleKeyView {
-				kType, _ := conn.Type(ctx, targetKey).Result()
-				memberStr := fmt.Sprintf("%v", member)
-				if kType == "zset" {
-					n, err := conn.ZRem(ctx, targetKey, memberStr).Result()
-					if err != nil {
-						return affected, fmt.Errorf("ZREM failed on %q: %w", targetKey, err)
-					}
-					affected += n
-				} else {
-					n, err := conn.SRem(ctx, targetKey, memberStr).Result()
-					if err != nil {
-						return affected, fmt.Errorf("SREM failed on %q: %w", targetKey, err)
-					}
-					affected += n
-				}
-			} else if idVal, okID := c.PrimaryKey["id"]; okID && isSingleKeyView {
-				n, err := conn.XDel(ctx, targetKey, fmt.Sprintf("%v", idVal)).Result()
-				if err != nil {
-					return affected, fmt.Errorf("XDEL failed on %q: %w", targetKey, err)
-				}
-				affected += n
-			} else if pathVal, okPath := c.PrimaryKey["path"]; okPath && isSingleKeyView {
-				pathStr := fmt.Sprintf("%v", pathVal)
-				if pathStr == "$" || pathStr == "" {
-					return affected, fmt.Errorf("cannot delete root JSON path '$' on %q via row delete; delete the key instead", targetKey)
-				}
-				n, err := conn.Do(ctx, "JSON.DEL", targetKey, pathStr).Int64()
-				if err != nil && err != redis.Nil {
-					return affected, fmt.Errorf("JSON.DEL failed on %q (%s): %w", targetKey, pathStr, err)
-				}
-				affected += n
-			} else {
-				if isSingleKeyView {
-					if _, hasKeyPK := c.PrimaryKey["key"]; !hasKeyPK {
-						kType, _ := conn.Type(ctx, targetKey).Result()
-						if kType != "" && kType != "none" && kType != "string" {
-							return affected, fmt.Errorf("cannot delete entire %s key %q via row delete without explicit key primary key", kType, targetKey)
-						}
-					}
-				}
-				n, err := conn.Del(ctx, targetKey).Result()
-				if err != nil {
-					return affected, fmt.Errorf("DEL failed on %q: %w", targetKey, err)
-				}
-				affected += n
+			affected++
+		case redisOpRPush:
+			if err := conn.RPush(ctx, m.key, m.value).Err(); err != nil {
+				return affected, fmt.Errorf("RPUSH failed on %q: %w", m.key, err)
 			}
+			affected++
+		case redisOpListDelete:
+			if _, exists := listDeletes[m.key]; !exists {
+				listDeleteKeys = append(listDeleteKeys, m.key)
+			}
+			listDeletes[m.key] = append(listDeletes[m.key], m.index)
+		case redisOpZAdd:
+			if err := conn.ZAdd(ctx, m.key, redis.Z{Score: m.score, Member: m.member}).Err(); err != nil {
+				return affected, fmt.Errorf("ZADD failed on %q: %w", m.key, err)
+			}
+			affected++
+		case redisOpZSetRename:
+			if _, err := conn.TxPipelined(ctx, func(pipe redis.Pipeliner) error {
+				pipe.ZRem(ctx, m.key, m.oldMember)
+				pipe.ZAdd(ctx, m.key, redis.Z{Score: m.score, Member: m.member})
+				return nil
+			}); err != nil {
+				return affected, fmt.Errorf("ZREM/ZADD failed on %q: %w", m.key, err)
+			}
+			affected++
+		case redisOpZRem:
+			n, err := conn.ZRem(ctx, m.key, m.member).Result()
+			if err != nil {
+				return affected, fmt.Errorf("ZREM failed on %q: %w", m.key, err)
+			}
+			affected += n
+		case redisOpSAdd:
+			if err := conn.SAdd(ctx, m.key, m.member).Err(); err != nil {
+				return affected, fmt.Errorf("SADD failed on %q: %w", m.key, err)
+			}
+			affected++
+		case redisOpSetRename:
+			if _, err := conn.TxPipelined(ctx, func(pipe redis.Pipeliner) error {
+				pipe.SRem(ctx, m.key, m.oldMember)
+				pipe.SAdd(ctx, m.key, m.member)
+				return nil
+			}); err != nil {
+				return affected, fmt.Errorf("SREM/SADD failed on %q: %w", m.key, err)
+			}
+			affected++
+		case redisOpSRem:
+			n, err := conn.SRem(ctx, m.key, m.member).Result()
+			if err != nil {
+				return affected, fmt.Errorf("SREM failed on %q: %w", m.key, err)
+			}
+			affected += n
+		case redisOpJSONSet:
+			if err := conn.Do(ctx, "JSON.SET", m.key, m.path, m.value).Err(); err != nil {
+				return affected, fmt.Errorf("JSON.SET failed on %q (%s): %w", m.key, m.path, err)
+			}
+			affected++
+		case redisOpJSONDel:
+			n, err := conn.Do(ctx, "JSON.DEL", m.key, m.path).Int64()
+			if err != nil && err != redis.Nil {
+				return affected, fmt.Errorf("JSON.DEL failed on %q (%s): %w", m.key, m.path, err)
+			}
+			affected += n
+		case redisOpXAdd:
+			if err := conn.XAdd(ctx, &redis.XAddArgs{
+				Stream: m.key,
+				ID:     m.streamID,
+				Values: m.fieldsMap,
+			}).Err(); err != nil {
+				return affected, fmt.Errorf("XADD failed on %q: %w", m.key, err)
+			}
+			affected++
+		case redisOpXDel:
+			n, err := conn.XDel(ctx, m.key, m.streamID).Result()
+			if err != nil {
+				return affected, fmt.Errorf("XDEL failed on %q: %w", m.key, err)
+			}
+			affected += n
+		case redisOpSet:
+			if err := conn.Set(ctx, m.key, m.value, m.ttl).Err(); err != nil {
+				return affected, fmt.Errorf("SET failed on %q: %w", m.key, err)
+			}
+			affected++
+		case redisOpPersist:
+			if err := conn.Persist(ctx, m.key).Err(); err != nil {
+				return affected, fmt.Errorf("PERSIST failed on %q: %w", m.key, err)
+			}
+			affected++
+		case redisOpExpire:
+			if err := conn.PExpire(ctx, m.key, m.ttl).Err(); err != nil {
+				return affected, fmt.Errorf("PEXPIRE failed on %q: %w", m.key, err)
+			}
+			affected++
+		case redisOpDel:
+			n, err := conn.Del(ctx, m.key).Result()
+			if err != nil {
+				return affected, fmt.Errorf("DEL failed on %q: %w", m.key, err)
+			}
+			affected += n
 		}
 	}
 

@@ -91,15 +91,26 @@ type pgExecEntry struct {
 	db  string
 }
 
+type retiredPoolEntry struct {
+	dbName string
+	timer  *time.Timer
+}
+
 type PostgresDriver struct {
 	db        *sql.DB // pool for the default database
 	connStr   string
 	defaultDB string
 
-	mu        sync.Mutex
-	pools     map[string]*sql.DB // extra metadata pools keyed by database name
-	poolOrder []string           // LRU order of extra pool keys
-	tabPools  map[string]*sql.DB // dedicated pools for pinned tab sessions
+	mu          sync.Mutex
+	pools       map[string]*sql.DB // extra metadata pools keyed by database name
+	poolOrder   []string           // LRU order of extra pool keys
+	tabPools    map[string]*sql.DB // dedicated pools for pinned tab sessions
+	retired     map[*sql.DB]*retiredPoolEntry
+	retireDelay time.Duration
+	closed      bool
+
+	tzOnce sync.Once
+	tzLoc  *time.Location
 
 	execMu      sync.Mutex
 	activeExecs map[string]pgExecEntry
@@ -228,12 +239,53 @@ func (p *PostgresDriver) dbFor(database string) (*sql.DB, error) {
 			continue
 		}
 		p.poolOrder = append(p.poolOrder[:i], p.poolOrder[i+1:]...)
-		_ = oldPool.Close()
+		p.retirePoolLocked(evict, oldPool)
 		delete(p.pools, evict)
 	}
 	p.pools[database] = pool
 	p.poolOrder = append(p.poolOrder, database)
 	return pool, nil
+}
+
+func (p *PostgresDriver) retirePoolLocked(dbName string, pool *sql.DB) {
+	if pool == nil {
+		return
+	}
+	if p.closed {
+		_ = pool.Close()
+		return
+	}
+	if p.retired == nil {
+		p.retired = make(map[*sql.DB]*retiredPoolEntry)
+	}
+	delay := p.retireDelay
+	if delay <= 0 {
+		delay = 30 * time.Second
+	}
+	entry := &retiredPoolEntry{dbName: dbName}
+	p.retired[pool] = entry
+	entry.timer = time.AfterFunc(delay, func() {
+		p.mu.Lock()
+		if p.closed {
+			p.mu.Unlock()
+			return
+		}
+		cur, ok := p.retired[pool]
+		if !ok || cur != entry {
+			p.mu.Unlock()
+			return
+		}
+		if pool.Stats().InUse > 0 {
+			if cur.timer != nil {
+				cur.timer.Reset(delay)
+			}
+			p.mu.Unlock()
+			return
+		}
+		delete(p.retired, pool)
+		p.mu.Unlock()
+		_ = pool.Close()
+	})
 }
 
 // tabPoolFor returns a dedicated pool for tab sessions targeting database,
@@ -487,7 +539,7 @@ func formatCopyCSVValue(v any) (string, bool) {
 	case []byte:
 		return string(val), true
 	case time.Time:
-		return val.Format(time.RFC3339Nano), true
+		return formatPGCopyTime(val), true
 	case bool:
 		return strconv.FormatBool(val), true
 	case int:
@@ -573,6 +625,15 @@ func (p *PostgresDriver) CloseDatabasePool(database string) {
 		_ = pool.Close()
 		delete(p.tabPools, database)
 	}
+	for pool, entry := range p.retired {
+		if strings.EqualFold(entry.dbName, database) {
+			if entry.timer != nil {
+				entry.timer.Stop()
+			}
+			_ = pool.Close()
+			delete(p.retired, pool)
+		}
+	}
 	for i := 0; i < len(p.poolOrder); i++ {
 		if p.poolOrder[i] == database {
 			p.poolOrder = append(p.poolOrder[:i], p.poolOrder[i+1:]...)
@@ -591,6 +652,7 @@ func (p *PostgresDriver) Close() error {
 	p.execMu.Unlock()
 
 	p.mu.Lock()
+	p.closed = true
 	for name, pool := range p.pools {
 		_ = pool.Close()
 		delete(p.pools, name)
@@ -598,6 +660,13 @@ func (p *PostgresDriver) Close() error {
 	for name, pool := range p.tabPools {
 		_ = pool.Close()
 		delete(p.tabPools, name)
+	}
+	for pool, entry := range p.retired {
+		if entry.timer != nil {
+			entry.timer.Stop()
+		}
+		_ = pool.Close()
+		delete(p.retired, pool)
 	}
 	p.mu.Unlock()
 
@@ -1569,7 +1638,7 @@ func (p *PostgresDriver) Execute(ctx context.Context, req driver.QueryRequest) (
 		}
 	}
 	if res != nil {
-		normalizePGQueryResult(res)
+		normalizePGQueryResultInLoc(res, p.serverTimeZoneLocation(ctx))
 		if sessionReset {
 			res.SessionReset = true
 		}
@@ -1686,8 +1755,9 @@ func (p *PostgresDriver) StreamQuery(ctx context.Context, req driver.QueryReques
 		}()
 	}
 
+	loc := p.serverTimeZoneLocation(ctx)
 	return driver.StreamQueryWithDialect(ctx, conn, req, "postgres", func(cols []driver.ColumnMeta, row []any) error {
-		normalizePGResultRow(cols, row)
+		normalizePGResultRowInLoc(cols, row, loc)
 		return onRow(cols, row)
 	})
 }
@@ -1715,14 +1785,6 @@ func buildSearchPathSQL(curPath, schema string) string {
 		parts = append(parts, trimmed)
 	}
 	return fmt.Sprintf(`SET search_path TO %s`, strings.Join(parts, ", "))
-}
-
-func (p *PostgresDriver) BeginTx(ctx context.Context, database string) (*sql.Tx, error) {
-	db, err := p.dbFor(database)
-	if err != nil {
-		return nil, err
-	}
-	return db.BeginTx(ctx, nil)
 }
 
 func sortedKeys(m map[string]any) []string {
@@ -2042,7 +2104,7 @@ func formatSQLVal(v any) string {
 	case []byte:
 		return fmt.Sprintf("'\\x%s'::bytea", hex.EncodeToString(val))
 	case time.Time:
-		return "'" + val.Format("2006-01-02 15:04:05.999999Z07:00") + "'"
+		return "'" + formatPGTimeValue(val, "timestamptz", time.UTC) + "'"
 	case string:
 		return formatStringSQLVal(val)
 	case map[string]any, []any:
@@ -2093,25 +2155,201 @@ func normalizePGFloatValue(v any, dataType string) any {
 	return v
 }
 
+func (p *PostgresDriver) serverTimeZoneLocation(ctx context.Context) *time.Location {
+	if p == nil || p.db == nil {
+		return time.UTC
+	}
+	p.tzOnce.Do(func() {
+		p.tzLoc = time.UTC
+		var tz string
+		if err := p.db.QueryRowContext(ctx, `SHOW TimeZone;`).Scan(&tz); err == nil {
+			tz = strings.TrimSpace(tz)
+			if tz != "" {
+				if loaded, loadErr := time.LoadLocation(tz); loadErr == nil {
+					p.tzLoc = loaded
+				}
+			}
+		}
+	})
+	if p.tzLoc == nil {
+		return time.UTC
+	}
+	return p.tzLoc
+}
+
+func formatPGCopyTime(t time.Time) string {
+	utc := t.UTC()
+	if utc.Year() <= 0 {
+		bcYear := 1 - utc.Year()
+		base := fmt.Sprintf("%04d-%02d-%02dT%02d:%02d:%02d",
+			bcYear, utc.Month(), utc.Day(), utc.Hour(), utc.Minute(), utc.Second())
+		if ns := utc.Nanosecond(); ns != 0 {
+			frac := strings.TrimRight(fmt.Sprintf("%09d", ns), "0")
+			base += "." + frac
+		}
+		return base + "Z BC"
+	}
+	return utc.Format(time.RFC3339Nano)
+}
+
+func isPGTimestampTZType(lowerType string) bool {
+	return lowerType == "timestamptz" || lowerType == "timestamp with time zone"
+}
+
+func isPGTimestampNoTZType(lowerType string) bool {
+	return lowerType == "timestamp" || lowerType == "timestamp without time zone"
+}
+
+func formatPGDatePart(t time.Time) string {
+	y := t.Year()
+	if y <= 0 {
+		y = 1 - y
+	}
+	return fmt.Sprintf("%04d-%02d-%02d", y, t.Month(), t.Day())
+}
+
+func formatPGFraction(ns int, trimTrailing bool) string {
+	if ns == 0 {
+		return ""
+	}
+	us := ns / 1000
+	if us == 0 {
+		return ""
+	}
+	frac := fmt.Sprintf("%06d", us)
+	if trimTrailing {
+		frac = strings.TrimRight(frac, "0")
+	}
+	return "." + frac
+}
+
+func formatPGTimeValue(t time.Time, lowerType string, loc *time.Location) string {
+	if loc == nil {
+		loc = time.UTC
+	}
+	if lowerType == "date" {
+		s := formatPGDatePart(t)
+		if t.Year() <= 0 {
+			return s + " BC"
+		}
+		return s
+	}
+	if isPGTimestampTZType(lowerType) {
+		inLoc := t.In(loc)
+		offset := inLoc.Format("Z07:00")
+		s := fmt.Sprintf("%s %02d:%02d:%02d%s%s",
+			formatPGDatePart(inLoc), inLoc.Hour(), inLoc.Minute(), inLoc.Second(),
+			formatPGFraction(inLoc.Nanosecond(), true), offset)
+		if inLoc.Year() <= 0 {
+			return s + " BC"
+		}
+		return s
+	}
+	s := fmt.Sprintf("%s %02d:%02d:%02d%s",
+		formatPGDatePart(t), t.Hour(), t.Minute(), t.Second(),
+		formatPGFraction(t.Nanosecond(), false))
+	if t.Year() <= 0 {
+		return s + " BC"
+	}
+	return s
+}
+
+func parsePGYearPrefix(s string) (year int, rest string, hasBC bool, ok bool) {
+	if strings.HasPrefix(s, "-") {
+		s = s[1:]
+		hasBC = true
+	}
+	dash := strings.IndexByte(s, '-')
+	if dash <= 0 {
+		return 0, "", false, false
+	}
+	y, err := strconv.Atoi(s[:dash])
+	if err != nil {
+		return 0, "", false, false
+	}
+	if hasBC {
+		y = -y
+	}
+	return y, s[dash:], y <= 0, true
+}
+
+func parsePGTimestampWithOffset(s string) (time.Time, bool) {
+	s = strings.TrimSpace(s)
+	if strings.HasSuffix(s, " BC") {
+		return time.Time{}, false
+	}
+	year, rest, _, ok := parsePGYearPrefix(s)
+	if !ok || len(rest) < 15 {
+		return time.Time{}, false
+	}
+	// rest starts with "-MM-DD HH:MM:SS..." or "-MM-DDTHH:MM:SS..."
+	if rest[0] != '-' || rest[3] != '-' || (rest[6] != ' ' && rest[6] != 'T') {
+		return time.Time{}, false
+	}
+	norm := fmt.Sprintf("2000%s", rest)
+	norm = norm[:10] + "T" + norm[11:]
+	for _, layout := range []string{time.RFC3339Nano, "2006-01-02T15:04:05Z07:00"} {
+		if parsed, err := time.Parse(layout, norm); err == nil {
+			return time.Date(year, parsed.Month(), parsed.Day(), parsed.Hour(), parsed.Minute(), parsed.Second(), parsed.Nanosecond(), parsed.Location()), true
+		}
+	}
+	return time.Time{}, false
+}
+
+func normalizePGTemporalValue(v any, dataType string, loc *time.Location) any {
+	if loc == nil {
+		loc = time.UTC
+	}
+	lowerType := strings.ToLower(strings.TrimSpace(dataType))
+	switch val := v.(type) {
+	case time.Time:
+		if lowerType == "date" || isPGTimestampTZType(lowerType) || isPGTimestampNoTZType(lowerType) {
+			return formatPGTimeValue(val, lowerType, loc)
+		}
+		return v
+	case string:
+		if isPGTimestampTZType(lowerType) {
+			if parsed, ok := parsePGTimestampWithOffset(val); ok {
+				return formatPGTimeValue(parsed, lowerType, loc)
+			}
+		}
+		if lowerType == "date" || isPGTimestampNoTZType(lowerType) || isPGTimestampTZType(lowerType) {
+			if year, rest, isBC, ok := parsePGYearPrefix(val); ok && isBC && !strings.HasSuffix(val, " BC") {
+				return fmt.Sprintf("%04d%s BC", 1-year, rest)
+			}
+		}
+	}
+	return v
+}
+
 func normalizePGResultRow(cols []driver.ColumnMeta, row []any) {
+	normalizePGResultRowInLoc(cols, row, time.UTC)
+}
+
+func normalizePGResultRowInLoc(cols []driver.ColumnMeta, row []any, loc *time.Location) {
 	for i := range row {
 		if i >= len(cols) {
 			break
 		}
-		row[i] = normalizePGFloatValue(row[i], cols[i].DataType)
+		val := normalizePGFloatValue(row[i], cols[i].DataType)
+		row[i] = normalizePGTemporalValue(val, cols[i].DataType, loc)
 	}
 }
 
 func normalizePGQueryResult(res *driver.QueryResult) {
+	normalizePGQueryResultInLoc(res, time.UTC)
+}
+
+func normalizePGQueryResultInLoc(res *driver.QueryResult, loc *time.Location) {
 	if res == nil {
 		return
 	}
 	for _, row := range res.Rows {
-		normalizePGResultRow(res.Columns, row)
+		normalizePGResultRowInLoc(res.Columns, row, loc)
 	}
 	for i := range res.Results {
 		for _, row := range res.Results[i].Rows {
-			normalizePGResultRow(res.Results[i].Columns, row)
+			normalizePGResultRowInLoc(res.Results[i].Columns, row, loc)
 		}
 	}
 }

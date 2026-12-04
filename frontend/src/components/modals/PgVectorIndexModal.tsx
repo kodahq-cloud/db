@@ -99,6 +99,9 @@ export const PgVectorIndexModal: React.FC<PgVectorIndexModalProps> = ({
   const [status, setStatus] = useState<PgVectorStatus | null>(null);
   const [overview, setOverview] = useState<TableVectorOverview | null>(null);
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [availableSchemas, setAvailableSchemas] = useState<string[]>(['public']);
+  const [installSchema, setInstallSchema] = useState<string>('public');
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [activeExecutionId, setActiveExecutionId] = useState<string | null>(null);
 
@@ -119,9 +122,12 @@ export const PgVectorIndexModal: React.FC<PgVectorIndexModalProps> = ({
 
   const loadAll = async (silent = false) => {
     if (!connectionId || !tableName) return;
-    if (!silent) setLoading(true);
+    if (!silent) {
+      setLoading(true);
+      setLoadError(null);
+    }
     try {
-      const [st, ov] = await Promise.all([
+      const [statusRes, overviewRes, schemasRes] = await Promise.allSettled([
         Call.ByName('koda-db/internal/services.SchemaService.GetPgVectorStatus', connectionId, database || 'postgres'),
         Call.ByName(
           'koda-db/internal/services.SchemaService.GetTableVectorOverview',
@@ -130,31 +136,64 @@ export const PgVectorIndexModal: React.FC<PgVectorIndexModalProps> = ({
           schema || 'public',
           tableName
         ),
+        Call.ByName('koda-db/internal/services.SchemaService.GetSchemas', connectionId, database || 'postgres'),
       ]);
-      setStatus(st as PgVectorStatus);
-      const ovTyped = ov as TableVectorOverview;
-      setOverview(ovTyped);
-      if (ovTyped?.columns?.length && !selectedCol) {
-        const first = ovTyped.columns[0];
-        setSelectedCol(first.name);
-        const recLists = Math.max(
-          10,
-          Math.round(
-            (ovTyped.rowEstimate || 0) < 1_000_000
-              ? Math.max(1000, ovTyped.rowEstimate || 1000) / 1000
-              : Math.sqrt(ovTyped.rowEstimate || 1000)
-          )
-        );
-        setWithLists(String(recLists));
-        if (first.kind === 'bit') {
-          setMetric('hamming');
-          setOpclass(getOpclassFor('bit', 'hamming') || 'bit_hamming_ops');
-        } else {
-          setOpclass(getOpclassFor(first.kind, 'cosine') || 'vector_cosine_ops');
+
+      const errors: string[] = [];
+
+      if (schemasRes.status === 'fulfilled' && Array.isArray(schemasRes.value)) {
+        const fetched = (schemasRes.value as string[]).filter((s) => typeof s === 'string' && s.trim().length > 0);
+        const unique = Array.from(new Set(fetched.length > 0 ? fetched : ['public']));
+        setAvailableSchemas(unique);
+        setInstallSchema((prev) => (prev && unique.includes(prev) ? prev : unique.includes('public') ? 'public' : unique[0]));
+      }
+
+      if (statusRes.status === 'fulfilled') {
+        setStatus(statusRes.value as PgVectorStatus);
+      } else {
+        setStatus(null);
+        const err: any = statusRes.reason;
+        errors.push(err?.message || String(err));
+      }
+
+      if (overviewRes.status === 'fulfilled') {
+        const ovTyped = overviewRes.value as TableVectorOverview;
+        setOverview(ovTyped);
+        if (ovTyped?.columns?.length && !selectedCol) {
+          const first = ovTyped.columns[0];
+          setSelectedCol(first.name);
+          const recLists = Math.max(
+            10,
+            Math.round(
+              (ovTyped.rowEstimate || 0) < 1_000_000
+                ? Math.max(1000, ovTyped.rowEstimate || 1000) / 1000
+                : Math.sqrt(ovTyped.rowEstimate || 1000)
+            )
+          );
+          setWithLists(String(recLists));
+          if (first.kind === 'bit') {
+            setMetric('hamming');
+            setOpclass(getOpclassFor('bit', 'hamming') || 'bit_hamming_ops');
+          } else {
+            setOpclass(getOpclassFor(first.kind, 'cosine') || 'vector_cosine_ops');
+          }
         }
+      } else {
+        const err: any = overviewRes.reason;
+        errors.push(err?.message || String(err));
+      }
+
+      if (errors.length > 0) {
+        const msg = errors.join(' | ');
+        setLoadError(msg);
+        if (!silent) alertError('pgvector Error', msg);
+      } else {
+        setLoadError(null);
       }
     } catch (err: any) {
-      if (!silent) alertError('pgvector Error', err?.message || String(err));
+      const msg = err?.message || String(err);
+      setLoadError(msg);
+      if (!silent) alertError('pgvector Error', msg);
     } finally {
       if (!silent) setLoading(false);
     }
@@ -294,17 +333,37 @@ export const PgVectorIndexModal: React.FC<PgVectorIndexModalProps> = ({
   const handleInstallOrUpgrade = async (action: 'install' | 'upgrade') => {
     setBusyAction(action);
     try {
-      const st = await Call.ByName(
-        'koda-db/internal/services.SchemaService.InstallOrUpgradePgVector',
-        connectionId,
-        database || 'postgres',
-        action
-      );
-      setStatus(st as PgVectorStatus);
-      alertSuccess('pgvector', `Extension ${action === 'install' ? 'installed' : 'upgraded'} successfully.`);
+      if (action === 'install') {
+        const targetSchema = installSchema.trim() || 'public';
+        const res: any = await QueryService.ExecuteQuery({
+          executionId: `pgvec-ext-${Date.now()}`,
+          connectionId,
+          database: database || 'postgres',
+          schema: targetSchema,
+          sql: `CREATE EXTENSION IF NOT EXISTS vector SCHEMA ${qIdent(targetSchema)};`,
+          limit: 100,
+          offset: 0,
+          timeoutSeconds: -1,
+        } as any);
+        if (res?.error) {
+          throw new Error(res.error);
+        }
+        alertSuccess('pgvector', `Extension installed in schema "${targetSchema}" successfully.`);
+      } else {
+        const st = await Call.ByName(
+          'koda-db/internal/services.SchemaService.InstallOrUpgradePgVector',
+          connectionId,
+          database || 'postgres',
+          action
+        );
+        setStatus(st as PgVectorStatus);
+        alertSuccess('pgvector', 'Extension upgraded successfully.');
+      }
       await loadAll();
     } catch (err: any) {
-      alertError('pgvector Extension', err?.message || String(err));
+      const msg = err?.message || String(err);
+      setLoadError(msg);
+      alertError('pgvector Extension', msg);
     } finally {
       setBusyAction(null);
     }
@@ -350,7 +409,7 @@ export const PgVectorIndexModal: React.FC<PgVectorIndexModalProps> = ({
               status.installed ? (
                 <div className="flex items-center gap-1.5">
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                    vector v{status.installedVersion}
+                    vector v{status.installedVersion}{status.schema ? ` (${status.schema})` : ''}
                   </span>
                   {status.defaultVersion && status.installedVersion !== status.defaultVersion && (
                     <button
@@ -364,14 +423,29 @@ export const PgVectorIndexModal: React.FC<PgVectorIndexModalProps> = ({
                   )}
                 </div>
               ) : (
-                <button
-                  type="button"
-                  disabled={busyAction !== null}
-                  onClick={() => handleInstallOrUpgrade('install')}
-                  className="px-2.5 py-1 rounded text-[11px] font-medium bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer"
-                >
-                  Install pgvector Extension
-                </button>
+                <div className="flex items-center gap-1.5">
+                  <select
+                    value={installSchema}
+                    onChange={(e) => setInstallSchema(e.target.value)}
+                    disabled={busyAction !== null}
+                    title="Target schema for pgvector extension"
+                    className="h-6 rounded border border-[#323542] bg-[#14151a] px-1.5 text-[11px] font-mono text-zinc-200 focus:border-emerald-500 focus:outline-none"
+                  >
+                    {availableSchemas.map((s) => (
+                      <option key={s} value={s}>
+                        {s}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    disabled={busyAction !== null}
+                    onClick={() => handleInstallOrUpgrade('install')}
+                    className="px-2.5 py-1 rounded text-[11px] font-medium bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer disabled:opacity-50"
+                  >
+                    Install pgvector Extension
+                  </button>
+                </div>
               )
             )}
             <button
@@ -422,6 +496,26 @@ export const PgVectorIndexModal: React.FC<PgVectorIndexModalProps> = ({
 
         {/* Body */}
         <div className="flex-1 overflow-y-auto p-4 space-y-3">
+          {loadError && (
+            <div className="rounded-lg border border-rose-500/40 bg-rose-500/10 p-3 flex items-start justify-between gap-3">
+              <div className="flex items-start gap-2 min-w-0">
+                <AlertTriangle className="h-4 w-4 text-rose-400 shrink-0 mt-0.5" />
+                <div className="text-xs text-rose-200 break-words">
+                  <span className="font-semibold">Failed to load pgvector status: </span>
+                  {loadError}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => loadAll()}
+                disabled={loading}
+                className="px-2 py-1 rounded text-[11px] font-medium bg-rose-500/20 hover:bg-rose-500/30 text-rose-100 border border-rose-500/40 shrink-0 cursor-pointer"
+              >
+                Retry
+              </button>
+            </div>
+          )}
+
           {/* Live build progress */}
           {((overview?.inProgress && overview.inProgress.length > 0) || (busyAction !== null && activeExecutionId !== null)) && (
             <div className="rounded-lg border border-blue-500/35 bg-blue-500/10 p-3 space-y-2">

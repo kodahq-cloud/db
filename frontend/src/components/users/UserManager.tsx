@@ -171,6 +171,191 @@ function isOracleSystemUser(u: Pick<DatabaseUser, 'username' | 'isSystem'>): boo
   return Boolean(u.isSystem || ORACLE_SYSTEM_USERS.has(u.username.toUpperCase()));
 }
 
+export interface RedisAclDetails {
+  flags: string[];
+  keys: string[];
+  channels: string[];
+  commands: string;
+  selectors: string[];
+  rawLines: string[];
+}
+
+export interface RedisAclLogEntry {
+  count: number;
+  reason: string;
+  context: string;
+  object: string;
+  username: string;
+  ageSeconds: string;
+  clientInfo: string;
+  timestampCreated: string;
+}
+
+function tryParseRedisJson(val: any): any {
+  if (typeof val !== 'string') return val;
+  const t = val.trim();
+  if ((t.startsWith('[') && t.endsWith(']')) || (t.startsWith('{') && t.endsWith('}'))) {
+    try {
+      return JSON.parse(t);
+    } catch {
+      return val;
+    }
+  }
+  return val;
+}
+
+function redisKvToObject(raw: any): Record<string, any> {
+  const val = tryParseRedisJson(raw);
+  if (Array.isArray(val)) {
+    const obj: Record<string, any> = {};
+    for (let i = 0; i + 1 < val.length; i += 2) {
+      obj[String(val[i])] = val[i + 1];
+    }
+    return obj;
+  }
+  if (val && typeof val === 'object') {
+    return val as Record<string, any>;
+  }
+  return {};
+}
+
+function formatRedisAclToken(tok: string): string {
+  if (/[\s"'\\\0\r\n\t]/.test(tok)) {
+    return quoteRedisArg(tok);
+  }
+  return tok;
+}
+
+function normalizeRedisPatterns(input: string[] | string | undefined, prefix: '~' | '&', fallback: string): string[] {
+  const rawList = Array.isArray(input)
+    ? input
+    : typeof input === 'string'
+    ? input.split(/[\s,]+/)
+    : [];
+  const cleaned = rawList
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .map((s) => (s.startsWith(prefix) || s === 'allkeys' || s === 'allchannels' ? s : `${prefix}${s}`));
+  return cleaned.length > 0 ? cleaned : [fallback];
+}
+
+export function buildRedisAclSetUserCmd(opts: {
+  username: string;
+  password?: string;
+  active?: boolean;
+  keyPatterns?: string[] | string;
+  channels?: string[] | string;
+  preset?: 'readonly' | 'readwrite' | 'admin' | 'custom';
+  commandCategories?: string[];
+  blockDangerous?: boolean;
+  includeNoPass?: boolean;
+  resetKeysAndChannels?: boolean;
+}): string {
+  const parts: string[] = ['ACL SETUSER', quoteRedisArg(opts.username)];
+  parts.push(opts.active === false ? 'off' : 'on');
+
+  if (opts.password) {
+    parts.push(quoteRedisArg(`>${opts.password}`));
+  } else if (opts.includeNoPass) {
+    parts.push('nopass');
+  }
+
+  if (opts.resetKeysAndChannels) {
+    parts.push('resetkeys');
+  }
+  const keys = normalizeRedisPatterns(opts.keyPatterns, '~', '~*');
+  parts.push(...keys.map(formatRedisAclToken));
+
+  if (opts.resetKeysAndChannels) {
+    parts.push('resetchannels');
+  }
+  const chans = normalizeRedisPatterns(opts.channels, '&', '&*');
+  parts.push(...chans.map(formatRedisAclToken));
+
+  let cmds: string[] = [];
+  if (opts.commandCategories && opts.commandCategories.length > 0) {
+    cmds = [...opts.commandCategories];
+  } else if (opts.preset === 'admin') {
+    cmds = ['+@all'];
+  } else if (opts.preset === 'readonly') {
+    cmds = ['+@read', '-@write'];
+  } else {
+    cmds = ['+@read', '+@write'];
+  }
+
+  if (opts.blockDangerous && !cmds.includes('-@dangerous')) {
+    cmds.push('-@dangerous');
+  }
+
+  parts.push(...cmds.map(formatRedisAclToken));
+  return parts.join(' ');
+}
+
+export function parseRedisAclGetUserRows(rows: any[][]): RedisAclDetails {
+  const rawLines = (rows || [])
+    .filter(Boolean)
+    .map((r: any) => (Array.isArray(r) ? (r.length >= 2 ? `${r[0]}: ${r[1]}` : String(r[0] ?? '')) : String(r)));
+
+  const kv: Record<string, any> = {};
+  const knownKeys = new Set(['flags', 'passwords', 'commands', 'keys', 'channels', 'selectors']);
+  const firstCol = String(rows?.[0]?.[0] ?? '').toLowerCase();
+  if (knownKeys.has(firstCol)) {
+    for (const row of rows || []) {
+      if (Array.isArray(row) && row.length >= 2) {
+        kv[String(row[0]).toLowerCase()] = row[1];
+      }
+    }
+  } else {
+    for (let i = 0; i + 1 < (rows || []).length; i += 2) {
+      const k = String(rows[i]?.[1] ?? rows[i]?.[0] ?? '').toLowerCase();
+      const v = rows[i + 1]?.[1] ?? rows[i + 1]?.[0];
+      if (k) kv[k] = v;
+    }
+  }
+
+  const parseStrList = (val: any): string[] => {
+    const parsed = tryParseRedisJson(val);
+    if (Array.isArray(parsed)) return parsed.map(String).filter(Boolean);
+    if (typeof parsed === 'string' && parsed.trim() && parsed.trim() !== '(nil)') {
+      return parsed.trim().split(/\s+/).filter(Boolean);
+    }
+    return [];
+  };
+
+  const flags = parseStrList(kv.flags);
+  const keys = parseStrList(kv.keys);
+  const channels = parseStrList(kv.channels);
+  const commands = kv.commands && kv.commands !== '(nil)' ? String(kv.commands) : '';
+  const rawSelectors = tryParseRedisJson(kv.selectors);
+  const selectors = Array.isArray(rawSelectors)
+    ? rawSelectors.map((s: any) => (typeof s === 'string' ? s : JSON.stringify(s)))
+    : [];
+
+  return { flags, keys, channels, commands, selectors, rawLines };
+}
+
+export function parseRedisAclLogRows(rows: any[][]): RedisAclLogEntry[] {
+  if (!Array.isArray(rows)) return [];
+  const entries: RedisAclLogEntry[] = [];
+  for (const row of rows) {
+    if (!Array.isArray(row) || row.length === 0) continue;
+    const raw = row.length >= 2 ? row[1] : row[0];
+    const obj = redisKvToObject(raw);
+    if (!obj || Object.keys(obj).length === 0) continue;
+    entries.push({
+      count: Number(obj.count ?? 1) || 1,
+      reason: String(obj.reason ?? ''),
+      context: String(obj.context ?? ''),
+      object: String(obj.object ?? ''),
+      username: String(obj.username ?? ''),
+      ageSeconds: obj['age-seconds'] != null ? String(obj['age-seconds']) : '',
+      clientInfo: String(obj['client-info'] ?? ''),
+      timestampCreated: obj['timestamp-created'] != null ? String(obj['timestamp-created']) : '',
+    });
+  }
+  return entries;
+}
+
 export function parseRedisAclListRows(rows: any[][]): DatabaseUser[] {
   return (rows || [])
     .filter(Boolean)
@@ -306,6 +491,10 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
   const [mysqlRoles, setMysqlRoles] = useState<DatabaseUser[]>([]);
   const [mysqlServerInfo, setMysqlServerInfo] = useState<{ supportsRoles: boolean; flavor?: string } | null>(null);
   const [mysqlActiveTab, setMysqlActiveTab] = useState<'users' | 'roles'>('users');
+  const [redisActiveTab, setRedisActiveTab] = useState<'users' | 'acllog'>('users');
+  const [redisAclLogs, setRedisAclLogs] = useState<RedisAclLogEntry[]>([]);
+  const [redisAclLogLoading, setRedisAclLogLoading] = useState(false);
+  const [redisAclLogError, setRedisAclLogError] = useState<string | null>(null);
   const [mssqlDatabases, setMssqlDatabases] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -352,6 +541,10 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
     oracleQuota: string;
     // MSSQL specific
     mssqlTargetDb: string;
+    // Redis specific
+    redisKeyPatterns: string;
+    redisChannels: string;
+    redisBlockDangerous: boolean;
     isExecuting: boolean;
   }>({
     isOpen: false,
@@ -376,6 +569,9 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
     oracleTablespace: 'USERS',
     oracleQuota: 'UNLIMITED',
     mssqlTargetDb: '',
+    redisKeyPatterns: '~*',
+    redisChannels: '&*',
+    redisBlockDangerous: false,
     isExecuting: false,
   });
 
@@ -407,6 +603,11 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
     mysqlRoleToGrant: string;
     mysqlDefaultRoleMode: 'ALL' | 'NONE' | 'SINGLE';
     mysqlDefaultRoleName: string;
+    // Redis specific
+    redisKeyPatterns: string;
+    redisChannels: string;
+    redisBlockDangerous: boolean;
+    redisAclDetails: RedisAclDetails | null;
     isExecuting: boolean;
   }>({
     isOpen: false,
@@ -433,6 +634,10 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
     mysqlRoleToGrant: '',
     mysqlDefaultRoleMode: 'NONE',
     mysqlDefaultRoleName: '',
+    redisKeyPatterns: '~*',
+    redisChannels: '&*',
+    redisBlockDangerous: false,
+    redisAclDetails: null,
     isExecuting: false,
   });
 
@@ -845,6 +1050,58 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
     loadUsers();
   }, [connection?.id]);
 
+  const loadRedisAclLogs = async () => {
+    if (!connection || connection.driver !== 'redis') return;
+    setRedisAclLogLoading(true);
+    setRedisAclLogError(null);
+    try {
+      const res = await QueryService.ExecuteQuery({
+        executionId: `redis-acllog-${Date.now()}`,
+        skipHistory: true,
+        connectionId: connection.id,
+        database: 'db0',
+        schema: 'db0',
+        sql: 'ACL LOG 50',
+        limit: 100,
+        offset: 0,
+      } as any);
+      if (res?.error) {
+        setRedisAclLogError(res.error);
+        setRedisAclLogs([]);
+        return;
+      }
+      setRedisAclLogs(parseRedisAclLogRows((res?.rows || []) as any[][]));
+    } catch (err: any) {
+      setRedisAclLogError(err?.message || 'Failed to load Redis ACL LOG');
+    } finally {
+      setRedisAclLogLoading(false);
+    }
+  };
+
+  const handleResetRedisAclLog = async () => {
+    if (!connection || connection.driver !== 'redis') return;
+    try {
+      const res = await QueryService.ExecuteQuery({
+        executionId: `redis-acllog-reset-${Date.now()}`,
+        skipHistory: true,
+        connectionId: connection.id,
+        database: 'db0',
+        schema: 'db0',
+        sql: 'ACL LOG RESET',
+        limit: 10,
+        offset: 0,
+      } as any);
+      if (res?.error) {
+        alertError(res.error, 'Failed to Reset ACL Log');
+        return;
+      }
+      alertSuccess('Redis ACL security log cleared.');
+      await loadRedisAclLogs();
+    } catch (err: any) {
+      alertError(err?.message || 'Failed to reset Redis ACL LOG');
+    }
+  };
+
   // Open Create User Modal
   const handleOpenCreateModal = () => {
     const generated = generateSecurePassword(14);
@@ -883,6 +1140,9 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
       oracleTablespace: 'USERS',
       oracleQuota: 'UNLIMITED',
       mssqlTargetDb: defaultMssqlDb,
+      redisKeyPatterns: '~*',
+      redisChannels: '&*',
+      redisBlockDangerous: false,
       isExecuting: false,
     });
 
@@ -1135,14 +1395,16 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
           setCreateModal((prev) => ({ ...prev, isExecuting: false }));
           return;
         }
-        const safePass = createModal.password ? quoteRedisArg(`>${createModal.password}`) : 'nopass';
-        const perm =
-          createModal.preset === 'admin'
-            ? '+@all'
-            : createModal.preset === 'readonly'
-            ? '+@read -@write'
-            : '+@read +@write';
-        const fullSql = `ACL SETUSER ${quoteRedisArg(uname)} on ${safePass} ~* &* ${perm}`;
+        const fullSql = buildRedisAclSetUserCmd({
+          username: uname,
+          password: createModal.password || undefined,
+          active: true,
+          keyPatterns: createModal.redisKeyPatterns,
+          channels: createModal.redisChannels,
+          preset: createModal.preset,
+          blockDangerous: createModal.redisBlockDangerous,
+          includeNoPass: true,
+        });
         await QueryService.ExecuteQuery({
           executionId: execId,
           skipHistory: true,
@@ -1207,6 +1469,10 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
       mysqlRoleToGrant: '',
       mysqlDefaultRoleMode: 'NONE',
       mysqlDefaultRoleName: '',
+      redisKeyPatterns: '~*',
+      redisChannels: '&*',
+      redisBlockDangerous: false,
+      redisAclDetails: null,
       isExecuting: false,
     });
 
@@ -1546,22 +1812,33 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
           limit: 100,
           offset: 0,
         } as any);
-        const rawLines = ((res?.rows || []) as any[])
-          .filter(Boolean)
-          .map((r: any) => (Array.isArray(r) ? (r.length >= 2 ? `${r[0]}: ${r[1]}` : String(r[0] ?? '')) : String(r)));
-        const joined = rawLines.join(' ');
+        const details = parseRedisAclGetUserRows((res?.rows || []) as any[][]);
+        const cmdStr = details.commands || details.rawLines.join(' ');
         const detectedPrivs: string[] = [];
-        if (u.isSuperuser || /\+@all\b/i.test(joined)) {
+        if (u.isSuperuser || /\+@all\b/i.test(cmdStr) || details.flags.includes('allcommands')) {
           detectedPrivs.push('+@all');
         } else {
-          if (/\+@read\b/i.test(joined) || !/-\@read\b/i.test(joined)) detectedPrivs.push('+@read');
-          if (/\+@write\b/i.test(joined)) detectedPrivs.push('+@write');
+          if (/\+@read\b/i.test(cmdStr)) detectedPrivs.push('+@read');
+          if (/\+@write\b/i.test(cmdStr)) detectedPrivs.push('+@write');
         }
+        if (/\+@pubsub\b/i.test(cmdStr)) detectedPrivs.push('+@pubsub');
+        if (/\+@scripting\b/i.test(cmdStr)) detectedPrivs.push('+@scripting');
+        if (/\+@connection\b/i.test(cmdStr)) detectedPrivs.push('+@connection');
+
+        const isDangerousBlocked = /-\@dangerous\b/i.test(cmdStr);
+        const keyStr = details.keys.length > 0 ? details.keys.join(' ') : '~*';
+        const chanStr = details.channels.length > 0 ? details.channels.join(' ') : '&*';
+        const isActive = details.flags.length > 0 ? !details.flags.includes('off') : !u.isLocked;
+
         setPermissionModal((prev) => ({
           ...prev,
-          rawGrants: rawLines,
+          rawGrants: details.rawLines,
           selectedPrivileges: detectedPrivs,
-          pgCanLogin: !u.isLocked,
+          pgCanLogin: isActive,
+          redisKeyPatterns: keyStr,
+          redisChannels: chanStr,
+          redisBlockDangerous: isDangerousBlocked,
+          redisAclDetails: details,
           isLoadingGrants: false,
         }));
       } catch (err: any) {
@@ -1760,14 +2037,23 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
           setPermissionModal((prev) => ({ ...prev, isExecuting: false }));
           return;
         }
-        const statusFlag = permissionModal.pgCanLogin ? 'on' : 'off';
+        const extraCategories = selectedPrivileges.filter((p) => !['+@all', '+@read', '+@write'].includes(p));
         const permFlags = selectedPrivileges.includes('+@all')
-          ? '+@all'
+          ? ['+@all', ...extraCategories]
           : [
               selectedPrivileges.includes('+@read') ? '+@read' : '-@read',
               selectedPrivileges.includes('+@write') ? '+@write' : '-@write',
-            ].join(' ');
-        const sql = `ACL SETUSER ${quoteRedisArg(user.username)} ${statusFlag} ~* &* ${permFlags}`;
+              ...extraCategories,
+            ];
+        const sql = buildRedisAclSetUserCmd({
+          username: user.username,
+          active: permissionModal.pgCanLogin,
+          keyPatterns: permissionModal.redisKeyPatterns,
+          channels: permissionModal.redisChannels,
+          commandCategories: permFlags,
+          blockDangerous: permissionModal.redisBlockDangerous,
+          resetKeysAndChannels: true,
+        });
         await QueryService.ExecuteQuery({
           executionId: execId,
           skipHistory: true,
@@ -2444,6 +2730,36 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
               </button>
             </div>
           )}
+
+          {connection.driver === 'redis' && (
+            <div className="flex items-center gap-1 ml-2 bg-[#191a20] p-0.5 rounded-md border border-[#272932]">
+              <button
+                type="button"
+                onClick={() => setRedisActiveTab('users')}
+                className={`px-2.5 py-1 rounded text-[11px] font-medium transition-colors cursor-pointer ${
+                  redisActiveTab === 'users'
+                    ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                    : 'text-zinc-400 hover:text-zinc-200'
+                }`}
+              >
+                Users ({users.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setRedisActiveTab('acllog');
+                  loadRedisAclLogs();
+                }}
+                className={`px-2.5 py-1 rounded text-[11px] font-medium transition-colors cursor-pointer ${
+                  redisActiveTab === 'acllog'
+                    ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
+                    : 'text-zinc-400 hover:text-zinc-200'
+                }`}
+              >
+                ACL Security Log
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Search & Actions */}
@@ -2452,7 +2768,13 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
             <Search className="absolute left-2.5 h-3.5 w-3.5 text-zinc-500 pointer-events-none" />
             <input
               type="text"
-              placeholder={isMysqlRolesTab ? 'Search roles...' : 'Search users...'}
+              placeholder={
+                connection.driver === 'redis' && redisActiveTab === 'acllog'
+                  ? 'Search ACL log...'
+                  : isMysqlRolesTab
+                  ? 'Search roles...'
+                  : 'Search users...'
+              }
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="bg-[#191a20] pl-8 pr-3 py-1 rounded text-xs text-zinc-200 placeholder-zinc-500 border border-[#272932] focus:border-blue-500 focus:outline-none w-48 sm:w-60 transition-all"
@@ -2461,12 +2783,18 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
 
           <button
             type="button"
-            onClick={loadUsers}
-            disabled={isLoading}
+            onClick={() => {
+              if (connection.driver === 'redis' && redisActiveTab === 'acllog') {
+                loadRedisAclLogs();
+              } else {
+                loadUsers();
+              }
+            }}
+            disabled={isLoading || redisAclLogLoading}
             className="flex items-center gap-1.5 px-2.5 py-1 rounded text-xs bg-[#22242c] hover:bg-[#2c303c] text-zinc-300 border border-[#272932] transition-colors cursor-pointer disabled:opacity-50"
-            title="Refresh Users"
+            title={connection.driver === 'redis' && redisActiveTab === 'acllog' ? 'Refresh ACL Log' : 'Refresh Users'}
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin text-blue-400' : ''}`} />
+            <RefreshCw className={`h-3.5 w-3.5 ${isLoading || redisAclLogLoading ? 'animate-spin text-blue-400' : ''}`} />
             <span>Refresh</span>
           </button>
 
@@ -2510,8 +2838,91 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
         </div>
       )}
 
-      {/* Users / Roles Table */}
+      {/* Users / Roles / Redis ACL Log Table */}
       <div className="flex-1 overflow-auto p-4 min-h-0">
+        {connection.driver === 'redis' && redisActiveTab === 'acllog' ? (
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="text-xs text-zinc-400">
+                Recent Redis ACL authentication &amp; authorization failures (<span className="font-mono text-zinc-300">ACL LOG 50</span>)
+              </div>
+              <button
+                type="button"
+                onClick={handleResetRedisAclLog}
+                className="px-2.5 py-1 rounded text-[11px] bg-rose-950/40 hover:bg-rose-900/50 text-rose-300 border border-rose-500/30 cursor-pointer transition-colors"
+              >
+                Clear ACL Log (RESET)
+              </button>
+            </div>
+            {redisAclLogError && (
+              <div className="p-3 rounded-lg bg-rose-950/40 border border-rose-800/50 text-rose-200 text-xs">
+                {redisAclLogError}
+              </div>
+            )}
+            <div className="rounded-lg border border-[#272932] bg-[#14151a] overflow-hidden shadow-sm">
+              <table className="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr className="border-b border-[#272932] bg-[#191a20] text-zinc-400 font-medium">
+                    <th className="py-2 px-3">User</th>
+                    <th className="py-2 px-3">Reason</th>
+                    <th className="py-2 px-3">Object</th>
+                    <th className="py-2 px-3">Context</th>
+                    <th className="py-2 px-3 text-right">Count</th>
+                    <th className="py-2 px-3 text-right">Age (s)</th>
+                    <th className="py-2 px-3">Client Info</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#23252f] font-mono text-[11px]">
+                  {redisAclLogLoading && redisAclLogs.length === 0 ? (
+                    <tr>
+                      <td colSpan={7} className="py-10 text-center text-zinc-500">
+                        Loading ACL security log...
+                      </td>
+                    </tr>
+                  ) : (() => {
+                    const q = searchQuery.trim().toLowerCase();
+                    const filtered = redisAclLogs.filter((e) =>
+                      q
+                        ? e.username.toLowerCase().includes(q) ||
+                          e.reason.toLowerCase().includes(q) ||
+                          e.object.toLowerCase().includes(q) ||
+                          e.clientInfo.toLowerCase().includes(q)
+                        : true
+                    );
+                    if (filtered.length === 0) {
+                      return (
+                        <tr>
+                          <td colSpan={7} className="py-10 text-center text-zinc-500">
+                            {redisAclLogs.length === 0
+                              ? 'No ACL violations recorded.'
+                              : `No ACL log entries matching "${searchQuery}"`}
+                          </td>
+                        </tr>
+                      );
+                    }
+                    return filtered.map((entry, idx) => (
+                      <tr key={idx} className="hover:bg-[#1d1f27] transition-colors">
+                        <td className="py-2 px-3 text-zinc-100 font-semibold">{entry.username || '(unauth)'}</td>
+                        <td className="py-2 px-3">
+                          <span className="px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30 text-[10px]">
+                            {entry.reason || 'denied'}
+                          </span>
+                        </td>
+                        <td className="py-2 px-3 text-amber-300 break-all">{entry.object || '-'}</td>
+                        <td className="py-2 px-3 text-zinc-400">{entry.context || '-'}</td>
+                        <td className="py-2 px-3 text-right text-zinc-300">{entry.count}</td>
+                        <td className="py-2 px-3 text-right text-zinc-400">{entry.ageSeconds || '-'}</td>
+                        <td className="py-2 px-3 text-zinc-500 truncate max-w-[220px]" title={entry.clientInfo}>
+                          {entry.clientInfo || '-'}
+                        </td>
+                      </tr>
+                    ));
+                  })()}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        ) : (
         <div className="rounded-lg border border-[#272932] bg-[#14151a] overflow-hidden shadow-sm">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
@@ -2829,6 +3240,7 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
             </tbody>
           </table>
         </div>
+        )}
       </div>
 
       {/* ========================================================================= */}
@@ -3239,6 +3651,46 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                   <p className="text-[10px] text-zinc-400">
                     Login and database user will be created atomically in a transaction, with database roles applied in the selected target database.
                   </p>
+                </div>
+              )}
+
+              {/* Redis ACL Options */}
+              {connection.driver === 'redis' && (
+                <div className="space-y-2.5 border border-[#2c303c] p-2.5 rounded bg-[#14151a]">
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="block text-zinc-300 font-medium mb-1">Key Patterns (~)</label>
+                      <input
+                        type="text"
+                        value={createModal.redisKeyPatterns}
+                        onChange={(e) => setCreateModal((prev) => ({ ...prev, redisKeyPatterns: e.target.value }))}
+                        placeholder="~* or ~tenant1:* ~public:*"
+                        className="w-full bg-[#131419] px-2.5 py-1.5 rounded text-xs text-zinc-100 border border-[#2c303c] focus:border-blue-500 focus:outline-none font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-zinc-300 font-medium mb-1">Pub/Sub Channels (&amp;)</label>
+                      <input
+                        type="text"
+                        value={createModal.redisChannels}
+                        onChange={(e) => setCreateModal((prev) => ({ ...prev, redisChannels: e.target.value }))}
+                        placeholder="&* or &events:*"
+                        className="w-full bg-[#131419] px-2.5 py-1.5 rounded text-xs text-zinc-100 border border-[#2c303c] focus:border-blue-500 focus:outline-none font-mono"
+                      />
+                    </div>
+                  </div>
+                  <label className="flex items-center gap-2 cursor-pointer pt-1">
+                    <input
+                      type="checkbox"
+                      checked={createModal.redisBlockDangerous}
+                      onChange={(e) => setCreateModal((prev) => ({ ...prev, redisBlockDangerous: e.target.checked }))}
+                      className="rounded"
+                    />
+                    <span className="text-[11px] text-zinc-300">
+                      Block <code className="font-mono text-rose-300">@dangerous</code> (
+                      <code className="font-mono text-zinc-400">-@dangerous</code>: FLUSHALL, KEYS, CONFIG, SHUTDOWN)
+                    </span>
+                  </label>
                 </div>
               )}
 
@@ -3859,10 +4311,41 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                       </div>
                     </label>
                   </div>
+
+                  {permissionModal.redisAclDetails && (
+                    <div className="border border-[#2c303c] p-2.5 rounded-lg bg-[#121318] space-y-1.5 text-[11px]">
+                      <span className="font-semibold text-zinc-300 block">ACL GETUSER Inspection</span>
+                      <div className="flex flex-wrap gap-1.5 items-center">
+                        <span className="text-zinc-500">Flags:</span>
+                        {permissionModal.redisAclDetails.flags.length > 0 ? (
+                          permissionModal.redisAclDetails.flags.map((f) => (
+                            <span key={f} className="px-1.5 py-0.5 rounded bg-[#1e2029] text-zinc-300 font-mono text-[10px]">
+                              {f}
+                            </span>
+                          ))
+                        ) : (
+                          <span className="text-zinc-500 font-mono">none</span>
+                        )}
+                      </div>
+                      {permissionModal.redisAclDetails.commands && (
+                        <div className="font-mono text-[10px] text-zinc-300 break-all">
+                          <span className="text-zinc-500">Commands: </span>
+                          {permissionModal.redisAclDetails.commands}
+                        </div>
+                      )}
+                      {permissionModal.redisAclDetails.selectors.length > 0 && (
+                        <div className="font-mono text-[10px] text-purple-300 break-all">
+                          <span className="text-zinc-500">Selectors (Redis 7+): </span>
+                          {permissionModal.redisAclDetails.selectors.join(' | ')}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
                   <div>
                     <span className="font-semibold text-zinc-300 block mb-1.5">Redis ACL Command Categories</span>
                     <div className="grid grid-cols-3 gap-2">
-                      {(['+@all', '+@read', '+@write'] as const).map((flag) => {
+                      {(['+@all', '+@read', '+@write', '+@pubsub', '+@scripting', '+@connection'] as const).map((flag) => {
                         const isChecked =
                           permissionModal.selectedPrivileges.includes('+@all') ||
                           permissionModal.selectedPrivileges.includes(flag);
@@ -3902,13 +4385,49 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                         );
                       })}
                     </div>
+                    <label className="flex items-center gap-2 cursor-pointer mt-2 p-2 rounded border border-[#282a36] bg-[#14151a]">
+                      <input
+                        type="checkbox"
+                        checked={permissionModal.redisBlockDangerous}
+                        onChange={(e) => setPermissionModal((prev) => ({ ...prev, redisBlockDangerous: e.target.checked }))}
+                        className="rounded"
+                      />
+                      <span className="text-[11px] text-zinc-300">
+                        Block <code className="font-mono text-rose-300">@dangerous</code> (
+                        <code className="font-mono text-zinc-400">-@dangerous</code>)
+                      </span>
+                    </label>
                   </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="block text-zinc-300 font-medium mb-1">Key Patterns (~)</label>
+                      <input
+                        type="text"
+                        value={permissionModal.redisKeyPatterns}
+                        onChange={(e) => setPermissionModal((prev) => ({ ...prev, redisKeyPatterns: e.target.value }))}
+                        placeholder="~* or ~app:* ~public:*"
+                        className="w-full bg-[#131419] px-2.5 py-1.5 rounded text-xs text-zinc-100 border border-[#2c303c] focus:border-blue-500 focus:outline-none font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-zinc-300 font-medium mb-1">Pub/Sub Channels (&amp;)</label>
+                      <input
+                        type="text"
+                        value={permissionModal.redisChannels}
+                        onChange={(e) => setPermissionModal((prev) => ({ ...prev, redisChannels: e.target.value }))}
+                        placeholder="&* or &events:*"
+                        className="w-full bg-[#131419] px-2.5 py-1.5 rounded text-xs text-zinc-100 border border-[#2c303c] focus:border-blue-500 focus:outline-none font-mono"
+                      />
+                    </div>
+                  </div>
+
                   {permissionModal.isLoadingGrants ? (
                     <div className="text-[11px] text-zinc-400 font-mono">Loading Redis ACL details...</div>
                   ) : (
                     permissionModal.rawGrants.length > 0 && (
                       <div>
-                        <span className="text-zinc-400 block mb-1 font-medium">Current ACL Details:</span>
+                        <span className="text-zinc-400 block mb-1 font-medium">Raw ACL GETUSER Output:</span>
                         <pre className="p-2 bg-[#101115] rounded border border-[#22242c] font-mono text-[10px] text-zinc-400 overflow-x-auto max-h-24">
                           {permissionModal.rawGrants.join('\n')}
                         </pre>
