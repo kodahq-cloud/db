@@ -20,12 +20,19 @@ import (
 	"go.mongodb.org/mongo-driver/mongo/readpref"
 )
 
+const defaultTransactionTimeout = 60 * time.Second
+
 // MongoDBDriver implements driver.DatabaseDriver for MongoDB using the official mongo-driver.
 type MongoDBDriver struct {
 	client    *mongo.Client
 	uri       string
 	defaultDB string
 	readOnly  bool
+
+	sessionMu     sync.Mutex
+	activeSession mongo.Session
+	inTransaction bool
+	sessionTimer  *time.Timer
 }
 
 // SetReadOnly marks the driver as read-only, blocking write operations at the driver layer.
@@ -81,9 +88,166 @@ func (m *MongoDBDriver) Ping(ctx context.Context) error {
 }
 
 func (m *MongoDBDriver) Close() error {
+	m.closeActiveSession()
 	if m.client != nil {
 		return m.client.Disconnect(context.Background())
 	}
+	return nil
+}
+
+func (m *MongoDBDriver) stopSessionTimerLocked() {
+	if m.sessionTimer != nil {
+		m.sessionTimer.Stop()
+		m.sessionTimer = nil
+	}
+}
+
+func (m *MongoDBDriver) closeActiveSession() {
+	m.sessionMu.Lock()
+	sess := m.activeSession
+	inTx := m.inTransaction
+	m.stopSessionTimerLocked()
+	m.activeSession = nil
+	m.inTransaction = false
+	m.sessionMu.Unlock()
+
+	if sess != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		if inTx {
+			_ = sess.AbortTransaction(ctx)
+		}
+		sess.EndSession(ctx)
+	}
+}
+
+func (m *MongoDBDriver) withTransactionContext(ctx context.Context) context.Context {
+	m.sessionMu.Lock()
+	sess := m.activeSession
+	inTx := m.inTransaction
+	m.sessionMu.Unlock()
+	if sess != nil && inTx {
+		return mongo.NewSessionContext(ctx, sess)
+	}
+	return ctx
+}
+
+func (m *MongoDBDriver) isInTransaction() bool {
+	m.sessionMu.Lock()
+	defer m.sessionMu.Unlock()
+	return m.inTransaction && m.activeSession != nil
+}
+
+func friendlyTxError(err error) error {
+	if err == nil {
+		return nil
+	}
+	lower := strings.ToLower(err.Error())
+	if strings.Contains(lower, "transaction numbers are only allowed on a replica set member or mongos") ||
+		strings.Contains(lower, "sessions are not supported") ||
+		strings.Contains(lower, "not running with --replset") {
+		return fmt.Errorf("Multi-document transactions require a MongoDB Replica Set or Sharded Cluster")
+	}
+	return err
+}
+
+func (m *MongoDBDriver) startSession() error {
+	m.closeActiveSession()
+	sess, err := m.client.StartSession()
+	if err != nil {
+		return friendlyTxError(err)
+	}
+	m.sessionMu.Lock()
+	m.activeSession = sess
+	m.inTransaction = false
+	m.sessionMu.Unlock()
+	return nil
+}
+
+func (m *MongoDBDriver) startTransaction() error {
+	m.sessionMu.Lock()
+	if m.inTransaction && m.activeSession != nil {
+		m.sessionMu.Unlock()
+		return fmt.Errorf("a transaction is already active; commit or abort it before starting a new one")
+	}
+	sess := m.activeSession
+	m.sessionMu.Unlock()
+
+	if sess == nil {
+		var err error
+		sess, err = m.client.StartSession()
+		if err != nil {
+			return friendlyTxError(err)
+		}
+	}
+
+	if err := sess.StartTransaction(); err != nil {
+		return friendlyTxError(err)
+	}
+
+	m.sessionMu.Lock()
+	m.activeSession = sess
+	m.inTransaction = true
+	m.stopSessionTimerLocked()
+	m.sessionTimer = time.AfterFunc(defaultTransactionTimeout, func() {
+		m.closeActiveSession()
+	})
+	m.sessionMu.Unlock()
+	return nil
+}
+
+func (m *MongoDBDriver) commitTransaction(ctx context.Context) error {
+	m.sessionMu.Lock()
+	sess := m.activeSession
+	inTx := m.inTransaction
+	if sess == nil || !inTx {
+		m.sessionMu.Unlock()
+		return fmt.Errorf("no active transaction")
+	}
+	m.stopSessionTimerLocked()
+	m.inTransaction = false
+	m.sessionMu.Unlock()
+
+	if err := sess.CommitTransaction(ctx); err != nil {
+		return friendlyTxError(err)
+	}
+	return nil
+}
+
+func (m *MongoDBDriver) abortTransaction(ctx context.Context) error {
+	m.sessionMu.Lock()
+	sess := m.activeSession
+	inTx := m.inTransaction
+	if sess == nil || !inTx {
+		m.sessionMu.Unlock()
+		return fmt.Errorf("no active transaction")
+	}
+	m.stopSessionTimerLocked()
+	m.inTransaction = false
+	m.sessionMu.Unlock()
+
+	if err := sess.AbortTransaction(ctx); err != nil {
+		return friendlyTxError(err)
+	}
+	return nil
+}
+
+func (m *MongoDBDriver) endSession(ctx context.Context) error {
+	m.sessionMu.Lock()
+	sess := m.activeSession
+	inTx := m.inTransaction
+	m.stopSessionTimerLocked()
+	m.activeSession = nil
+	m.inTransaction = false
+	m.sessionMu.Unlock()
+
+	if sess == nil {
+		return nil
+	}
+	if inTx {
+		_ = sess.AbortTransaction(ctx)
+	}
+	sess.EndSession(ctx)
 	return nil
 }
 
@@ -928,6 +1092,3 @@ func (m *MongoDBDriver) ApplyChanges(ctx context.Context, database, schema, tabl
 	}
 	return res.InsertedCount + res.ModifiedCount + res.DeletedCount + res.UpsertedCount, nil
 }
-
-// Keep unused primitive import satisfied if needed
-var _ = primitive.NilObjectID

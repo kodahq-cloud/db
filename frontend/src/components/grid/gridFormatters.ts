@@ -642,28 +642,6 @@ export function buildUpdateSql(params: {
     return `POST /${idx}/_update/${encodeURIComponent(String(rawId ?? '1'))}?refresh=wait_for\n${body}`;
   }
 
-  if ((driver || '').toLowerCase() === 'mongodb' || (driver || '').toLowerCase() === 'mongo') {
-    const coll = tableName || 'collection';
-    const pkColIdx = columns.findIndex((c) => c.name === '_id');
-    const rawId = pkColIdx !== -1 ? targetRow?.[pkColIdx] : undefined;
-    const idStr = rawId !== undefined && rawId !== null ? String(rawId).trim() : '';
-    const filterExpr = /^[a-fA-F0-9]{24}$/.test(idStr)
-      ? `{ "_id": ObjectId("${idStr}") }`
-      : JSON.stringify({ _id: rawId ?? '' });
-
-    let parsedVal: any = newVal;
-    if (typeof newVal === 'string') {
-      const t = newVal.trim();
-      if ((t.startsWith('{') && t.endsWith('}')) || (t.startsWith('[') && t.endsWith(']'))) {
-        try {
-          parsedVal = JSON.parse(t);
-        } catch {}
-      }
-    }
-    const updateBody = JSON.stringify({ $set: { [colName]: parsedVal } }, null, 2);
-    return `db.${coll}.updateOne(${filterExpr}, ${updateBody});`;
-  }
-
   if ((driver || '').toLowerCase() === 'clickhouse') {
     return `ALTER TABLE ${quotedTbl}\nUPDATE ${quoteIdent(colName)} = ${formattedVal}\nWHERE ${whereClause}\nSETTINGS mutations_sync = 1;`;
   }

@@ -2334,6 +2334,8 @@ export function generateCreateTableSql({
   foreignKeys = [],
   triggers = [],
   isUnlogged = false,
+  sqliteStrict = false,
+  sqliteWithoutRowid = false,
   engine = 'InnoDB',
   charset = 'utf8mb4',
   collation = 'utf8mb4_unicode_ci',
@@ -2363,6 +2365,8 @@ export function generateCreateTableSql({
   foreignKeys?: ForeignKeyDefinition[];
   triggers?: TriggerDefinition[];
   isUnlogged?: boolean;
+  sqliteStrict?: boolean;
+  sqliteWithoutRowid?: boolean;
   engine?: string;
   charset?: string;
   collation?: string;
@@ -2850,6 +2854,8 @@ export function generateCreateTableSql({
         columns,
         checkConstraints,
         foreignKeys,
+        strict: sqliteStrict,
+        withoutRowid: sqliteWithoutRowid,
       }),
       ...buildSqliteIndexStatements({
         database,
@@ -2907,6 +2913,8 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
   const [charset, setCharset] = useState('utf8mb4');
   const [collation, setCollation] = useState('utf8mb4_unicode_ci');
   const [isUnlogged, setIsUnlogged] = useState(false);
+  const [sqliteStrict, setSqliteStrict] = useState(false);
+  const [sqliteWithoutRowid, setSqliteWithoutRowid] = useState(false);
   const [columns, setColumns] = useState<ColumnDefinition[]>([]);
   const [indexes, setIndexes] = useState<IndexDefinition[]>([]);
   const [checkConstraints, setCheckConstraints] = useState<CheckConstraintDefinition[]>([]);
@@ -3281,6 +3289,8 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
       setCharset('utf8mb4');
       setCollation('utf8mb4_unicode_ci');
       setIsUnlogged(false);
+      setSqliteStrict(false);
+      setSqliteWithoutRowid(false);
       setIndexes([]);
       setCheckConstraints([]);
       setForeignKeys([]);
@@ -3754,6 +3764,8 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
       foreignKeys,
       triggers,
       isUnlogged,
+      sqliteStrict,
+      sqliteWithoutRowid,
       engine,
       charset,
       collation,
@@ -3782,6 +3794,8 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
     foreignKeys,
     triggers,
     isUnlogged,
+    sqliteStrict,
+    sqliteWithoutRowid,
     database,
     targetSchema,
     engine,
@@ -5433,6 +5447,46 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                             </p>
                           </div>
                         </label>
+                      </div>
+                    )}
+
+                    {driver === 'sqlite' && !isEditMode && (
+                      <div className="space-y-2.5">
+                        <div className="grid grid-cols-[140px_1fr] items-center gap-4">
+                          <div />
+                          <label className="flex items-center gap-2 cursor-pointer select-none">
+                            <input
+                              type="checkbox"
+                              checked={sqliteStrict}
+                              onChange={(e) => setSqliteStrict(e.target.checked)}
+                              className="w-4 h-4 rounded border-[#393b40] bg-[#2b2d30] text-[#3574f0] focus:ring-0 cursor-pointer accent-[#3574f0]"
+                            />
+                            <div>
+                              <span className="text-[#dfe1e5] font-medium font-mono">STRICT</span>
+                              <p className="text-[10px] text-[#999ca3]">
+                                Enforce rigid column data types (SQLite 3.37+). Requires explicit types (INT, INTEGER, REAL, TEXT, BLOB, ANY).
+                              </p>
+                            </div>
+                          </label>
+                        </div>
+
+                        <div className="grid grid-cols-[140px_1fr] items-center gap-4">
+                          <div />
+                          <label className="flex items-center gap-2 cursor-pointer select-none">
+                            <input
+                              type="checkbox"
+                              checked={sqliteWithoutRowid}
+                              onChange={(e) => setSqliteWithoutRowid(e.target.checked)}
+                              className="w-4 h-4 rounded border-[#393b40] bg-[#2b2d30] text-[#3574f0] focus:ring-0 cursor-pointer accent-[#3574f0]"
+                            />
+                            <div>
+                              <span className="text-[#dfe1e5] font-medium font-mono">WITHOUT ROWID</span>
+                              <p className="text-[10px] text-[#999ca3]">
+                                Store table as a clustered B-tree by PRIMARY KEY instead of a hidden rowid (requires PRIMARY KEY, no AUTOINCREMENT).
+                              </p>
+                            </div>
+                          </label>
+                        </div>
                       </div>
                     )}
                   </div>

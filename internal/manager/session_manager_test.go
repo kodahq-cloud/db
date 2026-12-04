@@ -834,3 +834,67 @@ func TestResolveSSHRemoteTarget_MySQLDefaultPort3306(t *testing.T) {
 		})
 	}
 }
+
+func TestSessionManager_SQLiteIgnoresSSHEnabled(t *testing.T) {
+	st, cleanup := setupTestStore(t)
+	defer cleanup()
+
+	tmpDir := t.TempDir()
+	dbFile := filepath.Join(tmpDir, "ssh_ignored.db")
+	f, err := os.Create(dbFile)
+	if err != nil {
+		t.Fatalf("failed to create sqlite file: %v", err)
+	}
+	_ = f.Close()
+
+	cfg := store.ConnectionConfig{
+		ID:           "test-sqlite-ssh-ignored",
+		Name:         "SQLite SSH Ignored",
+		Driver:       "sqlite",
+		FilePath:     dbFile,
+		DatabaseName: "main",
+		SSHEnabled:   true,
+		SSHHost:      "127.0.0.1",
+		SSHPort:      1, // unreachable port; would fail if tunnel were opened
+		SSHUser:      "invalid",
+	}
+
+	if shouldUseSSHTunnel(cfg) {
+		t.Fatal("expected shouldUseSSHTunnel to return false for sqlite")
+	}
+	if shouldUseSSHTunnel(store.ConnectionConfig{Driver: "sqlite3", SSHEnabled: true}) {
+		t.Fatal("expected shouldUseSSHTunnel to return false for sqlite3")
+	}
+	if h, p := resolveSSHRemoteTarget(cfg); h != "" || p != 0 {
+		t.Fatalf("resolveSSHRemoteTarget() = (%q, %d), want (\"\", 0) for sqlite", h, p)
+	}
+
+	ctx := context.Background()
+	mgr := NewSessionManager(st)
+
+	if err := mgr.TestConnection(ctx, cfg); err != nil {
+		t.Fatalf("TestConnection failed with SSHEnabled=true: %v", err)
+	}
+	if _, err := mgr.TestConnectionInfo(ctx, cfg); err != nil {
+		t.Fatalf("TestConnectionInfo failed with SSHEnabled=true: %v", err)
+	}
+
+	if _, err := st.SaveConnection(ctx, cfg); err != nil {
+		t.Fatalf("failed to save connection: %v", err)
+	}
+
+	drv, err := mgr.GetOrConnect(ctx, cfg.ID)
+	if err != nil {
+		t.Fatalf("GetOrConnect failed with SSHEnabled=true: %v", err)
+	}
+	if drv == nil {
+		t.Fatal("expected non-nil driver")
+	}
+	mgr.mu.RLock()
+	sess := mgr.sessions[cfg.ID]
+	mgr.mu.RUnlock()
+	if sess == nil || sess.Tunnel != nil {
+		t.Fatalf("expected nil Tunnel on sqlite session, got %+v", sess)
+	}
+	mgr.Disconnect(cfg.ID)
+}

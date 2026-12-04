@@ -40,6 +40,7 @@ import { PgVectorIndexModal } from '../modals/PgVectorIndexModal';
 import { MariaDbSequenceModal } from '../modals/MariaDbSequenceModal';
 import { MySqlEventModal } from '../modals/MySqlEventModal';
 import { ClickHousePartsModal } from '../modals/ClickHousePartsModal';
+import { SqliteInfoModal } from '../modals/SqliteInfoModal';
 
 const ExportModal = lazy(() =>
   import('../modals/ExportModal').then((m) => ({ default: m.ExportModal }))
@@ -392,6 +393,12 @@ export const DatabaseExplorer: React.FC<DatabaseExplorerProps> = ({ onCollapse }
     connectionId: string;
     connectionName: string;
   }>({ isOpen: false, connectionId: '', connectionName: '' });
+  const [sqliteInfoModal, setSqliteInfoModal] = useState<{
+    isOpen: boolean;
+    connectionId: string;
+    connectionName: string;
+    database: string;
+  }>({ isOpen: false, connectionId: '', connectionName: '', database: 'main' });
   const [mongoGridFSModal, setMongoGridFSModal] = useState<{
     isOpen: boolean;
     connectionId: string;
@@ -6888,6 +6895,24 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                     <span>Attach Database...</span>
                   </button>
 
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const conn = contextMenu.connection!;
+                      closeContextMenu();
+                      setSqliteInfoModal({
+                        isOpen: true,
+                        connectionId: conn.id,
+                        connectionName: conn.name,
+                        database: 'main',
+                      });
+                    }}
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group font-medium"
+                  >
+                    <Activity className="h-3.5 w-3.5 text-cyan-400 group-hover:text-white" />
+                    <span>Database Info &amp; Pragmas...</span>
+                  </button>
+
                   <div className="my-1 border-t border-[#272932]" />
                   <div className="px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
                     SQLite Maintenance
@@ -7335,6 +7360,24 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                     <span>Attach Database...</span>
                   </button>
 
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const conn = contextMenu.connection!;
+                      closeContextMenu();
+                      setSqliteInfoModal({
+                        isOpen: true,
+                        connectionId: conn.id,
+                        connectionName: conn.name,
+                        database: 'main',
+                      });
+                    }}
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group font-medium"
+                  >
+                    <Activity className="h-3.5 w-3.5 text-cyan-400 group-hover:text-white" />
+                    <span>Database Info &amp; Pragmas...</span>
+                  </button>
+
                   {contextMenu.database !== 'main' && contextMenu.database !== 'temp' && (
                     <button
                       type="button"
@@ -7355,6 +7398,25 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                   <div className="px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
                     SQLite Maintenance ({contextMenu.database})
                   </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const conn = contextMenu.connection!;
+                      const dbName = contextMenu.database!;
+                      closeContextMenu();
+                      setSqliteInfoModal({
+                        isOpen: true,
+                        connectionId: conn.id,
+                        connectionName: conn.name,
+                        database: dbName,
+                      });
+                    }}
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group font-medium"
+                  >
+                    <Activity className="h-3.5 w-3.5 text-cyan-400 group-hover:text-white" />
+                    <span>Database Info &amp; Pragmas...</span>
+                  </button>
 
                   {!contextMenu.connection.isReadOnly && (
                     <>
@@ -9966,6 +10028,15 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
         onClose={() => setMongoInfoModal((prev) => ({ ...prev, isOpen: false }))}
         connectionId={mongoInfoModal.connectionId}
         connectionName={mongoInfoModal.connectionName}
+      />
+
+      <SqliteInfoModal
+        isOpen={sqliteInfoModal.isOpen}
+        onClose={() => setSqliteInfoModal((prev) => ({ ...prev, isOpen: false }))}
+        connectionId={sqliteInfoModal.connectionId}
+        connectionName={sqliteInfoModal.connectionName}
+        database={sqliteInfoModal.database}
+        isReadOnly={Boolean(connections.find((c) => c.id === sqliteInfoModal.connectionId)?.isReadOnly)}
       />
 
       <MongoGridFSModal

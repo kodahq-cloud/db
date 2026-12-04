@@ -12,6 +12,7 @@ import (
 	"unicode"
 	"unicode/utf16"
 
+	"koda-db/internal/driver"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/bson/primitive"
 )
@@ -790,38 +791,7 @@ func readShellString(input string, start int) (string, int) {
 }
 
 func readRegexLiteral(input string, start int) (string, string, int, bool) {
-	i := start + 1
-	n := len(input)
-	var pat strings.Builder
-	closed := false
-	for i < n {
-		ch := input[i]
-		if ch == '\\' && i+1 < n {
-			pat.WriteByte(ch)
-			pat.WriteByte(input[i+1])
-			i += 2
-			continue
-		}
-		if ch == '/' {
-			closed = true
-			i++
-			break
-		}
-		if ch == '\n' || ch == '\r' {
-			return "", "", start, false
-		}
-		pat.WriteByte(ch)
-		i++
-	}
-	if !closed {
-		return "", "", start, false
-	}
-	var flags strings.Builder
-	for i < n && ((input[i] >= 'a' && input[i] <= 'z') || (input[i] >= 'A' && input[i] <= 'Z')) {
-		flags.WriteByte(input[i])
-		i++
-	}
-	return pat.String(), flags.String(), i, true
+	return driver.ReadMongoRegexLiteral(input, start)
 }
 
 func convertShellHelperCall(name, input string, openParenIdx int) (string, int, bool) {
@@ -886,86 +856,8 @@ func convertShellHelperCall(name, input string, openParenIdx int) (string, int, 
 	}
 }
 
-func canRegexFollowByte(ch byte) bool {
-	switch ch {
-	case '(', ',', ':', '[', '{', '=', '!', '&', '|', '?', ';', '+', '-', '*', '%', '<', '>', '^', '~':
-		return true
-	default:
-		return false
-	}
-}
-
 func findMatchingParen(s string, openIdx int) int {
-	depth := 0
-	inSingle := false
-	inDouble := false
-	escaped := false
-	canStartRegex := true
-	for i := openIdx; i < len(s); i++ {
-		ch := s[i]
-		if escaped {
-			escaped = false
-			continue
-		}
-		if ch == '\\' && (inSingle || inDouble) {
-			escaped = true
-			continue
-		}
-		if ch == '\'' && !inDouble {
-			inSingle = !inSingle
-			canStartRegex = false
-			continue
-		}
-		if ch == '"' && !inSingle {
-			inDouble = !inDouble
-			canStartRegex = false
-			continue
-		}
-		if inSingle || inDouble {
-			continue
-		}
-		if ch == '/' && i+1 < len(s) && s[i+1] == '/' {
-			i += 2
-			for i < len(s) && s[i] != '\n' {
-				i++
-			}
-			continue
-		}
-		if ch == '/' && i+1 < len(s) && s[i+1] == '*' {
-			i += 2
-			for i+1 < len(s) && !(s[i] == '*' && s[i+1] == '/') {
-				i++
-			}
-			if i+1 < len(s) {
-				i++
-			}
-			continue
-		}
-		if ch == '/' && canStartRegex {
-			if _, _, nextIdx, ok := readRegexLiteral(s, i); ok {
-				i = nextIdx - 1
-				canStartRegex = false
-				continue
-			}
-		}
-		if ch == '(' {
-			depth++
-			canStartRegex = true
-			continue
-		}
-		if ch == ')' {
-			depth--
-			if depth == 0 {
-				return i
-			}
-			canStartRegex = false
-			continue
-		}
-		if ch != ' ' && ch != '\t' && ch != '\r' && ch != '\n' {
-			canStartRegex = canRegexFollowByte(ch)
-		}
-	}
-	return -1
+	return driver.FindMatchingMongoParen(s, openIdx)
 }
 
 func stripSingleOrDoubleQuotes(s string) string {
@@ -978,105 +870,5 @@ func stripSingleOrDoubleQuotes(s string) string {
 }
 
 func splitTopLevelArgs(raw string) []string {
-	var args []string
-	var cur strings.Builder
-	depthParen := 0
-	depthBrace := 0
-	depthBracket := 0
-	inSingle := false
-	inDouble := false
-	escaped := false
-	canStartRegex := true
-
-	for i := 0; i < len(raw); i++ {
-		ch := raw[i]
-		if escaped {
-			cur.WriteByte(ch)
-			escaped = false
-			continue
-		}
-		if ch == '\\' && (inSingle || inDouble) {
-			cur.WriteByte(ch)
-			escaped = true
-			continue
-		}
-		if ch == '\'' && !inDouble {
-			inSingle = !inSingle
-			canStartRegex = false
-			cur.WriteByte(ch)
-			continue
-		}
-		if ch == '"' && !inSingle {
-			inDouble = !inDouble
-			canStartRegex = false
-			cur.WriteByte(ch)
-			continue
-		}
-		if !inSingle && !inDouble {
-			if ch == '/' && i+1 < len(raw) && raw[i+1] == '/' {
-				start := i
-				i += 2
-				for i < len(raw) && raw[i] != '\n' {
-					i++
-				}
-				if i < len(raw) {
-					cur.WriteString(raw[start : i+1])
-				} else {
-					cur.WriteString(raw[start:])
-				}
-				continue
-			}
-			if ch == '/' && i+1 < len(raw) && raw[i+1] == '*' {
-				start := i
-				i += 2
-				for i+1 < len(raw) && !(raw[i] == '*' && raw[i+1] == '/') {
-					i++
-				}
-				if i+1 < len(raw) {
-					i++
-					cur.WriteString(raw[start : i+1])
-				} else {
-					cur.WriteString(raw[start:])
-				}
-				continue
-			}
-			if ch == '/' && canStartRegex {
-				if _, _, nextIdx, ok := readRegexLiteral(raw, i); ok {
-					cur.WriteString(raw[i:nextIdx])
-					i = nextIdx - 1
-					canStartRegex = false
-					continue
-				}
-			}
-			switch ch {
-			case '(':
-				depthParen++
-			case ')':
-				depthParen--
-			case '{':
-				depthBrace++
-			case '}':
-				depthBrace--
-			case '[':
-				depthBracket++
-			case ']':
-				depthBracket--
-			case ',':
-				if depthParen == 0 && depthBrace == 0 && depthBracket == 0 {
-					args = append(args, strings.TrimSpace(cur.String()))
-					cur.Reset()
-					canStartRegex = true
-					continue
-				}
-			}
-			if ch != ' ' && ch != '\t' && ch != '\r' && ch != '\n' {
-				canStartRegex = canRegexFollowByte(ch)
-			}
-		}
-		cur.WriteByte(ch)
-	}
-	if strings.TrimSpace(cur.String()) != "" {
-		args = append(args, strings.TrimSpace(cur.String()))
-	}
-	return args
+	return driver.SplitMongoTopLevelArgs(raw)
 }

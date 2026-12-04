@@ -3,6 +3,8 @@ package mongodb
 import (
 	"fmt"
 	"strings"
+
+	"koda-db/internal/driver"
 )
 
 type shellStmtKind int
@@ -15,6 +17,7 @@ const (
 	stmtCollMethod
 	stmtReplicaSet
 	stmtSharding
+	stmtSession
 )
 
 type methodCall struct {
@@ -29,179 +32,10 @@ type parsedShellStmt struct {
 	calls      []methodCall // chain of method calls
 }
 
-// splitMongoShellStatements splits a MongoDB shell script into individual statements.
-// It respects strings (' " `), regex literals (/.../), comments (// and /* */),
-// and nesting of (), {}, []. Top-level semicolons always split statements, and
-// top-level newlines split standalone shell commands (use ..., show ...) or complete calls.
+// splitMongoShellStatements splits a MongoDB shell script into individual statements
+// using the canonical MQL lexer in internal/driver.
 func splitMongoShellStatements(script string) []string {
-	var stmts []string
-	var cur strings.Builder
-	n := len(script)
-	i := 0
-
-	depthParen := 0
-	depthBrace := 0
-	depthBracket := 0
-	inSingle := false
-	inDouble := false
-	inBacktick := false
-	escaped := false
-
-	flush := func() {
-		s := strings.TrimSpace(cur.String())
-		cur.Reset()
-		if s != "" && !isCommentOnly(s) {
-			stmts = append(stmts, s)
-		}
-	}
-
-	for i < n {
-		ch := script[i]
-		if escaped {
-			cur.WriteByte(ch)
-			escaped = false
-			i++
-			continue
-		}
-		if (inSingle || inDouble || inBacktick) && ch == '\\' {
-			cur.WriteByte(ch)
-			escaped = true
-			i++
-			continue
-		}
-		if ch == '\'' && !inDouble && !inBacktick {
-			inSingle = !inSingle
-			cur.WriteByte(ch)
-			i++
-			continue
-		}
-		if ch == '"' && !inSingle && !inBacktick {
-			inDouble = !inDouble
-			cur.WriteByte(ch)
-			i++
-			continue
-		}
-		if ch == '`' && !inSingle && !inDouble {
-			inBacktick = !inBacktick
-			cur.WriteByte(ch)
-			i++
-			continue
-		}
-		if inSingle || inDouble || inBacktick {
-			cur.WriteByte(ch)
-			i++
-			continue
-		}
-
-		// Line comment (// or legacy SQL-style -- at line start followed by whitespace/EOL)
-		if ch == '/' && i+1 < n && script[i+1] == '/' {
-			for i < n && script[i] != '\n' {
-				i++
-			}
-			continue
-		}
-		if ch == '-' && i+1 < n && script[i+1] == '-' && isLineStartWhitespace(script, i) &&
-			(i+2 == n || script[i+2] == ' ' || script[i+2] == '\t' || script[i+2] == '\r' || script[i+2] == '\n') {
-			for i < n && script[i] != '\n' {
-				i++
-			}
-			continue
-		}
-		// Block comment
-		if ch == '/' && i+1 < n && script[i+1] == '*' {
-			i += 2
-			for i+1 < n && !(script[i] == '*' && script[i+1] == '/') {
-				i++
-			}
-			if i+1 < n {
-				i += 2
-			}
-			continue
-		}
-
-		switch ch {
-		case '(':
-			depthParen++
-			cur.WriteByte(ch)
-		case ')':
-			if depthParen > 0 {
-				depthParen--
-			}
-			cur.WriteByte(ch)
-		case '{':
-			depthBrace++
-			cur.WriteByte(ch)
-		case '}':
-			if depthBrace > 0 {
-				depthBrace--
-			}
-			cur.WriteByte(ch)
-		case '[':
-			depthBracket++
-			cur.WriteByte(ch)
-		case ']':
-			if depthBracket > 0 {
-				depthBracket--
-			}
-			cur.WriteByte(ch)
-		case ';':
-			if depthParen == 0 && depthBrace == 0 && depthBracket == 0 {
-				flush()
-			} else {
-				cur.WriteByte(ch)
-			}
-		case '\n':
-			if depthParen == 0 && depthBrace == 0 && depthBracket == 0 {
-				trimmed := strings.TrimSpace(cur.String())
-				lower := strings.ToLower(trimmed)
-				// Split if current line is a standalone shell command (`use x`, `show dbs`),
-				// OR if it does not end with '.' and the next non-empty token does not start with '.'.
-				if strings.HasPrefix(lower, "use ") || strings.HasPrefix(lower, "show ") {
-					flush()
-				} else if trimmed != "" && !strings.HasSuffix(trimmed, ".") && !nextNonSpaceStartsWithDot(script, i+1) {
-					flush()
-				} else {
-					cur.WriteByte(ch)
-				}
-			} else {
-				cur.WriteByte(ch)
-			}
-		default:
-			cur.WriteByte(ch)
-		}
-		i++
-	}
-	flush()
-	return stmts
-}
-
-func nextNonSpaceStartsWithDot(s string, idx int) bool {
-	for idx < len(s) {
-		ch := s[idx]
-		if ch == ' ' || ch == '\t' || ch == '\r' || ch == '\n' {
-			idx++
-			continue
-		}
-		return ch == '.'
-	}
-	return false
-}
-
-func isLineStartWhitespace(s string, idx int) bool {
-	for j := idx - 1; j >= 0; j-- {
-		ch := s[j]
-		if ch == '\n' {
-			return true
-		}
-		if ch != ' ' && ch != '\t' && ch != '\r' {
-			return false
-		}
-	}
-	return true
-}
-
-func isCommentOnly(s string) bool {
-	return strings.TrimSpace(s) == ""
+	return driver.SplitMongoStatements(script)
 }
 
 func parseMongoStatement(raw string) (*parsedShellStmt, error) {
@@ -243,6 +77,13 @@ func parseMongoStatement(raw string) (*parsedShellStmt, error) {
 			return nil, err
 		}
 		return &parsedShellStmt{kind: stmtSharding, raw: s, calls: calls}, nil
+	}
+
+	if parsedSession, ok, err := tryParseSessionStatement(s); ok {
+		if err != nil {
+			return nil, err
+		}
+		return parsedSession, nil
 	}
 
 	if s == "db" {
@@ -422,4 +263,51 @@ func parseMethodChain(chainStr string) ([]methodCall, error) {
 		return nil, fmt.Errorf("no method call found")
 	}
 	return calls, nil
+}
+
+func tryParseSessionStatement(s string) (*parsedShellStmt, bool, error) {
+	// Support: [var|let|const] <ident> = db.getMongo().startSession(...) or db.startSession(...)
+	if eqIdx := strings.IndexByte(s, '='); eqIdx > 0 {
+		lhs := strings.TrimSpace(s[:eqIdx])
+		rhs := strings.TrimSpace(s[eqIdx+1:])
+		for _, kw := range []string{"const ", "let ", "var "} {
+			if strings.HasPrefix(lhs, kw) {
+				lhs = strings.TrimSpace(lhs[len(kw):])
+				break
+			}
+		}
+		if lhs != "" && !strings.ContainsAny(lhs, " .({[") {
+			rhsLower := strings.ToLower(rhs)
+			if strings.HasPrefix(rhsLower, "db.getmongo().startsession") || strings.HasPrefix(rhsLower, "db.startsession") {
+				return &parsedShellStmt{
+					kind:   stmtSession,
+					raw:    s,
+					target: lhs,
+					calls:  []methodCall{{name: "startSession"}},
+				}, true, nil
+			}
+		}
+	}
+
+	// Support: <sessionVar>.startTransaction(...), commitTransaction(), abortTransaction(), endSession()
+	dotIdx := strings.IndexByte(s, '.')
+	if dotIdx > 0 {
+		prefix := strings.TrimSpace(s[:dotIdx])
+		if prefix != "db" && prefix != "rs" && prefix != "sh" && !strings.ContainsAny(prefix, " ({[") {
+			calls, err := parseMethodChain(s[dotIdx+1:])
+			if err == nil && len(calls) > 0 {
+				switch strings.ToLower(calls[0].name) {
+				case "starttransaction", "committransaction", "aborttransaction", "endsession":
+					return &parsedShellStmt{
+						kind:   stmtSession,
+						raw:    s,
+						target: prefix,
+						calls:  calls,
+					}, true, nil
+				}
+			}
+		}
+	}
+
+	return nil, false, nil
 }

@@ -1226,3 +1226,234 @@ func TestCompactNDJSONObjects(t *testing.T) {
 	}
 }
 
+func TestElasticsearch_ServerInfo(t *testing.T) {
+	tests := []struct {
+		name        string
+		payload     string
+		wantFlavor  string
+		wantVersion string
+		wantMajor   int
+		wantMinor   int
+		wantPatch   int
+	}{
+		{
+			name:        "Elasticsearch 7",
+			payload:     `{"name":"es7","cluster_name":"es-cluster","version":{"number":"7.17.10"},"tagline":"You Know, for Search"}`,
+			wantFlavor:  "Elasticsearch",
+			wantVersion: "7.17.10",
+			wantMajor:   7,
+			wantMinor:   17,
+			wantPatch:   10,
+		},
+		{
+			name:        "Elasticsearch 8",
+			payload:     `{"name":"es8","cluster_name":"es-cluster","version":{"number":"8.15.0","build_flavor":"default"},"tagline":"You Know, for Search"}`,
+			wantFlavor:  "Elasticsearch",
+			wantVersion: "8.15.0",
+			wantMajor:   8,
+			wantMinor:   15,
+			wantPatch:   0,
+		},
+		{
+			name:        "OpenSearch 2 via distribution",
+			payload:     `{"name":"os2","cluster_name":"os-cluster","version":{"distribution":"opensearch","number":"2.11.0"},"tagline":"The OpenSearch Project: https://opensearch.org/"}`,
+			wantFlavor:  "OpenSearch",
+			wantVersion: "2.11.0",
+			wantMajor:   2,
+			wantMinor:   11,
+			wantPatch:   0,
+		},
+		{
+			name:        "OpenSearch 2 via tagline fallback",
+			payload:     `{"name":"os2","cluster_name":"os-cluster","version":{"number":"2.13.0"},"tagline":"The OpenSearch Project: https://opensearch.org/"}`,
+			wantFlavor:  "OpenSearch",
+			wantVersion: "2.13.0",
+			wantMajor:   2,
+			wantMinor:   13,
+			wantPatch:   0,
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			hits := 0
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.Method == http.MethodGet && r.URL.Path == "/" {
+					hits++
+					w.Header().Set("Content-Type", "application/json")
+					_, _ = w.Write([]byte(tc.payload))
+					return
+				}
+				http.NotFound(w, r)
+			}))
+			defer srv.Close()
+
+			drv, err := NewElasticsearchDriver(srv.URL, "", "", nil)
+			if err != nil {
+				t.Fatalf("NewElasticsearchDriver: %v", err)
+			}
+			defer drv.Close()
+
+			var sip driver.ServerInfoProvider = drv
+			ctx := context.Background()
+			info, err := sip.ServerInfo(ctx)
+			if err != nil {
+				t.Fatalf("ServerInfo: %v", err)
+			}
+			if info.Flavor != tc.wantFlavor || info.Version != tc.wantVersion ||
+				info.Major != tc.wantMajor || info.Minor != tc.wantMinor || info.Patch != tc.wantPatch {
+				t.Fatalf("unexpected ServerInfo: got %+v, want Flavor=%q Version=%q %d.%d.%d",
+					info, tc.wantFlavor, tc.wantVersion, tc.wantMajor, tc.wantMinor, tc.wantPatch)
+			}
+
+			// Second call should use cached distro/version without another GET /
+			info2, err := sip.ServerInfo(ctx)
+			if err != nil {
+				t.Fatalf("cached ServerInfo: %v", err)
+			}
+			if hits != 1 {
+				t.Fatalf("expected 1 GET / request due to caching, got %d", hits)
+			}
+			if info2.Flavor != tc.wantFlavor || info2.Version != tc.wantVersion {
+				t.Fatalf("cached ServerInfo mismatch: %+v", info2)
+			}
+		})
+	}
+}
+
+func TestElasticsearch_ResponseSizeCap(t *testing.T) {
+	const testCap = 1 << 20 // 1 MiB
+	const oversized = 2 << 20
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch r.URL.Path {
+		case "/big/_search":
+			_, _ = w.Write([]byte(`{"data":"`))
+			chunk := strings.Repeat("a", 64*1024)
+			for written := 0; written < oversized; written += len(chunk) {
+				_, _ = w.Write([]byte(chunk))
+			}
+			_, _ = w.Write([]byte(`"}`))
+		case "/small/_search":
+			_, _ = w.Write([]byte(`{"hits":{"hits":[{"_id":"1","_source":{"ok":true}}]}}`))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+
+	drv, err := NewElasticsearchDriver(srv.URL, "", "", nil)
+	if err != nil {
+		t.Fatalf("NewElasticsearchDriver: %v", err)
+	}
+	defer drv.Close()
+	drv.maxRespBytes = testCap
+
+	ctx := context.Background()
+	_, _, err = drv.doRequest(ctx, http.MethodPost, "/big/_search", map[string]any{"size": 10000})
+	if err == nil || !strings.Contains(err.Error(), "1 MiB safety limit") {
+		t.Fatalf("expected 1 MiB safety limit error, got %v", err)
+	}
+
+	res, err := drv.Execute(ctx, driver.QueryRequest{SQL: `SELECT * FROM small`})
+	if err != nil {
+		t.Fatalf("expected small response within cap to succeed, got %v", err)
+	}
+	if len(res.Rows) != 1 {
+		t.Fatalf("expected 1 row, got %d", len(res.Rows))
+	}
+}
+
+func TestElasticsearch_DataCorruptionRegressions(t *testing.T) {
+	var lastUpdatePath string
+	var lastUpdateBody string
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch {
+		case r.Method == http.MethodPost && r.URL.Path == "/events/_search":
+			_, _ = w.Write([]byte(`{
+				"hits": {
+					"hits": [
+						{
+							"_index": "events",
+							"_id": "e1",
+							"_source": {
+								"id": 9007199254740993,
+								"neg_id": -9007199254740995,
+								"user": {"name": "Alice", "role": "admin", "seq": 9007199254740999}
+							}
+						}
+					]
+				}
+			}`))
+		case r.Method == http.MethodPost && strings.HasPrefix(r.URL.Path, "/events/_update/"):
+			lastUpdatePath = r.URL.Path
+			b, _ := io.ReadAll(r.Body)
+			lastUpdateBody = string(b)
+			_, _ = w.Write([]byte(`{"_index":"events","_id":"e1","result":"updated"}`))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+
+	drv, err := NewElasticsearchDriver(srv.URL, "", "", nil)
+	if err != nil {
+		t.Fatalf("NewElasticsearchDriver: %v", err)
+	}
+	defer drv.Close()
+
+	ctx := context.Background()
+
+	// 1. 64-bit integer precision preserved across Execute -> columns/rows
+	res, err := drv.Execute(ctx, driver.QueryRequest{SQL: `SELECT * FROM events`})
+	if err != nil {
+		t.Fatalf("Execute events failed: %v", err)
+	}
+	if len(res.Rows) != 1 {
+		t.Fatalf("expected 1 row, got %d", len(res.Rows))
+	}
+	colIdx := make(map[string]int, len(res.Columns))
+	for i, c := range res.Columns {
+		colIdx[c.Name] = i
+	}
+	gotID := res.Rows[0][colIdx["id"]]
+	gotNegID := res.Rows[0][colIdx["neg_id"]]
+	if gotID != int64(9007199254740993) && gotID != "9007199254740993" {
+		t.Fatalf("64-bit integer precision lost for id: %T (%v)", gotID, gotID)
+	}
+	if gotNegID != int64(-9007199254740995) && gotNegID != "-9007199254740995" {
+		t.Fatalf("64-bit integer precision lost for neg_id: %T (%v)", gotNegID, gotNegID)
+	}
+	userRaw, ok := res.Rows[0][colIdx["user"]].(string)
+	if !ok || !strings.Contains(userRaw, "9007199254740999") {
+		t.Fatalf("nested object 64-bit integer precision lost: %T (%v)", res.Rows[0][colIdx["user"]], res.Rows[0][colIdx["user"]])
+	}
+
+	// 2. Partial update on nested object + json.Number int64 uses _update doc merge without float64 rounding
+	affected, err := drv.ApplyChanges(ctx, "default", "default", "events", []driver.RowChange{
+		{
+			Type:       "update",
+			PrimaryKey: map[string]any{"_id": "e1"},
+			Changes: map[string]any{
+				"id":   json.Number("9007199254740993"),
+				"user": `{"name":"Bob"}`,
+			},
+		},
+	})
+	if err != nil || affected != 1 {
+		t.Fatalf("ApplyChanges failed: affected=%d err=%v", affected, err)
+	}
+	if lastUpdatePath != "/events/_update/e1" {
+		t.Fatalf("expected /events/_update/e1, got %q", lastUpdatePath)
+	}
+	if !strings.Contains(lastUpdateBody, "9007199254740993") {
+		t.Fatalf("expected exact 64-bit integer in _update body, got %s", lastUpdateBody)
+	}
+	if !strings.Contains(lastUpdateBody, `"user":{"name":"Bob"}`) {
+		t.Fatalf("expected nested object partial doc in _update body, got %s", lastUpdateBody)
+	}
+}
+

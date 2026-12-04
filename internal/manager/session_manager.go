@@ -101,29 +101,12 @@ func (m *SessionManager) GetExisting(connectionID string) driver.DatabaseDriver 
 }
 
 func (m *SessionManager) TestConnection(ctx context.Context, cfg store.ConnectionConfig) error {
-	var tun *tunnel.Tunnel
-	var err error
-	targetHost := cfg.Host
-	targetPort := cfg.Port
-
-	if cfg.SSHEnabled {
-		remoteHost, remotePort := resolveSSHRemoteTarget(cfg)
-		tun, err = tunnel.OpenSSHTunnel(tunnel.SSHTunnelConfig{
-			Host:       cfg.SSHHost,
-			Port:       cfg.SSHPort,
-			User:       cfg.SSHUser,
-			AuthType:   cfg.SSHAuthType,
-			Password:   cfg.SSHPassword,
-			KeyPath:    cfg.SSHKeyPath,
-			RemoteHost: remoteHost,
-			RemotePort: remotePort,
-		})
-		if err != nil {
-			return fmt.Errorf("ssh tunnel connection failed: %w", err)
-		}
+	tun, targetHost, targetPort, err := openSSHTunnelIfEnabled(cfg)
+	if err != nil {
+		return fmt.Errorf("ssh tunnel connection failed: %w", err)
+	}
+	if tun != nil {
 		defer tun.Close()
-		targetHost = "127.0.0.1"
-		targetPort = tun.LocalPort
 	}
 
 	drv, err := m.createDriver(cfg, targetHost, targetPort)
@@ -137,29 +120,12 @@ func (m *SessionManager) TestConnection(ctx context.Context, cfg store.Connectio
 
 // TestConnectionInfo tests the connection and returns an optional server version string.
 func (m *SessionManager) TestConnectionInfo(ctx context.Context, cfg store.ConnectionConfig) (string, error) {
-	var tun *tunnel.Tunnel
-	var err error
-	targetHost := cfg.Host
-	targetPort := cfg.Port
-
-	if cfg.SSHEnabled {
-		remoteHost, remotePort := resolveSSHRemoteTarget(cfg)
-		tun, err = tunnel.OpenSSHTunnel(tunnel.SSHTunnelConfig{
-			Host:       cfg.SSHHost,
-			Port:       cfg.SSHPort,
-			User:       cfg.SSHUser,
-			AuthType:   cfg.SSHAuthType,
-			Password:   cfg.SSHPassword,
-			KeyPath:    cfg.SSHKeyPath,
-			RemoteHost: remoteHost,
-			RemotePort: remotePort,
-		})
-		if err != nil {
-			return "", fmt.Errorf("ssh tunnel connection failed: %w", err)
-		}
+	tun, targetHost, targetPort, err := openSSHTunnelIfEnabled(cfg)
+	if err != nil {
+		return "", fmt.Errorf("ssh tunnel connection failed: %w", err)
+	}
+	if tun != nil {
 		defer tun.Close()
-		targetHost = "127.0.0.1"
-		targetPort = tun.LocalPort
 	}
 
 	drv, err := m.createDriver(cfg, targetHost, targetPort)
@@ -249,28 +215,9 @@ func (m *SessionManager) connect(ctx context.Context, cfg store.ConnectionConfig
 		delete(m.sessions, cfg.ID)
 	}
 
-	var tun *tunnel.Tunnel
-	var err error
-	targetHost := cfg.Host
-	targetPort := cfg.Port
-
-	if cfg.SSHEnabled {
-		remoteHost, remotePort := resolveSSHRemoteTarget(cfg)
-		tun, err = tunnel.OpenSSHTunnel(tunnel.SSHTunnelConfig{
-			Host:       cfg.SSHHost,
-			Port:       cfg.SSHPort,
-			User:       cfg.SSHUser,
-			AuthType:   cfg.SSHAuthType,
-			Password:   cfg.SSHPassword,
-			KeyPath:    cfg.SSHKeyPath,
-			RemoteHost: remoteHost,
-			RemotePort: remotePort,
-		})
-		if err != nil {
-			return nil, fmt.Errorf("ssh tunnel failed: %w", err)
-		}
-		targetHost = "127.0.0.1"
-		targetPort = tun.LocalPort
+	tun, targetHost, targetPort, err := openSSHTunnelIfEnabled(cfg)
+	if err != nil {
+		return nil, fmt.Errorf("ssh tunnel failed: %w", err)
 	}
 
 	drv, err := m.createDriver(cfg, targetHost, targetPort)
@@ -568,12 +515,49 @@ func (m *SessionManager) createDriver(cfg store.ConnectionConfig, host string, p
 	}
 }
 
+func isSQLiteDriver(driverName string) bool {
+	switch strings.ToLower(strings.TrimSpace(driverName)) {
+	case "sqlite", "sqlite3":
+		return true
+	default:
+		return false
+	}
+}
+
+func shouldUseSSHTunnel(cfg store.ConnectionConfig) bool {
+	return cfg.SSHEnabled && !isSQLiteDriver(cfg.Driver)
+}
+
+func openSSHTunnelIfEnabled(cfg store.ConnectionConfig) (*tunnel.Tunnel, string, int, error) {
+	if !shouldUseSSHTunnel(cfg) {
+		return nil, cfg.Host, cfg.Port, nil
+	}
+	remoteHost, remotePort := resolveSSHRemoteTarget(cfg)
+	tun, err := tunnel.OpenSSHTunnel(tunnel.SSHTunnelConfig{
+		Host:       cfg.SSHHost,
+		Port:       cfg.SSHPort,
+		User:       cfg.SSHUser,
+		AuthType:   cfg.SSHAuthType,
+		Password:   cfg.SSHPassword,
+		KeyPath:    cfg.SSHKeyPath,
+		RemoteHost: remoteHost,
+		RemotePort: remotePort,
+	})
+	if err != nil {
+		return nil, "", 0, err
+	}
+	return tun, "127.0.0.1", tun.LocalPort, nil
+}
+
 // ResolveSSHRemoteTarget determines the remote host and port for an SSH tunnel target.
 func ResolveSSHRemoteTarget(cfg store.ConnectionConfig) (string, int) {
 	return resolveSSHRemoteTarget(cfg)
 }
 
 func resolveSSHRemoteTarget(cfg store.ConnectionConfig) (string, int) {
+	if isSQLiteDriver(cfg.Driver) {
+		return "", 0
+	}
 	rawHost := strings.TrimSpace(cfg.Host)
 	if decodedURL, ok := decodeElasticCloudID(rawHost); ok {
 		rawHost = decodedURL

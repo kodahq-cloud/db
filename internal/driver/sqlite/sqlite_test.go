@@ -2,7 +2,6 @@ package sqlite
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"fmt"
 	"net/url"
@@ -268,7 +267,7 @@ func TestSQLite_ServerInfo_ViewDDL_GeneratedColumns_StreamQuery(t *testing.T) {
 	}
 }
 
-func TestSQLite_CheckConstraints_And_TabSessionManager(t *testing.T) {
+func TestSQLite_CheckConstraints(t *testing.T) {
 	drv := newTestDriver(t)
 	ctx := context.Background()
 
@@ -294,43 +293,18 @@ func TestSQLite_CheckConstraints_And_TabSessionManager(t *testing.T) {
 		t.Errorf("unexpected first check constraint: %+v", st.CheckConstraints[0])
 	}
 
-	mgr := driver.NewTabSessionManager(func(string) (*sql.DB, error) {
-		return drv.db, nil
-	})
-	defer mgr.CloseAll()
-
-	conn1, release1, reset1, err := mgr.Acquire(ctx, "tab-1", "main")
-	if err != nil {
-		t.Fatalf("Acquire 1 failed: %v", err)
+	// Ensure CHECK inside string literals, comments, and a column named "check" are ignored.
+	trickyDDL := `CREATE TABLE tricky (
+		id INTEGER PRIMARY KEY,
+		"check" INTEGER NOT NULL DEFAULT 0, -- CHECK (id > 0)
+		note TEXT DEFAULT 'CHECK (fake > 0)',
+		/* CHECK (also_fake > 0) */
+		real_col INTEGER CONSTRAINT chk_real CHECK (real_col >= 0)
+	)`
+	chks := extractSQLiteCheckConstraints(trickyDDL)
+	if len(chks) != 1 || chks[0].Name != "chk_real" || chks[0].Clause != "real_col >= 0" {
+		t.Fatalf("unexpected check constraints from tricky DDL: %+v", chks)
 	}
-	if reset1 {
-		t.Errorf("expected reset1=false on first acquire")
-	}
-	if _, err := conn1.ExecContext(ctx, `CREATE TEMP TABLE tmp_tab_session (x INT); INSERT INTO tmp_tab_session VALUES (42);`); err != nil {
-		release1()
-		t.Fatalf("temp table create failed: %v", err)
-	}
-	release1()
-
-	// Second acquire on the same tab must see the temp table on the same pinned connection.
-	conn2, release2, reset2, err := mgr.Acquire(ctx, "tab-1", "main")
-	if err != nil {
-		t.Fatalf("Acquire 2 failed: %v", err)
-	}
-	if reset2 {
-		t.Errorf("expected reset2=false on healthy pinned conn")
-	}
-	var got int
-	if err := conn2.QueryRowContext(ctx, `SELECT x FROM tmp_tab_session`).Scan(&got); err != nil {
-		release2()
-		t.Fatalf("expected temp table to persist across tab session acquires: %v", err)
-	}
-	release2()
-	if got != 42 {
-		t.Errorf("expected 42 from temp table, got %d", got)
-	}
-
-	mgr.CloseSession("tab-1")
 }
 
 func TestBuildFileURI(t *testing.T) {
@@ -1059,5 +1033,121 @@ INSERT INTO child VALUES(1,1),(2,99);`)
 	}
 	if fmt.Sprint(res.Rows[0][0]) != "2" || fmt.Sprint(res.Rows[0][1]) != "0" || fmt.Sprint(res.Rows[0][2]) != "0" {
 		t.Fatalf("old table not intact: %v", res.Rows[0])
+	}
+}
+
+func TestGetTableStructureIndexMetadata(t *testing.T) {
+	drv := newTestDriver(t)
+	ctx := context.Background()
+
+	_, err := drv.Execute(ctx, driver.QueryRequest{SQL: `
+		CREATE TABLE child (
+			id INTEGER PRIMARY KEY,
+			pid INTEGER,
+			a INTEGER,
+			b INTEGER,
+			UNIQUE(a, b)
+		);
+		CREATE INDEX ix_expr ON child(pid+1);
+		CREATE INDEX ix_desc ON child(a DESC, b ASC);
+		CREATE INDEX ix_part ON child(a) WHERE b > 0;
+	`})
+	if err != nil {
+		t.Fatalf("setup: %v", err)
+	}
+
+	st, err := drv.GetTableStructure(ctx, "main", "main", "child")
+	if err != nil {
+		t.Fatalf("GetTableStructure: %v", err)
+	}
+
+	idxMap := map[string]driver.IndexMeta{}
+	for _, ix := range st.Indexes {
+		idxMap[ix.Name] = ix
+		if ix.Type != "" || ix.Method != "" {
+			t.Errorf("index %s expected empty Type/Method, got Type=%q Method=%q", ix.Name, ix.Type, ix.Method)
+		}
+	}
+
+	exprIdx, ok := idxMap["ix_expr"]
+	if !ok {
+		t.Fatalf("missing ix_expr")
+	}
+	if !strings.Contains(exprIdx.Definition, "pid+1") {
+		t.Errorf("ix_expr Definition = %q, want pid+1", exprIdx.Definition)
+	}
+	if exprIdx.Expression != "pid+1" {
+		t.Errorf("ix_expr Expression = %q, want pid+1", exprIdx.Expression)
+	}
+	if len(exprIdx.Columns) != 1 || exprIdx.Columns[0] != "pid+1" {
+		t.Errorf("ix_expr Columns = %v, want [pid+1]", exprIdx.Columns)
+	}
+
+	descIdx, ok := idxMap["ix_desc"]
+	if !ok {
+		t.Fatalf("missing ix_desc")
+	}
+	if len(descIdx.Columns) != 2 || descIdx.Columns[0] != "a" || descIdx.Columns[1] != "b" {
+		t.Errorf("ix_desc Columns = %v, want [a b]", descIdx.Columns)
+	}
+	if len(descIdx.Descending) != 2 || !descIdx.Descending[0] || descIdx.Descending[1] {
+		t.Errorf("ix_desc Descending = %v, want [true false]", descIdx.Descending)
+	}
+
+	partIdx, ok := idxMap["ix_part"]
+	if !ok {
+		t.Fatalf("missing ix_part")
+	}
+	if !strings.Contains(partIdx.Definition, "WHERE") {
+		t.Errorf("ix_part Definition = %q, want WHERE clause", partIdx.Definition)
+	}
+	if partIdx.Filter != "b > 0" {
+		t.Errorf("ix_part Filter = %q, want 'b > 0'", partIdx.Filter)
+	}
+}
+
+func TestFormatSQLValAndDMLPreview(t *testing.T) {
+	ts := time.Date(2026, 3, 15, 14, 30, 5, 0, time.UTC)
+	cases := []struct {
+		name string
+		in   any
+		want string
+	}{
+		{"nil", nil, "NULL"},
+		{"bytes", []byte{0xAB}, "X'AB'"},
+		{"bytes_multi", []byte{0x01, 0x2F}, "X'012F'"},
+		{"bytes_empty", []byte{}, "X''"},
+		{"bool_true", true, "1"},
+		{"bool_false", false, "0"},
+		{"time", ts, "'2026-03-15 14:30:05'"},
+		{"float64", float64(0.1), "0.1"},
+		{"float32", float32(1.5), "1.5"},
+		{"string_quote", "it's", "'it''s'"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := formatSQLVal(tc.in); got != tc.want {
+				t.Errorf("formatSQLVal(%#v) = %q, want %q", tc.in, got, tc.want)
+			}
+		})
+	}
+
+	drv := &SQLiteDriver{}
+	stmts, err := drv.GenerateDMLPreview("main", "main", "items", []driver.RowChange{
+		{
+			Type: "insert",
+			Changes: map[string]any{
+				"raw":    []byte{0xDE, 0xAD},
+				"active": true,
+				"ts":     ts,
+			},
+		},
+	})
+	if err != nil {
+		t.Fatalf("GenerateDMLPreview: %v", err)
+	}
+	want := `INSERT INTO "items" ("active", "raw", "ts") VALUES (1, X'DEAD', '2026-03-15 14:30:05');`
+	if len(stmts) != 1 || stmts[0] != want {
+		t.Fatalf("got %v, want [%s]", stmts, want)
 	}
 }

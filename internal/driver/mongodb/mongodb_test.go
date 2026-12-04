@@ -2,6 +2,7 @@ package mongodb
 
 import (
 	"context"
+	"fmt"
 	"math"
 	"strings"
 	"testing"
@@ -613,4 +614,92 @@ func TestMongoRowStreamerAndExtJSONHelpers(t *testing.T) {
 	if strings.Contains(string(relaxed), `"$numberInt"`) {
 		t.Fatalf("expected relaxed EJSON without $numberInt, got %s", string(relaxed))
 	}
+}
+
+func TestParseTransactionStatements(t *testing.T) {
+	cases := []struct {
+		raw      string
+		wantKind shellStmtKind
+		wantCall string
+	}{
+		{"db.startTransaction()", stmtDBMethod, "startTransaction"},
+		{"db.commitTransaction()", stmtDBMethod, "commitTransaction"},
+		{"db.abortTransaction()", stmtDBMethod, "abortTransaction"},
+		{"db.getMongo().startSession()", stmtDBMethod, "getMongo"},
+		{"session = db.getMongo().startSession()", stmtSession, "startSession"},
+		{"const sess = db.getMongo().startSession()", stmtSession, "startSession"},
+		{"session.startTransaction()", stmtSession, "startTransaction"},
+		{"session.commitTransaction()", stmtSession, "commitTransaction"},
+		{"session.abortTransaction()", stmtSession, "abortTransaction"},
+		{"session.endSession()", stmtSession, "endSession"},
+	}
+
+	for _, tc := range cases {
+		parsed, err := parseMongoStatement(tc.raw)
+		if err != nil {
+			t.Fatalf("parseMongoStatement(%q) unexpected error: %v", tc.raw, err)
+		}
+		if parsed.kind != tc.wantKind {
+			t.Fatalf("parseMongoStatement(%q) kind = %v, want %v", tc.raw, parsed.kind, tc.wantKind)
+		}
+		if len(parsed.calls) == 0 || parsed.calls[0].name != tc.wantCall {
+			t.Fatalf("parseMongoStatement(%q) calls = %+v, want first call %q", tc.raw, parsed.calls, tc.wantCall)
+		}
+	}
+
+	err := friendlyTxError(fmt.Errorf("Transaction numbers are only allowed on a replica set member or mongos"))
+	if err == nil || !strings.Contains(err.Error(), "Multi-document transactions require a MongoDB Replica Set or Sharded Cluster") {
+		t.Fatalf("unexpected friendlyTxError: %v", err)
+	}
+}
+
+func TestSplitMongoStatementsRegexAndChaining(t *testing.T) {
+	// Regex containing ';' and character class '[/;)]' must not split statements
+	script1 := `db.c.find({ x: /a;b/ }); db.c.find({ y: /[/;)]/i }); db.c.countDocuments()`
+	stmts1 := driver.SplitMongoStatements(script1)
+	if len(stmts1) != 3 {
+		t.Fatalf("expected 3 statements, got %d: %#v", len(stmts1), stmts1)
+	}
+
+	// Multi-line method chaining must stay together as 1 statement
+	script2 := "db.users.find()\n  .sort({ a: 1 })\n  .limit(10)"
+	stmts2 := driver.SplitMongoStatements(script2)
+	if len(stmts2) != 1 {
+		t.Fatalf("expected 1 chained statement, got %d: %#v", len(stmts2), stmts2)
+	}
+
+	// SanitizeMongoJS must blank out regexes so read-only check doesn't false-positive on /.drop()/
+	if !driver.IsReadOnlySafeMongoQuery(`db.c.find({ note: /db.c.drop();$out/i })`) {
+		t.Fatalf("expected read-only query with regex literal to be allowed")
+	}
+}
+
+func FuzzSplitAndParseMongo(f *testing.F) {
+	seeds := []string{
+		`db.c.find({ x: /a;b/ }); db.c.count()`,
+		`db.c.find({ x: /[/;)]/i });`,
+		"db.users.find()\n  .sort({ a: 1 })\n  .limit(10)",
+		"// comment\n-- legacy comment\n/* block */ db.getCollection('a.b').find({})",
+		"session = db.getMongo().startSession(); session.startTransaction(); db.c.insertOne({a:1}); session.abortTransaction();",
+		"db.c.find({ s: `template; ${1}` })",
+	}
+	for _, s := range seeds {
+		f.Add(s)
+	}
+	f.Fuzz(func(t *testing.T, s string) {
+		a := driver.SplitMongoStatements(s)
+		b := splitMongoShellStatements(s)
+		if len(a) != len(b) {
+			t.Fatalf("splitter length mismatch: %d vs %d", len(a), len(b))
+		}
+		for i := range a {
+			if a[i] != b[i] {
+				t.Fatalf("splitter mismatch at %d: %q vs %q", i, a[i], b[i])
+			}
+			_, _ = parseMongoStatement(a[i])
+		}
+		_ = driver.SanitizeMongoJS(s)
+		_ = driver.FindMatchingMongoParen(s, 0)
+		_ = driver.SplitMongoTopLevelArgs(s)
+	})
 }

@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -272,6 +273,9 @@ func (s *SQLiteDriver) ListDatabases(ctx context.Context) ([]string, error) {
 	return dbs, nil
 }
 
+// ListSchemas returns the target database name as a single-element slice.
+// SQLite does not have separate schemas within a database; attached databases serve as schemas
+// for driver interface compatibility.
 func (s *SQLiteDriver) ListSchemas(ctx context.Context, database string) ([]string, error) {
 	return []string{resolveSQLiteDB(database, "")}, nil
 }
@@ -438,7 +442,7 @@ func (s *SQLiteDriver) GetTableStructure(ctx context.Context, database, schema, 
 		}
 	}
 
-	// 2c. Get Indexes via PRAGMA index_list + index_info
+	// 2c. Get Indexes via PRAGMA index_list + index_xinfo + sqlite_master DDL
 	idxRows, idxErr := qdb.QueryContext(queryCtx, fmt.Sprintf("PRAGMA %s.index_list(%s)", quotedDB, quotedTable))
 	if idxErr != nil {
 		if !isSQLiteNoSuchErr(ctx, idxErr) {
@@ -466,23 +470,67 @@ func (s *SQLiteDriver) GetTableStructure(ctx context.Context, database, schema, 
 		}
 		idxRows.Close()
 
+		indexDDLs := make(map[string]string)
+		ddlIdxRows, ddlIdxErr := qdb.QueryContext(queryCtx,
+			fmt.Sprintf("SELECT name, COALESCE(sql, '') FROM %s.sqlite_master WHERE type='index' AND tbl_name=?", quotedDB),
+			table,
+		)
+		if ddlIdxErr != nil {
+			if !isSQLiteNoSuchErr(ctx, ddlIdxErr) {
+				return nil, mapSQLiteBusyError(ctx, ddlIdxErr, useShortTimeout)
+			}
+		} else {
+			for ddlIdxRows.Next() {
+				var idxName, idxSQL string
+				if err := ddlIdxRows.Scan(&idxName, &idxSQL); err != nil {
+					ddlIdxRows.Close()
+					return nil, fmt.Errorf("scan index ddl: %w", err)
+				}
+				indexDDLs[idxName] = idxSQL
+			}
+			if err := ddlIdxRows.Err(); err != nil {
+				ddlIdxRows.Close()
+				return nil, mapSQLiteBusyError(ctx, err, useShortTimeout)
+			}
+			ddlIdxRows.Close()
+		}
+
 		for _, ri := range rawIdxs {
+			def := indexDDLs[ri.name]
+			keyItems, filter := parseSQLiteIndexDDL(def)
 			cols := []string{}
-			infoRows, err := qdb.QueryContext(queryCtx, fmt.Sprintf("PRAGMA %s.index_info(%s)", quotedDB, quoteLiteral(ri.name)))
+			var descending []bool
+			var exprs []string
+			infoRows, err := qdb.QueryContext(queryCtx, fmt.Sprintf("PRAGMA %s.index_xinfo(%s)", quotedDB, quoteLiteral(ri.name)))
 			if err != nil {
 				if !isSQLiteNoSuchErr(ctx, err) {
 					return nil, mapSQLiteBusyError(ctx, err, useShortTimeout)
 				}
 			} else {
 				for infoRows.Next() {
-					var seqno, cid int
+					var seqno, cid, desc, key int
 					var colName *string
-					if err := infoRows.Scan(&seqno, &cid, &colName); err != nil {
+					var coll string
+					if err := infoRows.Scan(&seqno, &cid, &colName, &desc, &coll, &key); err != nil {
 						infoRows.Close()
-						return nil, fmt.Errorf("scan index_info: %w", err)
+						return nil, fmt.Errorf("scan index_xinfo: %w", err)
 					}
-					if colName != nil {
+					if key != 1 {
+						continue
+					}
+					keyIdx := len(descending)
+					descending = append(descending, desc == 1)
+					if cid >= 0 && colName != nil {
 						cols = append(cols, *colName)
+					} else if cid == -2 {
+						expr := ""
+						if keyIdx < len(keyItems) {
+							expr = stripSQLiteIndexOrder(keyItems[keyIdx])
+						}
+						if expr != "" {
+							cols = append(cols, expr)
+							exprs = append(exprs, expr)
+						}
 					}
 				}
 				if err := infoRows.Err(); err != nil {
@@ -492,12 +540,14 @@ func (s *SQLiteDriver) GetTableStructure(ctx context.Context, database, schema, 
 				infoRows.Close()
 			}
 			structure.Indexes = append(structure.Indexes, driver.IndexMeta{
-				Name:      ri.name,
-				Columns:   cols,
-				IsUnique:  ri.unique,
-				IsPrimary: ri.origin == "pk",
-				Type:      "BTREE",
-				Method:    "BTREE",
+				Name:       ri.name,
+				Columns:    cols,
+				IsUnique:   ri.unique,
+				IsPrimary:  ri.origin == "pk",
+				Definition: def,
+				Expression: strings.Join(exprs, ", "),
+				Descending: descending,
+				Filter:     filter,
 			})
 		}
 	}
@@ -570,6 +620,104 @@ func (s *SQLiteDriver) GetTableStructure(ctx context.Context, database, schema, 
 	}
 
 	return structure, nil
+}
+
+// skipSQLiteNonCode advances past quoted strings/identifiers and SQL comments starting at index i.
+// It returns the index of the last byte of the skipped construct and true if anything was skipped.
+func skipSQLiteNonCode(s string, i int) (int, bool) {
+	n := len(s)
+	switch s[i] {
+	case '\'', '"', '`':
+		return skipSQLiteQuoted(s, i, s[i]), true
+	case '[':
+		if end := strings.IndexByte(s[i+1:], ']'); end >= 0 {
+			return i + end + 1, true
+		}
+		return i, false
+	case '-':
+		if i+1 < n && s[i+1] == '-' {
+			if nl := strings.IndexByte(s[i+2:], '\n'); nl >= 0 {
+				return i + nl + 2, true
+			}
+			return n - 1, true
+		}
+	case '/':
+		if i+1 < n && s[i+1] == '*' {
+			if end := strings.Index(s[i+2:], "*/"); end >= 0 {
+				return i + end + 3, true
+			}
+			return n - 1, true
+		}
+	}
+	return i, false
+}
+
+// parseSQLiteIndexDDL extracts the indexed key items and optional WHERE filter from a CREATE INDEX DDL.
+func parseSQLiteIndexDDL(def string) (keyItems []string, filter string) {
+	if def == "" {
+		return nil, ""
+	}
+	n := len(def)
+	openIdx := -1
+	for i := 0; i < n; i++ {
+		if next, skipped := skipSQLiteNonCode(def, i); skipped {
+			i = next
+			continue
+		}
+		if def[i] == '(' {
+			openIdx = i
+			break
+		}
+	}
+	if openIdx < 0 {
+		return nil, ""
+	}
+
+	keyItems = splitSQLiteCreateItems(def[openIdx+1:])
+
+	depth := 1
+	closeIdx := -1
+	for i := openIdx + 1; i < n; i++ {
+		if next, skipped := skipSQLiteNonCode(def, i); skipped {
+			i = next
+			continue
+		}
+		switch def[i] {
+		case '(':
+			depth++
+		case ')':
+			depth--
+			if depth == 0 {
+				closeIdx = i
+			}
+		}
+		if closeIdx >= 0 {
+			break
+		}
+	}
+	if closeIdx < 0 {
+		return keyItems, ""
+	}
+
+	tail := strings.TrimSpace(def[closeIdx+1:])
+	if len(tail) >= 5 && strings.EqualFold(tail[:5], "WHERE") && (len(tail) == 5 || tail[5] == ' ' || tail[5] == '\t' || tail[5] == '\n' || tail[5] == '\r' || tail[5] == '(') {
+		filter = strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(tail[5:]), ";"))
+	}
+	return keyItems, filter
+}
+
+func stripSQLiteIndexOrder(item string) string {
+	s := strings.TrimSpace(item)
+	for _, kw := range []string{"DESC", "ASC"} {
+		if len(s) > len(kw) && strings.EqualFold(s[len(s)-len(kw):], kw) {
+			prev := s[len(s)-len(kw)-1]
+			if prev == ' ' || prev == '\t' || prev == '\n' || prev == '\r' || prev == ')' {
+				s = strings.TrimSpace(s[:len(s)-len(kw)])
+				break
+			}
+		}
+	}
+	return s
 }
 
 // hasSQLiteAutoIncrement reports whether the CREATE TABLE DDL defines colName with the AUTOINCREMENT keyword.
@@ -750,47 +898,39 @@ func extractSQLiteCheckConstraints(ddl string) []driver.CheckConstraintMeta {
 		return nil
 	}
 	var out []driver.CheckConstraintMeta
-	upper := strings.ToUpper(ddl)
-	searchFrom := 0
+	n := len(ddl)
 	anonIdx := 1
-	for {
-		idx := strings.Index(upper[searchFrom:], "CHECK")
-		if idx < 0 {
-			break
-		}
-		absIdx := searchFrom + idx
-		// Ensure word boundary before CHECK
-		if absIdx > 0 && ((upper[absIdx-1] >= 'A' && upper[absIdx-1] <= 'Z') || (upper[absIdx-1] >= '0' && upper[absIdx-1] <= '9') || upper[absIdx-1] == '_') {
-			searchFrom = absIdx + 5
+	for i := 0; i < n; i++ {
+		if next, skipped := skipSQLiteNonCode(ddl, i); skipped {
+			i = next
 			continue
 		}
-		// Find opening '('
-		openIdx := absIdx + 5
-		for openIdx < len(ddl) && (ddl[openIdx] == ' ' || ddl[openIdx] == '\t' || ddl[openIdx] == '\n' || ddl[openIdx] == '\r') {
+		if i+5 > n || !strings.EqualFold(ddl[i:i+5], "CHECK") {
+			continue
+		}
+		if (i > 0 && isSQLiteIdentChar(ddl[i-1])) || (i+5 < n && isSQLiteIdentChar(ddl[i+5])) {
+			continue
+		}
+		openIdx := i + 5
+		for openIdx < n && (ddl[openIdx] == ' ' || ddl[openIdx] == '\t' || ddl[openIdx] == '\n' || ddl[openIdx] == '\r') {
 			openIdx++
 		}
-		if openIdx >= len(ddl) || ddl[openIdx] != '(' {
-			searchFrom = absIdx + 5
+		if openIdx >= n || ddl[openIdx] != '(' {
 			continue
 		}
-		depth := 0
+		depth := 1
 		endIdx := -1
-		inSingle := false
-		for i := openIdx; i < len(ddl); i++ {
-			ch := ddl[i]
-			if ch == '\'' {
-				inSingle = !inSingle
+		for j := openIdx + 1; j < n; j++ {
+			if next, skipped := skipSQLiteNonCode(ddl, j); skipped {
+				j = next
 				continue
 			}
-			if inSingle {
-				continue
-			}
-			if ch == '(' {
+			if ddl[j] == '(' {
 				depth++
-			} else if ch == ')' {
+			} else if ddl[j] == ')' {
 				depth--
 				if depth == 0 {
-					endIdx = i
+					endIdx = j
 					break
 				}
 			}
@@ -800,8 +940,7 @@ func extractSQLiteCheckConstraints(ddl string) []driver.CheckConstraintMeta {
 		}
 		clause := strings.TrimSpace(ddl[openIdx+1 : endIdx])
 		name := fmt.Sprintf("chk_%d", anonIdx)
-		// Check if preceded by CONSTRAINT <name>
-		prefix := strings.TrimSpace(ddl[:absIdx])
+		prefix := strings.TrimSpace(ddl[:i])
 		pUpper := strings.ToUpper(prefix)
 		if cPos := strings.LastIndex(pUpper, "CONSTRAINT"); cPos >= 0 {
 			cand := strings.TrimSpace(prefix[cPos+len("CONSTRAINT"):])
@@ -816,7 +955,7 @@ func extractSQLiteCheckConstraints(ddl string) []driver.CheckConstraintMeta {
 			Name:   name,
 			Clause: clause,
 		})
-		searchFrom = endIdx + 1
+		i = endIdx
 	}
 	return out
 }
@@ -878,16 +1017,28 @@ func sortedKeys(m map[string]any) []string {
 	return keys
 }
 
-func quoteIdent(s string) string {
-	return `"` + strings.ReplaceAll(s, `"`, `""`) + `"`
-}
-
 func qualifySQLiteTable(schema, table string) string {
 	schema = strings.TrimSpace(schema)
 	if schema != "" && !strings.EqualFold(schema, "main") {
-		return quoteIdent(schema) + "." + quoteIdent(table)
+		return quoteSQLiteIdent(schema) + "." + quoteSQLiteIdent(table)
 	}
-	return quoteIdent(table)
+	return quoteSQLiteIdent(table)
+}
+
+func buildSQLitePreviewWhere(pk map[string]any) string {
+	where := make([]string, 0, len(pk))
+	for _, k := range sortedKeys(pk) {
+		colName := k
+		if colName == "__dhub_rowid" {
+			colName = "rowid"
+		}
+		if pk[k] == nil {
+			where = append(where, fmt.Sprintf(`%s IS NULL`, quoteSQLiteIdent(colName)))
+		} else {
+			where = append(where, fmt.Sprintf(`%s = %s`, quoteSQLiteIdent(colName), formatSQLVal(pk[k])))
+		}
+	}
+	return strings.Join(where, " AND ")
 }
 
 func (s *SQLiteDriver) GenerateDMLPreview(database, schema, table string, changes []driver.RowChange) ([]string, error) {
@@ -899,7 +1050,7 @@ func (s *SQLiteDriver) GenerateDMLPreview(database, schema, table string, change
 			cols := []string{}
 			vals := []string{}
 			for _, k := range sortedKeys(c.Changes) {
-				cols = append(cols, quoteIdent(k))
+				cols = append(cols, quoteSQLiteIdent(k))
 				vals = append(vals, formatSQLVal(c.Changes[k]))
 			}
 			stmt := fmt.Sprintf(`INSERT INTO %s (%s) VALUES (%s);`, qTable, strings.Join(cols, ", "), strings.Join(vals, ", "))
@@ -916,38 +1067,14 @@ func (s *SQLiteDriver) GenerateDMLPreview(database, schema, table string, change
 			}
 			sets := []string{}
 			for _, k := range sortedKeys(c.Changes) {
-				sets = append(sets, fmt.Sprintf(`%s = %s`, quoteIdent(k), formatSQLVal(c.Changes[k])))
+				sets = append(sets, fmt.Sprintf(`%s = %s`, quoteSQLiteIdent(k), formatSQLVal(c.Changes[k])))
 			}
-			where := []string{}
-			for _, k := range sortedKeys(c.PrimaryKey) {
-				colName := k
-				if colName == "__dhub_rowid" {
-					colName = "rowid"
-				}
-				if c.PrimaryKey[k] == nil {
-					where = append(where, fmt.Sprintf(`%s IS NULL`, quoteIdent(colName)))
-				} else {
-					where = append(where, fmt.Sprintf(`%s = %s`, quoteIdent(colName), formatSQLVal(c.PrimaryKey[k])))
-				}
-			}
-			statements = append(statements, fmt.Sprintf(`UPDATE %s SET %s WHERE %s;`, qTable, strings.Join(sets, ", "), strings.Join(where, " AND ")))
+			statements = append(statements, fmt.Sprintf(`UPDATE %s SET %s WHERE %s;`, qTable, strings.Join(sets, ", "), buildSQLitePreviewWhere(c.PrimaryKey)))
 		case "delete":
 			if len(c.PrimaryKey) == 0 {
 				return nil, fmt.Errorf("cannot delete row without primary key")
 			}
-			where := []string{}
-			for _, k := range sortedKeys(c.PrimaryKey) {
-				colName := k
-				if colName == "__dhub_rowid" {
-					colName = "rowid"
-				}
-				if c.PrimaryKey[k] == nil {
-					where = append(where, fmt.Sprintf(`%s IS NULL`, quoteIdent(colName)))
-				} else {
-					where = append(where, fmt.Sprintf(`%s = %s`, quoteIdent(colName), formatSQLVal(c.PrimaryKey[k])))
-				}
-			}
-			statements = append(statements, fmt.Sprintf(`DELETE FROM %s WHERE %s;`, qTable, strings.Join(where, " AND ")))
+			statements = append(statements, fmt.Sprintf(`DELETE FROM %s WHERE %s;`, qTable, buildSQLitePreviewWhere(c.PrimaryKey)))
 		}
 	}
 	return statements, nil
@@ -1004,7 +1131,7 @@ func (s *SQLiteDriver) ApplyChanges(ctx context.Context, database, schema, table
 				if cErr != nil {
 					return 0, fmt.Errorf("column %q: %w", k, cErr)
 				}
-				cols = append(cols, quoteIdent(k))
+				cols = append(cols, quoteSQLiteIdent(k))
 				placeholders = append(placeholders, "?")
 				vals = append(vals, coerced)
 			}
@@ -1035,7 +1162,7 @@ func (s *SQLiteDriver) ApplyChanges(ctx context.Context, database, schema, table
 				if cErr != nil {
 					return 0, fmt.Errorf("column %q: %w", k, cErr)
 				}
-				sets = append(sets, fmt.Sprintf(`%s = ?`, quoteIdent(k)))
+				sets = append(sets, fmt.Sprintf(`%s = ?`, quoteSQLiteIdent(k)))
 				vals = append(vals, coerced)
 			}
 			where, whereVals, wErr := s.buildSQLiteWhereClause(ctx, st, database, schema, table, c.PrimaryKey)
@@ -1119,7 +1246,20 @@ func formatSQLVal(v any) string {
 	}
 	switch val := v.(type) {
 	case string:
-		return "'" + strings.ReplaceAll(val, "'", "''") + "'"
+		return quoteLiteral(val)
+	case []byte:
+		return "X'" + strings.ToUpper(hex.EncodeToString(val)) + "'"
+	case bool:
+		if val {
+			return "1"
+		}
+		return "0"
+	case time.Time:
+		return quoteLiteral(val.Format("2006-01-02 15:04:05"))
+	case float64:
+		return strconv.FormatFloat(val, 'g', -1, 64)
+	case float32:
+		return strconv.FormatFloat(float64(val), 'g', -1, 32)
 	default:
 		return fmt.Sprintf("%v", val)
 	}
@@ -1212,9 +1352,9 @@ func (s *SQLiteDriver) buildSQLiteWhereClause(ctx context.Context, st *driver.Ta
 		}
 
 		if pkMap[k] == nil {
-			where = append(where, fmt.Sprintf(`%s IS NULL`, quoteIdent(colName)))
+			where = append(where, fmt.Sprintf(`%s IS NULL`, quoteSQLiteIdent(colName)))
 		} else {
-			where = append(where, fmt.Sprintf(`%s = ?`, quoteIdent(colName)))
+			where = append(where, fmt.Sprintf(`%s = ?`, quoteSQLiteIdent(colName)))
 			vals = append(vals, pkMap[k])
 		}
 	}

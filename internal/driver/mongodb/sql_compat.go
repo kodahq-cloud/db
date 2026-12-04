@@ -12,7 +12,6 @@ import (
 
 	"koda-db/internal/driver"
 	"go.mongodb.org/mongo-driver/bson"
-	"go.mongodb.org/mongo-driver/mongo"
 	"go.mongodb.org/mongo-driver/mongo/options"
 )
 
@@ -701,6 +700,3 @@ func parseWhereScalar(raw string, isID bool) any {
 	}
 	return v
 }
-
-// Unused import guard for mongo if needed in future
-var _ = mongo.ErrNoDocuments

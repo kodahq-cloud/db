@@ -35,6 +35,7 @@ type ElasticsearchDriver struct {
 	distro             string // "elasticsearch" | "opensearch"
 	version            string
 	keywordSubfieldMap map[string]map[string]bool // index -> field -> has .keyword subfield
+	maxRespBytes       int64                      // optional override for testing; defaults to defaultMaxESResponseBytes
 }
 
 // SetHostHeader overrides the HTTP Host header (used when connecting through an SSH local port forward).
@@ -213,6 +214,8 @@ func hasUnsafeESPath(rawPath string) bool {
 	return false
 }
 
+const defaultMaxESResponseBytes int64 = 64 << 20 // 64 MiB safety cap against OOM
+
 const esPlainHTTPToHTTPSHint = "(hint: Elasticsearch 8+ enables HTTPS by default on port 9200; enable SSL/TLS in the SSL tab or use https://)"
 
 func (e *ElasticsearchDriver) doRequest(ctx context.Context, method, path string, body any) ([]byte, int, error) {
@@ -308,13 +311,16 @@ func (e *ElasticsearchDriver) doRequest(ctx context.Context, method, path string
 	}
 	defer resp.Body.Close()
 
-	const maxESResponseBytes = 64 << 20 // 64 MiB safety cap against OOM
-	respBytes, err := io.ReadAll(io.LimitReader(resp.Body, maxESResponseBytes+1))
+	maxBytes := e.maxRespBytes
+	if maxBytes <= 0 {
+		maxBytes = defaultMaxESResponseBytes
+	}
+	respBytes, err := io.ReadAll(io.LimitReader(resp.Body, maxBytes+1))
 	if err != nil {
 		return nil, resp.StatusCode, err
 	}
-	if len(respBytes) > maxESResponseBytes {
-		return nil, resp.StatusCode, fmt.Errorf("elasticsearch response exceeds %d MiB safety limit", maxESResponseBytes>>20)
+	if int64(len(respBytes)) > maxBytes {
+		return nil, resp.StatusCode, fmt.Errorf("elasticsearch response exceeds %d MiB safety limit (reduce 'size', exclude large fields via _source, or use Export to stream results)", maxBytes>>20)
 	}
 
 	if resp.StatusCode >= 300 && resp.StatusCode < 400 {
@@ -402,8 +408,10 @@ func (e *ElasticsearchDriver) ServerVersion(ctx context.Context) (string, error)
 	if root.Version.Number == "" && root.ClusterName == "" {
 		return "", fmt.Errorf("endpoint did not return an Elasticsearch or OpenSearch cluster banner")
 	}
+	isOS := strings.EqualFold(root.Version.Distribution, "opensearch") ||
+		strings.Contains(strings.ToLower(root.Tagline), "opensearch")
 	e.mu.Lock()
-	if strings.EqualFold(root.Version.Distribution, "opensearch") {
+	if isOS {
 		e.distro = "opensearch"
 	} else {
 		e.distro = "elasticsearch"
@@ -411,10 +419,43 @@ func (e *ElasticsearchDriver) ServerVersion(ctx context.Context) (string, error)
 	e.version = root.Version.Number
 	e.mu.Unlock()
 
-	if strings.EqualFold(root.Version.Distribution, "opensearch") && root.Version.Number != "" {
+	if isOS && root.Version.Number != "" {
 		return "OpenSearch " + root.Version.Number, nil
 	}
 	return root.Version.Number, nil
+}
+
+var _ driver.ServerInfoProvider = (*ElasticsearchDriver)(nil)
+
+// ServerInfo returns structured Elasticsearch or OpenSearch server metadata.
+func (e *ElasticsearchDriver) ServerInfo(ctx context.Context) (*driver.ServerInfo, error) {
+	e.mu.Lock()
+	distro := e.distro
+	ver := e.version
+	e.mu.Unlock()
+
+	if distro == "" {
+		if _, err := e.ServerVersion(ctx); err != nil {
+			return nil, err
+		}
+		e.mu.Lock()
+		distro = e.distro
+		ver = e.version
+		e.mu.Unlock()
+	}
+
+	flavor := "Elasticsearch"
+	if distro == "opensearch" {
+		flavor = "OpenSearch"
+	}
+	maj, min, pat := driver.ParseVersionTriplet(ver)
+	return &driver.ServerInfo{
+		Flavor:  flavor,
+		Version: ver,
+		Major:   maj,
+		Minor:   min,
+		Patch:   pat,
+	}, nil
 }
 
 func (e *ElasticsearchDriver) isOpenSearch() bool {

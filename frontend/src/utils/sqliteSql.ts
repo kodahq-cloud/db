@@ -62,10 +62,25 @@ export interface SqliteTriggerDef {
 
 export function formatSqliteDefault(raw: string): string {
   const val = raw.trim();
-  if (val.toUpperCase() === 'CURRENT_TIMESTAMP' || val.toUpperCase() === 'NULL' || !isNaN(Number(val))) {
+  const upper = val.toUpperCase();
+  if (
+    upper === 'CURRENT_TIMESTAMP' ||
+    upper === 'CURRENT_DATE' ||
+    upper === 'CURRENT_TIME' ||
+    upper === 'NULL' ||
+    upper === 'TRUE' ||
+    upper === 'FALSE' ||
+    (val !== '' && !isNaN(Number(val)))
+  ) {
     return val;
   }
-  if (val.startsWith("'") && val.endsWith("'")) {
+  if (val.startsWith('(') && val.endsWith(')')) {
+    return val;
+  }
+  if (/^[A-Za-z_][A-Za-z0-9_]*\s*\(.*\)$/.test(val)) {
+    return `(${val})`;
+  }
+  if (val.startsWith("'") && val.endsWith("'") && val.length >= 2) {
     return val;
   }
   return sqliteQuoteLiteral(val);
@@ -84,6 +99,8 @@ export function buildSqliteCreateTableStatement({
   columns,
   checkConstraints = [],
   foreignKeys = [],
+  strict = false,
+  withoutRowid = false,
 }: {
   database?: string;
   tableName: string;
@@ -91,6 +108,8 @@ export function buildSqliteCreateTableStatement({
   columns: SqliteColumnDef[];
   checkConstraints?: SqliteCheckDef[];
   foreignKeys?: SqliteForeignKeyDef[];
+  strict?: boolean;
+  withoutRowid?: boolean;
 }): string {
   const qi = sqliteQuoteIdentifier;
   const prefix = sqliteDbPrefix(database);
@@ -110,6 +129,10 @@ export function buildSqliteCreateTableStatement({
       colDef += ' PRIMARY KEY';
       if (col.isAutoIncrement) {
         colDef += ' AUTOINCREMENT';
+      }
+      // SQLite quirk: non-INTEGER PRIMARY KEY columns can store NULL unless NOT NULL is explicit
+      if (col.dataType.trim().toUpperCase() !== 'INTEGER') {
+        colDef += ' NOT NULL';
       }
     } else if (col.isNotNull) {
       colDef += ' NOT NULL';
@@ -140,7 +163,12 @@ export function buildSqliteCreateTableStatement({
     lines.push(fkDef);
   });
 
-  return `CREATE TABLE ${prefix}${qi(cleanTable)} (\n${lines.join(',\n')}\n);`;
+  const tableOptions: string[] = [];
+  if (strict) tableOptions.push('STRICT');
+  if (withoutRowid) tableOptions.push('WITHOUT ROWID');
+  const optionsSuffix = tableOptions.length > 0 ? ` ${tableOptions.join(', ')}` : '';
+
+  return `CREATE TABLE ${prefix}${qi(cleanTable)} (\n${lines.join(',\n')}\n)${optionsSuffix};`;
 }
 
 export function buildSqliteIndexStatements({

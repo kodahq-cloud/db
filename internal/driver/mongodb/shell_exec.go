@@ -82,21 +82,71 @@ func (m *MongoDBDriver) executeShellScript(ctx context.Context, initialDB string
 }
 
 func (m *MongoDBDriver) executeParsedStatement(ctx context.Context, dbName string, req driver.QueryRequest, stmt *parsedShellStmt, start time.Time) (*driver.QueryResult, error) {
+	if stmt.kind == stmtSession {
+		return m.executeSessionMethod(ctx, dbName, stmt.calls[0], req.ExecutionID, start)
+	}
+	if stmt.kind == stmtDBMethod && len(stmt.calls) >= 2 &&
+		strings.EqualFold(stmt.calls[0].name, "getMongo") &&
+		strings.EqualFold(stmt.calls[1].name, "startSession") {
+		return m.executeSessionMethod(ctx, dbName, stmt.calls[1], req.ExecutionID, start)
+	}
+
+	execCtx := m.withTransactionContext(ctx)
+	var res *driver.QueryResult
+	var err error
+
 	switch stmt.kind {
 	case stmtShow:
-		return m.executeShowCommand(ctx, dbName, stmt.target, req.ExecutionID, start)
+		res, err = m.executeShowCommand(execCtx, dbName, stmt.target, req.ExecutionID, start)
 	case stmtRawCommand:
-		return m.executeRawCommand(ctx, dbName, stmt.raw, req.ExecutionID, start)
+		res, err = m.executeRawCommand(execCtx, dbName, stmt.raw, req.ExecutionID, start)
 	case stmtDBMethod:
-		return m.executeDBMethod(ctx, dbName, stmt.calls[0], req.ExecutionID, start)
+		res, err = m.executeDBMethod(execCtx, dbName, stmt.calls[0], req.ExecutionID, start)
 	case stmtCollMethod:
-		return m.executeCollMethod(ctx, dbName, stmt.target, stmt.calls, req, start)
+		res, err = m.executeCollMethod(execCtx, dbName, stmt.target, stmt.calls, req, start)
 	case stmtReplicaSet:
-		return m.executeReplicaSetMethod(ctx, stmt.calls[0], req.ExecutionID, start)
+		res, err = m.executeReplicaSetMethod(execCtx, stmt.calls[0], req.ExecutionID, start)
 	case stmtSharding:
-		return m.executeShardingMethod(ctx, stmt.calls[0], req.ExecutionID, start)
+		res, err = m.executeShardingMethod(execCtx, stmt.calls[0], req.ExecutionID, start)
 	default:
 		return nil, fmt.Errorf("unsupported statement kind")
+	}
+
+	if err != nil && m.isInTransaction() {
+		return nil, friendlyTxError(err)
+	}
+	return res, err
+}
+
+func (m *MongoDBDriver) executeSessionMethod(ctx context.Context, dbName string, call methodCall, execID string, start time.Time) (*driver.QueryResult, error) {
+	switch strings.ToLower(call.name) {
+	case "startsession":
+		if err := m.startSession(); err != nil {
+			return nil, err
+		}
+		return singleValueResult(execID, dbName, "sessionStarted", true, "bool", start), nil
+	case "starttransaction":
+		if err := m.startTransaction(); err != nil {
+			return nil, err
+		}
+		return singleValueResult(execID, dbName, "transactionStarted", true, "bool", start), nil
+	case "committransaction":
+		if err := m.commitTransaction(ctx); err != nil {
+			return nil, err
+		}
+		return singleValueResult(execID, dbName, "transactionCommitted", true, "bool", start), nil
+	case "aborttransaction":
+		if err := m.abortTransaction(ctx); err != nil {
+			return nil, err
+		}
+		return singleValueResult(execID, dbName, "transactionAborted", true, "bool", start), nil
+	case "endsession":
+		if err := m.endSession(ctx); err != nil {
+			return nil, err
+		}
+		return singleValueResult(execID, dbName, "sessionEnded", true, "bool", start), nil
+	default:
+		return nil, fmt.Errorf("unsupported session method: %s", call.name)
 	}
 }
 
@@ -238,13 +288,14 @@ func (m *MongoDBDriver) runCommandToQueryResult(ctx context.Context, dbName stri
 	return qr, nil
 }
 
-type primitiveD = bson.D
-
 func (m *MongoDBDriver) executeDBMethod(ctx context.Context, dbName string, call methodCall, execID string, start time.Time) (*driver.QueryResult, error) {
 	method := strings.ToLower(call.name)
 	args := splitTopLevelArgs(call.argsRaw)
 
 	switch method {
+	case "startsession", "starttransaction", "committransaction", "aborttransaction", "endsession":
+		return m.executeSessionMethod(ctx, dbName, call, execID, start)
+
 	case "getname":
 		return singleValueResult(execID, dbName, "database", dbName, "string", start), nil
 

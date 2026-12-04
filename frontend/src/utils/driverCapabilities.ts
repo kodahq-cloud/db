@@ -210,6 +210,7 @@ const CAPABILITY_MAP: Record<string, DriverCapabilities> = {
     defaultDatabase: 'main',
     defaultPort: 0,
     supportsMoveTable: false,
+    supportsSavepoints: true,
     supportsVacuumAnalyze: true,
     backupToolLabel: 'sqlite3',
   },

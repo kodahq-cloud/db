@@ -156,7 +156,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
               <h2 className="text-sm font-semibold text-zinc-100">
                 Export Data {table ? `— ${table}` : sql ? '— Query Result' : ''}
               </h2>
-              <p className="text-xs text-zinc-400">Export table or query results to local disk</p>
+              <p className="text-xs text-zinc-400">Export {isMongo ? 'collection' : 'table'} or query results to local disk</p>
             </div>
           </div>
           <button
