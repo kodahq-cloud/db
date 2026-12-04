@@ -2309,12 +2309,38 @@ export const DatabaseExplorer: React.FC<DatabaseExplorerProps> = ({ onCollapse }
       isDanger: true,
     });
     if (!okDrop) return;
+    if (conn.driver === 'mssql') {
+      const closeExisting = await confirmDialog({
+        title: 'Close Existing Connections',
+        message: `Close all existing connections to "${dbName}" before dropping? "Close & Drop" runs ALTER DATABASE SET SINGLE_USER WITH ROLLBACK IMMEDIATE (open transactions are rolled back). "Cancel" aborts the drop.`,
+        connectionContext: buildAlertConnectionContext(conn, {
+          database: dbName,
+          targetName: dbName,
+          targetLabel: 'Database',
+        }),
+        confirmLabel: 'Close & Drop',
+        isDanger: true,
+      });
+      if (!closeExisting) return;
+      try {
+        await Call.ByName('koda-db/internal/services.SchemaService.DropDatabase', conn.id, dbName, true);
+        removeTreeDatabase(conn.id, dbName);
+        closeTabsMatching((t) => t.connectionId === conn.id && t.database === dbName);
+        if (activeConnectionId === conn.id && activeDatabase === dbName) {
+          const remaining = (treeDatabases[conn.id] || []).filter((d) => d !== dbName);
+          setActiveConnection(conn.id, remaining[0] || '', '');
+        }
+        const dbs = (await SchemaService.GetDatabases(conn.id)) ?? [];
+        setTreeDatabases(conn.id, dbs);
+      } catch (err: any) {
+        alertError(err?.message || String(err), 'Failed to Drop Database');
+      }
+      return;
+    }
 
     const sql =
       (conn.driver === 'mysql' || conn.driver === 'mariadb' || conn.driver === 'clickhouse')
         ? `DROP DATABASE ${qMy(dbName)};`
-        : conn.driver === 'mssql'
-        ? `DROP DATABASE ${qMs(dbName)};`
         : conn.driver === 'mongodb'
         ? `db.dropDatabase();`
         : `DROP DATABASE "${dbName}";`;
@@ -2324,7 +2350,7 @@ export const DatabaseExplorer: React.FC<DatabaseExplorerProps> = ({ onCollapse }
       await QueryService.ExecuteQuery({
         executionId: execId,
         connectionId: conn.id,
-        database: (conn.driver === 'mysql' || conn.driver === 'mariadb') ? '' : (conn.driver === 'mssql' ? 'master' : conn.driver === 'mongodb' ? dbName : conn.driver === 'clickhouse' ? 'default' : 'postgres'),
+        database: (conn.driver === 'mysql' || conn.driver === 'mariadb') ? '' : (conn.driver === 'mongodb' ? dbName : conn.driver === 'clickhouse' ? 'default' : 'postgres'),
         schema: conn.driver === 'postgres' ? 'public' : '',
         sql,
         limit: 10,

@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"regexp"
 	"sort"
 	"strings"
 	"sync"
@@ -186,6 +187,88 @@ func (m *MSSQLDriver) Close() error {
 		return m.db.Close()
 	}
 	return nil
+}
+
+var mssqlSystemDatabases = map[string]bool{
+	"master": true,
+	"model":  true,
+	"msdb":   true,
+	"tempdb": true,
+}
+
+func isMSSQLSystemDatabase(database string) bool {
+	return mssqlSystemDatabases[strings.ToLower(strings.TrimSpace(database))]
+}
+
+func buildDropDatabaseSQL(database string, closeExistingConnections bool) (string, error) {
+	database = strings.TrimSpace(database)
+	if database == "" {
+		return "", fmt.Errorf("database name cannot be empty")
+	}
+	if isMSSQLSystemDatabase(database) {
+		return "", fmt.Errorf("cannot drop system database %q", database)
+	}
+	quoted := quoteIdent(database)
+	if closeExistingConnections {
+		return fmt.Sprintf("ALTER DATABASE %s SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE %s;", quoted, quoted), nil
+	}
+	return fmt.Sprintf("DROP DATABASE %s;", quoted), nil
+}
+
+// CloseDatabasePool closes and evicts any cached connection pools and pinned tab sessions
+// for the given database so administrative operations such as DROP DATABASE are not blocked
+// by DHub's own open connections.
+func (m *MSSQLDriver) CloseDatabasePool(database string) {
+	database = strings.TrimSpace(database)
+	if database == "" || strings.EqualFold(database, m.defaultDB) {
+		return
+	}
+	if m.tabSess != nil {
+		m.tabSess.CloseSessionsForDatabase(database)
+	}
+
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	closeMatchingPool := func(pools map[string]*sql.DB, order *[]string) {
+		for name, pool := range pools {
+			if strings.EqualFold(name, database) {
+				if pool != nil {
+					_ = pool.Close()
+				}
+				delete(pools, name)
+			}
+		}
+		if order != nil && len(*order) > 0 {
+			filtered := (*order)[:0]
+			for _, name := range *order {
+				if !strings.EqualFold(name, database) {
+					filtered = append(filtered, name)
+				}
+			}
+			*order = filtered
+		}
+	}
+
+	closeMatchingPool(m.pools, &m.poolOrder)
+	closeMatchingPool(m.tabPools, &m.tabPoolOrder)
+}
+
+// DropDatabase closes DHub's cached pools and tab sessions for database, then drops the
+// database from master (optionally switching to SINGLE_USER WITH ROLLBACK IMMEDIATE first).
+func (m *MSSQLDriver) DropDatabase(ctx context.Context, database string, closeExistingConnections bool) error {
+	dropSQL, err := buildDropDatabaseSQL(database, closeExistingConnections)
+	if err != nil {
+		return err
+	}
+	m.CloseDatabasePool(database)
+
+	masterDB, err := m.dbFor("master")
+	if err != nil {
+		return err
+	}
+	_, err = masterDB.ExecContext(ctx, dropSQL)
+	return err
 }
 
 func quoteIdent(s string) string {
@@ -885,24 +968,32 @@ func (m *MSSQLDriver) Execute(ctx context.Context, req driver.QueryRequest) (*dr
 	}
 
 	cleanExplain := strings.TrimSpace(driver.StripLeadingComments(req.SQL))
-	if len(cleanExplain) > 7 && strings.EqualFold(cleanExplain[:7], "EXPLAIN") && unicode.IsSpace(rune(cleanExplain[7])) {
-		innerSQL := strings.TrimSpace(cleanExplain[7:])
-		if _, sErr := conn.ExecContext(ctx, "SET SHOWPLAN_XML ON"); sErr != nil {
-			return nil, fmt.Errorf("failed to enable SHOWPLAN_XML: %w", sErr)
+	if innerSQL, analyze, ok := parseMSSQLExplain(cleanExplain); ok {
+		setOn, setOff := "SET SHOWPLAN_XML ON", "SET SHOWPLAN_XML OFF"
+		if analyze {
+			if !isMSSQLReadOnlySelect(innerSQL) {
+				return nil, errors.New("EXPLAIN ANALYZE executes the statement and is restricted to SELECT queries")
+			}
+			setOn, setOff = "SET STATISTICS XML ON", "SET STATISTICS XML OFF"
+		}
+		if _, sErr := conn.ExecContext(ctx, setOn); sErr != nil {
+			return nil, fmt.Errorf("failed to enable %s: %w", strings.TrimPrefix(setOn, "SET "), sErr)
 		}
 		defer func() {
-			_, _ = conn.ExecContext(context.Background(), "SET SHOWPLAN_XML OFF")
+			_, _ = conn.ExecContext(context.Background(), setOff)
 		}()
 		explainReq := req
 		explainReq.SQL = innerSQL
 		explainReq.Offset = 0
 		res, err := driver.ExecuteStatementsWithDialect(ctx, conn, explainReq, "mssql")
+		if analyze {
+			keepShowplanResult(res)
+		}
 		if res != nil && sessionReset {
 			res.SessionReset = true
 		}
 		return res, err
 	}
-
 	res, err := executeMSSQLConn(ctx, conn, req)
 	if res != nil {
 		mergeForJSONXMLResult(res)
@@ -1571,6 +1662,72 @@ func normalizeMSSQLScannedValue(v any, dataType string) any {
 		return t.Format("2006-01-02 15:04:05")
 	}
 	return v
+}
+
+const mssqlShowplanColumn = "Microsoft SQL Server 2005 XML Showplan"
+
+// parseMSSQLExplain splits an "EXPLAIN [ANALYZE] <sql>" statement into the inner SQL.
+func parseMSSQLExplain(sqlText string) (inner string, analyze bool, ok bool) {
+	rest, found := trimKeywordPrefix(sqlText, "EXPLAIN")
+	if !found {
+		return "", false, false
+	}
+	if r2, a := trimKeywordPrefix(rest, "ANALYZE"); a {
+		return r2, true, true
+	}
+	return rest, false, true
+}
+
+func trimKeywordPrefix(s, kw string) (string, bool) {
+	s = strings.TrimSpace(s)
+	if len(s) <= len(kw) || !strings.EqualFold(s[:len(kw)], kw) || !unicode.IsSpace(rune(s[len(kw)])) {
+		return s, false
+	}
+	return strings.TrimSpace(s[len(kw):]), true
+}
+
+// isMSSQLReadOnlySelect reports whether sqlText is a single SELECT (or WITH ... SELECT without DML).
+func isMSSQLReadOnlySelect(sqlText string) bool {
+	clean := strings.TrimSpace(driver.StripLeadingComments(sqlText))
+	clean = strings.TrimRight(clean, "; \t\r\n")
+	if strings.Contains(clean, ";") {
+		return false
+	}
+	upper := strings.ToUpper(clean)
+	switch {
+	case strings.HasPrefix(upper, "SELECT") && (len(upper) == 6 || !isIdentRune(rune(upper[6]))):
+		return !selectIntoRe.MatchString(clean)
+	case strings.HasPrefix(upper, "WITH") && (len(upper) == 4 || !isIdentRune(rune(upper[4]))):
+		return !dmlKeywordRe.MatchString(clean) && !selectIntoRe.MatchString(clean)
+	}
+	return false
+}
+
+func isIdentRune(r rune) bool {
+	return unicode.IsLetter(r) || unicode.IsDigit(r) || r == '_'
+}
+
+var (
+	selectIntoRe = regexp.MustCompile(`(?i)\binto\s+[#@\[\w]`)
+	dmlKeywordRe = regexp.MustCompile(`(?i)\b(insert|update|delete|merge|exec|execute)\b`)
+)
+
+// keepShowplanResult narrows an executed STATISTICS XML result to the last result set
+// carrying the showplan XML column, dropping the query's own data result sets.
+func keepShowplanResult(res *driver.QueryResult) {
+	if res == nil {
+		return
+	}
+	for i := len(res.Results) - 1; i >= 0; i-- {
+		r := res.Results[i]
+		if len(r.Columns) == 1 && strings.EqualFold(r.Columns[0].Name, mssqlShowplanColumn) {
+			res.Results = []driver.StatementResult{r}
+			res.Columns, res.Rows = r.Columns, r.Rows
+			res.RowsAffected = int64(len(r.Rows))
+			res.HasMore = false
+			return
+		}
+	}
 }
 
 // mergeForJSONRows merges multi-row FOR JSON / FOR XML single-column string chunks

@@ -795,7 +795,7 @@ Jumlah: P0 = 7, P1 = 12, P2 = 11, P3 = 6.
   2. Tangani error `ORA-00942` dengan pesan ramah bahwa `SELECT ON V$SESSION` / `SELECT_CATALOG_ROLE` dibutuhkan di Oracle untuk memantau sesi global.
 - **Test yang harus ditambah**: Verifikasi manual terhadap Oracle dengan 2 sesi (1 blocking, 1 waiting).
 - **Kriteria selesai**:
-  - [ ] Activity Monitor Oracle menampilkan teks SQL aktual dan indikator `[BLOCKED BY ...]`.
+  - [x] Activity Monitor Oracle menampilkan teks SQL aktual dan indikator `[BLOCKED BY ...]`.
 
 ### OR-27 — Aksi `DBMS_MVIEW.REFRESH` untuk Materialized View dan `PURGE` / Recycle Bin untuk tabel
 

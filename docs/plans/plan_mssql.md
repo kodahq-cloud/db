@@ -617,7 +617,7 @@ Total: 41 temuan. P0 = 6, P1 = 11, P2 = 16, P3 = 8.
 - **Langkah perbaikan**:
   1. Setelah MS-02, tambahkan prefiks `EXPLAIN ANALYZE ` di backend MSSQL: `SET STATISTICS XML ON`, jalankan query (hanya untuk SELECT, seperti pembatasan postgres di `SqlWorksheet.tsx:1850-1862`), ambil result set terakhir yang berkolom `Microsoft SQL Server 2005 XML Showplan`, lalu `SET STATISTICS XML OFF` di `defer`.
   2. Frontend: parser XML showplan sederhana (operator `RelOp` → pohon dengan `PhysicalOp`, `EstimateRows`, `ActualRows`, `EstimatedTotalSubtreeCost`) dan render dengan komponen plan yang sudah dipakai postgres bila ada.
-- **Kriteria selesai**: [ ] Explain MSSQL menampilkan pohon operator, bukan XML mentah.
+- **Kriteria selesai**: [x] Explain MSSQL menampilkan pohon operator, bukan XML mentah.
 
 ### MS-29 — Activity Monitor MSSQL kurang informasi
 - **Kategori / Prio / Effort**: FITUR / P2 / S
@@ -626,7 +626,7 @@ Total: 41 temuan. P0 = 6, P1 = 11, P2 = 16, P3 = 8.
 - **Langkah perbaikan**:
   1. Query baru berbasis `sys.dm_exec_sessions s LEFT JOIN sys.dm_exec_requests r` dengan `WHERE s.is_user_process = 1 AND s.session_id <> @@SPID`, kolom `s.session_id, s.login_name, s.host_name, s.program_name, DB_NAME(s.database_id), r.command, r.wait_type, r.blocking_session_id, s.open_transaction_count, r.total_elapsed_time/1000, s.status, t.text`.
   2. `KILL`: `const id = Number(proc.id); if (!Number.isInteger(id) || id <= 50) return alertError(...)` (session id ≤ 50 umumnya sistem).
-- **Kriteria selesai**: [ ] Sesi idle dengan transaksi terbuka dan rantai blocking terlihat.
+- **Kriteria selesai**: [x] Sesi idle dengan transaksi terbuka dan rantai blocking terlihat.
 
 ### MS-30 — Drop database tidak menangani koneksi aktif
 - **Kategori / Prio / Effort**: FITUR / P2 / S
@@ -635,7 +635,7 @@ Total: 41 temuan. P0 = 6, P1 = 11, P2 = 16, P3 = 8.
 - **Langkah perbaikan**:
   1. Tambahkan method `ClosePool(database string)` di `MSSQLDriver` yang menutup pool dan sesi tab untuk database tersebut; panggil dari service sebelum drop.
   2. Tambahkan checkbox "Close existing connections" yang mengirim `ALTER DATABASE [x] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [x];` (dijalankan dari `master`).
-- **Kriteria selesai**: [ ] Drop DB yang baru saja dibuka di DHub berhasil.
+- **Kriteria selesai**: [x] Drop DB yang baru saja dibuka di DHub berhasil.
 
 ### MS-31 — Hasil `FOR JSON`/`FOR XML` terpecah ke banyak baris
 - **Kategori / Prio / Effort**: FITUR / P2 / S

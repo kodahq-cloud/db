@@ -4,6 +4,8 @@ import { X, Sparkles, Play, Square, CheckCircle2, AlertTriangle } from 'lucide-r
 import { ColumnMeta } from '../../types/domain';
 import { detectPgVectorColumnKind } from '../../utils/pgvector';
 import { alertError, alertSuccess } from '../../stores/useAlertStore';
+import { isVectorColumn } from '../grid/gridFormatters';
+import { buildEsBackfillSearch, buildEsBackfillBulk } from '../../utils/esBackfill';
 
 export interface EmbeddingConfigLike {
   provider: 'openai' | 'gemini' | 'ollama';
@@ -23,6 +25,7 @@ export interface EmbeddingBackfillModalProps {
   columns: ColumnMeta[];
   primaryKeys: string[];
   embedCfg: EmbeddingConfigLike;
+  driver?: string;
   onCompleted?: () => void;
 }
 
@@ -115,15 +118,18 @@ export const EmbeddingBackfillModal: React.FC<EmbeddingBackfillModalProps> = ({
   columns,
   primaryKeys,
   embedCfg,
+  driver,
   onCompleted,
 }) => {
+  const isEs = driver === 'elasticsearch';
   const vectorCols = columns.filter((c) => {
+    if (isEs) return isVectorColumn(c.dataType, c.rawType);
     const k = detectPgVectorColumnKind(c.dataType, c.rawType).kind;
     return k === 'vector' || k === 'halfvec';
   });
   const textCols = columns.filter((c) => {
     const dt = (c.dataType || c.rawType || '').toLowerCase();
-    return dt.includes('text') || dt.includes('char');
+    return dt.includes('text') || dt.includes('char') || (isEs && dt.includes('keyword'));
   });
 
   const [targetCol, setTargetCol] = useState<string>(vectorCols[0]?.name || '');
@@ -132,7 +138,7 @@ export const EmbeddingBackfillModal: React.FC<EmbeddingBackfillModalProps> = ({
   );
   const [batchSize, setBatchSize] = useState<number>(20);
   const [whereFilter, setWhereFilter] = useState<string>(() =>
-    vectorCols[0]?.name ? `${qIdent(vectorCols[0].name)} IS NULL` : ''
+    !isEs && vectorCols[0]?.name ? `${qIdent(vectorCols[0].name)} IS NULL` : ''
   );
   const [running, setRunning] = useState(false);
   const [processed, setProcessed] = useState(0);
@@ -153,6 +159,89 @@ export const EmbeddingBackfillModal: React.FC<EmbeddingBackfillModalProps> = ({
     );
   };
 
+  const runEsBackfill = async (): Promise<{ done: number; err: number }> => {
+    let totalDone = 0;
+    let totalErr = 0;
+    const excluded: string[] = [];
+    while (!cancelRef.current) {
+      const searchCmd = buildEsBackfillSearch(tableName, effectiveTarget, selectedSourceCols, batchSize, whereFilter, excluded);
+      const res: any = await QueryService.ExecuteQuery({
+        executionId: `es-bf-sel-${Date.now()}`,
+        connectionId,
+        database: database || 'default',
+        schema: schema || 'default',
+        sql: searchCmd,
+        limit: batchSize,
+        offset: 0,
+      } as any);
+      if (res?.error) throw new Error(res.error);
+      const rows: any[][] = res?.rows || [];
+      if (rows.length === 0) {
+        setStatusMsg(`Completed! Backfilled ${totalDone} document(s).`);
+        break;
+      }
+      const colNames: string[] = (res?.columns || []).map((c: any) => c.name);
+      const idIdx = colNames.indexOf('_id');
+      const indexIdx = colNames.indexOf('_index');
+      const srcIdx = selectedSourceCols.map((c) => colNames.indexOf(c));
+      const updates: Array<{ id: string; index?: string; vector: number[] }> = [];
+      for (const r of rows) {
+        if (cancelRef.current) break;
+        const id = String(r[idIdx] ?? '');
+        const text = srcIdx
+          .map((i) => (i >= 0 && r[i] != null ? (typeof r[i] === 'object' ? JSON.stringify(r[i]) : String(r[i])) : ''))
+          .join(' ')
+          .trim();
+        if (!id) continue;
+        if (!text) {
+          excluded.push(id);
+          totalErr++;
+          setFailedCount(totalErr);
+          continue;
+        }
+        try {
+          const vector = await fetchSingleEmbedding(text, embedCfg);
+          updates.push({ id, index: indexIdx >= 0 ? String(r[indexIdx]) : undefined, vector });
+        } catch {
+          excluded.push(id);
+          totalErr++;
+          setFailedCount(totalErr);
+        }
+      }
+      if (updates.length > 0 && !cancelRef.current) {
+        const bulkRes: any = await QueryService.ExecuteQuery({
+          executionId: `es-bf-upd-${Date.now()}`,
+          connectionId,
+          database: database || 'default',
+          schema: schema || 'default',
+          sql: buildEsBackfillBulk(tableName, effectiveTarget, updates),
+          limit: 1,
+          offset: 0,
+        } as any);
+        if (bulkRes?.error) throw new Error(bulkRes.error);
+        let failedIds = new Set<string>();
+        try {
+          const raw = bulkRes?.rows?.[0]?.[0];
+          const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+          if (parsed?.errors && Array.isArray(parsed.items)) {
+            for (const it of parsed.items) {
+              const op = it?.update || it?.index;
+              if (op && (op.error || op.status >= 400)) failedIds.add(String(op._id));
+            }
+          }
+        } catch {
+          failedIds = new Set();
+        }
+        for (const id of failedIds) excluded.push(id);
+        totalErr += failedIds.size;
+        setFailedCount(totalErr);
+        totalDone += updates.length - failedIds.size;
+        setProcessed(totalDone);
+        setStatusMsg(`Backfilled ${totalDone} document(s)...`);
+      }
+    }
+    return { done: totalDone, err: totalErr };
+  };
   const handleStart = async () => {
     if (!effectiveTarget) {
       alertError('Backfill Embeddings', 'Select a target vector/halfvec column.');
@@ -169,6 +258,23 @@ export const EmbeddingBackfillModal: React.FC<EmbeddingBackfillModalProps> = ({
     setFailedCount(0);
     setStatusMsg('Starting backfill...');
 
+    if (isEs) {
+      try {
+        const { done } = await runEsBackfill();
+        if (cancelRef.current) {
+          setStatusMsg(`Cancelled after ${done} document(s).`);
+        } else if (done > 0) {
+          alertSuccess('Backfill Embeddings', `Successfully backfilled ${done} document(s).`);
+          onCompleted?.();
+        }
+      } catch (err: any) {
+        alertError('Backfill Embeddings', err?.message || String(err));
+        setStatusMsg(`Stopped: ${err?.message || String(err)}`);
+      } finally {
+        setRunning(false);
+      }
+      return;
+    }
     const tblRef = schema ? `${qIdent(schema)}.${qIdent(tableName)}` : qIdent(tableName);
     const srcExpr = selectedSourceCols
       .map((c) => `COALESCE(${qIdent(c)}::text, '')`)
@@ -294,7 +400,7 @@ export const EmbeddingBackfillModal: React.FC<EmbeddingBackfillModalProps> = ({
                 value={effectiveTarget}
                 onChange={(e) => {
                   setTargetCol(e.target.value);
-                  setWhereFilter(`${qIdent(e.target.value)} IS NULL`);
+                  if (!isEs) setWhereFilter(`${qIdent(e.target.value)} IS NULL`);
                 }}
                 disabled={running}
                 className="w-full h-8 px-2 rounded bg-[#1d1f27] border border-[#2f323e] font-mono text-zinc-100"
@@ -346,10 +452,13 @@ export const EmbeddingBackfillModal: React.FC<EmbeddingBackfillModalProps> = ({
           </div>
 
           <label className="block space-y-1">
-            <span className="text-[11px] text-zinc-400">Filter (WHERE)</span>
+            <span className="text-[11px] text-zinc-400">
+              {isEs ? 'Extra filter (Query DSL JSON, optional; docs missing the target field are always selected)' : 'Filter (WHERE)'}
+            </span>
             <input
               type="text"
               value={whereFilter}
+              placeholder={isEs ? '{"term": {"status": "published"}}' : undefined}
               disabled={running}
               onChange={(e) => setWhereFilter(e.target.value)}
               className="w-full h-8 px-2.5 rounded bg-[#1d1f27] border border-[#2f323e] font-mono text-zinc-100"

@@ -704,8 +704,8 @@ Jumlah: P0 = 6, P1 = 6, P2 = 7, P3 = 5 (Total = 24 temuan).
 - **Test yang harus ditambah**:
   - Integration/manual test: buat mutasi lambat atau mutasi gagal di ClickHouse, buka Activity Monitor tab **Mutations** → baris tampil beserta status/alasan gagal, dan klik **Kill Mutation** membatalkan mutasi tersebut.
 - **Kriteria selesai**:
-  - [ ] Keempat tab (`Queries`, `Mutations`, `Active Merges`, `Replicas`) tampil dan dapat di-refresh di Activity Monitor ClickHouse.
-  - [ ] Tombol `Kill Mutation` bekerja untuk mutasi yang belum selesai (`is_done = 0`) dan tersembunyi pada koneksi read-only.
+  - [x] Keempat tab (`Queries`, `Mutations`, `Active Merges`, `Replicas`) tampil dan dapat di-refresh di Activity Monitor ClickHouse.
+  - [x] Tombol `Kill Mutation` bekerja untuk mutasi yang belum selesai (`is_done = 0`) dan tersembunyi pada koneksi read-only.
 
 ---
 

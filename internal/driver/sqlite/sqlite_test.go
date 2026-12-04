@@ -980,3 +980,84 @@ func TestWithoutRowidAndViewDoNotUseRowid(t *testing.T) {
 		t.Fatalf("expected error using __dhub_rowid on view")
 	}
 }
+
+func rebuildExec(t *testing.T, drv *SQLiteDriver, sqlText string) {
+	t.Helper()
+	res, err := drv.Execute(context.Background(), driver.QueryRequest{SQL: sqlText})
+	if err != nil || (res != nil && res.Error != "") {
+		t.Fatalf("exec %q: err=%v res=%+v", sqlText, err, res)
+	}
+}
+
+func TestRebuildTableChangeType(t *testing.T) {
+	drv := newTestDriver(t)
+	ctx := context.Background()
+	rebuildExec(t, drv, `CREATE TABLE t(id INTEGER PRIMARY KEY, n TEXT); INSERT INTO t VALUES(1,'10'),(2,'20');`)
+	skipped, err := drv.RebuildTable(ctx, "main", "t",
+		`CREATE TABLE "main"."_dhub_new_t"(id INTEGER PRIMARY KEY, n INTEGER NOT NULL)`,
+		map[string]string{"id": `"id"`, "n": `"n"`})
+	if err != nil || len(skipped) != 0 {
+		t.Fatalf("rebuild: skipped=%v err=%v", skipped, err)
+	}
+	res, err := drv.Execute(ctx, driver.QueryRequest{SQL: `SELECT typeof(n), sum(n) FROM t`})
+	if err != nil || res.Error != "" || len(res.Rows) != 1 {
+		t.Fatalf("select: %+v %v", res, err)
+	}
+	if fmt.Sprint(res.Rows[0][0]) != "integer" || fmt.Sprint(res.Rows[0][1]) != "30" {
+		t.Fatalf("unexpected row: %v", res.Rows[0])
+	}
+	var fk int
+	if err := drv.db.QueryRowContext(ctx, `PRAGMA foreign_keys`).Scan(&fk); err != nil || fk != 1 {
+		t.Fatalf("foreign_keys not restored: %d %v", fk, err)
+	}
+}
+
+func TestRebuildTableKeepsIndexesTriggers(t *testing.T) {
+	drv := newTestDriver(t)
+	ctx := context.Background()
+	rebuildExec(t, drv, `CREATE TABLE t(id INTEGER PRIMARY KEY, a TEXT, b TEXT);
+CREATE TABLE log(msg TEXT);
+CREATE INDEX idx_a ON t(a);
+CREATE INDEX idx_b ON t(b);
+CREATE TRIGGER trg AFTER INSERT ON t BEGIN INSERT INTO log VALUES(new.a); END;
+INSERT INTO t VALUES(1,'x','y');`)
+	skipped, err := drv.RebuildTable(ctx, "main", "t",
+		`CREATE TABLE "main"."_dhub_new_t"(id INTEGER PRIMARY KEY, a TEXT NOT NULL)`,
+		map[string]string{"id": `"id"`, "a": `"a"`})
+	if err != nil {
+		t.Fatalf("rebuild: %v", err)
+	}
+	if len(skipped) != 1 || !strings.Contains(skipped[0], "idx_b") {
+		t.Fatalf("expected idx_b skipped, got %v", skipped)
+	}
+	rebuildExec(t, drv, `INSERT INTO t VALUES(2,'z')`)
+	res, err := drv.Execute(ctx, driver.QueryRequest{SQL: `SELECT (SELECT count(*) FROM log), (SELECT count(*) FROM sqlite_master WHERE name IN ('idx_a','trg'))`})
+	if err != nil || res.Error != "" {
+		t.Fatalf("select: %+v %v", res, err)
+	}
+	if fmt.Sprint(res.Rows[0][0]) != "2" || fmt.Sprint(res.Rows[0][1]) != "2" {
+		t.Fatalf("index/trigger not kept: %v", res.Rows[0])
+	}
+}
+
+func TestRebuildTableFKViolationRollsBack(t *testing.T) {
+	drv := newTestDriver(t)
+	ctx := context.Background()
+	rebuildExec(t, drv, `CREATE TABLE parent(id INTEGER PRIMARY KEY);
+INSERT INTO parent VALUES(1);
+CREATE TABLE child(id INTEGER PRIMARY KEY, pid INTEGER);
+INSERT INTO child VALUES(1,1),(2,99);`)
+	_, err := drv.RebuildTable(ctx, "main", "child",
+		`CREATE TABLE "main"."_dhub_new_child"(id INTEGER PRIMARY KEY, pid INTEGER REFERENCES parent(id))`,
+		map[string]string{"id": `"id"`, "pid": `"pid"`})
+	if err == nil || !strings.Contains(err.Error(), "foreign key") {
+		t.Fatalf("expected fk violation error, got %v", err)
+	}
+	res, err := drv.Execute(ctx, driver.QueryRequest{SQL: `SELECT (SELECT count(*) FROM child), (SELECT count(*) FROM sqlite_master WHERE name='_dhub_new_child'), (SELECT count(*) FROM pragma_foreign_key_list('child'))`})
+	if err != nil || res.Error != "" {
+		t.Fatalf("select: %+v %v", res, err)
+	}
+	if fmt.Sprint(res.Rows[0][0]) != "2" || fmt.Sprint(res.Rows[0][1]) != "0" || fmt.Sprint(res.Rows[0][2]) != "0" {
+		t.Fatalf("old table not intact: %v", res.Rows[0])
+	}
+}

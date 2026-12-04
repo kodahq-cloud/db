@@ -616,7 +616,7 @@ Jumlah: P0 = 6, P1 = 8, P2 = 9, P3 = 3 (Total = 26 temuan).
 - **Test yang harus ditambah**:
   - Vitest: parsing respons `_ilm/explain` dan `_component_template` pada state kosong maupun berisi policy aktif.
 - **Kriteria selesai**:
-  - [ ] Fase dan policy ILM/ISM tampil di modal indeks dan daftar policy/component template tampil di modal info cluster.
+  - [x] Fase dan policy ILM/ISM tampil di modal indeks dan daftar policy/component template tampil di modal info cluster.
 
 ### ES-19 — Fitur Batch Backfill Embeddings (`EmbeddingBackfillModal`) belum dibuka untuk indeks Elasticsearch
 
@@ -636,7 +636,7 @@ Jumlah: P0 = 6, P1 = 8, P2 = 9, P3 = 3 (Total = 26 temuan).
 - **Test yang harus ditambah**:
   - Vitest: uji pembentukan payload `_search` (`must_not exists`) dan payload `_bulk` update pada `EmbeddingBackfillModal` saat `driver === 'elasticsearch'`.
 - **Kriteria selesai**:
-  - [ ] Batch backfill embedding berjalan pada indeks Elasticsearch/OpenSearch menggunakan `_bulk` update tanpa menghapus field lain di `_source`.
+  - [x] Batch backfill embedding berjalan pada indeks Elasticsearch/OpenSearch menggunakan `_bulk` update tanpa menghapus field lain di `_source`.
 
 ### ES-20 — Ganti blokir keras `EXPLAIN` di `query_service.go` dengan translasi ke `/_sql/translate` (ES) dan `/_plugins/_sql/_explain` (OpenSearch) di dalam driver
 

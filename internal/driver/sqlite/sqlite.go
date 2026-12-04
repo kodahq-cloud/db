@@ -1517,3 +1517,180 @@ func scanSQLiteTopLevelTokens(s string) []sqliteToken {
 	}
 	return tokens
 }
+
+// RebuildTempTableName returns the name newCreateSQL must create for RebuildTable.
+func RebuildTempTableName(table string) string {
+	return "_dhub_new_" + table
+}
+
+// RebuildTable applies the SQLite 12-step ALTER procedure
+// (https://www.sqlite.org/lang_altertable.html#otheralter).
+//
+// newCreateSQL must be a CREATE TABLE statement (qualified with db when db is not
+// main) that creates RebuildTempTableName(table). columnMap maps each new column
+// name to the SQL expression (usually a quoted old column) that fills it; new
+// columns not in columnMap get their default. Indexes and triggers of the table
+// are recreated; those that no longer apply (e.g. reference a dropped column)
+// are returned in skipped. On any failure the transaction is rolled back and the
+// old table stays intact.
+func (s *SQLiteDriver) RebuildTable(ctx context.Context, db, table, newCreateSQL string, columnMap map[string]string) (skipped []string, err error) {
+	table = strings.TrimSpace(table)
+	if table == "" {
+		return nil, fmt.Errorf("table name cannot be empty")
+	}
+	if strings.TrimSpace(newCreateSQL) == "" {
+		return nil, fmt.Errorf("new CREATE TABLE statement cannot be empty")
+	}
+	if len(columnMap) == 0 {
+		return nil, fmt.Errorf("column map cannot be empty")
+	}
+	targetDB := resolveSQLiteDB(db, "")
+	qdb := quoteSQLiteIdent(targetDB)
+	tmpName := RebuildTempTableName(table)
+
+	conn, err := s.db.Conn(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer conn.Close()
+
+	// Step 1: foreign_keys=OFF outside the transaction, remember the old value.
+	oldFK := 0
+	if err := conn.QueryRowContext(ctx, `PRAGMA foreign_keys`).Scan(&oldFK); err != nil {
+		return nil, fmt.Errorf("read foreign_keys: %w", err)
+	}
+	if _, err := conn.ExecContext(ctx, `PRAGMA foreign_keys=OFF`); err != nil {
+		return nil, fmt.Errorf("disable foreign_keys: %w", err)
+	}
+	defer func() {
+		restore := "OFF"
+		if oldFK != 0 {
+			restore = "ON"
+		}
+		if _, rerr := conn.ExecContext(context.Background(), "PRAGMA foreign_keys="+restore); rerr != nil && err == nil {
+			err = fmt.Errorf("restore foreign_keys: %w", rerr)
+		}
+	}()
+
+	// Step 2.
+	if _, err := conn.ExecContext(ctx, `BEGIN IMMEDIATE`); err != nil {
+		return nil, err
+	}
+	committed := false
+	defer func() {
+		if !committed {
+			_, _ = conn.ExecContext(context.Background(), `ROLLBACK`)
+		}
+	}()
+
+	// Step 3: remember indexes and triggers of the table.
+	type schemaObj struct{ typ, name, sql string }
+	var objs []schemaObj
+	rows, err := conn.QueryContext(ctx,
+		`SELECT type, name, sql FROM `+qdb+`.sqlite_master WHERE tbl_name = ? AND type IN ('index','trigger') AND sql IS NOT NULL ORDER BY CASE type WHEN 'index' THEN 0 ELSE 1 END, rowid`,
+		table)
+	if err != nil {
+		return nil, err
+	}
+	for rows.Next() {
+		var o schemaObj
+		if err := rows.Scan(&o.typ, &o.name, &o.sql); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		objs = append(objs, o)
+	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return nil, err
+	}
+	rows.Close()
+
+	// Step 4.
+	if _, err := conn.ExecContext(ctx, newCreateSQL); err != nil {
+		return nil, fmt.Errorf("create new table: %w", err)
+	}
+	var found int
+	if err := conn.QueryRowContext(ctx, `SELECT count(*) FROM `+qdb+`.sqlite_master WHERE type='table' AND name = ?`, tmpName).Scan(&found); err != nil {
+		return nil, err
+	}
+	if found == 0 {
+		return nil, fmt.Errorf("new CREATE TABLE statement must create table %q", tmpName)
+	}
+
+	// Step 5.
+	newCols := make([]string, 0, len(columnMap))
+	for c := range columnMap {
+		newCols = append(newCols, c)
+	}
+	sort.Strings(newCols)
+	quoted := make([]string, len(newCols))
+	exprs := make([]string, len(newCols))
+	for i, c := range newCols {
+		quoted[i] = quoteSQLiteIdent(c)
+		exprs[i] = columnMap[c]
+	}
+	if _, err := conn.ExecContext(ctx, fmt.Sprintf(`INSERT INTO %s.%s (%s) SELECT %s FROM %s.%s`,
+		qdb, quoteSQLiteIdent(tmpName), strings.Join(quoted, ", "), strings.Join(exprs, ", "), qdb, quoteSQLiteIdent(table))); err != nil {
+		return nil, fmt.Errorf("copy data: %w", err)
+	}
+
+	// Step 6: legacy_alter_table avoids the rename failing on views/triggers
+	// that still mention the dropped table.
+	var oldLegacy int
+	_ = conn.QueryRowContext(ctx, `PRAGMA legacy_alter_table`).Scan(&oldLegacy)
+	if _, err := conn.ExecContext(ctx, `PRAGMA legacy_alter_table=ON`); err != nil {
+		return nil, err
+	}
+	if _, err := conn.ExecContext(ctx, fmt.Sprintf(`DROP TABLE %s.%s`, qdb, quoteSQLiteIdent(table))); err != nil {
+		return nil, fmt.Errorf("drop old table: %w", err)
+	}
+	_, renameErr := conn.ExecContext(ctx, fmt.Sprintf(`ALTER TABLE %s.%s RENAME TO %s`, qdb, quoteSQLiteIdent(tmpName), quoteSQLiteIdent(table)))
+	legacyRestore := "OFF"
+	if oldLegacy != 0 {
+		legacyRestore = "ON"
+	}
+	_, _ = conn.ExecContext(ctx, `PRAGMA legacy_alter_table=`+legacyRestore)
+	if renameErr != nil {
+		return nil, fmt.Errorf("rename new table: %w", renameErr)
+	}
+
+	// Step 7: recreate indexes and triggers.
+	for _, o := range objs {
+		if _, err := conn.ExecContext(ctx, o.sql); err != nil {
+			skipped = append(skipped, fmt.Sprintf("%s %s: %v", o.typ, o.name, err))
+		}
+	}
+
+	// Step 8.
+	fkRows, err := conn.QueryContext(ctx, fmt.Sprintf(`PRAGMA %s.foreign_key_check(%s)`, qdb, quoteSQLiteIdent(table)))
+	if err != nil {
+		return nil, fmt.Errorf("foreign_key_check: %w", err)
+	}
+	var violations []string
+	for fkRows.Next() {
+		var tbl, parent string
+		var rowid sql.NullInt64
+		var fkid int
+		if err := fkRows.Scan(&tbl, &rowid, &parent, &fkid); err != nil {
+			fkRows.Close()
+			return nil, err
+		}
+		violations = append(violations, fmt.Sprintf("%s rowid %d -> %s (fk %d)", tbl, rowid.Int64, parent, fkid))
+	}
+	if err := fkRows.Err(); err != nil {
+		fkRows.Close()
+		return nil, err
+	}
+	fkRows.Close()
+	if len(violations) > 0 {
+		return nil, fmt.Errorf("foreign key violations after rebuild: %s", strings.Join(violations, "; "))
+	}
+
+	// Step 9.
+	if _, err := conn.ExecContext(ctx, `COMMIT`); err != nil {
+		return nil, err
+	}
+	committed = true
+	return skipped, nil
+}

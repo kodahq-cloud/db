@@ -33,8 +33,17 @@ import {
   Layers,
 } from 'lucide-react';
 import { ConnectionConfig, ColumnMeta, CheckConstraintMeta, ForeignKeyMeta, TriggerMeta, resolveConnectionEnv } from '../../types/domain';
+import { Call } from '@wailsio/runtime';
 import { quoteSqlIdentifier } from '../../utils/sqlIdentifier';
-import { sqliteQuoteIdentifier } from '../../utils/sqliteSql';
+import {
+  buildSqliteCreateTableStatement,
+  buildSqliteIndexStatements,
+  buildSqliteTableRebuildPlan,
+  buildSqliteTableRebuildSql,
+  buildSqliteTriggerStatements,
+  formatSqliteDefault,
+  sqliteQuoteIdentifier,
+} from '../../utils/sqliteSql';
 import { detectPgVectorColumnKind, getOpclassFor, getMaxIndexDimsForKind } from '../../utils/pgvector';
 import { IndexMeta, PartitionMeta, ProjectionMeta } from '../../../bindings/koda-db/internal/driver/models';
 import { QueryService, SchemaService } from '../../../bindings/koda-db/internal/services';
@@ -2054,16 +2063,6 @@ export function generateAlterSql({
   } else {
     const qi = sqliteQuoteIdentifier;
     const activeTable = cleanTable;
-    const formatSqliteDefault = (raw: string): string => {
-      const val = raw.trim();
-      if (val.toUpperCase() === 'CURRENT_TIMESTAMP' || val.toUpperCase() === 'NULL' || !isNaN(Number(val))) {
-        return val;
-      }
-      if (val.startsWith("'") && val.endsWith("'")) {
-        return val;
-      }
-      return `'${val.replace(/'/g, "''")}'`;
-    };
 
     // 1. Table rename first so subsequent DDL targets the new table name
     if (cleanTable !== initialTableName) {
@@ -2083,14 +2082,14 @@ export function generateAlterSql({
     // 3. Added & modified columns
     validNewCols.forEach((col) => {
       const colName = col.name.trim();
-      const origMatch = originalColumns.find(
-        (o) => o.name === col.originalName || o.name.toLowerCase() === colName.toLowerCase()
-      );
+      const origMatch =
+        (col.originalName
+          ? originalColumns.find((o) => o.name === col.originalName)
+          : undefined) ||
+        originalColumns.find((o) => o.name.toLowerCase() === colName.toLowerCase());
       if (!origMatch) {
         if (col.isPrimaryKey) {
-          validationErrors.push(
-            `Column "${colName}": SQLite does not support adding a PRIMARY KEY column with ALTER TABLE (requires table rebuild).`
-          );
+          rebuildReasons.push(`column "${colName}" primary key`);
           return;
         }
         const rawDefault = col.defaultValue.trim();
@@ -2257,14 +2256,23 @@ export function generateAlterSql({
   validationErrors.forEach((err) => {
     warningLines.push(`-- ERROR: ${err}`);
   });
-  if (requiresRebuild) {
-    warningLines.push(
-      `-- WARNING: SQLite does not support altering ${rebuildReasons.join(', ')} via ALTER TABLE (requires table rebuild).`
-    );
-  }
 
   let sql = '';
-  if (statements.length === 0 && mssqlTriggerStatements.length === 0 && warningLines.length === 0) {
+  if (driver === 'sqlite' && requiresRebuild) {
+    const rebuildSql = buildSqliteTableRebuildSql({
+      database,
+      initialTableName,
+      newTableName: cleanTable,
+      originalColumns,
+      columns: validNewCols,
+      indexes,
+      checkConstraints,
+      foreignKeys,
+      triggers,
+      rebuildReasons,
+    });
+    sql = [...warningLines, rebuildSql].join('\n');
+  } else if (statements.length === 0 && mssqlTriggerStatements.length === 0 && warningLines.length === 0) {
     sql = `-- No changes detected for table "${initialTableName}"`;
   } else if (isMssql) {
     const parts: string[] = [];
@@ -2806,75 +2814,26 @@ export function generateCreateTableSql({
     return ddl + ';';
   } else {
     // SQLite
-    columns.forEach((col) => {
-      const cName = col.name.trim();
-      if (!cName) return;
-
-      let colDef = `  "${cName}" ${col.dataType.toUpperCase()}`;
-      if (col.lengthOrValues.trim()) {
-        colDef += `(${col.lengthOrValues.trim()})`;
-      }
-      if (col.isPrimaryKey && pkCols.length === 1) {
-        colDef += ' PRIMARY KEY';
-        if (col.isAutoIncrement) {
-          colDef += ' AUTOINCREMENT';
-        }
-      } else if (col.isNotNull) {
-        colDef += ' NOT NULL';
-      }
-
-      if (col.defaultValue.trim()) {
-        const val = col.defaultValue.trim();
-        if (val.toUpperCase() === 'CURRENT_TIMESTAMP' || val.toUpperCase() === 'NULL' || !isNaN(Number(val))) {
-          colDef += ` DEFAULT ${val}`;
-        } else if (val.startsWith("'") && val.endsWith("'")) {
-          colDef += ` DEFAULT ${val}`;
-        } else {
-          colDef += ` DEFAULT '${val}'`;
-        }
-      }
-      lines.push(colDef);
-    });
-
-    if (pkCols.length > 1) {
-      lines.push(`  PRIMARY KEY (${pkCols.map((c) => `"${c.name.trim()}"`).join(', ')})`);
-    }
-
-    foreignKeys.forEach((fk) => {
-      if (!fk.columnName.trim() || !fk.refTable.trim() || !fk.refColumn.trim()) return;
-      const fkName = fk.name.trim() || `fk_${cleanTable}_${fk.columnName.trim()}`;
-      let fkDef = `  CONSTRAINT "${fkName}" FOREIGN KEY ("${fk.columnName.trim()}") REFERENCES "${fk.refTable.trim()}" ("${fk.refColumn.trim()}")`;
-      if (fk.onDelete) fkDef += ` ON DELETE ${fk.onDelete}`;
-      if (fk.onUpdate) fkDef += ` ON UPDATE ${fk.onUpdate}`;
-      lines.push(fkDef);
-    });
-
-    const statements: string[] = [];
-    statements.push(`CREATE TABLE "${cleanTable}" (\n${lines.join(',\n')}\n);`);
-
-    indexes.forEach((idx) => {
-      const validCols = idx.columns.filter((c) => c.name.trim() && validColNames.includes(c.name.trim()));
-      if (validCols.length === 0) return;
-
-      const colParts = validCols
-        .map((c) => {
-          let part = `"${c.name.trim()}"`;
-          if (c.order === 'DESC') part += ' DESC';
-          return part;
-        })
-        .join(', ');
-
-      const autoPrefix = idx.type === 'UNIQUE' ? 'uk' : 'idx';
-      const idxName = idx.name.trim() || `${autoPrefix}_${cleanTable}_${validCols.map((c) => c.name.trim()).join('_')}`;
-      const isUnique = idx.type === 'UNIQUE' ? 'UNIQUE ' : '';
-
-      statements.push(`CREATE ${isUnique}INDEX "${idxName}" ON "${cleanTable}" (${colParts});`);
-    });
-
-    triggers.forEach((trg) => {
-      if (!trg.name.trim() && !trg.statement.trim()) return;
-      statements.push(generateTriggerDDL({ driver, database, targetSchema, tableName: cleanTable, trigger: trg }));
-    });
+    const statements: string[] = [
+      buildSqliteCreateTableStatement({
+        database,
+        tableName: cleanTable,
+        columns,
+        checkConstraints,
+        foreignKeys,
+      }),
+      ...buildSqliteIndexStatements({
+        database,
+        tableName: cleanTable,
+        columns,
+        indexes,
+      }),
+      ...buildSqliteTriggerStatements({
+        database,
+        tableName: cleanTable,
+        triggers,
+      }),
+    ];
 
     return statements.join('\n\n');
   }
@@ -3920,14 +3879,6 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
       return;
     }
 
-    if (alterResult?.requiresRebuild) {
-      alertWarning(
-        `SQLite does not support altering ${alterResult.rebuildReasons.join(', ')} via ALTER TABLE (requires table rebuild).`,
-        'Table Rebuild Required'
-      );
-      return;
-    }
-
     if (!generatedSql || generatedSql.startsWith('-- No changes')) {
       alertWarning('No structure changes detected to apply.', 'No Changes');
       return;
@@ -3952,15 +3903,52 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
     setIsSubmitting(true);
     try {
       const execId = 'alter-table-' + Date.now();
-      await QueryService.ExecuteQuery({
-        executionId: execId,
-        connectionId: connection.id,
-        database: database || connection.databaseName || 'main',
-        schema: targetSchema,
-        sql: generatedSql,
-        limit: 10,
-        offset: 0,
-      } as any);
+      const execDb = database || connection.databaseName || 'main';
+      if (driver === 'sqlite' && alterResult?.requiresRebuild) {
+        const plan = buildSqliteTableRebuildPlan({
+          database,
+          initialTableName,
+          newTableName: cleanTable,
+          originalColumns,
+          columns: validCols,
+          originalIndexNames: originalIndexes.map((i) => i.name),
+          originalTriggerNames: originalTriggers.map((t) => t.name),
+          indexes,
+          checkConstraints,
+          foreignKeys,
+          triggers,
+        });
+        // Transactional rebuild with foreign_key_check; rolls back and keeps the old table on failure.
+        await Call.ByName(
+          'koda-db/internal/services.SchemaService.RebuildSqliteTable',
+          connection.id,
+          execDb,
+          initialTableName,
+          plan.newCreateSql,
+          plan.columnMap
+        );
+        if (plan.postSql.trim()) {
+          await QueryService.ExecuteQuery({
+            executionId: execId,
+            connectionId: connection.id,
+            database: execDb,
+            schema: targetSchema,
+            sql: plan.postSql,
+            limit: 10,
+            offset: 0,
+          } as any);
+        }
+      } else {
+        await QueryService.ExecuteQuery({
+          executionId: execId,
+          connectionId: connection.id,
+          database: execDb,
+          schema: targetSchema,
+          sql: generatedSql,
+          limit: 10,
+          offset: 0,
+        } as any);
+      }
 
       const schemaKey = `${connection.id}:${database}:${targetSchema}`;
       try {
@@ -6720,7 +6708,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                   ))}
                   {alterResult.requiresRebuild && (
                     <div>
-                      SQLite does not support altering {alterResult.rebuildReasons.join(', ')} via ALTER TABLE (requires table rebuild; Save is disabled).
+                      SQLite 12-step table rebuild will be used to apply changes to: {alterResult.rebuildReasons.join(', ')}. Review the generated SQL below before clicking OK.
                     </div>
                   )}
                 </div>
@@ -6750,7 +6738,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                 onClick={() => handleSave()}
                 disabled={
                   isSubmitting ||
-                  Boolean(alterResult && (alterResult.requiresRebuild || alterResult.validationErrors.length > 0))
+                  Boolean(alterResult && alterResult.validationErrors.length > 0)
                 }
                 className="px-5 py-1 rounded bg-[#3574f0] hover:bg-[#3068d9] active:bg-[#2b5ec2] text-white text-xs font-medium transition-colors cursor-pointer disabled:opacity-50 disabled:pointer-events-none"
               >

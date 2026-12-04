@@ -1865,7 +1865,23 @@ export const SqlWorksheet: React.FC<SqlWorksheetProps> = ({
         prefix = 'EXPLAIN FORMAT=JSON ';
       }
     } else if (drv === 'mssql') {
-      prefix = 'EXPLAIN ';
+      if (isAnalyze) {
+        const cleanStmt = stmt.replace(/^(?:\s|--[^\n]*\n|\/\*[\s\S]*?\*\/)+/g, '').trim();
+        const isSafeReadSelect =
+          /^(?:SELECT|WITH)\b/i.test(cleanStmt) &&
+          !/\b(?:INSERT|UPDATE|DELETE|MERGE|EXEC|EXECUTE)\b/i.test(cleanStmt) &&
+          !/\bINTO\s+[#@\[\w]/i.test(cleanStmt);
+        if (!isSafeReadSelect) {
+          alertError(
+            'EXPLAIN ANALYZE executes the statement and is restricted to SELECT or WITH ... SELECT queries.',
+            'Analyze Blocked'
+          );
+          return;
+        }
+        prefix = 'EXPLAIN ANALYZE ';
+      } else {
+        prefix = 'EXPLAIN ';
+      }
     } else if (drv === 'sqlite') {
       prefix = 'EXPLAIN QUERY PLAN ';
     } else if (drv === 'clickhouse') {

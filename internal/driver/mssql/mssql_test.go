@@ -690,6 +690,59 @@ func TestMergeForJSONXMLResult(t *testing.T) {
 	}
 }
 
+func TestParseMSSQLExplain(t *testing.T) {
+	cases := []struct {
+		in      string
+		inner   string
+		analyze bool
+		ok      bool
+	}{
+		{"EXPLAIN SELECT 1", "SELECT 1", false, true},
+		{"explain analyze  SELECT 1", "SELECT 1", true, true},
+		{"EXPLAINSELECT 1", "EXPLAINSELECT 1", false, false},
+		{"SELECT 1", "SELECT 1", false, false},
+	}
+	for _, c := range cases {
+		inner, analyze, ok := parseMSSQLExplain(c.in)
+		if ok != c.ok || (ok && (inner != c.inner || analyze != c.analyze)) {
+			t.Errorf("parseMSSQLExplain(%q) = %q,%v,%v", c.in, inner, analyze, ok)
+		}
+	}
+}
+func TestIsMSSQLReadOnlySelect(t *testing.T) {
+	for in, want := range map[string]bool{
+		"SELECT * FROM t":                      true,
+		"-- c\nselect 1;":                      true,
+		"WITH a AS (SELECT 1) SELECT * FROM a": true,
+		"SELECT * INTO #x FROM t":              false,
+		"WITH a AS (SELECT 1) DELETE FROM t":   false,
+		"SELECT 1; DROP TABLE t":               false,
+		"UPDATE t SET a=1":                     false,
+		"SELECTED":                             false,
+	} {
+		if got := isMSSQLReadOnlySelect(in); got != want {
+			t.Errorf("isMSSQLReadOnlySelect(%q) = %v, want %v", in, got, want)
+		}
+	}
+}
+func TestKeepShowplanResult(t *testing.T) {
+	plan := driver.StatementResult{Columns: []driver.ColumnMeta{{Name: mssqlShowplanColumn}}, Rows: [][]any{{"<ShowPlanXML/>"}}}
+	res := &driver.QueryResult{
+		Results: []driver.StatementResult{
+			{Columns: []driver.ColumnMeta{{Name: "a"}}, Rows: [][]any{{1}}},
+			plan,
+		},
+	}
+	keepShowplanResult(res)
+	if len(res.Results) != 1 || len(res.Rows) != 1 || res.Rows[0][0] != "<ShowPlanXML/>" || res.Columns[0].Name != mssqlShowplanColumn {
+		t.Fatalf("unexpected result: %+v", res)
+	}
+	noPlan := &driver.QueryResult{Results: []driver.StatementResult{{Columns: []driver.ColumnMeta{{Name: "a"}}}}}
+	keepShowplanResult(noPlan)
+	if len(noPlan.Results) != 1 {
+		t.Fatalf("result without showplan must be untouched")
+	}
+}
 type fakeNoticeString string
 
 func (s fakeNoticeString) String() string { return string(s) }
@@ -812,4 +865,169 @@ func TestExecuteMSSQLBatchesWithMessages(t *testing.T) {
 			t.Fatalf("Columns = %+v, want empty", res.Results[0].Columns)
 		}
 	})
+}
+
+type fakeExecConnector struct {
+	execFn func(ctx context.Context, query string) error
+}
+
+func (c *fakeExecConnector) Connect(context.Context) (sqldriver.Conn, error) {
+	return &fakeExecConn{execFn: c.execFn}, nil
+}
+
+func (c *fakeExecConnector) Driver() sqldriver.Driver { return nil }
+
+type fakeExecConn struct {
+	execFn func(ctx context.Context, query string) error
+}
+
+func (c *fakeExecConn) Prepare(string) (sqldriver.Stmt, error) { return nil, errors.New("unused") }
+func (c *fakeExecConn) Close() error                           { return nil }
+func (c *fakeExecConn) Begin() (sqldriver.Tx, error)           { return nil, errors.New("unused") }
+func (c *fakeExecConn) ExecContext(ctx context.Context, query string, _ []sqldriver.NamedValue) (sqldriver.Result, error) {
+	if c.execFn != nil {
+		if err := c.execFn(ctx, query); err != nil {
+			return nil, err
+		}
+	}
+	return sqldriver.RowsAffected(0), nil
+}
+
+func TestBuildDropDatabaseSQL(t *testing.T) {
+	tests := []struct {
+		db      string
+		single  bool
+		want    string
+		wantErr bool
+	}{
+		{db: "appdb", single: false, want: "DROP DATABASE [appdb];"},
+		{db: "appdb", single: true, want: "ALTER DATABASE [appdb] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [appdb];"},
+		{db: "my]db", single: true, want: "ALTER DATABASE [my]]db] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [my]]db];"},
+		{db: "", single: false, wantErr: true},
+		{db: "   ", single: true, wantErr: true},
+		{db: "master", single: true, wantErr: true},
+		{db: "model", single: false, wantErr: true},
+		{db: "msdb", single: true, wantErr: true},
+		{db: "tempdb", single: false, wantErr: true},
+		{db: "MASTER", single: true, wantErr: true},
+		{db: "TempDB", single: false, wantErr: true},
+	}
+
+	for _, tt := range tests {
+		got, err := buildDropDatabaseSQL(tt.db, tt.single)
+		if tt.wantErr {
+			if err == nil {
+				t.Errorf("buildDropDatabaseSQL(%q, %v) expected error, got %q", tt.db, tt.single, got)
+			}
+			continue
+		}
+		if err != nil {
+			t.Errorf("buildDropDatabaseSQL(%q, %v) unexpected error: %v", tt.db, tt.single, err)
+			continue
+		}
+		if got != tt.want {
+			t.Errorf("buildDropDatabaseSQL(%q, %v) = %q; want %q", tt.db, tt.single, got, tt.want)
+		}
+	}
+}
+
+func TestCloseDatabasePool(t *testing.T) {
+	drv, err := NewMSSQLDriver("sqlserver://u:p@localhost:1433?database=master")
+	if err != nil {
+		t.Fatalf("NewMSSQLDriver: %v", err)
+	}
+	defer drv.Close()
+
+	if _, err := drv.dbFor("analytics"); err != nil {
+		t.Fatalf("dbFor(analytics): %v", err)
+	}
+	if _, err := drv.tabDBFor("analytics"); err != nil {
+		t.Fatalf("tabDBFor(analytics): %v", err)
+	}
+	if _, err := drv.dbFor("reporting"); err != nil {
+		t.Fatalf("dbFor(reporting): %v", err)
+	}
+
+	// Empty and defaultDB calls must be no-ops.
+	drv.CloseDatabasePool("")
+	drv.CloseDatabasePool("master")
+
+	drv.CloseDatabasePool("ANALYTICS")
+
+	drv.mu.Lock()
+	_, hasMetaAnalytics := drv.pools["analytics"]
+	_, hasTabAnalytics := drv.tabPools["analytics"]
+	_, hasMetaReporting := drv.pools["reporting"]
+	poolOrder := append([]string(nil), drv.poolOrder...)
+	tabOrder := append([]string(nil), drv.tabPoolOrder...)
+	drv.mu.Unlock()
+
+	if hasMetaAnalytics || hasTabAnalytics {
+		t.Fatalf("CloseDatabasePool should remove both metadata and tab pools for analytics (meta=%v, tab=%v)", hasMetaAnalytics, hasTabAnalytics)
+	}
+	if !hasMetaReporting {
+		t.Fatalf("CloseDatabasePool should not remove unrelated reporting pool")
+	}
+	if !reflect.DeepEqual(poolOrder, []string{"reporting"}) {
+		t.Fatalf("poolOrder = %v, want [reporting]", poolOrder)
+	}
+	if len(tabOrder) != 0 {
+		t.Fatalf("tabPoolOrder = %v, want empty", tabOrder)
+	}
+}
+
+func TestDropDatabase(t *testing.T) {
+	var executed []string
+	masterDB := sql.OpenDB(&fakeExecConnector{
+		execFn: func(_ context.Context, query string) error {
+			executed = append(executed, query)
+			return nil
+		},
+	})
+	defer masterDB.Close()
+
+	metaAnalytics := sql.OpenDB(&fakeExecConnector{})
+	tabAnalytics := sql.OpenDB(&fakeExecConnector{})
+
+	drv := &MSSQLDriver{
+		db:           masterDB,
+		defaultDB:    "master",
+		pools:        map[string]*sql.DB{"analytics": metaAnalytics},
+		poolOrder:    []string{"analytics"},
+		tabPools:     map[string]*sql.DB{"analytics": tabAnalytics},
+		tabPoolOrder: []string{"analytics"},
+	}
+
+	if err := drv.DropDatabase(context.Background(), "master", true); err == nil {
+		t.Fatalf("expected error dropping system database master")
+	}
+	if err := drv.DropDatabase(context.Background(), "msdb", false); err == nil {
+		t.Fatalf("expected error dropping system database msdb")
+	}
+	if len(executed) != 0 {
+		t.Fatalf("expected no SQL executed for system DBs, got %v", executed)
+	}
+
+	if err := drv.DropDatabase(context.Background(), "analytics", true); err != nil {
+		t.Fatalf("DropDatabase(analytics, true) failed: %v", err)
+	}
+	drv.mu.Lock()
+	_, hasMeta := drv.pools["analytics"]
+	_, hasTab := drv.tabPools["analytics"]
+	drv.mu.Unlock()
+	if hasMeta || hasTab {
+		t.Fatalf("expected analytics pools to be closed and evicted (meta=%v, tab=%v)", hasMeta, hasTab)
+	}
+
+	if err := drv.DropDatabase(context.Background(), "reporting", false); err != nil {
+		t.Fatalf("DropDatabase(reporting, false) failed: %v", err)
+	}
+
+	wantExecuted := []string{
+		"ALTER DATABASE [analytics] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [analytics];",
+		"DROP DATABASE [reporting];",
+	}
+	if !reflect.DeepEqual(executed, wantExecuted) {
+		t.Fatalf("executed SQL = %#v, want %#v", executed, wantExecuted)
+	}
 }

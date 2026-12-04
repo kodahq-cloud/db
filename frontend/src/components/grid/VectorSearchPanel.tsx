@@ -2594,7 +2594,7 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
                   )}
                 </div>
               </div>
-              {driver === 'postgres' && connectionId && (
+              {(driver === 'postgres' || driver === 'elasticsearch') && vectorColumns.length > 0 && connectionId && (
                 <div className="flex items-center justify-end">
                   <button
                     type="button"
@@ -2795,6 +2795,7 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
           columns={columns}
           primaryKeys={primaryKeys}
           embedCfg={embedCfg}
+          driver={driver}
         />
       )}
     </div>

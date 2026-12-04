@@ -515,7 +515,7 @@ Jumlah: P0 = 4, P1 = 7, P2 = 11, P3 = 7.
      9. `COMMIT`; kembalikan `foreign_keys` ke nilai lama.
   2. Frontend: CreateTableModal menghasilkan `newCreateSQL` (pakai generator CREATE yang sudah ada, baris 1839-1880) dan `columnMap`; preview menampilkan seluruh langkah.
 - **Test**: `TestRebuildTableChangeType` (kolom TEXT → INTEGER, data tetap), `TestRebuildTableKeepsIndexesTriggers`, `TestRebuildTableFKViolationRollsBack` (hasil: error, tabel lama utuh).
-- **Kriteria selesai**: [ ] semua perubahan di editor tabel SQLite bisa diterapkan; [ ] rollback bila gagal.
+- **Kriteria selesai**: [x] semua perubahan di editor tabel SQLite bisa diterapkan (Save modal memanggil `SchemaService.RebuildSqliteTable` -> `RebuildTable` transaksional; skrip di preview hanya tampilan; index/trigger dibuat ulang lewat langkah terpisah setelah rebuild, tidak atomik); [x] rollback bila gagal.
 
 ### SL-20 — Kelola database ATTACH (attach/detach dari UI)
 - **Kategori / Prio / Effort**: FITUR / P2 / M

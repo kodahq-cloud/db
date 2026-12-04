@@ -11,9 +11,11 @@ import {
   AlertTriangle,
   ArrowLeftRight,
   Ban,
+  RotateCw,
 } from 'lucide-react';
 import { QueryService } from '../../../bindings/koda-db/internal/services';
 import { alertError, alertSuccess, confirmDialog } from '../../stores/useAlertStore';
+import { parseLifecyclePolicies, parseComponentTemplates, LifecyclePolicyEntry, ComponentTemplateEntry } from '../../utils/esLifecycle';
 
 interface ElasticsearchInfoModalProps {
   isOpen: boolean;
@@ -32,7 +34,7 @@ export const ElasticsearchInfoModal: React.FC<ElasticsearchInfoModalProps> = ({
   isReadOnly = false,
   onAliasesChanged,
 }) => {
-  const [activeTab, setActiveTab] = useState<'overview' | 'nodes' | 'aliases' | 'templates' | 'snapshots' | 'tasks'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'nodes' | 'aliases' | 'templates' | 'lifecycle' | 'snapshots' | 'tasks'>('overview');
   const [loading, setLoading] = useState(false);
 
   const [rootInfo, setRootInfo] = useState<any>(null);
@@ -42,6 +44,10 @@ export const ElasticsearchInfoModal: React.FC<ElasticsearchInfoModalProps> = ({
   const [aliases, setAliases] = useState<any[]>([]);
   const [templates, setTemplates] = useState<any[]>([]);
   const [pipelines, setPipelines] = useState<string[]>([]);
+  const [componentTemplates, setComponentTemplates] = useState<ComponentTemplateEntry[]>([]);
+  const [lifecyclePolicies, setLifecyclePolicies] = useState<LifecyclePolicyEntry[]>([]);
+  const [selectedPolicy, setSelectedPolicy] = useState('');
+  const [isOpenSearch, setIsOpenSearch] = useState(false);
   const [repos, setRepos] = useState<Array<{ name: string; type: string }>>([]);
   const [tasks, setTasks] = useState<Array<{ taskId: string; action: string; runningTime: string; description: string; cancellable: boolean }>>([]);
 
@@ -91,7 +97,7 @@ export const ElasticsearchInfoModal: React.FC<ElasticsearchInfoModalProps> = ({
     setLoading(true);
     setAllocExplain(null);
     try {
-      const [rootR, healthR, nodesR, aliasR, tmplR, pipeR, repoR, taskR] = await Promise.all([
+      const [rootR, healthR, nodesR, aliasR, tmplR, pipeR, repoR, taskR, compR] = await Promise.all([
         runRest('GET /').catch(() => null),
         runRest('GET /_cluster/health').catch(() => null),
         runRest('GET /_cat/nodes?format=json&h=name,ip,master,node.role,heap.percent,ram.percent,cpu,load_1m,disk.used_percent').catch(() => []),
@@ -100,7 +106,17 @@ export const ElasticsearchInfoModal: React.FC<ElasticsearchInfoModalProps> = ({
         runRest('GET /_ingest/pipeline').catch(() => null),
         runRest('GET /_snapshot').catch(() => null),
         runRest('GET /_tasks?detailed=true').catch(() => null),
+        runRest('GET /_component_template').catch(() => null),
       ]);
+      const openSearchDetected = String(rootR?.version?.distribution || '').toLowerCase() === 'opensearch';
+      const policiesR = await runRest(
+        openSearchDetected ? 'GET /_plugins/_ism/policies' : 'GET /_ilm/policy'
+      ).catch(() => null);
+      setIsOpenSearch(openSearchDetected);
+      setComponentTemplates(parseComponentTemplates(compR));
+      const parsedPolicies = parseLifecyclePolicies(policiesR, openSearchDetected);
+      setLifecyclePolicies(parsedPolicies);
+      setSelectedPolicy((prev) => (parsedPolicies.some((p) => p.name === prev) ? prev : parsedPolicies[0]?.name || ''));
 
       setRootInfo(rootR);
       setHealth(healthR);
@@ -274,6 +290,7 @@ export const ElasticsearchInfoModal: React.FC<ElasticsearchInfoModalProps> = ({
               { id: 'nodes', label: `Nodes (${nodes.length})`, icon: Server },
               { id: 'aliases', label: `Aliases (${aliases.length})`, icon: Tag },
               { id: 'templates', label: `Templates & Pipelines`, icon: FileCode },
+              { id: 'lifecycle', label: `${isOpenSearch ? 'ISM' : 'ILM'} Policies (${lifecyclePolicies.length})`, icon: RotateCw },
               { id: 'snapshots', label: `Snapshots (${repos.length})`, icon: Camera },
               { id: 'tasks', label: `Running Tasks (${tasks.length})`, icon: Clock },
             ] as const
@@ -542,6 +559,31 @@ export const ElasticsearchInfoModal: React.FC<ElasticsearchInfoModalProps> = ({
 
               <div>
                 <div className="text-[11px] font-semibold text-zinc-300 mb-2">
+                  Component Templates ({componentTemplates.length})
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {componentTemplates.length === 0 ? (
+                    <span className="text-zinc-500 italic">No component templates registered</span>
+                  ) : (
+                    componentTemplates.map((c) => (
+                      <span
+                        key={c.name}
+                        title={JSON.stringify(c.raw, null, 2)}
+                        className="px-2 py-1 rounded bg-[#14151b] border border-[#282b36] font-mono text-[11px] text-zinc-300"
+                      >
+                        {c.name}
+                        <span className="ml-1.5 text-zinc-500">
+                          {[c.hasMappings && 'mappings', c.hasSettings && 'settings', c.hasAliases && 'aliases']
+                            .filter(Boolean)
+                            .join('+')}
+                        </span>
+                      </span>
+                    ))
+                  )}
+                </div>
+              </div>
+              <div>
+                <div className="text-[11px] font-semibold text-zinc-300 mb-2">
                   Ingest Pipelines ({pipelines.length})
                 </div>
                 <div className="flex flex-wrap gap-1.5">
@@ -562,6 +604,40 @@ export const ElasticsearchInfoModal: React.FC<ElasticsearchInfoModalProps> = ({
             </div>
           )}
 
+          {activeTab === 'lifecycle' && (
+            <div className="space-y-3">
+              <div className="text-[11px] font-semibold text-zinc-300">
+                {isOpenSearch ? 'ISM Policies' : 'ILM Policies'} ({lifecyclePolicies.length})
+              </div>
+              {lifecyclePolicies.length === 0 ? (
+                <div className="text-zinc-500 italic">
+                  No {isOpenSearch ? 'ISM' : 'ILM'} policies found (or the feature is unavailable on this cluster).
+                </div>
+              ) : (
+                <>
+                  <div className="flex flex-wrap gap-1.5">
+                    {lifecyclePolicies.map((p) => (
+                      <button
+                        key={p.name}
+                        type="button"
+                        onClick={() => setSelectedPolicy(p.name)}
+                        className={`px-2 py-1 rounded border font-mono text-[11px] cursor-pointer ${
+                          selectedPolicy === p.name
+                            ? 'bg-blue-600/25 border-blue-500/50 text-blue-200'
+                            : 'bg-[#14151b] border-[#282b36] text-zinc-300 hover:text-white'
+                        }`}
+                      >
+                        {p.name}
+                      </button>
+                    ))}
+                  </div>
+                  <pre className="rounded-lg border border-[#282b36] bg-[#101115] p-3 max-h-80 overflow-auto font-mono text-[11px] text-zinc-300">
+                    {JSON.stringify(lifecyclePolicies.find((p) => p.name === selectedPolicy)?.raw ?? null, null, 2)}
+                  </pre>
+                </>
+              )}
+            </div>
+          )}
           {activeTab === 'snapshots' && (
             <div className="space-y-3">
               <div className="text-[11px] text-zinc-400">

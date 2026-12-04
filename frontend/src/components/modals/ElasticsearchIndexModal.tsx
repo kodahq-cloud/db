@@ -14,8 +14,11 @@ import {
   Lock,
   Unlock,
   Sparkles,
+  Clock,
+  RotateCw,
 } from 'lucide-react';
 import { ConnectionConfig } from '../../types/domain';
+import { LifecycleExplainInfo, LifecyclePolicyEntry, parseLifecycleExplain, parseLifecyclePolicies } from '../../utils/esLifecycle';
 import { QueryService, SchemaService } from '../../../bindings/koda-db/internal/services';
 import { alertError, alertSuccess, confirmDialog } from '../../stores/useAlertStore';
 import { useConnectionStore } from '../../stores/useConnectionStore';
@@ -77,7 +80,7 @@ export const ElasticsearchIndexModal: React.FC<ElasticsearchIndexModalProps> = (
   indexName,
   onUpdated,
 }) => {
-  const [activeTab, setActiveTab] = useState<'mappings' | 'settings' | 'aliases' | 'shards' | 'maintenance' | 'analyze'>('mappings');
+  const [activeTab, setActiveTab] = useState<'mappings' | 'settings' | 'aliases' | 'shards' | 'lifecycle' | 'maintenance' | 'analyze'>('mappings');
   const [isLoading, setIsLoading] = useState(false);
   const [concreteIndices, setConcreteIndices] = useState<string[]>([]);
   // Alias / data stream (or anything not resolving to exactly this concrete index): block destructive ops
@@ -97,6 +100,19 @@ export const ElasticsearchIndexModal: React.FC<ElasticsearchIndexModalProps> = (
     storeSize: string;
     segmentsCount: number;
   } | null>(null);
+
+  const [isOpenSearch, setIsOpenSearch] = useState(false);
+  const [lifecycleExplain, setLifecycleExplain] = useState<LifecycleExplainInfo | null>(null);
+  const [lifecyclePolicies, setLifecyclePolicies] = useState<LifecyclePolicyEntry[]>([]);
+  const [selectedPolicyName, setSelectedPolicyName] = useState('');
+  const [dataStreamInfo, setDataStreamInfo] = useState<{
+    name: string;
+    generation?: number;
+    status?: string;
+    template?: string;
+    indicesCount?: number;
+  } | null>(null);
+  const [isWriteAlias, setIsWriteAlias] = useState(false);
 
   // Text Analyzer Playground state
   const [analyzeTargetMode, setAnalyzeTargetMode] = useState<'analyzer' | 'field'>('analyzer');
@@ -173,13 +189,54 @@ export const ElasticsearchIndexModal: React.FC<ElasticsearchIndexModalProps> = (
     setError(null);
     const esc = encodeURIComponent(indexName);
     try {
-      const [mapRes, setRes, aliasRes, shardRes, statsRes] = await Promise.all([
+      const [rootRes, mapRes, setRes, aliasRes, shardRes, statsRes, dsRes] = await Promise.all([
+        runESRest('GET /').catch(() => null),
         runESRest(`GET /${esc}/_mapping`).catch(() => null),
         runESRest(`GET /${esc}/_settings`).catch(() => null),
         runESRest(`GET /${esc}/_alias`).catch(() => null),
         runESRest(`GET /_cat/shards/${esc}?format=json`).catch(() => []),
         runESRest(`GET /${esc}/_stats`).catch(() => null),
+        runESRest(`GET /_data_stream/${esc}`).catch(() => null),
       ]);
+
+      const openSearchDetected = rootRes?.version?.distribution === 'opensearch';
+      setIsOpenSearch(openSearchDetected);
+
+      const dsEntry = Array.isArray(dsRes?.data_streams) ? dsRes.data_streams[0] : null;
+      setDataStreamInfo(
+        dsEntry
+          ? {
+              name: String(dsEntry.name || indexName),
+              generation: dsEntry.generation != null ? Number(dsEntry.generation) : undefined,
+              status: dsEntry.status ? String(dsEntry.status) : undefined,
+              template: dsEntry.template ? String(dsEntry.template) : undefined,
+              indicesCount: Array.isArray(dsEntry.indices) ? dsEntry.indices.length : undefined,
+            }
+          : null
+      );
+
+      const hasWriteAlias = Boolean(
+        aliasRes &&
+          typeof aliasRes === 'object' &&
+          Object.values(aliasRes).some((idxObj: any) => Boolean(idxObj?.aliases?.[indexName]?.is_write_index))
+      );
+      setIsWriteAlias(hasWriteAlias);
+
+      const [explainRes, policiesRes] = await Promise.all([
+        runESRest(openSearchDetected ? `GET /_plugins/_ism/explain/${esc}` : `GET /${esc}/_ilm/explain`).catch(() => null),
+        runESRest(openSearchDetected ? 'GET /_plugins/_ism/policies' : 'GET /_ilm/policy').catch(() => null),
+      ]);
+      const parsedExplain = parseLifecycleExplain(explainRes, indexName, openSearchDetected);
+      const parsedPolicies = parseLifecyclePolicies(policiesRes, openSearchDetected);
+      setLifecycleExplain(parsedExplain);
+      setLifecyclePolicies(parsedPolicies);
+      setSelectedPolicyName((prev) => {
+        if (parsedExplain?.policy && parsedPolicies.some((p) => p.name === parsedExplain.policy)) {
+          return parsedExplain.policy;
+        }
+        if (prev && parsedPolicies.some((p) => p.name === prev)) return prev;
+        return parsedPolicies[0]?.name || '';
+      });
 
       setConcreteIndices(mapRes ? Object.keys(mapRes) : []);
       const idxMapObj = mapRes?.[indexName] || (mapRes ? Object.values(mapRes)[0] : null);
@@ -350,6 +407,33 @@ export const ElasticsearchIndexModal: React.FC<ElasticsearchIndexModalProps> = (
     }
   };
 
+  const handleRollover = async () => {
+    const targetKind = dataStreamInfo ? 'data stream' : 'write alias';
+    const ok = await confirmDialog({
+      title: 'Rollover Target',
+      message: `Trigger _rollover on "${indexName}"? This creates a new write index and updates the ${targetKind}.`,
+      confirmLabel: 'Rollover',
+      isDanger: false,
+    });
+    if (!ok) return;
+    setIsBusy(true);
+    try {
+      const resp = await runESRest(`POST /${encodeURIComponent(indexName)}/_rollover`);
+      const newIdx = resp?.new_index ? ` -> ${resp.new_index}` : '';
+      const msg =
+        resp?.rolled_over === false
+          ? `Rollover conditions not met on "${indexName}".`
+          : `Rolled over "${indexName}"${newIdx}.`;
+      alertSuccess(msg, 'Rollover');
+      await loadAll();
+      await refreshSidebar();
+    } catch (err: any) {
+      alertError(err?.message || String(err), 'Rollover Failed');
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
   const handleMaintenanceOp = async (label: string, endpoint: string, confirmMsg?: string) => {
     if (isMultiTarget && /^_(close|open|forcemerge)/.test(endpoint)) {
       alertError(
@@ -422,6 +506,7 @@ export const ElasticsearchIndexModal: React.FC<ElasticsearchIndexModalProps> = (
               { id: 'settings', label: 'Dynamic Settings', icon: Sliders },
               { id: 'aliases', label: `Aliases (${aliases.length})`, icon: Tag },
               { id: 'shards', label: `Shards (${shards.length})`, icon: Server },
+              { id: 'lifecycle', label: isOpenSearch ? 'ISM Lifecycle' : 'ILM Lifecycle', icon: Clock },
               { id: 'maintenance', label: 'Stats & Maintenance', icon: Wrench },
               { id: 'analyze', label: 'Text Analyzer', icon: Sparkles },
             ] as const
@@ -804,6 +889,177 @@ export const ElasticsearchIndexModal: React.FC<ElasticsearchIndexModalProps> = (
             </div>
           )}
 
+          {activeTab === 'lifecycle' && (
+            <div className="space-y-4">
+              {/* Target Type & Rollover Action */}
+              <div className="rounded-lg border border-[#282b36] bg-[#14151b] p-3.5 flex items-center justify-between gap-3">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <span className="text-[11px] font-semibold text-zinc-200">
+                      {dataStreamInfo
+                        ? 'Data Stream'
+                        : isWriteAlias
+                          ? 'Write Alias'
+                          : 'Index Lifecycle Status'}
+                    </span>
+                    {dataStreamInfo && (
+                      <span className="px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 font-mono text-[10px]">
+                        gen {dataStreamInfo.generation ?? '—'} • {dataStreamInfo.indicesCount ?? 0} index(es)
+                        {dataStreamInfo.status ? ` • ${dataStreamInfo.status}` : ''}
+                      </span>
+                    )}
+                    {isWriteAlias && !dataStreamInfo && (
+                      <span className="px-2 py-0.5 rounded bg-blue-500/15 text-blue-300 border border-blue-500/30 font-mono text-[10px]">
+                        is_write_index: true
+                      </span>
+                    )}
+                  </div>
+                  <div className="text-[11px] text-zinc-400">
+                    {dataStreamInfo?.template
+                      ? `Template: ${dataStreamInfo.template}`
+                      : dataStreamInfo || isWriteAlias
+                        ? `Eligible for POST /${indexName}/_rollover.`
+                        : `Inspecting ${isOpenSearch ? 'ISM' : 'ILM'} explain state and cluster policies.`}
+                  </div>
+                </div>
+                {!connection?.isReadOnly && (dataStreamInfo || isWriteAlias) && (
+                  <button
+                    type="button"
+                    disabled={isBusy}
+                    onClick={handleRollover}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white font-medium cursor-pointer shrink-0"
+                  >
+                    {isBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RotateCw className="h-3.5 w-3.5" />}
+                    <span>Rollover (_rollover)</span>
+                  </button>
+                )}
+              </div>
+
+              {/* Index Explain */}
+              <div className="rounded-lg border border-[#282b36] bg-[#14151b] p-3.5 space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="text-[11px] font-semibold text-zinc-200">
+                    {isOpenSearch ? 'ISM Explain' : 'ILM Explain'}{' '}
+                    (<code className="text-blue-300">
+                      {isOpenSearch ? `GET /_plugins/_ism/explain/${indexName}` : `GET /${indexName}/_ilm/explain`}
+                    </code>)
+                  </div>
+                  {lifecycleExplain && (
+                    <span
+                      className={`px-2 py-0.5 rounded font-mono text-[10px] border ${
+                        lifecycleExplain.errorMessage
+                          ? 'bg-rose-500/15 text-rose-300 border-rose-500/30'
+                          : lifecycleExplain.managed
+                            ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                            : 'bg-zinc-700/40 text-zinc-300 border-zinc-600/40'
+                      }`}
+                    >
+                      {lifecycleExplain.policy || (lifecycleExplain.managed ? 'managed' : 'unmanaged')}
+                    </span>
+                  )}
+                </div>
+
+                {!lifecycleExplain ? (
+                  <div className="text-zinc-500 text-[11px]">
+                    No {isOpenSearch ? 'ISM' : 'ILM'} explain metadata returned for "{indexName}".
+                  </div>
+                ) : (
+                  <div className="space-y-2.5">
+                    <div className="grid grid-cols-4 gap-2">
+                      <div className="rounded border border-[#242732] bg-[#101116] p-2">
+                        <div className="text-[10px] text-zinc-500">Phase / State</div>
+                        <div className="font-mono text-xs text-cyan-300 mt-0.5">
+                          {lifecycleExplain.phase || '—'}
+                        </div>
+                      </div>
+                      <div className="rounded border border-[#242732] bg-[#101116] p-2">
+                        <div className="text-[10px] text-zinc-500">Action</div>
+                        <div className="font-mono text-xs text-zinc-200 mt-0.5">
+                          {lifecycleExplain.action || '—'}
+                        </div>
+                      </div>
+                      <div className="rounded border border-[#242732] bg-[#101116] p-2">
+                        <div className="text-[10px] text-zinc-500">Step</div>
+                        <div className="font-mono text-xs text-zinc-200 mt-0.5">
+                          {lifecycleExplain.step || '—'}
+                        </div>
+                      </div>
+                      <div className="rounded border border-[#242732] bg-[#101116] p-2">
+                        <div className="text-[10px] text-zinc-500">Age</div>
+                        <div className="font-mono text-xs text-zinc-300 mt-0.5">
+                          {lifecycleExplain.age || '—'}
+                        </div>
+                      </div>
+                    </div>
+
+                    {(lifecycleExplain.failedStep || lifecycleExplain.errorMessage) && (
+                      <div className="flex items-start gap-2 rounded-lg border border-rose-500/40 bg-rose-950/30 p-2.5 text-rose-300 text-[11px]">
+                        <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+                        <div>
+                          {lifecycleExplain.failedStep && (
+                            <div className="font-semibold">Failed Step: {lifecycleExplain.failedStep}</div>
+                          )}
+                          {lifecycleExplain.errorMessage && (
+                            <div className="font-mono text-[10px] mt-0.5 break-all">{lifecycleExplain.errorMessage}</div>
+                          )}
+                        </div>
+                      </div>
+                    )}
+
+                    <details className="rounded border border-[#242732] bg-[#101116] p-2">
+                      <summary className="cursor-pointer text-[11px] font-medium text-zinc-400 hover:text-zinc-200">
+                        View Raw Explain JSON
+                      </summary>
+                      <pre className="mt-2 max-h-40 overflow-auto font-mono text-[11px] text-zinc-300 whitespace-pre-wrap">
+                        {JSON.stringify(lifecycleExplain.raw, null, 2)}
+                      </pre>
+                    </details>
+                  </div>
+                )}
+              </div>
+
+              {/* Cluster Policies Inspector */}
+              <div className="rounded-lg border border-[#282b36] bg-[#14151b] p-3.5 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="text-[11px] font-semibold text-zinc-200">
+                    {isOpenSearch ? 'ISM Policies' : 'ILM Policies'}{' '}
+                    (<code className="text-blue-300">
+                      {isOpenSearch ? 'GET /_plugins/_ism/policies' : 'GET /_ilm/policy'}
+                    </code>)
+                  </div>
+                  {lifecyclePolicies.length > 0 && (
+                    <select
+                      value={selectedPolicyName}
+                      onChange={(e) => setSelectedPolicyName(e.target.value)}
+                      className="rounded bg-[#101116] border border-[#272932] px-2 py-1 font-mono text-[11px] text-zinc-200"
+                    >
+                      {lifecyclePolicies.map((p) => (
+                        <option key={p.name} value={p.name}>
+                          {p.name}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                </div>
+
+                {lifecyclePolicies.length === 0 ? (
+                  <div className="text-zinc-500 text-[11px]">
+                    No {isOpenSearch ? 'ISM' : 'ILM'} policies found on this cluster.
+                  </div>
+                ) : (
+                  <pre className="max-h-56 overflow-auto rounded border border-[#242732] bg-[#101116] p-2.5 font-mono text-[11px] text-emerald-300 whitespace-pre-wrap">
+                    {JSON.stringify(
+                      lifecyclePolicies.find((p) => p.name === selectedPolicyName)?.raw ??
+                        lifecyclePolicies[0]?.raw,
+                      null,
+                      2
+                    )}
+                  </pre>
+                )}
+              </div>
+            </div>
+          )}
+
           {activeTab === 'maintenance' && (
             <div className="space-y-4">
               {statsSummary && (
@@ -905,6 +1161,17 @@ export const ElasticsearchIndexModal: React.FC<ElasticsearchIndexModalProps> = (
                       <Lock className="h-3.5 w-3.5 text-rose-400" />
                       <span>Close Index (_close)</span>
                     </button>
+                    {(dataStreamInfo || isWriteAlias) && (
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={handleRollover}
+                        className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg bg-blue-950/40 hover:bg-blue-900/50 border border-blue-700/40 text-blue-200 font-medium cursor-pointer"
+                      >
+                        <RotateCw className="h-3.5 w-3.5 text-blue-400" />
+                        <span>Rollover (_rollover)</span>
+                      </button>
+                    )}
                   </div>
                 </div>
               )}

@@ -414,3 +414,57 @@ func (s *SchemaService) InstallOrUpgradePgVector(connectionID, database, action 
 	}
 	return pgDrv.InstallOrUpgradePgVector(ctx, database, action)
 }
+
+// DropDatabase closes cached DHub pools for the target database and drops it on supported drivers.
+func (s *SchemaService) DropDatabase(connectionID, database string, closeExistingConnections bool) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	defer cancel()
+
+	cfg, cErr := s.store.GetConnection(ctx, connectionID)
+	if cErr != nil {
+		return fmt.Errorf("drop database blocked: failed to verify connection permissions: %w", cErr)
+	}
+	if cfg != nil && cfg.IsReadOnly {
+		return fmt.Errorf("drop database blocked: connection %q is configured as read-only", cfg.Name)
+	}
+
+	drv, err := s.sessions.GetOrConnect(ctx, connectionID)
+	if err != nil {
+		return err
+	}
+	if poolCloser, ok := drv.(interface{ CloseDatabasePool(string) }); ok {
+		poolCloser.CloseDatabasePool(database)
+	}
+	dropper, ok := drv.(interface {
+		DropDatabase(context.Context, string, bool) error
+	})
+	if !ok {
+		return fmt.Errorf("driver does not support DropDatabase")
+	}
+	return dropper.DropDatabase(ctx, database, closeExistingConnections)
+}
+
+// RebuildSqliteTable applies the SQLite 12-step table rebuild transactionally
+// (foreign_key_check + rollback). Returns indexes/triggers that could not be recreated.
+func (s *SchemaService) RebuildSqliteTable(connectionID, database, table, newCreateSQL string, columnMap map[string]string) ([]string, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+	defer cancel()
+	cfg, cErr := s.store.GetConnection(ctx, connectionID)
+	if cErr != nil {
+		return nil, fmt.Errorf("rebuild table blocked: failed to verify connection permissions: %w", cErr)
+	}
+	if cfg != nil && cfg.IsReadOnly {
+		return nil, fmt.Errorf("rebuild table blocked: connection %q is configured as read-only", cfg.Name)
+	}
+	drv, err := s.sessions.GetOrConnect(ctx, connectionID)
+	if err != nil {
+		return nil, err
+	}
+	rebuilder, ok := drv.(interface {
+		RebuildTable(context.Context, string, string, string, map[string]string) ([]string, error)
+	})
+	if !ok {
+		return nil, fmt.Errorf("driver does not support table rebuild")
+	}
+	return rebuilder.RebuildTable(ctx, database, table, newCreateSQL, columnMap)
+}
