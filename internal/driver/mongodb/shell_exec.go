@@ -1248,6 +1248,9 @@ func (m *MongoDBDriver) executeCollMethod(ctx context.Context, dbName, collName 
 		return qr, nil
 
 	case "hideindex", "unhideindex":
+		if m.readOnly {
+			return nil, fmt.Errorf("connection is in read-only mode")
+		}
 		if len(args) < 1 {
 			return nil, fmt.Errorf("%s requires an index name", primary.name)
 		}
@@ -1260,6 +1263,95 @@ func (m *MongoDBDriver) executeCollMethod(ctx context.Context, dbName, collName 
 			}},
 		}
 		return m.runCommandDoc(ctx, dbName, cmd, req.ExecutionID, start)
+
+	case "getsearchindexes":
+		var searchOpts *options.SearchIndexesOptions
+		if len(args) >= 1 && strings.TrimSpace(args[0]) != "" {
+			searchOpts = options.SearchIndexes().SetName(stripSingleOrDoubleQuotes(args[0]))
+		}
+		cur, err := coll.SearchIndexes().List(ctx, searchOpts)
+		if err != nil {
+			return nil, err
+		}
+		defer cur.Close(ctx)
+		var docs []bson.M
+		if err := cur.All(ctx, &docs); err != nil {
+			return nil, err
+		}
+		qr := docsToQueryResult(docs, time.Since(start), false)
+		qr.ExecutionID = req.ExecutionID
+		qr.SourceSchema = dbName
+		qr.SourceTable = collName
+		return qr, nil
+
+	case "createsearchindex":
+		if m.readOnly {
+			return nil, fmt.Errorf("connection is in read-only mode")
+		}
+		model, err := parseSearchIndexArgs(args)
+		if err != nil {
+			return nil, err
+		}
+		name, err := coll.SearchIndexes().CreateOne(ctx, model)
+		if err != nil {
+			return nil, err
+		}
+		qr := singleValueResult(req.ExecutionID, dbName, "searchIndexName", name, "string", start)
+		qr.SourceTable = collName
+		return qr, nil
+
+	case "createsearchindexes":
+		if m.readOnly {
+			return nil, fmt.Errorf("connection is in read-only mode")
+		}
+		if len(args) < 1 {
+			return nil, fmt.Errorf("createSearchIndexes requires an array of search index specifications")
+		}
+		models, err := parseSearchIndexArray(args[0])
+		if err != nil {
+			return nil, err
+		}
+		names, err := coll.SearchIndexes().CreateMany(ctx, models)
+		if err != nil {
+			return nil, err
+		}
+		qr := singleValueResult(req.ExecutionID, dbName, "searchIndexNames", strings.Join(names, ", "), "string", start)
+		qr.SourceTable = collName
+		return qr, nil
+
+	case "updatesearchindex":
+		if m.readOnly {
+			return nil, fmt.Errorf("connection is in read-only mode")
+		}
+		if len(args) < 2 {
+			return nil, fmt.Errorf("updateSearchIndex requires (name, definition)")
+		}
+		idxName := stripSingleOrDoubleQuotes(args[0])
+		defDoc, err := unmarshalExtJSONDoc(args[1])
+		if err != nil {
+			return nil, fmt.Errorf("invalid definition in updateSearchIndex: %w", err)
+		}
+		if err := coll.SearchIndexes().UpdateOne(ctx, idxName, defDoc); err != nil {
+			return nil, err
+		}
+		qr := singleValueResult(req.ExecutionID, dbName, "updatedSearchIndex", idxName, "string", start)
+		qr.SourceTable = collName
+		return qr, nil
+
+	case "dropsearchindex":
+		if m.readOnly {
+			return nil, fmt.Errorf("connection is in read-only mode")
+		}
+		if len(args) < 1 {
+			return nil, fmt.Errorf("dropSearchIndex requires a search index name")
+		}
+		idxName := stripSingleOrDoubleQuotes(args[0])
+		if err := coll.SearchIndexes().DropOne(ctx, idxName); err != nil {
+			return nil, err
+		}
+		qr := singleValueResult(req.ExecutionID, dbName, "droppedSearchIndex", idxName, "string", start)
+		qr.SourceTable = collName
+		return qr, nil
 
 	case "stats":
 		return m.runCommandDoc(ctx, dbName, bson.D{{Key: "collStats", Value: collName}}, req.ExecutionID, start)
@@ -1425,4 +1517,98 @@ func toInt32(v any) (int32, bool) {
 		return int32(n), true
 	}
 	return 0, false
+}
+
+func parseSearchIndexSpecDoc(spec bson.D) (mongo.SearchIndexModel, error) {
+	opts := options.SearchIndexes()
+	var def any
+	hasDef := false
+	for _, e := range spec {
+		switch e.Key {
+		case "name":
+			if s, ok := e.Value.(string); ok && s != "" {
+				opts.SetName(s)
+			}
+		case "type":
+			if s, ok := e.Value.(string); ok && s != "" {
+				opts.SetType(s)
+			}
+		case "definition":
+			def = e.Value
+			hasDef = true
+		}
+	}
+	if !hasDef {
+		// Allow passing the definition directly as the object when no wrapper keys are present
+		def = spec
+	}
+	return mongo.SearchIndexModel{
+		Definition: def,
+		Options:    opts,
+	}, nil
+}
+
+func parseSearchIndexArgs(args []string) (mongo.SearchIndexModel, error) {
+	switch len(args) {
+	case 0:
+		return mongo.SearchIndexModel{}, fmt.Errorf("createSearchIndex requires a specification or (name, [type,] definition)")
+	case 1:
+		spec, err := unmarshalExtJSONDoc(args[0])
+		if err != nil {
+			return mongo.SearchIndexModel{}, fmt.Errorf("invalid specification in createSearchIndex: %w", err)
+		}
+		return parseSearchIndexSpecDoc(spec)
+	case 2:
+		name := stripSingleOrDoubleQuotes(args[0])
+		defDoc, err := unmarshalExtJSONDoc(args[1])
+		if err != nil {
+			return mongo.SearchIndexModel{}, fmt.Errorf("invalid definition in createSearchIndex: %w", err)
+		}
+		opts := options.SearchIndexes()
+		if name != "" {
+			opts.SetName(name)
+		}
+		return mongo.SearchIndexModel{Definition: defDoc, Options: opts}, nil
+	default:
+		name := stripSingleOrDoubleQuotes(args[0])
+		idxType := stripSingleOrDoubleQuotes(args[1])
+		defDoc, err := unmarshalExtJSONDoc(args[2])
+		if err != nil {
+			return mongo.SearchIndexModel{}, fmt.Errorf("invalid definition in createSearchIndex: %w", err)
+		}
+		opts := options.SearchIndexes()
+		if name != "" {
+			opts.SetName(name)
+		}
+		if idxType != "" {
+			opts.SetType(idxType)
+		}
+		return mongo.SearchIndexModel{Definition: defDoc, Options: opts}, nil
+	}
+}
+
+func parseSearchIndexArray(raw string) ([]mongo.SearchIndexModel, error) {
+	arr, err := unmarshalExtJSONArray(raw)
+	if err != nil {
+		return nil, fmt.Errorf("invalid search index array: %w", err)
+	}
+	models := make([]mongo.SearchIndexModel, 0, len(arr))
+	for i, item := range arr {
+		doc, ok := item.(bson.D)
+		if !ok {
+			if m, mok := item.(bson.M); mok {
+				for k, v := range m {
+					doc = append(doc, bson.E{Key: k, Value: v})
+				}
+			} else {
+				return nil, fmt.Errorf("search index item %d must be an object", i)
+			}
+		}
+		model, err := parseSearchIndexSpecDoc(doc)
+		if err != nil {
+			return nil, err
+		}
+		models = append(models, model)
+	}
+	return models, nil
 }

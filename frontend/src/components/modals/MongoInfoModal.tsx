@@ -25,6 +25,9 @@ export const MongoInfoModal: React.FC<MongoInfoModalProps> = ({
   const [replicaStatus, setReplicaStatus] = useState<Record<string, any> | null>(null);
   const [replicaError, setReplicaError] = useState<string | null>(null);
   const [shardsData, setShardsData] = useState<any>(null);
+  const [balancerStatus, setBalancerStatus] = useState<Record<string, any> | null>(null);
+  const [showRawReplica, setShowRawReplica] = useState(false);
+  const [showRawShards, setShowRawShards] = useState(false);
 
   const execMql = useCallback(
     async (db: string, sql: string) => {
@@ -66,11 +69,12 @@ export const MongoInfoModal: React.FC<MongoInfoModalProps> = ({
     setReplicaError(null);
 
     try {
-      const [statusRes, dbsRes, rsRes, shRes] = await Promise.allSettled([
+      const [statusRes, dbsRes, rsRes, shRes, balRes] = await Promise.allSettled([
         execMql('admin', 'db.serverStatus();'),
         execMql('admin', 'show dbs;'),
         execMql('admin', 'rs.status();'),
         execMql('config', 'sh.status();'),
+        execMql('admin', 'db.runCommand({ balancerStatus: 1 });'),
       ]);
 
       if (statusRes.status === 'fulfilled') {
@@ -100,6 +104,11 @@ export const MongoInfoModal: React.FC<MongoInfoModalProps> = ({
 
       if (shRes.status === 'fulfilled') {
         setShardsData(rowToObj(shRes.value));
+      }
+      if (balRes.status === 'fulfilled') {
+        setBalancerStatus(rowToObj(balRes.value));
+      } else {
+        setBalancerStatus(null);
       }
     } finally {
       setLoading(false);
@@ -251,20 +260,165 @@ export const MongoInfoModal: React.FC<MongoInfoModalProps> = ({
                   {replicaError}
                 </div>
               )}
-              {replicaStatus && (
-                <pre className="rounded-lg border border-[#242733] bg-[#0b0c10] p-3 font-mono text-[11px] text-emerald-300 overflow-x-auto">
-                  {JSON.stringify(replicaStatus, null, 2)}
-                </pre>
-              )}
+              {replicaStatus && (() => {
+                const members: any[] = Array.isArray(replicaStatus.members) ? replicaStatus.members : [];
+                const primary = members.find((m) => m.stateStr === 'PRIMARY');
+                const parseOptimeMs = (m: any): number | null => {
+                  if (!m?.optimeDate) return null;
+                  const t = Date.parse(String(m.optimeDate));
+                  return Number.isNaN(t) ? null : t;
+                };
+                const primaryMs = parseOptimeMs(primary);
+
+                return (
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between rounded-lg border border-[#242733] bg-[#0e1015] px-3 py-2">
+                      <div className="flex items-center gap-3">
+                        <span className="text-zinc-400">Replica Set:</span>
+                        <span className="font-mono font-semibold text-emerald-300">{replicaStatus.set || '—'}</span>
+                        <span className="text-zinc-500">({members.length} members)</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setShowRawReplica((v) => !v)}
+                        className="px-2.5 py-1 rounded bg-[#1e212b] hover:bg-[#282c3a] text-[11px] text-zinc-300 cursor-pointer"
+                      >
+                        {showRawReplica ? 'Topology View' : 'View Raw JSON'}
+                      </button>
+                    </div>
+
+                    {showRawReplica ? (
+                      <pre className="rounded-lg border border-[#242733] bg-[#0b0c10] p-3 font-mono text-[11px] text-emerald-300 overflow-x-auto">
+                        {JSON.stringify(replicaStatus, null, 2)}
+                      </pre>
+                    ) : (
+                      <div className="rounded-lg border border-[#242733] overflow-hidden">
+                        <table className="w-full text-left font-mono text-[11px]">
+                          <thead className="bg-[#181a22] text-zinc-400 border-b border-[#242733]">
+                            <tr>
+                              <th className="px-3 py-2">Member</th>
+                              <th className="px-3 py-2">State</th>
+                              <th className="px-3 py-2">Health</th>
+                              <th className="px-3 py-2">Lag (s)</th>
+                              <th className="px-3 py-2">Ping</th>
+                              <th className="px-3 py-2">Uptime</th>
+                              <th className="px-3 py-2">Sync Source</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-[#1f222c]">
+                            {members.map((m, idx) => {
+                              const state = String(m.stateStr || 'UNKNOWN');
+                              const stateColor =
+                                state === 'PRIMARY'
+                                  ? 'bg-emerald-500/20 text-emerald-300'
+                                  : state === 'SECONDARY'
+                                  ? 'bg-blue-500/20 text-blue-300'
+                                  : state === 'ARBITER'
+                                  ? 'bg-purple-500/20 text-purple-300'
+                                  : state === 'RECOVERING' || state === 'STARTUP2'
+                                  ? 'bg-amber-500/20 text-amber-300'
+                                  : 'bg-rose-500/20 text-rose-300';
+                              const healthy = Number(m.health) === 1;
+                              const memberMs = parseOptimeMs(m);
+                              let lagDisplay = '—';
+                              if (state === 'PRIMARY') {
+                                lagDisplay = '0s';
+                              } else if (state === 'SECONDARY' && primaryMs !== null && memberMs !== null) {
+                                const lagSec = Math.max(0, Math.round((primaryMs - memberMs) / 1000));
+                                lagDisplay = `${lagSec}s`;
+                              }
+                              return (
+                                <tr key={idx} className="hover:bg-[#181b24]">
+                                  <td className="px-3 py-2 text-zinc-200 font-semibold">{m.name || `member-${idx}`}</td>
+                                  <td className="px-3 py-2">
+                                    <span className={`px-1.5 py-0.5 rounded ${stateColor}`}>{state}</span>
+                                  </td>
+                                  <td className="px-3 py-2">
+                                    <span className={healthy ? 'text-emerald-400' : 'text-rose-400'}>
+                                      {healthy ? 'UP' : 'DOWN'}
+                                    </span>
+                                  </td>
+                                  <td className="px-3 py-2 text-zinc-200">{lagDisplay}</td>
+                                  <td className="px-3 py-2 text-zinc-400">{m.pingMs !== undefined ? `${m.pingMs} ms` : '—'}</td>
+                                  <td className="px-3 py-2 text-zinc-400">{m.uptime !== undefined ? `${m.uptime}s` : '—'}</td>
+                                  <td className="px-3 py-2 text-zinc-400">{m.syncSourceHost || '—'}</td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
             </div>
           )}
 
           {activeTab === 'shards' && (
-            <div>
+            <div className="space-y-3">
               {shardsData ? (
-                <pre className="rounded-lg border border-[#242733] bg-[#0b0c10] p-3 font-mono text-[11px] text-zinc-200 overflow-x-auto">
-                  {JSON.stringify(shardsData, null, 2)}
-                </pre>
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between rounded-lg border border-[#242733] bg-[#0e1015] px-3 py-2">
+                    <div className="flex items-center gap-4 text-[11px]">
+                      <span className="text-zinc-400">
+                        Shards: <strong className="text-emerald-300 font-mono">{Array.isArray(shardsData.shards) ? shardsData.shards.length : 0}</strong>
+                      </span>
+                      {balancerStatus && (
+                        <>
+                          <span className="text-zinc-400">
+                            Balancer Mode: <strong className="text-zinc-200 font-mono">{String(balancerStatus.mode || 'unknown')}</strong>
+                          </span>
+                          <span className="text-zinc-400">
+                            In Round: <strong className="text-zinc-200 font-mono">{String(Boolean(balancerStatus.inBalancerRound))}</strong>
+                          </span>
+                        </>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowRawShards((v) => !v)}
+                      className="px-2.5 py-1 rounded bg-[#1e212b] hover:bg-[#282c3a] text-[11px] text-zinc-300 cursor-pointer"
+                    >
+                      {showRawShards ? 'Topology View' : 'View Raw JSON'}
+                    </button>
+                  </div>
+
+                  {showRawShards ? (
+                    <pre className="rounded-lg border border-[#242733] bg-[#0b0c10] p-3 font-mono text-[11px] text-zinc-200 overflow-x-auto">
+                      {JSON.stringify({ shards: shardsData, balancerStatus }, null, 2)}
+                    </pre>
+                  ) : (
+                    <div className="rounded-lg border border-[#242733] overflow-hidden">
+                      <table className="w-full text-left font-mono text-[11px]">
+                        <thead className="bg-[#181a22] text-zinc-400 border-b border-[#242733]">
+                          <tr>
+                            <th className="px-3 py-2">Shard ID</th>
+                            <th className="px-3 py-2">Host</th>
+                            <th className="px-3 py-2">State</th>
+                            <th className="px-3 py-2">Draining</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[#1f222c]">
+                          {(Array.isArray(shardsData.shards) ? shardsData.shards : []).map((sh: any, idx: number) => (
+                            <tr key={idx} className="hover:bg-[#181b24]">
+                              <td className="px-3 py-2 text-emerald-300 font-semibold">{sh._id}</td>
+                              <td className="px-3 py-2 text-zinc-200">{sh.host}</td>
+                              <td className="px-3 py-2 text-zinc-300">{sh.state !== undefined ? String(sh.state) : '—'}</td>
+                              <td className="px-3 py-2">
+                                {sh.draining ? (
+                                  <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300">DRAINING</span>
+                                ) : (
+                                  <span className="text-zinc-500">false</span>
+                                )}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
               ) : (
                 <div className="text-zinc-500 py-6 text-center">
                   No shards detected (standalone or unsharded deployment).

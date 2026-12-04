@@ -425,6 +425,72 @@ func (e *ExportService) ExportToFile(req ExportRequest) (*ExportResult, error) {
 		}
 	}
 
+	// Fast native MongoDB ExtJSON streaming path (MG-27)
+	if (driverLower == "mongodb" || driverLower == "mongo") && (format == "ejson" || format == "ejson_canonical" || format == "ejson_relaxed") {
+		if extStreamer, ok := drv.(driver.ExtJSONStreamer); ok {
+			canonical := format != "ejson_relaxed"
+			e.emitProgress(opID, "export", "running", 0, "Streaming MongoDB Extended JSON v2...")
+			if _, wErr := bw.WriteString("[\n"); wErr != nil {
+				return nil, wErr
+			}
+			var count int64
+			qReq := driver.QueryRequest{
+				ExecutionID:  "export-ejson-" + fmt.Sprintf("%d", time.Now().UnixNano()),
+				ConnectionID: req.ConnectionID,
+				Database:     req.Database,
+				Schema:       req.Schema,
+				SQL:          querySQL,
+			}
+			sErr := extStreamer.StreamExtJSON(ctx, qReq, canonical, func(rawExtJSON []byte) error {
+				if count >= int64(maxExportRows) {
+					return context.Canceled
+				}
+				if count > 0 {
+					if _, wErr := bw.WriteString(",\n"); wErr != nil {
+						return wErr
+					}
+				}
+				if _, wErr := bw.WriteString("  "); wErr != nil {
+					return wErr
+				}
+				if _, wErr := bw.Write(rawExtJSON); wErr != nil {
+					return wErr
+				}
+				count++
+				if count%1000 == 0 {
+					e.emitProgress(opID, "export", "running", count, fmt.Sprintf("Exported %d documents...", count))
+				}
+				return nil
+			})
+			if sErr != nil && !(sErr == context.Canceled && count >= int64(maxExportRows)) {
+				e.emitProgress(opID, "export", "error", count, sErr.Error())
+				return nil, fmt.Errorf("ExtJSON streaming failed: %w", sErr)
+			}
+			closing := "\n]\n"
+			if count == 0 {
+				closing = "]\n"
+			}
+			if _, wErr := bw.WriteString(closing); wErr != nil {
+				return nil, wErr
+			}
+			if fErr := bw.Flush(); fErr != nil {
+				return nil, fErr
+			}
+			fi, _ := f.Stat()
+			var fSize int64
+			if fi != nil {
+				fSize = fi.Size()
+			}
+			e.emitProgress(opID, "export", "done", count, fmt.Sprintf("Exported %d documents (EJSON)", count))
+			return &ExportResult{
+				RowsExported: count,
+				FileSize:     fSize,
+				ElapsedMs:    time.Since(start).Milliseconds(),
+				FilePath:     req.FilePath,
+			}, nil
+		}
+	}
+
 	var csvWriter *csv.Writer
 	var xlsxWriter *xlsxStreamWriter
 	switch format {
@@ -433,7 +499,7 @@ func (e *ExportService) ExportToFile(req ExportRequest) (*ExportResult, error) {
 		if err != nil {
 			return nil, fmt.Errorf("failed to initialize xlsx writer: %w", err)
 		}
-	case "json", "ejson", "jsonl", "ndjson", "es_bulk", "bulk_ndjson", "sql_insert", "sql", "markdown", "md":
+	case "json", "ejson", "ejson_canonical", "ejson_relaxed", "jsonl", "ndjson", "es_bulk", "bulk_ndjson", "sql_insert", "sql", "markdown", "md":
 	default:
 		delimRune := ','
 		if req.Delimiter == ";" {

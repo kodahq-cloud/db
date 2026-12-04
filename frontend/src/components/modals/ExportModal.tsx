@@ -47,6 +47,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   const [delimiter, setDelimiter] = useState<string>(',');
   const [includeHeader, setIncludeHeader] = useState<boolean>(true);
   const [useNativeCopy, setUseNativeCopy] = useState<boolean>(true);
+  const [ejsonMode, setEjsonMode] = useState<'canonical' | 'relaxed'>('canonical');
   const [filePath, setFilePath] = useState<string>('');
   const [loading, setLoading] = useState<boolean>(false);
   const [result, setResult] = useState<{ rows: number; size: number; ms: number } | null>(null);
@@ -106,13 +107,15 @@ export const ExportModal: React.FC<ExportModalProps> = ({
     setLoading(true);
 
     try {
+      const resolvedFormat =
+        format === 'ejson' ? (ejsonMode === 'relaxed' ? 'ejson_relaxed' : 'ejson_canonical') : format;
       const req: ExportRequest = {
         connectionId,
         database,
         schema,
         table,
         sql,
-        format,
+        format: resolvedFormat,
         filePath: filePath.trim(),
         delimiter,
         includeHeader,
@@ -214,6 +217,38 @@ export const ExportModal: React.FC<ExportModalProps> = ({
           </div>
 
           {/* Format-specific options */}
+          {format === 'ejson' && isMongo && (
+            <div className="rounded-lg border border-[#272932] bg-[#22242c]/50 p-3 space-y-2">
+              <div className="text-zinc-300 font-medium">Extended JSON v2 Mode</div>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setEjsonMode('canonical')}
+                  className={`rounded-md border px-2.5 py-2 text-left transition-colors cursor-pointer ${
+                    ejsonMode === 'canonical'
+                      ? 'border-emerald-500 bg-emerald-500/10 text-emerald-300'
+                      : 'border-[#2a2d3a] bg-[#191a20] text-zinc-400 hover:border-zinc-600'
+                  }`}
+                >
+                  <div className="font-semibold text-[11px]">Canonical EJSON v2</div>
+                  <div className="text-[10px] opacity-80">Lossless types ($numberInt, $numberLong, $date)</div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEjsonMode('relaxed')}
+                  className={`rounded-md border px-2.5 py-2 text-left transition-colors cursor-pointer ${
+                    ejsonMode === 'relaxed'
+                      ? 'border-emerald-500 bg-emerald-500/10 text-emerald-300'
+                      : 'border-[#2a2d3a] bg-[#191a20] text-zinc-400 hover:border-zinc-600'
+                  }`}
+                >
+                  <div className="font-semibold text-[11px]">Relaxed EJSON v2</div>
+                  <div className="text-[10px] opacity-80">Human-readable numbers &amp; ISO-8601 dates</div>
+                </button>
+              </div>
+            </div>
+          )}
+
           {format === 'sql_insert' && (activeDriver === 'mysql' || activeDriver === 'mariadb') && (
             <div className="rounded-lg border border-amber-800/40 bg-amber-950/20 px-3 py-2 text-[11px] text-amber-300">
               Note: SQL INSERT exports use {activeDriver === 'mariadb' ? 'MariaDB' : 'MySQL'} quoting and hex literals (<code className="font-mono">0x...</code>). Review flavor-specific syntax (such as MariaDB <code className="font-mono">UUID</code>/sequences or MySQL 8 defaults) before importing into a different flavor.

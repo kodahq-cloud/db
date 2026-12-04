@@ -545,3 +545,72 @@ func TestFormatTypeDistribution(t *testing.T) {
 		t.Fatalf("got %q", got)
 	}
 }
+
+func TestParseSearchIndexArgs(t *testing.T) {
+	// 1-arg object format
+	m1, err := parseSearchIndexArgs([]string{`{ "name": "vec_idx", "type": "vectorSearch", "definition": { "fields": [{ "type": "vector", "path": "embedding", "numDimensions": 1536, "similarity": "cosine" }] } }`})
+	if err != nil {
+		t.Fatalf("1-arg failed: %v", err)
+	}
+	if m1.Options == nil || m1.Options.Name == nil || *m1.Options.Name != "vec_idx" {
+		t.Fatalf("expected name vec_idx, got %+v", m1.Options)
+	}
+	if m1.Options.Type == nil || *m1.Options.Type != "vectorSearch" {
+		t.Fatalf("expected type vectorSearch, got %+v", m1.Options)
+	}
+
+	// 3-arg (name, type, definition) format
+	m3, err := parseSearchIndexArgs([]string{`"fts_idx"`, `"search"`, `{ "mappings": { "dynamic": true } }`})
+	if err != nil {
+		t.Fatalf("3-arg failed: %v", err)
+	}
+	if m3.Options == nil || m3.Options.Name == nil || *m3.Options.Name != "fts_idx" {
+		t.Fatalf("expected name fts_idx, got %+v", m3.Options)
+	}
+	if m3.Options.Type == nil || *m3.Options.Type != "search" {
+		t.Fatalf("expected type search, got %+v", m3.Options)
+	}
+
+	// Array format
+	arr, err := parseSearchIndexArray(`[{ "name": "idx1", "type": "vectorSearch", "definition": { "fields": [] } }]`)
+	if err != nil || len(arr) != 1 {
+		t.Fatalf("array parse failed: len=%d err=%v", len(arr), err)
+	}
+}
+
+func TestMongoRowStreamerAndExtJSONHelpers(t *testing.T) {
+	var _ driver.RowStreamer = (*MongoDBDriver)(nil)
+	var _ driver.ExtJSONStreamer = (*MongoDBDriver)(nil)
+
+	docs := []bson.M{
+		{"_id": primitive.NewObjectID(), "count": int32(42), "name": "alpha"},
+		{"_id": primitive.NewObjectID(), "count": int32(7), "extra": true},
+	}
+	cols := buildColumnsFromDocs(docs)
+	if len(cols) != 4 || cols[0].Name != "_id" {
+		t.Fatalf("unexpected columns: %+v", cols)
+	}
+	row := docToRow(docs[0], cols)
+	if len(row) != 4 {
+		t.Fatalf("unexpected row length: %d", len(row))
+	}
+
+	rawBytes, err := bson.Marshal(bson.D{{Key: "n", Value: int32(42)}, {Key: "big", Value: int64(9999999999)}})
+	if err != nil {
+		t.Fatalf("bson.Marshal failed: %v", err)
+	}
+	canon, err := marshalRawExtJSON(bson.Raw(rawBytes), true)
+	if err != nil {
+		t.Fatalf("canonical marshal failed: %v", err)
+	}
+	if !strings.Contains(string(canon), `"$numberInt"`) || !strings.Contains(string(canon), `"$numberLong"`) {
+		t.Fatalf("expected canonical EJSON markers, got %s", string(canon))
+	}
+	relaxed, err := marshalRawExtJSON(bson.Raw(rawBytes), false)
+	if err != nil {
+		t.Fatalf("relaxed marshal failed: %v", err)
+	}
+	if strings.Contains(string(relaxed), `"$numberInt"`) {
+		t.Fatalf("expected relaxed EJSON without $numberInt, got %s", string(relaxed))
+	}
+}

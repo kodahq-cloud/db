@@ -28,6 +28,9 @@ import { MongoInfoModal } from '../modals/MongoInfoModal';
 import { MongoGridFSModal } from '../modals/MongoGridFSModal';
 import { MongoChangeStreamModal } from '../modals/MongoChangeStreamModal';
 import { PgVectorIndexModal } from '../modals/PgVectorIndexModal';
+import { MariaDbSequenceModal } from '../modals/MariaDbSequenceModal';
+import { MySqlEventModal } from '../modals/MySqlEventModal';
+import { ClickHousePartsModal } from '../modals/ClickHousePartsModal';
 
 const ExportModal = lazy(() =>
   import('../modals/ExportModal').then((m) => ({ default: m.ExportModal }))
@@ -77,6 +80,8 @@ import {
   ShieldCheck,
   Link2,
   Unlink,
+  Power,
+  PowerOff,
 } from 'lucide-react';
 import {
   ConnectionConfig,
@@ -173,6 +178,8 @@ export const DatabaseExplorer: React.FC<DatabaseExplorerProps> = ({ onCollapse }
     removeTreeDatabase,
     treeObjects,
     setTreeObjects,
+    serverInfoByConnId,
+    setServerInfo,
     removeTreeObject,
     expandedNodes,
     toggleNode,
@@ -213,6 +220,8 @@ export const DatabaseExplorer: React.FC<DatabaseExplorerProps> = ({ onCollapse }
       removeTreeDatabase: s.removeTreeDatabase,
       treeObjects: s.treeObjects,
       setTreeObjects: s.setTreeObjects,
+      serverInfoByConnId: s.serverInfoByConnId,
+      setServerInfo: s.setServerInfo,
       removeTreeObject: s.removeTreeObject,
       expandedNodes: s.expandedNodes,
       toggleNode: s.toggleNode,
@@ -1052,6 +1061,53 @@ export const DatabaseExplorer: React.FC<DatabaseExplorerProps> = ({ onCollapse }
     availableSchemas: [],
   });
 
+  // ClickHouse Partition & Parts Modal state (CH-15)
+  const [clickhousePartsModal, setClickhousePartsModal] = useState<{
+    isOpen: boolean;
+    connectionId: string;
+    database: string;
+    table: string;
+    isReadOnly: boolean;
+  }>({
+    isOpen: false,
+    connectionId: '',
+    database: '',
+    table: '',
+    isReadOnly: false,
+  });
+
+  // MariaDB Sequence Modal state (MY-21)
+  const [mariaDbSequenceModal, setMariaDbSequenceModal] = useState<{
+    isOpen: boolean;
+    connectionId: string;
+    database: string;
+    mode: 'create' | 'alter';
+    sequenceName?: string;
+  }>({
+    isOpen: false,
+    connectionId: '',
+    database: '',
+    mode: 'create',
+  });
+
+  // MySQL / MariaDB Event Scheduler Modal state (MY-22)
+  const [mysqlEventModal, setMysqlEventModal] = useState<{
+    isOpen: boolean;
+    connectionId: string;
+    database: string;
+    driver: string;
+    isReadOnly: boolean;
+    initialEventName?: string;
+    initialTab: 'list' | 'form';
+  }>({
+    isOpen: false,
+    connectionId: '',
+    database: '',
+    driver: 'mysql',
+    isReadOnly: false,
+    initialTab: 'list',
+  });
+
   const getBackupCliTool = (drv?: string) => {
     switch (drv) {
       case 'postgres':
@@ -1577,6 +1633,13 @@ export const DatabaseExplorer: React.FC<DatabaseExplorerProps> = ({ onCollapse }
           return next;
         });
         const conn = connections.find((c) => c.id === connId);
+        if (conn?.driver === 'mysql' || conn?.driver === 'mariadb') {
+          SchemaService.GetServerInfo(connId)
+            .then((info) => {
+              setServerInfo(connId, info ?? null);
+            })
+            .catch(() => {});
+        }
         const isRedis = conn?.driver?.toLowerCase() === 'redis';
         const isElasticsearch =
           conn?.driver?.toLowerCase() === 'elasticsearch' || conn?.driver?.toLowerCase() === 'es';
@@ -4179,7 +4242,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
               ) : (
                 databases.map((dbName) => {
                   const filterLower = filterText.toLowerCase().trim();
-                  const dbCaps = getDriverCapabilities(c.driver);
+                  const dbCaps = getDriverCapabilities(c.driver, serverInfoByConnId[c.id]);
                   const isRedis = dbCaps.category === 'keyvalue';
                   const targetSchema = dbCaps.hasSeparateSchemas ? getDefaultSchema(c.driver, dbName) : dbName;
                   const schemaKey = `${c.id}:${dbName}:${targetSchema}`;
@@ -5593,9 +5656,27 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
 
                               {sequences.length > 0 && (
                                 <>
-                                  <div className="text-[10px] text-zinc-500 flex items-center gap-1 pt-1 py-0.5">
+                                  <div className="text-[10px] text-zinc-500 flex items-center gap-1 pt-1 py-0.5 group/seqhdr">
                                     <Folder className="h-2.5 w-2.5" />
-                                    <span>sequences ({sequences.length})</span>
+                                    <span className="flex-1">sequences ({sequences.length})</span>
+                                    {(c.driver === 'mariadb' || serverInfoByConnId[c.id]?.flavor === 'mariadb') && !c.isReadOnly && (
+                                      <button
+                                        type="button"
+                                        title="Create Sequence..."
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          setMariaDbSequenceModal({
+                                            isOpen: true,
+                                            connectionId: c.id,
+                                            database: dbName,
+                                            mode: 'create',
+                                          });
+                                        }}
+                                        className="opacity-0 group-hover/seqhdr:opacity-100 p-0.5 rounded hover:bg-[#252836] text-indigo-400 hover:text-indigo-300 cursor-pointer transition-opacity"
+                                      >
+                                        <Plus className="h-2.5 w-2.5" />
+                                      </button>
+                                    )}
                                   </div>
                                   {sequences.map((obj) => (
                                     <div
@@ -5700,9 +5781,29 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
 
                               {events.length > 0 && (
                                 <>
-                                  <div className="text-[10px] text-zinc-500 flex items-center gap-1 pt-1 py-0.5">
+                                  <div className="text-[10px] text-zinc-500 flex items-center gap-1 pt-1 py-0.5 group/evhdr">
                                     <Folder className="h-2.5 w-2.5" />
-                                    <span>scheduled events ({events.length})</span>
+                                    <span className="flex-1">scheduled events ({events.length})</span>
+                                    {(c.driver === 'mysql' || c.driver === 'mariadb') && (
+                                      <button
+                                        type="button"
+                                        title="Manage Scheduled Events..."
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          setMysqlEventModal({
+                                            isOpen: true,
+                                            connectionId: c.id,
+                                            database: dbName,
+                                            driver: c.driver,
+                                            isReadOnly: Boolean(c.isReadOnly),
+                                            initialTab: 'list',
+                                          });
+                                        }}
+                                        className="opacity-0 group-hover/evhdr:opacity-100 px-1 py-0.5 rounded bg-[#1b1d26] hover:bg-[#252836] text-[9px] text-cyan-400 hover:text-cyan-300 cursor-pointer transition-opacity"
+                                      >
+                                        Manage
+                                      </button>
+                                    )}
                                   </div>
                                   {events.map((obj) => (
                                     <div
@@ -7133,19 +7234,66 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
               )}
 
               {(contextMenu.connection.driver === 'mysql' || contextMenu.connection.driver === 'mariadb') && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    const connId = contextMenu.connection!.id;
-                    const db = contextMenu.database!;
-                    closeContextMenu();
-                    handleOpenCreateTableGroup(connId, db);
-                  }}
-                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group font-medium"
-                >
-                  <FolderPlus className="h-3.5 w-3.5 text-amber-400 group-hover:text-white" />
-                  <span>New Table Group...</span>
-                </button>
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const connId = contextMenu.connection!.id;
+                      const db = contextMenu.database!;
+                      closeContextMenu();
+                      handleOpenCreateTableGroup(connId, db);
+                    }}
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group font-medium"
+                  >
+                    <FolderPlus className="h-3.5 w-3.5 text-amber-400 group-hover:text-white" />
+                    <span>New Table Group...</span>
+                  </button>
+
+                  {getDriverCapabilities(contextMenu.connection.driver, serverInfoByConnId[contextMenu.connection.id]).supportsSequences &&
+                    (contextMenu.connection.driver === 'mariadb' ||
+                      serverInfoByConnId[contextMenu.connection.id]?.flavor === 'mariadb') &&
+                    !contextMenu.connection.isReadOnly && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const connId = contextMenu.connection!.id;
+                          const db = contextMenu.database!;
+                          closeContextMenu();
+                          setMariaDbSequenceModal({
+                            isOpen: true,
+                            connectionId: connId,
+                            database: db,
+                            mode: 'create',
+                          });
+                        }}
+                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group font-medium"
+                      >
+                        <Hash className="h-3.5 w-3.5 text-indigo-400 group-hover:text-white" />
+                        <span>New Sequence...</span>
+                      </button>
+                    )}
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const conn = contextMenu.connection!;
+                      const db = contextMenu.database!;
+                      closeContextMenu();
+                      setMysqlEventModal({
+                        isOpen: true,
+                        connectionId: conn.id,
+                        database: db,
+                        driver: conn.driver,
+                        isReadOnly: Boolean(conn.isReadOnly),
+                        initialTab: 'list',
+                      });
+                    }}
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group font-medium"
+                  >
+                    <Clock className="h-3.5 w-3.5 text-cyan-400 group-hover:text-white" />
+                    <span>Manage Scheduled Events...</span>
+                  </button>
+                </>
               )}
 
               <button
@@ -7502,7 +7650,8 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                     <span>Open Sequence Definition</span>
                   </button>
 
-                  {contextMenu.connection?.driver === 'mariadb' && (
+                  {(contextMenu.connection?.driver === 'mariadb' ||
+                    serverInfoByConnId[contextMenu.connection?.id || '']?.flavor === 'mariadb') && (
                     <>
                       <button
                         type="button"
@@ -7525,31 +7674,30 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                         className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
                       >
                         <Hash className="h-3.5 w-3.5 text-emerald-400 group-hover:text-white" />
-                        <span>Next Value / Alter Sequence</span>
+                        <span>Next Value</span>
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const conn = contextMenu.connection!;
-                          const db = contextMenu.database || '';
-                          const seqName = contextMenu.table!.name;
-                          closeContextMenu();
-                          const qSeq = db ? `${quoteSqlIdentifier('mariadb', db)}.${quoteSqlIdentifier('mariadb', seqName)}` : quoteSqlIdentifier('mariadb', seqName);
-                          openTab({
-                            id: `seq-alter-${Date.now()}`,
-                            type: 'worksheet',
-                            title: `alter_${seqName}.sql`,
-                            connectionId: conn.id,
-                            database: db,
-                            schema: db,
-                            content: `-- Alter or reset sequence ${seqName}\nALTER SEQUENCE ${qSeq} RESTART WITH 1;\n-- SELECT SETVAL(${qSeq}, 100, 0);\n`,
-                          });
-                        }}
-                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
-                      >
-                        <Pencil className="h-3.5 w-3.5 text-amber-400 group-hover:text-white" />
-                        <span>Alter / Reset Sequence...</span>
-                      </button>
+                      {!contextMenu.connection?.isReadOnly && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const conn = contextMenu.connection!;
+                            const db = contextMenu.database || '';
+                            const seqName = contextMenu.table!.name;
+                            closeContextMenu();
+                            setMariaDbSequenceModal({
+                              isOpen: true,
+                              connectionId: conn.id,
+                              database: db,
+                              mode: 'alter',
+                              sequenceName: seqName,
+                            });
+                          }}
+                          className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                        >
+                          <Pencil className="h-3.5 w-3.5 text-amber-400 group-hover:text-white" />
+                          <span>Alter / Reset Sequence...</span>
+                        </button>
+                      )}
                     </>
                   )}
 
@@ -7703,6 +7851,91 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                     <Clock className="h-3.5 w-3.5 text-cyan-400 group-hover:text-white" />
                     <span>Open Event Definition</span>
                   </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const conn = contextMenu.connection!;
+                      const db = contextMenu.database || 'main';
+                      const evName = contextMenu.table!.name;
+                      closeContextMenu();
+                      setMysqlEventModal({
+                        isOpen: true,
+                        connectionId: conn.id,
+                        database: db,
+                        driver: conn.driver,
+                        isReadOnly: Boolean(conn.isReadOnly),
+                        initialEventName: evName,
+                        initialTab: 'form',
+                      });
+                    }}
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                  >
+                    <Pencil className="h-3.5 w-3.5 text-amber-400 group-hover:text-white" />
+                    <span>Edit / Manage Event...</span>
+                  </button>
+
+                  {!contextMenu.connection?.isReadOnly && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const conn = contextMenu.connection!;
+                          const db = contextMenu.database || 'main';
+                          const evName = contextMenu.table!.name;
+                          const drv = conn.driver === 'mariadb' ? 'mariadb' : 'mysql';
+                          closeContextMenu();
+                          QueryService.ExecuteQuery({
+                            executionId: `enable-ev-${Date.now()}`,
+                            connectionId: conn.id,
+                            database: db,
+                            schema: db,
+                            sql: `ALTER EVENT ${quoteSqlIdentifier(drv, db)}.${quoteSqlIdentifier(drv, evName)} ENABLE;`,
+                            limit: 10,
+                            offset: 0,
+                          } as any)
+                            .then(() => {
+                              alertSuccess(`Event "${evName}" enabled.`, 'Event Enabled');
+                              handleRefreshDatabase(conn.id, db);
+                            })
+                            .catch((err: any) => alertError(err?.message || String(err), 'Enable Event Failed'));
+                        }}
+                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-emerald-300 transition-colors text-left cursor-pointer group"
+                      >
+                        <Power className="h-3.5 w-3.5 text-emerald-400 group-hover:text-white" />
+                        <span>Enable Event</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const conn = contextMenu.connection!;
+                          const db = contextMenu.database || 'main';
+                          const evName = contextMenu.table!.name;
+                          const drv = conn.driver === 'mariadb' ? 'mariadb' : 'mysql';
+                          closeContextMenu();
+                          QueryService.ExecuteQuery({
+                            executionId: `disable-ev-${Date.now()}`,
+                            connectionId: conn.id,
+                            database: db,
+                            schema: db,
+                            sql: `ALTER EVENT ${quoteSqlIdentifier(drv, db)}.${quoteSqlIdentifier(drv, evName)} DISABLE;`,
+                            limit: 10,
+                            offset: 0,
+                          } as any)
+                            .then(() => {
+                              alertSuccess(`Event "${evName}" disabled.`, 'Event Disabled');
+                              handleRefreshDatabase(conn.id, db);
+                            })
+                            .catch((err: any) => alertError(err?.message || String(err), 'Disable Event Failed'));
+                        }}
+                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-amber-300 transition-colors text-left cursor-pointer group"
+                      >
+                        <PowerOff className="h-3.5 w-3.5 text-amber-400 group-hover:text-white" />
+                        <span>Disable Event</span>
+                      </button>
+                    </>
+                  )}
 
                   <button
                     type="button"
@@ -7863,6 +8096,29 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                         : 'Edit Table Structure...'}
                     </span>
                   </button>
+
+                  {contextMenu.connection!.driver === 'clickhouse' && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const conn = contextMenu.connection!;
+                        const db = contextMenu.database || 'default';
+                        const tbl = contextMenu.table!.name;
+                        closeContextMenu();
+                        setClickhousePartsModal({
+                          isOpen: true,
+                          connectionId: conn.id,
+                          database: db,
+                          table: tbl,
+                          isReadOnly: Boolean(conn.isReadOnly),
+                        });
+                      }}
+                      className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                    >
+                      <Layers className="h-3.5 w-3.5 text-zinc-400 group-hover:text-white" />
+                      <span>Manage Partitions & Parts...</span>
+                    </button>
+                  )}
 
                   <button
                     type="button"
@@ -9143,6 +9399,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
         onClose={() => setRedisInfoModal((prev) => ({ ...prev, isOpen: false }))}
         connectionId={redisInfoModal.connectionId}
         connectionName={redisInfoModal.connectionName}
+        isReadOnly={Boolean(connections.find((c) => c.id === redisInfoModal.connectionId)?.isReadOnly)}
       />
 
       <QdrantInfoModal
@@ -9280,6 +9537,69 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
         isOpen={isWorkspaceFilterOpen}
         onClose={() => setIsWorkspaceFilterOpen(false)}
         workspace={activeWorkspace}
+      />
+
+      <ClickHousePartsModal
+        isOpen={clickhousePartsModal.isOpen}
+        onClose={() => setClickhousePartsModal((prev) => ({ ...prev, isOpen: false }))}
+        connectionId={clickhousePartsModal.connectionId}
+        database={clickhousePartsModal.database}
+        table={clickhousePartsModal.table}
+        isReadOnly={clickhousePartsModal.isReadOnly}
+      />
+
+      <MariaDbSequenceModal
+        isOpen={mariaDbSequenceModal.isOpen}
+        onClose={() => setMariaDbSequenceModal((prev) => ({ ...prev, isOpen: false }))}
+        connectionId={mariaDbSequenceModal.connectionId}
+        database={mariaDbSequenceModal.database}
+        mode={mariaDbSequenceModal.mode}
+        sequenceName={mariaDbSequenceModal.sequenceName}
+        onChanged={() => {
+          if (mariaDbSequenceModal.connectionId && mariaDbSequenceModal.database) {
+            handleRefreshDatabase(mariaDbSequenceModal.connectionId, mariaDbSequenceModal.database);
+          }
+        }}
+        onOpenInConsole={(sql) => {
+          openTab({
+            id: `console-seq-${Date.now()}`,
+            type: 'worksheet',
+            title: `${mariaDbSequenceModal.sequenceName || 'sequence'}.sql`,
+            connectionId: mariaDbSequenceModal.connectionId,
+            driver: 'mariadb',
+            database: mariaDbSequenceModal.database,
+            schema: mariaDbSequenceModal.database,
+            content: sql,
+          });
+        }}
+      />
+
+      <MySqlEventModal
+        isOpen={mysqlEventModal.isOpen}
+        onClose={() => setMysqlEventModal((prev) => ({ ...prev, isOpen: false }))}
+        connectionId={mysqlEventModal.connectionId}
+        database={mysqlEventModal.database}
+        driver={mysqlEventModal.driver}
+        isReadOnly={mysqlEventModal.isReadOnly}
+        initialEventName={mysqlEventModal.initialEventName}
+        initialTab={mysqlEventModal.initialTab}
+        onChanged={() => {
+          if (mysqlEventModal.connectionId && mysqlEventModal.database) {
+            handleRefreshDatabase(mysqlEventModal.connectionId, mysqlEventModal.database);
+          }
+        }}
+        onOpenInConsole={(sql, title) => {
+          openTab({
+            id: `console-ev-${Date.now()}`,
+            type: 'worksheet',
+            title: title || 'event.sql',
+            connectionId: mysqlEventModal.connectionId,
+            driver: mysqlEventModal.driver,
+            database: mysqlEventModal.database,
+            schema: mysqlEventModal.database,
+            content: sql,
+          });
+        }}
       />
 
       {/* SQLite Attach Database Modal (SL-20) */}

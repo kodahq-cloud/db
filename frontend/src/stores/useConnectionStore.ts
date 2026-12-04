@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { ConnectionConfig, ConnectionFolder, ObjectSummary, TableGroup } from '../types/domain';
 import { ConnectionService, WorkspaceService } from '../../bindings/koda-db/internal/services';
+import type { ServerInfo } from '../../bindings/koda-db/internal/driver/models';
 
 const LEGACY_FOLDERS_KEY = 'koda_db_connection_folders_v1';
 const LEGACY_CONN_FOLDER_MAP_KEY = 'koda_db_connection_folder_map_v1';
@@ -138,6 +139,7 @@ interface ConnectionState {
   visibleDatabases: Record<string, string[]>; // key: connId -> ['selected_db1', 'selected_db2']
   databaseTotals: Record<string, number>; // key: connId -> total db count on server
   treeObjects: Record<string, ObjectSummary[]>; // key: connId:db:schema
+  serverInfoByConnId: Record<string, ServerInfo | null>;
   expandedNodes: Record<string, boolean>;
   isLoading: boolean;
   selectedTable: string | null;
@@ -158,6 +160,7 @@ interface ConnectionState {
   getVisibleDatabases: (connId: string) => string[];
   removeTreeDatabase: (connId: string, database: string) => void;
   setTreeObjects: (key: string, objects: ObjectSummary[]) => void;
+  setServerInfo: (connId: string, info: ServerInfo | null) => void;
   removeTreeObject: (key: string, objectName: string) => void;
   toggleNode: (nodeKey: string) => void;
   setNodeExpanded: (nodeKey: string, expanded: boolean) => void;
@@ -220,6 +223,7 @@ export const useConnectionStore = create<ConnectionState>((set, get) => ({
   visibleDatabases: initialVisibleDbData.visibleDatabases,
   databaseTotals: initialVisibleDbData.databaseTotals,
   treeObjects: {},
+  serverInfoByConnId: {},
   expandedNodes: {},
   isLoading: false,
   selectedTable: null,
@@ -414,6 +418,13 @@ export const useConnectionStore = create<ConnectionState>((set, get) => ({
       },
     })),
   setSelectedTable: (table) => set({ selectedTable: table }),
+  setServerInfo: (connId, info) =>
+    set((state) => ({
+      serverInfoByConnId: {
+        ...state.serverInfoByConnId,
+        [connId]: info,
+      },
+    })),
   revealTarget: null,
   setRevealTarget: (target) => set({ revealTarget: target }),
   setLoading: (loading) => set({ isLoading: loading }),

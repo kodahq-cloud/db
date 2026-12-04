@@ -289,6 +289,11 @@ type RowStreamer interface {
 	StreamQuery(ctx context.Context, req QueryRequest, onRow func(cols []ColumnMeta, row []any) error) error
 }
 
+// ExtJSONStreamer is optionally implemented by document drivers to stream raw Extended JSON v2 documents.
+type ExtJSONStreamer interface {
+	StreamExtJSON(ctx context.Context, req QueryRequest, canonical bool, onDoc func(rawExtJSON []byte) error) error
+}
+
 // TxDriver is optionally implemented by relational SQL drivers that support explicit transactions.
 type TxDriver interface {
 	BeginTx(ctx context.Context, database string) (*sql.Tx, error)

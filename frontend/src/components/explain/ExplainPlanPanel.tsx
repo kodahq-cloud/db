@@ -351,10 +351,13 @@ function parseJsonPlan(raw: string): PlanNode | null {
       return root;
     }
 
-    // MongoDB .explain() JSON format
-    if (parsed?.queryPlanner || parsed?.executionStats || Array.isArray(parsed?.stages)) {
+    // MongoDB .explain() JSON format (find, aggregate, or sharded shards map)
+    if (parsed?.queryPlanner || parsed?.executionStats || Array.isArray(parsed?.stages) || (parsed?.shards && typeof parsed.shards === 'object')) {
       const convertMongoStage = (stage: any): PlanNode => {
-        const name = stage.stage || (stage.$cursor ? 'CURSOR' : 'STAGE');
+        const aggOp = !stage.stage && !stage.$cursor
+          ? Object.keys(stage).find((k) => k.startsWith('$'))
+          : undefined;
+        const name = stage.stage || (stage.$cursor ? 'CURSOR' : aggOp || 'STAGE');
         const idxName = stage.indexName ? ` [index: ${stage.indexName}]` : '';
         const isWarn = name === 'COLLSCAN' || (name === 'SORT' && stage.memLimit !== undefined);
         const detailParts: string[] = [];
@@ -362,6 +365,7 @@ function parseJsonPlan(raw: string): PlanNode | null {
         if (stage.indexBounds) detailParts.push(`bounds=${JSON.stringify(stage.indexBounds)}`);
         if (stage.filter) detailParts.push(`filter=${JSON.stringify(stage.filter)}`);
         if (stage.sortPattern) detailParts.push(`sort=${JSON.stringify(stage.sortPattern)}`);
+        if (aggOp && stage[aggOp] !== undefined) detailParts.push(JSON.stringify(stage[aggOp]));
 
         const children: PlanNode[] = [];
         if (stage.inputStage) children.push(convertMongoStage(stage.inputStage));
@@ -398,6 +402,23 @@ function parseJsonPlan(raw: string): PlanNode | null {
         rootChildren.push(convertMongoStage(rootStage));
       } else if (Array.isArray(parsed.stages)) {
         parsed.stages.forEach((st: any) => rootChildren.push(convertMongoStage(st)));
+      } else if (parsed.shards && typeof parsed.shards === 'object') {
+        Object.entries(parsed.shards).forEach(([shardName, shardPlan]: [string, any]) => {
+          const sStage = shardPlan?.executionStats?.executionStages || shardPlan?.winningPlan || shardPlan?.queryPlanner?.winningPlan;
+          const sChildren: PlanNode[] = [];
+          if (sStage) {
+            sChildren.push(convertMongoStage(sStage));
+          } else if (Array.isArray(shardPlan?.stages)) {
+            shardPlan.stages.forEach((st: any) => sChildren.push(convertMongoStage(st)));
+          }
+          rootChildren.push({
+            id: `mongo-${counter++}`,
+            title: `Shard: ${shardName}`,
+            actualRows: shardPlan?.executionStats?.nReturned !== undefined ? String(shardPlan.executionStats.nReturned) : undefined,
+            actualTime: shardPlan?.executionStats?.executionTimeMillis !== undefined ? `${shardPlan.executionStats.executionTimeMillis} ms` : undefined,
+            children: sChildren,
+          });
+        });
       }
 
       const rejected = parsed.queryPlanner?.rejectedPlans;
@@ -965,6 +986,91 @@ const PlanTreeNode: React.FC<{ node: PlanNode; depth?: number }> = ({ node, dept
   );
 };
 
+interface MongoExplainSummary {
+  executionTimeMillis?: number;
+  nReturned?: number;
+  totalDocsExamined?: number;
+  totalKeysExamined?: number;
+  hasCollscan: boolean;
+  hasInMemorySort: boolean;
+  usedDisk: boolean;
+  namespace?: string;
+}
+
+function extractMongoExplainSummary(rawText: string): MongoExplainSummary | null {
+  const trimmed = rawText.trim();
+  if (!trimmed.startsWith('{') && !trimmed.startsWith('[')) return null;
+  try {
+    let parsed = JSON.parse(trimmed);
+    if (Array.isArray(parsed) && parsed.length > 0) parsed = parsed[0];
+    if (!parsed || typeof parsed !== 'object') return null;
+    if (!parsed.queryPlanner && !parsed.executionStats && !Array.isArray(parsed.stages) && !parsed.shards) {
+      return null;
+    }
+
+    let hasCollscan = false;
+    let hasInMemorySort = false;
+    let usedDisk = false;
+    let executionTimeMillis: number | undefined;
+    let nReturned: number | undefined;
+    let totalDocsExamined: number | undefined;
+    let totalKeysExamined: number | undefined;
+
+    const scanStage = (st: any) => {
+      if (!st || typeof st !== 'object') return;
+      if (st.stage === 'COLLSCAN') hasCollscan = true;
+      if (st.stage === 'SORT' && st.memLimit !== undefined) hasInMemorySort = true;
+      if (st.usedDisk === true) usedDisk = true;
+      if (st.inputStage) scanStage(st.inputStage);
+      if (Array.isArray(st.inputStages)) st.inputStages.forEach(scanStage);
+      if (st.$cursor?.executionStats) accumulateExec(st.$cursor.executionStats);
+      if (st.$cursor?.queryPlanner?.winningPlan) scanStage(st.$cursor.queryPlanner.winningPlan);
+    };
+
+    const accumulateExec = (es: any) => {
+      if (!es || typeof es !== 'object') return;
+      if (typeof es.executionTimeMillis === 'number') {
+        executionTimeMillis = (executionTimeMillis ?? 0) + es.executionTimeMillis;
+      }
+      if (typeof es.nReturned === 'number') {
+        nReturned = (nReturned ?? 0) + es.nReturned;
+      }
+      if (typeof es.totalDocsExamined === 'number') {
+        totalDocsExamined = (totalDocsExamined ?? 0) + es.totalDocsExamined;
+      }
+      if (typeof es.totalKeysExamined === 'number') {
+        totalKeysExamined = (totalKeysExamined ?? 0) + es.totalKeysExamined;
+      }
+      if (es.executionStages) scanStage(es.executionStages);
+    };
+
+    if (parsed.executionStats) accumulateExec(parsed.executionStats);
+    if (parsed.queryPlanner?.winningPlan) scanStage(parsed.queryPlanner.winningPlan);
+    if (Array.isArray(parsed.stages)) parsed.stages.forEach(scanStage);
+    if (parsed.shards && typeof parsed.shards === 'object') {
+      Object.values(parsed.shards).forEach((sp: any) => {
+        if (sp?.executionStats) accumulateExec(sp.executionStats);
+        if (sp?.queryPlanner?.winningPlan) scanStage(sp.queryPlanner.winningPlan);
+        if (sp?.winningPlan) scanStage(sp.winningPlan);
+        if (Array.isArray(sp?.stages)) sp.stages.forEach(scanStage);
+      });
+    }
+
+    return {
+      executionTimeMillis,
+      nReturned,
+      totalDocsExamined,
+      totalKeysExamined,
+      hasCollscan,
+      hasInMemorySort,
+      usedDisk,
+      namespace: parsed.queryPlanner?.namespace,
+    };
+  } catch {
+    return null;
+  }
+}
+
 export const ExplainPlanPanel: React.FC<ExplainPlanPanelProps> = ({
   planText,
   planRows,
@@ -988,6 +1094,8 @@ export const ExplainPlanPanel: React.FC<ExplainPlanPanelProps> = ({
     if (xmlNodes.length > 0) return xmlNodes;
     return parseTextPlan(content);
   }, [content]);
+
+  const mongoSummary = useMemo(() => extractMongoExplainSummary(content), [content]);
 
   const handleCopy = async () => {
     if (!content) return;
@@ -1071,10 +1179,72 @@ export const ExplainPlanPanel: React.FC<ExplainPlanPanelProps> = ({
       {/* Content */}
       <div className="flex-1 overflow-auto p-4">
         {viewMode === 'visual' && parsedNodes.length > 0 ? (
-          <div className="space-y-1">
-            {parsedNodes.map((n) => (
-              <PlanTreeNode key={n.id} node={n} />
-            ))}
+          <div className="space-y-3">
+            {mongoSummary && (
+              <div className="space-y-2">
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                  <div className="rounded-lg border border-[#272932] bg-[#191a20] px-3 py-2">
+                    <div className="text-[10px] uppercase text-zinc-500">Exec Time</div>
+                    <div className="font-mono text-sm font-semibold text-zinc-100">
+                      {mongoSummary.executionTimeMillis !== undefined ? `${mongoSummary.executionTimeMillis} ms` : '—'}
+                    </div>
+                  </div>
+                  <div className="rounded-lg border border-[#272932] bg-[#191a20] px-3 py-2">
+                    <div className="text-[10px] uppercase text-zinc-500">Docs Returned</div>
+                    <div className="font-mono text-sm font-semibold text-emerald-300">
+                      {mongoSummary.nReturned ?? '—'}
+                    </div>
+                  </div>
+                  <div className="rounded-lg border border-[#272932] bg-[#191a20] px-3 py-2">
+                    <div className="text-[10px] uppercase text-zinc-500">Docs Examined</div>
+                    <div className="font-mono text-sm font-semibold text-zinc-100">
+                      {mongoSummary.totalDocsExamined ?? '—'}
+                    </div>
+                  </div>
+                  <div className="rounded-lg border border-[#272932] bg-[#191a20] px-3 py-2">
+                    <div className="text-[10px] uppercase text-zinc-500">Keys Examined</div>
+                    <div className="font-mono text-sm font-semibold text-zinc-100">
+                      {mongoSummary.totalKeysExamined ?? '—'}
+                    </div>
+                  </div>
+                  <div className="rounded-lg border border-[#272932] bg-[#191a20] px-3 py-2">
+                    <div className="text-[10px] uppercase text-zinc-500">Selectivity</div>
+                    <div className="font-mono text-sm font-semibold text-blue-300">
+                      {mongoSummary.totalDocsExamined === 0 && (mongoSummary.totalKeysExamined ?? 0) > 0
+                        ? 'COVERED'
+                        : mongoSummary.totalDocsExamined && mongoSummary.nReturned !== undefined
+                        ? `${Math.round((mongoSummary.nReturned / mongoSummary.totalDocsExamined) * 100)}%`
+                        : '—'}
+                    </div>
+                  </div>
+                </div>
+                {(mongoSummary.hasCollscan || mongoSummary.hasInMemorySort) && (
+                  <div className="flex flex-wrap gap-2">
+                    {mongoSummary.hasCollscan && (
+                      <div className="flex items-center gap-1.5 rounded-md border border-rose-500/40 bg-rose-950/30 px-2.5 py-1.5 text-[11px] text-rose-300">
+                        <AlertTriangle className="h-3.5 w-3.5 text-rose-400 shrink-0" />
+                        <span>
+                          <strong>COLLSCAN detected:</strong> Full collection scan without index. Consider adding an index on filter/sort fields.
+                        </span>
+                      </div>
+                    )}
+                    {mongoSummary.hasInMemorySort && (
+                      <div className="flex items-center gap-1.5 rounded-md border border-amber-500/40 bg-amber-950/30 px-2.5 py-1.5 text-[11px] text-amber-300">
+                        <AlertTriangle className="h-3.5 w-3.5 text-amber-400 shrink-0" />
+                        <span>
+                          <strong>In-memory SORT detected{mongoSummary.usedDisk ? ' (usedDisk: true)' : ''}:</strong> Sort could not use an index.
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+            <div className="space-y-1">
+              {parsedNodes.map((n) => (
+                <PlanTreeNode key={n.id} node={n} />
+              ))}
+            </div>
           </div>
         ) : (
           <pre className="whitespace-pre-wrap font-mono text-[12px] leading-relaxed text-zinc-300 select-text">

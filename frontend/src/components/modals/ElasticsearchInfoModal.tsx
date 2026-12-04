@@ -12,10 +12,25 @@ import {
   ArrowLeftRight,
   Ban,
   RotateCw,
+  Plus,
+  Trash2,
+  RotateCcw,
+  Eye,
 } from 'lucide-react';
 import { QueryService } from '../../../bindings/koda-db/internal/services';
 import { alertError, alertSuccess, confirmDialog } from '../../stores/useAlertStore';
 import { parseLifecyclePolicies, parseComponentTemplates, LifecyclePolicyEntry, ComponentTemplateEntry } from '../../utils/esLifecycle';
+import {
+  SnapshotEntry,
+  SnapshotStatusSummary,
+  buildListSnapshotsCommand,
+  buildCreateSnapshotCommand,
+  buildSnapshotStatusCommand,
+  buildRestoreSnapshotCommand,
+  buildDeleteSnapshotCommand,
+  parseSnapshotsList,
+  parseSnapshotStatus,
+} from '../../utils/esSnapshot';
 
 interface ElasticsearchInfoModalProps {
   isOpen: boolean;
@@ -49,6 +64,28 @@ export const ElasticsearchInfoModal: React.FC<ElasticsearchInfoModalProps> = ({
   const [selectedPolicy, setSelectedPolicy] = useState('');
   const [isOpenSearch, setIsOpenSearch] = useState(false);
   const [repos, setRepos] = useState<Array<{ name: string; type: string }>>([]);
+  const [selectedRepo, setSelectedRepo] = useState('');
+  const [snapshots, setSnapshots] = useState<SnapshotEntry[]>([]);
+  const [snapshotsLoading, setSnapshotsLoading] = useState(false);
+  const [snapshotsError, setSnapshotsError] = useState<string | null>(null);
+  const [snapshotStatus, setSnapshotStatus] = useState<SnapshotStatusSummary | null>(null);
+  const [statusLoading, setStatusLoading] = useState(false);
+
+  // Create Snapshot form
+  const [showCreateSnapshot, setShowCreateSnapshot] = useState(false);
+  const [newSnapName, setNewSnapName] = useState('');
+  const [newSnapIndices, setNewSnapIndices] = useState('');
+  const [newSnapIncludeGlobalState, setNewSnapIncludeGlobalState] = useState(true);
+  const [creatingSnapshot, setCreatingSnapshot] = useState(false);
+
+  // Restore Snapshot form
+  const [restoreTarget, setRestoreTarget] = useState<SnapshotEntry | null>(null);
+  const [restoreIndices, setRestoreIndices] = useState('');
+  const [restoreRenamePattern, setRestoreRenamePattern] = useState('');
+  const [restoreRenameReplacement, setRestoreRenameReplacement] = useState('');
+  const [restoreIncludeGlobalState, setRestoreIncludeGlobalState] = useState(false);
+  const [restoringSnapshot, setRestoringSnapshot] = useState(false);
+
   const [tasks, setTasks] = useState<Array<{ taskId: string; action: string; runningTime: string; description: string; cancellable: boolean }>>([]);
 
   // Atomic Alias Swap form
@@ -144,6 +181,7 @@ export const ElasticsearchInfoModal: React.FC<ElasticsearchInfoModalProps> = ({
             }))
           : [];
       setRepos(repoList);
+      setSelectedRepo((prev) => (repoList.some((r) => r.name === prev) ? prev : repoList[0]?.name || ''));
 
       const parsedTasks: Array<{ taskId: string; action: string; runningTime: string; description: string; cancellable: boolean }> = [];
       if (taskR?.nodes && typeof taskR.nodes === 'object') {
@@ -170,12 +208,45 @@ export const ElasticsearchInfoModal: React.FC<ElasticsearchInfoModalProps> = ({
     }
   }, [isOpen, connectionId, runRest]);
 
+  const fetchSnapshots = useCallback(
+    async (repo: string) => {
+      if (!repo) {
+        setSnapshots([]);
+        setSnapshotsError(null);
+        return;
+      }
+      setSnapshotsLoading(true);
+      setSnapshotsError(null);
+      try {
+        const res = await runRest(buildListSnapshotsCommand(repo));
+        setSnapshots(parseSnapshotsList(res));
+      } catch (err: any) {
+        setSnapshots([]);
+        setSnapshotsError(err?.message || String(err));
+      } finally {
+        setSnapshotsLoading(false);
+      }
+    },
+    [runRest]
+  );
+
   useEffect(() => {
     if (isOpen) {
       setActiveTab('overview');
+      setSnapshotStatus(null);
+      setRestoreTarget(null);
+      setShowCreateSnapshot(false);
       fetchAll();
     }
   }, [isOpen, fetchAll]);
+
+  useEffect(() => {
+    if (isOpen && activeTab === 'snapshots' && selectedRepo) {
+      setSnapshotStatus(null);
+      setRestoreTarget(null);
+      fetchSnapshots(selectedRepo);
+    }
+  }, [isOpen, activeTab, selectedRepo, fetchSnapshots]);
 
   if (!isOpen) return null;
 
@@ -227,6 +298,110 @@ export const ElasticsearchInfoModal: React.FC<ElasticsearchInfoModalProps> = ({
       await fetchAll();
     } catch (err: any) {
       alertError(err?.message || String(err), 'Failed to Cancel Task');
+    }
+  };
+
+  const handleCreateSnapshot = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isReadOnly || !selectedRepo || !newSnapName.trim()) return;
+    setCreatingSnapshot(true);
+    try {
+      const cmd = buildCreateSnapshotCommand({
+        repo: selectedRepo,
+        name: newSnapName,
+        indices: newSnapIndices,
+        includeGlobalState: newSnapIncludeGlobalState,
+        waitForCompletion: false,
+      });
+      await runRest(cmd);
+      alertSuccess(
+        `Snapshot "${newSnapName.trim()}" started in repository "${selectedRepo}".`,
+        'Snapshot Started'
+      );
+      setNewSnapName('');
+      setNewSnapIndices('');
+      setShowCreateSnapshot(false);
+      await fetchSnapshots(selectedRepo);
+    } catch (err: any) {
+      alertError(err?.message || String(err), 'Create Snapshot Failed');
+    } finally {
+      setCreatingSnapshot(false);
+    }
+  };
+
+  const handleViewSnapshotStatus = async (snapName: string) => {
+    if (!selectedRepo || !snapName) return;
+    setStatusLoading(true);
+    try {
+      const res = await runRest(buildSnapshotStatusCommand(selectedRepo, snapName));
+      const parsed = parseSnapshotStatus(res);
+      if (!parsed) {
+        alertError(`No status details returned for snapshot "${snapName}".`, 'Snapshot Status');
+        setSnapshotStatus(null);
+      } else {
+        setSnapshotStatus(parsed);
+      }
+    } catch (err: any) {
+      alertError(err?.message || String(err), 'Failed to Fetch Snapshot Status');
+    } finally {
+      setStatusLoading(false);
+    }
+  };
+
+  const handleOpenRestore = (snap: SnapshotEntry) => {
+    if (isReadOnly) return;
+    setRestoreTarget(snap);
+    setRestoreIndices('');
+    setRestoreRenamePattern('');
+    setRestoreRenameReplacement('');
+    setRestoreIncludeGlobalState(false);
+  };
+
+  const handleRestoreSnapshot = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isReadOnly || !selectedRepo || !restoreTarget) return;
+    setRestoringSnapshot(true);
+    try {
+      const cmd = buildRestoreSnapshotCommand({
+        repo: selectedRepo,
+        name: restoreTarget.snapshot,
+        indices: restoreIndices,
+        renamePattern: restoreRenamePattern,
+        renameReplacement: restoreRenameReplacement,
+        includeGlobalState: restoreIncludeGlobalState,
+      });
+      await runRest(cmd);
+      alertSuccess(
+        `Restore initiated for snapshot "${restoreTarget.snapshot}" from "${selectedRepo}".`,
+        'Snapshot Restore Started'
+      );
+      setRestoreTarget(null);
+      await fetchSnapshots(selectedRepo);
+      onAliasesChanged?.();
+    } catch (err: any) {
+      alertError(err?.message || String(err), 'Restore Snapshot Failed');
+    } finally {
+      setRestoringSnapshot(false);
+    }
+  };
+
+  const handleDeleteSnapshot = async (snapName: string) => {
+    if (isReadOnly || !selectedRepo) return;
+    const ok = await confirmDialog({
+      title: 'Delete Snapshot',
+      message: `Permanently delete snapshot "${snapName}" from repository "${selectedRepo}"?`,
+      confirmLabel: 'Delete Snapshot',
+      isDanger: true,
+    });
+    if (!ok) return;
+    try {
+      await runRest(buildDeleteSnapshotCommand(selectedRepo, snapName));
+      alertSuccess(`Snapshot "${snapName}" deleted from "${selectedRepo}".`, 'Snapshot Deleted');
+      if (snapshotStatus?.snapshot === snapName) setSnapshotStatus(null);
+      if (restoreTarget?.snapshot === snapName) setRestoreTarget(null);
+      await fetchSnapshots(selectedRepo);
+    } catch (err: any) {
+      alertError(err?.message || String(err), 'Delete Snapshot Failed');
     }
   };
 
@@ -639,32 +814,360 @@ export const ElasticsearchInfoModal: React.FC<ElasticsearchInfoModalProps> = ({
             </div>
           )}
           {activeTab === 'snapshots' && (
-            <div className="space-y-3">
-              <div className="text-[11px] text-zinc-400">
-                Registered Snapshot Repositories (<code className="text-blue-300">GET /_snapshot</code>)
+            <div className="space-y-4">
+              {/* Repository selector & actions bar */}
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#282b36] bg-[#14151b] p-3">
+                <div className="flex items-center gap-2">
+                  <span className="text-[11px] text-zinc-400">Repository:</span>
+                  {repos.length === 0 ? (
+                    <span className="text-[11px] text-zinc-500">None registered (GET /_snapshot)</span>
+                  ) : (
+                    <select
+                      value={selectedRepo}
+                      onChange={(e) => setSelectedRepo(e.target.value)}
+                      className="rounded bg-[#1b1c22] border border-[#2d303d] px-2.5 py-1 text-zinc-100 font-mono text-[11px]"
+                    >
+                      {repos.map((r) => (
+                        <option key={r.name} value={r.name}>
+                          {r.name} ({r.type})
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                  {selectedRepo && (
+                    <button
+                      type="button"
+                      onClick={() => fetchSnapshots(selectedRepo)}
+                      disabled={snapshotsLoading}
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded bg-[#222530] hover:bg-[#2a2e3c] text-zinc-300 border border-[#323645] text-[11px] cursor-pointer disabled:opacity-50"
+                      title="Refresh snapshots in selected repository"
+                    >
+                      <RefreshCw className={`h-3 w-3 ${snapshotsLoading ? 'animate-spin' : ''}`} />
+                      <span>Refresh</span>
+                    </button>
+                  )}
+                </div>
+
+                {!isReadOnly && selectedRepo && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowCreateSnapshot((v) => !v);
+                      if (!newSnapName) {
+                        const ts = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+                        setNewSnapName(`snap-${ts}`);
+                      }
+                    }}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 text-[11px] font-medium cursor-pointer"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>Create Snapshot</span>
+                  </button>
+                )}
               </div>
+
+              {/* Create Snapshot form */}
+              {!isReadOnly && showCreateSnapshot && selectedRepo && (
+                <form
+                  onSubmit={handleCreateSnapshot}
+                  className="rounded-lg border border-emerald-500/30 bg-[#14151b] p-3 space-y-2.5"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-semibold text-emerald-300">
+                      Create Snapshot in <code className="text-zinc-200">{selectedRepo}</code>{' '}
+                      <span className="text-zinc-500 font-normal">(wait_for_completion=false)</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setShowCreateSnapshot(false)}
+                      className="text-zinc-400 hover:text-zinc-200 text-[11px] cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                    <input
+                      type="text"
+                      required
+                      placeholder="Snapshot name (e.g. snap-20261204)"
+                      value={newSnapName}
+                      onChange={(e) => setNewSnapName(e.target.value)}
+                      className="rounded bg-[#1b1c22] border border-[#2d303d] px-2.5 py-1.5 text-zinc-100 font-mono text-[11px]"
+                    />
+                    <input
+                      type="text"
+                      placeholder="Indices (optional, e.g. logs-*,orders — blank = all)"
+                      value={newSnapIndices}
+                      onChange={(e) => setNewSnapIndices(e.target.value)}
+                      className="rounded bg-[#1b1c22] border border-[#2d303d] px-2.5 py-1.5 text-zinc-100 font-mono text-[11px]"
+                    />
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <label className="inline-flex items-center gap-1.5 text-[11px] text-zinc-300 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={newSnapIncludeGlobalState}
+                        onChange={(e) => setNewSnapIncludeGlobalState(e.target.checked)}
+                        className="accent-emerald-500"
+                      />
+                      <span>Include global cluster state</span>
+                    </label>
+                    <button
+                      type="submit"
+                      disabled={creatingSnapshot || !newSnapName.trim()}
+                      className="px-3 py-1.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-medium text-[11px] cursor-pointer disabled:opacity-50"
+                    >
+                      {creatingSnapshot ? 'Starting...' : 'Start Snapshot'}
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              {/* Restore Snapshot form */}
+              {!isReadOnly && restoreTarget && selectedRepo && (
+                <form
+                  onSubmit={handleRestoreSnapshot}
+                  className="rounded-lg border border-blue-500/30 bg-[#14151b] p-3 space-y-2.5"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-semibold text-blue-300">
+                      Restore Snapshot <code className="text-zinc-100">{restoreTarget.snapshot}</code>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setRestoreTarget(null)}
+                      className="text-zinc-400 hover:text-zinc-200 text-[11px] cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+                    <input
+                      type="text"
+                      placeholder="Indices (optional, blank = all in snapshot)"
+                      value={restoreIndices}
+                      onChange={(e) => setRestoreIndices(e.target.value)}
+                      className="rounded bg-[#1b1c22] border border-[#2d303d] px-2.5 py-1.5 text-zinc-100 font-mono text-[11px]"
+                    />
+                    <input
+                      type="text"
+                      placeholder="Rename pattern (regex, e.g. (.+))"
+                      value={restoreRenamePattern}
+                      onChange={(e) => setRestoreRenamePattern(e.target.value)}
+                      className="rounded bg-[#1b1c22] border border-[#2d303d] px-2.5 py-1.5 text-zinc-100 font-mono text-[11px]"
+                    />
+                    <input
+                      type="text"
+                      placeholder="Rename replacement (e.g. restored-$1)"
+                      value={restoreRenameReplacement}
+                      onChange={(e) => setRestoreRenameReplacement(e.target.value)}
+                      className="rounded bg-[#1b1c22] border border-[#2d303d] px-2.5 py-1.5 text-zinc-100 font-mono text-[11px]"
+                    />
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <label className="inline-flex items-center gap-1.5 text-[11px] text-zinc-300 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={restoreIncludeGlobalState}
+                        onChange={(e) => setRestoreIncludeGlobalState(e.target.checked)}
+                        className="accent-blue-500"
+                      />
+                      <span>Include global cluster state</span>
+                    </label>
+                    <button
+                      type="submit"
+                      disabled={restoringSnapshot}
+                      className="px-3 py-1.5 rounded bg-blue-600 hover:bg-blue-500 text-white font-medium text-[11px] cursor-pointer disabled:opacity-50"
+                    >
+                      {restoringSnapshot ? 'Restoring...' : 'Restore Snapshot'}
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              {/* Snapshot Status / Progress card */}
+              {(statusLoading || snapshotStatus) && (
+                <div className="rounded-lg border border-[#282b36] bg-[#14151b] p-3 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-semibold text-zinc-200">
+                      Snapshot Status:{' '}
+                      <code className="text-cyan-300">{snapshotStatus?.snapshot || '...'}</code>
+                    </span>
+                    <div className="flex items-center gap-2">
+                      {snapshotStatus && (
+                        <button
+                          type="button"
+                          onClick={() => handleViewSnapshotStatus(snapshotStatus.snapshot)}
+                          disabled={statusLoading}
+                          className="text-[11px] text-blue-300 hover:text-blue-200 cursor-pointer"
+                        >
+                          Refresh Status
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setSnapshotStatus(null)}
+                        className="text-[11px] text-zinc-400 hover:text-zinc-200 cursor-pointer"
+                      >
+                        Close
+                      </button>
+                    </div>
+                  </div>
+                  {statusLoading && !snapshotStatus ? (
+                    <div className="text-[11px] text-zinc-400">Loading snapshot status...</div>
+                  ) : (
+                    snapshotStatus && (
+                      <div className="space-y-2 text-[11px]">
+                        <div className="flex flex-wrap items-center gap-3 font-mono">
+                          <span className="px-2 py-0.5 rounded bg-blue-500/15 text-blue-300 border border-blue-500/30">
+                            {snapshotStatus.state}
+                          </span>
+                          <span className="text-zinc-300">
+                            Shards: {snapshotStatus.shardsDone}/{snapshotStatus.shardsTotal}
+                            {snapshotStatus.shardsFailed > 0 && (
+                              <span className="text-rose-400 ml-1">
+                                ({snapshotStatus.shardsFailed} failed)
+                              </span>
+                            )}
+                          </span>
+                          {snapshotStatus.bytesTotal > 0 && (
+                            <span className="text-zinc-400">
+                              Bytes: {(snapshotStatus.bytesProcessed / (1024 * 1024)).toFixed(1)} MB /{' '}
+                              {(snapshotStatus.bytesTotal / (1024 * 1024)).toFixed(1)} MB
+                            </span>
+                          )}
+                          {snapshotStatus.percent !== null && (
+                            <span className="text-emerald-300 font-semibold">
+                              {snapshotStatus.percent}%
+                            </span>
+                          )}
+                        </div>
+                        {snapshotStatus.percent !== null && (
+                          <div className="w-full h-1.5 rounded-full bg-[#232630] overflow-hidden">
+                            <div
+                              className="h-full bg-emerald-500 transition-all"
+                              style={{ width: `${snapshotStatus.percent}%` }}
+                            />
+                          </div>
+                        )}
+                      </div>
+                    )
+                  )}
+                </div>
+              )}
+
+              {/* Snapshots Error */}
+              {snapshotsError && (
+                <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-[11px] text-rose-300 font-mono">
+                  {snapshotsError}
+                </div>
+              )}
+
+              {/* Snapshots Table */}
               <div className="rounded-lg border border-[#282b36] overflow-hidden">
                 <table className="w-full text-left border-collapse">
                   <thead className="bg-[#14151b] text-zinc-400 border-b border-[#282b36] text-[11px]">
                     <tr>
-                      <th className="py-2 px-3">Repository Name</th>
-                      <th className="py-2 px-3">Type</th>
+                      <th className="py-2 px-3">Snapshot</th>
+                      <th className="py-2 px-3">State</th>
+                      <th className="py-2 px-3">Started</th>
+                      <th className="py-2 px-3">Duration</th>
+                      <th className="py-2 px-3">Version</th>
+                      <th className="py-2 px-3">Indices</th>
+                      <th className="py-2 px-3 text-right">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#232630] font-mono text-[11px]">
                     {repos.length === 0 ? (
                       <tr>
-                        <td colSpan={2} className="py-6 text-center text-zinc-500 font-sans">
+                        <td colSpan={7} className="py-6 text-center text-zinc-500 font-sans">
                           No snapshot repositories registered on this cluster
                         </td>
                       </tr>
+                    ) : snapshotsLoading ? (
+                      <tr>
+                        <td colSpan={7} className="py-6 text-center text-zinc-400 font-sans">
+                          Loading snapshots for "{selectedRepo}"...
+                        </td>
+                      </tr>
+                    ) : snapshots.length === 0 ? (
+                      <tr>
+                        <td colSpan={7} className="py-6 text-center text-zinc-500 font-sans">
+                          No snapshots found in repository "{selectedRepo}"
+                        </td>
+                      </tr>
                     ) : (
-                      repos.map((r) => (
-                        <tr key={r.name} className="hover:bg-[#222530]/60">
-                          <td className="py-2 px-3 text-zinc-100 font-medium">{r.name}</td>
-                          <td className="py-2 px-3 text-amber-300">{r.type}</td>
-                        </tr>
-                      ))
+                      snapshots.map((s) => {
+                        const stateCls =
+                          s.state === 'SUCCESS'
+                            ? 'text-emerald-300 bg-emerald-500/15 border-emerald-500/30'
+                            : s.state === 'IN_PROGRESS'
+                            ? 'text-blue-300 bg-blue-500/15 border-blue-500/30'
+                            : s.state === 'PARTIAL'
+                            ? 'text-amber-300 bg-amber-500/15 border-amber-500/30'
+                            : 'text-rose-300 bg-rose-500/15 border-rose-500/30';
+                        return (
+                          <tr key={s.uuid || s.snapshot} className="hover:bg-[#222530]/60">
+                            <td className="py-2 px-3 text-zinc-100 font-medium" title={s.uuid || s.snapshot}>
+                              {s.snapshot}
+                            </td>
+                            <td className="py-2 px-3">
+                              <span className={`px-1.5 py-0.5 rounded border text-[10px] ${stateCls}`}>
+                                {s.state}
+                              </span>
+                            </td>
+                            <td className="py-2 px-3 text-zinc-400 font-sans">
+                              {s.startTime ? new Date(s.startTime).toLocaleString() : '-'}
+                            </td>
+                            <td className="py-2 px-3 text-amber-300">{s.durationFormatted}</td>
+                            <td className="py-2 px-3 text-zinc-400">{s.version || '-'}</td>
+                            <td
+                              className="py-2 px-3 text-zinc-300 max-w-[180px] truncate"
+                              title={s.indices.join(', ')}
+                            >
+                              {s.indices.length > 0
+                                ? `${s.indices.length} (${s.indices.slice(0, 3).join(', ')}${
+                                    s.indices.length > 3 ? ', ...' : ''
+                                  })`
+                                : '0'}
+                            </td>
+                            <td className="py-2 px-3 text-right">
+                              <div className="inline-flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  onClick={() => handleViewSnapshotStatus(s.snapshot)}
+                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#222530] hover:bg-[#2c3040] text-zinc-200 border border-[#323645] text-[10px] cursor-pointer"
+                                  title="View snapshot status / progress"
+                                >
+                                  <Eye className="h-3 w-3" />
+                                  <span>Status</span>
+                                </button>
+                                {!isReadOnly && (
+                                  <>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleOpenRestore(s)}
+                                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-600/20 hover:bg-blue-600/30 text-blue-300 border border-blue-500/30 text-[10px] cursor-pointer"
+                                      title="Restore snapshot"
+                                    >
+                                      <RotateCcw className="h-3 w-3" />
+                                      <span>Restore</span>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleDeleteSnapshot(s.snapshot)}
+                                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 border border-rose-500/30 text-[10px] cursor-pointer"
+                                      title="Delete snapshot"
+                                    >
+                                      <Trash2 className="h-3 w-3" />
+                                    </button>
+                                  </>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })
                     )}
                   </tbody>
                 </table>

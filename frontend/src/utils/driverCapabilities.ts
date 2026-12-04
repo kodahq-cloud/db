@@ -1,3 +1,5 @@
+import type { ServerInfo } from '../../bindings/koda-db/internal/driver/models';
+
 export type DriverCategory =
   | 'relational'
   | 'olap'
@@ -345,12 +347,40 @@ const CAPABILITY_MAP: Record<string, DriverCapabilities> = {
   },
 };
 
-export function getDriverCapabilities(driver?: string | null): DriverCapabilities {
+export function getDriverCapabilities(
+  driver?: string | null,
+  serverInfo?: ServerInfo | null
+): DriverCapabilities {
   const key = (driver || '').toLowerCase().trim();
   if (key === 'es') return CAPABILITY_MAP.elasticsearch;
   if (key === 'mongo') return CAPABILITY_MAP.mongodb;
   if (key === 'sqlserver') return CAPABILITY_MAP.mssql;
-  return CAPABILITY_MAP[key] || DEFAULT_RELATIONAL;
+
+  const base = CAPABILITY_MAP[key] || DEFAULT_RELATIONAL;
+  if (!serverInfo || (key !== 'mysql' && key !== 'mariadb')) {
+    return base;
+  }
+
+  const flavor = (serverInfo.flavor || '').toLowerCase();
+  if (flavor === 'mariadb') {
+    const supportsSeq =
+      typeof serverInfo.supportsSequences === 'boolean'
+        ? serverInfo.supportsSequences
+        : serverInfo.major > 10 || (serverInfo.major === 10 && serverInfo.minor >= 3);
+    return {
+      ...CAPABILITY_MAP.mariadb,
+      supportsSequences: supportsSeq,
+    };
+  }
+
+  if (flavor === 'mysql' || flavor === 'percona' || flavor === 'aurora' || flavor === 'tidb') {
+    return {
+      ...CAPABILITY_MAP.mysql,
+      supportsSequences: Boolean(serverInfo.supportsSequences),
+    };
+  }
+
+  return base;
 }
 
 export function isClickHouseDriver(driver?: string | null): boolean {

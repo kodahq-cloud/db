@@ -176,6 +176,8 @@ func (m *MongoDBDriver) ListObjects(ctx context.Context, database, schema string
 					engine = "capped"
 				} else if _, ok := optsMap["timeseries"]; ok {
 					engine = "timeseries"
+				} else if _, ok := optsMap["clusteredIndex"]; ok {
+					engine = "clustered"
 				}
 			}
 		}

@@ -1864,6 +1864,7 @@ func IsReadOnlySafeMongoQuery(stmt string) bool {
 		"deleteone", "deletemany", "remove",
 		"drop", "dropdatabase", "createcollection", "createview",
 		"createindex", "dropindex", "dropindexes", "hideindex", "unhideindex",
+		"createsearchindex", "createsearchindexes", "updatesearchindex", "dropsearchindex",
 		"renamecollection", "bulkwrite",
 		"createuser", "updateuser", "dropuser", "createrole", "droprole",
 		"killop",
@@ -1886,7 +1887,7 @@ func IsReadOnlySafeMongoQuery(stmt string) bool {
 	// Known read-only collection/db methods
 	for _, readMethod := range []string{
 		"find", "findone", "countdocuments", "estimateddocumentcount",
-		"count", "distinct", "getindexes", "stats", "validate",
+		"count", "distinct", "getindexes", "getsearchindexes", "stats", "validate",
 		"getcollectionnames", "getcollectioninfos", "version",
 		"serverstatus", "currentop", "listcommands",
 		"getusers", "getroles", "getname",

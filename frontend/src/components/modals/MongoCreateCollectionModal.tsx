@@ -27,7 +27,11 @@ export const MongoCreateCollectionModal: React.FC<MongoCreateCollectionModalProp
   const [tsTimeField, setTsTimeField] = useState('timestamp');
   const [tsMetaField, setTsMetaField] = useState('metadata');
   const [tsGranularity, setTsGranularity] = useState<'seconds' | 'minutes' | 'hours'>('seconds');
+  const [tsBucketMaxSpan, setTsBucketMaxSpan] = useState('');
+  const [tsBucketRounding, setTsBucketRounding] = useState('');
+  const [expireAfterSeconds, setExpireAfterSeconds] = useState('');
   const [clusteredIndex, setClusteredIndex] = useState(false);
+  const [clusteredIndexName, setClusteredIndexName] = useState('');
   const [collationLocale, setCollationLocale] = useState('');
   const [validatorJson, setValidatorJson] = useState('');
   const [viewOn, setViewOn] = useState('');
@@ -50,11 +54,20 @@ export const MongoCreateCollectionModal: React.FC<MongoCreateCollectionModalProp
       opts.timeseries = {
         timeField: tsTimeField.trim() || 'timestamp',
         ...(tsMetaField.trim() ? { metaField: tsMetaField.trim() } : {}),
-        granularity: tsGranularity,
+        ...(tsBucketMaxSpan.trim() ? { bucketMaxSpanSeconds: Number(tsBucketMaxSpan.trim()) } : {}),
+        ...(tsBucketRounding.trim() ? { bucketRoundingSeconds: Number(tsBucketRounding.trim()) } : {}),
+        ...(tsBucketMaxSpan.trim() ? {} : { granularity: tsGranularity }),
       };
     }
+    if (expireAfterSeconds.trim() && (kind === 'timeseries' || clusteredIndex)) {
+      opts.expireAfterSeconds = Number(expireAfterSeconds.trim());
+    }
     if (clusteredIndex) {
-      opts.clusteredIndex = { key: { _id: 1 }, unique: true };
+      opts.clusteredIndex = {
+        key: { _id: 1 },
+        unique: true,
+        ...(clusteredIndexName.trim() ? { name: clusteredIndexName.trim() } : {}),
+      };
     }
     if (collationLocale.trim()) {
       opts.collation = { locale: collationLocale.trim() };
@@ -70,7 +83,7 @@ export const MongoCreateCollectionModal: React.FC<MongoCreateCollectionModalProp
       return `db.createCollection(${JSON.stringify(cleanName)});`;
     }
     return `db.createCollection(${JSON.stringify(cleanName)}, ${JSON.stringify(opts, null, 2)});`;
-  }, [name, kind, cappedSizeMB, cappedMaxDocs, tsTimeField, tsMetaField, tsGranularity, clusteredIndex, collationLocale, validatorJson, viewOn, viewPipeline]);
+  }, [name, kind, cappedSizeMB, cappedMaxDocs, tsTimeField, tsMetaField, tsGranularity, tsBucketMaxSpan, tsBucketRounding, expireAfterSeconds, clusteredIndex, clusteredIndexName, collationLocale, validatorJson, viewOn, viewPipeline]);
 
   if (!isOpen) return null;
 
@@ -177,36 +190,74 @@ export const MongoCreateCollectionModal: React.FC<MongoCreateCollectionModalProp
           )}
 
           {kind === 'timeseries' && (
-            <div className="grid grid-cols-3 gap-3 rounded-lg border border-[#252834] bg-[#101218] p-3">
-              <div>
-                <label className="block text-zinc-400 mb-1">timeField *</label>
-                <input
-                  type="text"
-                  value={tsTimeField}
-                  onChange={(e) => setTsTimeField(e.target.value)}
-                  className="w-full rounded-md border border-[#2a2d3a] bg-[#0d0e13] px-2.5 py-1.5 text-zinc-100 outline-none"
-                />
+            <div className="space-y-3 rounded-lg border border-[#252834] bg-[#101218] p-3">
+              <div className="grid grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-zinc-400 mb-1">timeField *</label>
+                  <input
+                    type="text"
+                    value={tsTimeField}
+                    onChange={(e) => setTsTimeField(e.target.value)}
+                    className="w-full rounded-md border border-[#2a2d3a] bg-[#0d0e13] px-2.5 py-1.5 text-zinc-100 outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-zinc-400 mb-1">metaField</label>
+                  <input
+                    type="text"
+                    value={tsMetaField}
+                    onChange={(e) => setTsMetaField(e.target.value)}
+                    className="w-full rounded-md border border-[#2a2d3a] bg-[#0d0e13] px-2.5 py-1.5 text-zinc-100 outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-zinc-400 mb-1">Granularity</label>
+                  <select
+                    value={tsGranularity}
+                    disabled={Boolean(tsBucketMaxSpan.trim())}
+                    onChange={(e) => setTsGranularity(e.target.value as any)}
+                    className="w-full rounded-md border border-[#2a2d3a] bg-[#0d0e13] px-2.5 py-1.5 text-zinc-100 outline-none disabled:opacity-50"
+                  >
+                    <option value="seconds">seconds</option>
+                    <option value="minutes">minutes</option>
+                    <option value="hours">hours</option>
+                  </select>
+                </div>
               </div>
-              <div>
-                <label className="block text-zinc-400 mb-1">metaField</label>
-                <input
-                  type="text"
-                  value={tsMetaField}
-                  onChange={(e) => setTsMetaField(e.target.value)}
-                  className="w-full rounded-md border border-[#2a2d3a] bg-[#0d0e13] px-2.5 py-1.5 text-zinc-100 outline-none"
-                />
-              </div>
-              <div>
-                <label className="block text-zinc-400 mb-1">Granularity</label>
-                <select
-                  value={tsGranularity}
-                  onChange={(e) => setTsGranularity(e.target.value as any)}
-                  className="w-full rounded-md border border-[#2a2d3a] bg-[#0d0e13] px-2.5 py-1.5 text-zinc-100 outline-none"
-                >
-                  <option value="seconds">seconds</option>
-                  <option value="minutes">minutes</option>
-                  <option value="hours">hours</option>
-                </select>
+              <div className="grid grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-zinc-400 mb-1">bucketMaxSpanSeconds</label>
+                  <input
+                    type="number"
+                    min={1}
+                    value={tsBucketMaxSpan}
+                    onChange={(e) => setTsBucketMaxSpan(e.target.value)}
+                    placeholder="optional (6.3+)"
+                    className="w-full rounded-md border border-[#2a2d3a] bg-[#0d0e13] px-2.5 py-1.5 text-zinc-100 outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-zinc-400 mb-1">bucketRoundingSeconds</label>
+                  <input
+                    type="number"
+                    min={1}
+                    value={tsBucketRounding}
+                    onChange={(e) => setTsBucketRounding(e.target.value)}
+                    placeholder="optional (6.3+)"
+                    className="w-full rounded-md border border-[#2a2d3a] bg-[#0d0e13] px-2.5 py-1.5 text-zinc-100 outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-zinc-400 mb-1">expireAfterSeconds (TTL)</label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={expireAfterSeconds}
+                    onChange={(e) => setExpireAfterSeconds(e.target.value)}
+                    placeholder="optional"
+                    className="w-full rounded-md border border-[#2a2d3a] bg-[#0d0e13] px-2.5 py-1.5 text-zinc-100 outline-none"
+                  />
+                </div>
               </div>
             </div>
           )}
@@ -258,6 +309,34 @@ export const MongoCreateCollectionModal: React.FC<MongoCreateCollectionModalProp
                   </label>
                 </div>
               </div>
+
+              {clusteredIndex && (
+                <div className="grid grid-cols-2 gap-3 rounded-lg border border-[#252834] bg-[#101218] p-3">
+                  <div>
+                    <label className="block text-zinc-400 mb-1">Clustered Index Name (Optional)</label>
+                    <input
+                      type="text"
+                      value={clusteredIndexName}
+                      onChange={(e) => setClusteredIndexName(e.target.value)}
+                      placeholder="default: _id_"
+                      className="w-full rounded-md border border-[#2a2d3a] bg-[#0d0e13] px-2.5 py-1.5 text-zinc-100 outline-none"
+                    />
+                  </div>
+                  {kind !== 'timeseries' && (
+                    <div>
+                      <label className="block text-zinc-400 mb-1">expireAfterSeconds (TTL, Optional)</label>
+                      <input
+                        type="number"
+                        min={0}
+                        value={expireAfterSeconds}
+                        onChange={(e) => setExpireAfterSeconds(e.target.value)}
+                        placeholder="optional"
+                        className="w-full rounded-md border border-[#2a2d3a] bg-[#0d0e13] px-2.5 py-1.5 text-zinc-100 outline-none"
+                      />
+                    </div>
+                  )}
+                </div>
+              )}
 
               <div>
                 <label className="block text-zinc-400 mb-1">JSON Schema Validator (Optional)</label>
