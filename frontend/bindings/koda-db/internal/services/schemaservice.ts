@@ -38,6 +38,14 @@ export function CheckBackupToolStatus(driverName: string, mode: string, filePath
     return $Call.ByID(1984572260, driverName, mode, filePath, customPath);
 }
 
+/**
+ * CleanupConnectionStreams cancels and removes all active MongoDB Change Streams
+ * and Redis Pub/Sub subscriptions for a connection.
+ */
+export function CleanupConnectionStreams(connectionID: string): $CancellablePromise<void> {
+    return $Call.ByID(2636295947, connectionID);
+}
+
 export function CompareSchemas(srcConnID: string, srcDB: string, srcSchema: string, dstConnID: string, dstDB: string, dstSchema: string): $CancellablePromise<$models.SchemaDiffResult | null> {
     return $Call.ByID(2294379927, srcConnID, srcDB, srcSchema, dstConnID, dstDB, dstSchema);
 }
@@ -63,6 +71,13 @@ export function DownloadBackupTool(driverName: string, mode: string): $Cancellab
  */
 export function DownloadQdrantSnapshot(connectionID: string, collectionName: string, snapshotName: string, savePath: string): $CancellablePromise<number> {
     return $Call.ByID(3307688904, connectionID, collectionName, snapshotName, savePath);
+}
+
+/**
+ * DropDatabase closes cached DHub pools for the target database and drops it on supported drivers.
+ */
+export function DropDatabase(connectionID: string, database: string, closeExistingConnections: boolean): $CancellablePromise<void> {
+    return $Call.ByID(3838550302, connectionID, database, closeExistingConnections);
 }
 
 export function GetCachedSchema(connectionID: string, database: string, schema: string): $CancellablePromise<store$0.CachedObject[] | null> {
@@ -149,6 +164,22 @@ export function MongoGridFSUpload(connectionID: string, database: string, bucket
     return $Call.ByID(1241010372, connectionID, database, bucketPrefix, localFilePath);
 }
 
+/**
+ * PublishRedisMessage publishes a message to a Redis Pub/Sub channel.
+ * Blocked when the connection is configured as read-only.
+ */
+export function PublishRedisMessage(connectionID: string, channel: string, payload: string): $CancellablePromise<number> {
+    return $Call.ByID(4023437267, connectionID, channel, payload);
+}
+
+/**
+ * RebuildSqliteTable applies the SQLite 12-step table rebuild transactionally
+ * (foreign_key_check + rollback). Returns indexes/triggers that could not be recreated.
+ */
+export function RebuildSqliteTable(connectionID: string, database: string, table: string, newCreateSQL: string, columnMap: { [_ in string]?: string } | null): $CancellablePromise<string[] | null> {
+    return $Call.ByID(3021438243, connectionID, database, table, newCreateSQL, columnMap);
+}
+
 export function RefreshSchema(connectionID: string, database: string, schema: string): $CancellablePromise<string> {
     return $Call.ByID(4206916750, connectionID, database, schema);
 }
@@ -180,10 +211,26 @@ export function StartMongoChangeStream(connectionID: string, database: string, c
 }
 
 /**
+ * StartRedisPubSub opens a dedicated Redis Pub/Sub subscription for the given channels
+ * and/or glob patterns and emits "redis:pubsub:message" Wails events for each message.
+ * Allowed on read-only connections because subscribing is passive.
+ */
+export function StartRedisPubSub(connectionID: string, channels: string[] | null, patterns: string[] | null, streamID: string): $CancellablePromise<void> {
+    return $Call.ByID(984223742, connectionID, channels, patterns, streamID);
+}
+
+/**
  * StopMongoChangeStream cancels an active MongoDB Change Stream by streamID.
  */
 export function StopMongoChangeStream(streamID: string): $CancellablePromise<void> {
     return $Call.ByID(1876294006, streamID);
+}
+
+/**
+ * StopRedisPubSub cancels and closes an active Redis Pub/Sub subscription by streamID.
+ */
+export function StopRedisPubSub(streamID: string): $CancellablePromise<void> {
+    return $Call.ByID(321076262, streamID);
 }
 
 /**

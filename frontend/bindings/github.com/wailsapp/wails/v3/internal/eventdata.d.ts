@@ -18,6 +18,7 @@ declare module "@wailsio/runtime" {
             "export:progress": app$0.ExportProgressEvent;
             "mongo:changestream": any;
             "query:status": app$0.QueryStatusEvent;
+            "redis:pubsub:message": any;
             "restore:progress": app$0.BackupProgressEvent;
             "schema:sync": app$0.SchemaSyncEvent;
             "update:progress": app$0.UpdateProgressEvent;

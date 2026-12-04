@@ -114,6 +114,11 @@ export interface IndexMeta {
      */
     "includedColumns"?: string[] | null;
     "filter"?: string;
+
+    /**
+     * PostgreSQL index details.
+     */
+    "ownedByConstraint"?: boolean;
 }
 
 export interface ObjectSummary {
@@ -271,6 +276,10 @@ export interface TableStructure {
     "sortingKey"?: string;
     "primaryKeyExpr"?: string;
     "partitionKey"?: string;
+    "partitionOf"?: string;
+    "partitionBound"?: string;
+    "isUnlogged"?: boolean;
+    "constraintDefs"?: string[] | null;
     "samplingKey"?: string;
     "tableTtl"?: string;
     "settings"?: string;

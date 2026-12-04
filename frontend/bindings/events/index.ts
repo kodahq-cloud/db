@@ -39,6 +39,11 @@ export const MongoChangestream = "mongo:changestream";
 export const QueryStatus = "query:status";
 
 /**
+ * Name of the custom event "redis:pubsub:message".
+ */
+export const RedisPubsubMessage = "redis:pubsub:message";
+
+/**
  * Name of the custom event "restore:progress".
  */
 export const RestoreProgress = "restore:progress";
