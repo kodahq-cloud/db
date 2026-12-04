@@ -9,6 +9,7 @@ import (
 	"math"
 	"math/big"
 	"net"
+	"path/filepath"
 	"reflect"
 	"strconv"
 	"strings"
@@ -199,6 +200,14 @@ type mockRedisServer struct {
 	modules       []string
 	moduleListErr string
 	clusterSlots  []mockClusterSlot
+	pubsubSubs    map[net.Conn]*mockPubSubSub
+}
+
+type mockPubSubSub struct {
+	conn     net.Conn
+	writeMu  sync.Mutex
+	channels map[string]bool
+	patterns map[string]bool
 }
 
 func newMockRedisServer(t *testing.T) *mockRedisServer {
@@ -211,7 +220,8 @@ func newMockRedisServer(t *testing.T) *mockRedisServer {
 		ln:    ln,
 		lists: make(map[string][]string),
 		types: make(map[string]string),
-		kv:    make(map[string]string),
+		kv:         make(map[string]string),
+		pubsubSubs: make(map[net.Conn]*mockPubSubSub),
 	}
 	go s.serve()
 	t.Cleanup(func() { _ = ln.Close() })
@@ -277,7 +287,12 @@ func readRESPCommand(r *bufio.Reader) ([]string, error) {
 }
 
 func (s *mockRedisServer) handleConn(c net.Conn) {
-	defer c.Close()
+	defer func() {
+		s.mu.Lock()
+		delete(s.pubsubSubs, c)
+		s.mu.Unlock()
+		c.Close()
+	}()
 	r := bufio.NewReader(c)
 	inMulti := false
 	queuedCount := 0
@@ -496,6 +511,126 @@ func (s *mockRedisServer) handleConn(c net.Conn) {
 			} else {
 				_, _ = c.Write([]byte(":0\r\n"))
 			}
+		case "SUBSCRIBE":
+			s.mu.Lock()
+			sub := s.pubsubSubs[c]
+			if sub == nil {
+				sub = &mockPubSubSub{
+					conn:     c,
+					channels: make(map[string]bool),
+					patterns: make(map[string]bool),
+				}
+				s.pubsubSubs[c] = sub
+			}
+			for _, ch := range args[1:] {
+				sub.channels[ch] = true
+			}
+			total := len(sub.channels) + len(sub.patterns)
+			s.mu.Unlock()
+			sub.writeMu.Lock()
+			for _, ch := range args[1:] {
+				_, _ = fmt.Fprintf(c, "*3\r\n$9\r\nsubscribe\r\n$%d\r\n%s\r\n:%d\r\n", len(ch), ch, total)
+			}
+			sub.writeMu.Unlock()
+		case "PSUBSCRIBE":
+			s.mu.Lock()
+			sub := s.pubsubSubs[c]
+			if sub == nil {
+				sub = &mockPubSubSub{
+					conn:     c,
+					channels: make(map[string]bool),
+					patterns: make(map[string]bool),
+				}
+				s.pubsubSubs[c] = sub
+			}
+			for _, pat := range args[1:] {
+				sub.patterns[pat] = true
+			}
+			total := len(sub.channels) + len(sub.patterns)
+			s.mu.Unlock()
+			sub.writeMu.Lock()
+			for _, pat := range args[1:] {
+				_, _ = fmt.Fprintf(c, "*3\r\n$10\r\npsubscribe\r\n$%d\r\n%s\r\n:%d\r\n", len(pat), pat, total)
+			}
+			sub.writeMu.Unlock()
+		case "UNSUBSCRIBE":
+			s.mu.Lock()
+			sub := s.pubsubSubs[c]
+			if sub != nil {
+				if len(args) == 1 {
+					sub.channels = make(map[string]bool)
+				} else {
+					for _, ch := range args[1:] {
+						delete(sub.channels, ch)
+					}
+				}
+			}
+			s.mu.Unlock()
+			if sub != nil {
+				sub.writeMu.Lock()
+				for _, ch := range args[1:] {
+					_, _ = fmt.Fprintf(c, "*3\r\n$11\r\nunsubscribe\r\n$%d\r\n%s\r\n:0\r\n", len(ch), ch)
+				}
+				sub.writeMu.Unlock()
+			}
+		case "PUNSUBSCRIBE":
+			s.mu.Lock()
+			sub := s.pubsubSubs[c]
+			if sub != nil {
+				if len(args) == 1 {
+					sub.patterns = make(map[string]bool)
+				} else {
+					for _, pat := range args[1:] {
+						delete(sub.patterns, pat)
+					}
+				}
+			}
+			s.mu.Unlock()
+			if sub != nil {
+				sub.writeMu.Lock()
+				for _, pat := range args[1:] {
+					_, _ = fmt.Fprintf(c, "*3\r\n$12\r\npunsubscribe\r\n$%d\r\n%s\r\n:0\r\n", len(pat), pat)
+				}
+				sub.writeMu.Unlock()
+			}
+		case "PUBLISH":
+			if len(args) < 3 {
+				_, _ = c.Write([]byte("-ERR wrong number of arguments for 'publish' command\r\n"))
+				continue
+			}
+			ch := args[1]
+			payload := args[2]
+			var delivered int
+			type delivery struct {
+				sub     *mockPubSubSub
+				pattern string
+			}
+			var deliveries []delivery
+			s.mu.Lock()
+			for _, sub := range s.pubsubSubs {
+				if sub.channels[ch] {
+					deliveries = append(deliveries, delivery{sub: sub})
+				}
+				for pat := range sub.patterns {
+					if matched, _ := filepath.Match(pat, ch); matched {
+						deliveries = append(deliveries, delivery{sub: sub, pattern: pat})
+					}
+				}
+			}
+			s.mu.Unlock()
+			for _, d := range deliveries {
+				d.sub.writeMu.Lock()
+				if d.pattern != "" {
+					_, _ = fmt.Fprintf(d.sub.conn, "*4\r\n$8\r\npmessage\r\n$%d\r\n%s\r\n$%d\r\n%s\r\n$%d\r\n%s\r\n",
+						len(d.pattern), d.pattern, len(ch), ch, len(payload), payload)
+				} else {
+					_, _ = fmt.Fprintf(d.sub.conn, "*3\r\n$7\r\nmessage\r\n$%d\r\n%s\r\n$%d\r\n%s\r\n",
+						len(ch), ch, len(payload), payload)
+				}
+				d.sub.writeMu.Unlock()
+				delivered++
+			}
+			_, _ = fmt.Fprintf(c, ":%d\r\n", delivered)
 		default:
 			_, _ = c.Write([]byte("+OK\r\n"))
 		}
@@ -1394,6 +1529,122 @@ func TestRedisUniversalOptionsSentinelAndReadOnly(t *testing.T) {
 	})
 	if err == nil || !strings.Contains(err.Error(), "read-only") {
 		t.Fatalf("expected read-only error, got: %v", err)
+	}
+}
+
+func TestRedisPubSubLifecycle(t *testing.T) {
+	srv := newMockRedisServer(t)
+
+	drv, err := NewRedisDriverWithOptions(&goredis.Options{
+		Addr:     srv.addr(),
+		PoolSize: 2,
+	}, false)
+	if err != nil {
+		t.Fatalf("NewRedisDriverWithOptions: %v", err)
+	}
+	defer drv.Close()
+
+	received := make(chan PubSubMessage, 8)
+	sub, err := drv.SubscribePubSub(
+		context.Background(),
+		[]string{"alerts"},
+		[]string{"events:*"},
+		func(msg PubSubMessage) {
+			received <- msg
+		},
+	)
+	if err != nil {
+		t.Fatalf("SubscribePubSub: %v", err)
+	}
+
+	// Publish to pattern-matched channel.
+	count, err := drv.Publish(context.Background(), "events:login", `{"user":"budi"}`)
+	if err != nil {
+		t.Fatalf("Publish(events:login): %v", err)
+	}
+	if count != 1 {
+		t.Fatalf("Publish(events:login) delivered = %d, want 1", count)
+	}
+
+	select {
+	case msg := <-received:
+		if msg.Channel != "events:login" {
+			t.Errorf("Channel = %q, want events:login", msg.Channel)
+		}
+		if msg.Pattern != "events:*" {
+			t.Errorf("Pattern = %q, want events:*", msg.Pattern)
+		}
+		if msg.Payload != `{"user":"budi"}` {
+			t.Errorf("Payload = %q, want %q", msg.Payload, `{"user":"budi"}`)
+		}
+		if msg.Timestamp == "" {
+			t.Error("expected non-empty Timestamp")
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("timed out waiting for pattern pub/sub message")
+	}
+
+	// Publish to exact channel.
+	count, err = drv.Publish(context.Background(), "alerts", "disk-full")
+	if err != nil {
+		t.Fatalf("Publish(alerts): %v", err)
+	}
+	if count != 1 {
+		t.Fatalf("Publish(alerts) delivered = %d, want 1", count)
+	}
+
+	select {
+	case msg := <-received:
+		if msg.Channel != "alerts" || msg.Pattern != "" || msg.Payload != "disk-full" {
+			t.Errorf("unexpected exact channel message: %+v", msg)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("timed out waiting for exact pub/sub message")
+	}
+
+	// Regular pooled commands must still work unaffected while Pub/Sub is active.
+	if err := drv.Ping(context.Background()); err != nil {
+		t.Fatalf("Ping while PubSub active: %v", err)
+	}
+
+	// Close must stop the reader goroutine cleanly without leaking.
+	if err := sub.Close(); err != nil {
+		t.Fatalf("sub.Close(): %v", err)
+	}
+	select {
+	case <-sub.Done():
+	case <-time.After(2 * time.Second):
+		t.Fatal("timed out waiting for PubSubSubscription.Done() after Close()")
+	}
+}
+
+func TestRedisPubSubReadOnlyAndValidation(t *testing.T) {
+	srv := newMockRedisServer(t)
+
+	roDrv, err := NewRedisDriverWithOptions(&goredis.Options{
+		Addr:     srv.addr(),
+		PoolSize: 2,
+	}, true)
+	if err != nil {
+		t.Fatalf("NewRedisDriverWithOptions: %v", err)
+	}
+	defer roDrv.Close()
+
+	// Subscribe/PSubscribe is passive and allowed on read-only connections.
+	sub, err := roDrv.SubscribePubSub(context.Background(), nil, []string{"events:*"}, nil)
+	if err != nil {
+		t.Fatalf("SubscribePubSub on read-only connection failed: %v", err)
+	}
+	defer sub.Close()
+
+	// Empty channels + patterns must be rejected.
+	if _, err := roDrv.SubscribePubSub(context.Background(), nil, []string{"   "}, nil); err == nil {
+		t.Fatal("expected error when both channels and patterns are empty")
+	}
+
+	// Publish must be blocked on read-only connections.
+	if _, err := roDrv.Publish(context.Background(), "events:login", "hello"); err == nil || !strings.Contains(err.Error(), "read-only") {
+		t.Fatalf("expected read-only error on Publish, got: %v", err)
 	}
 }
 

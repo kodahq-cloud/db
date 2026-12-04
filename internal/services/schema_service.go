@@ -28,6 +28,7 @@ type SchemaService struct {
 	mu           sync.Mutex
 	runningOps   map[string]context.CancelFunc
 	mongoStreams map[string]*mongoStreamEntry
+	redisPubSubs map[string]*redisPubSubEntry
 }
 
 func NewSchemaService(s *store.LocalStore, sm *manager.SessionManager, appGetter func() *application.App) *SchemaService {
@@ -37,6 +38,7 @@ func NewSchemaService(s *store.LocalStore, sm *manager.SessionManager, appGetter
 		appGetter:    appGetter,
 		runningOps:   make(map[string]context.CancelFunc),
 		mongoStreams: make(map[string]*mongoStreamEntry),
+		redisPubSubs: make(map[string]*redisPubSubEntry),
 	}
 }
 
@@ -89,7 +91,8 @@ func (s *SchemaService) unregisterMongoStream(streamID string, entry *mongoStrea
 	}
 }
 
-// CleanupConnectionStreams cancels and removes all active MongoDB Change Streams for a connection.
+// CleanupConnectionStreams cancels and removes all active MongoDB Change Streams
+// and Redis Pub/Sub subscriptions for a connection.
 func (s *SchemaService) CleanupConnectionStreams(connectionID string) {
 	s.mu.Lock()
 	var cancels []context.CancelFunc
@@ -101,10 +104,22 @@ func (s *SchemaService) CleanupConnectionStreams(connectionID string) {
 			delete(s.mongoStreams, streamID)
 		}
 	}
+	var pubSubStops []func() error
+	for streamID, entry := range s.redisPubSubs {
+		if entry != nil && entry.connectionID == connectionID {
+			if entry.stop != nil {
+				pubSubStops = append(pubSubStops, entry.stop)
+			}
+			delete(s.redisPubSubs, streamID)
+		}
+	}
 	s.mu.Unlock()
 
 	for _, cancel := range cancels {
 		cancel()
+	}
+	for _, stop := range pubSubStops {
+		_ = stop()
 	}
 }
 

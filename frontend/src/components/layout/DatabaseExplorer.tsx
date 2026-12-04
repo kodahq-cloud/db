@@ -4,6 +4,13 @@ import { useConnectionStore } from '../../stores/useConnectionStore';
 import { quoteSqlIdentifier } from '../../utils/sqlIdentifier';
 import { sqliteSequenceCheckSql, sqliteTruncateSql } from '../../utils/sqliteSql';
 import { quoteRedisArg } from '../../utils/redisQuote';
+import {
+  buildRedisKeyTree,
+  parseRedisScanRows,
+  REDIS_NAMESPACE_DELIMITERS,
+  RedisNamespaceDelimiter,
+  RedisTreeNode,
+} from '../../utils/redisNamespace';
 import { getDriverCapabilities, getDefaultDatabase, getDefaultSchema } from '../../utils/driverCapabilities';
 import { useWorkbenchStore } from '../../stores/useWorkbenchStore';
 import { useSettingsStore } from '../../stores/useSettingsStore';
@@ -15,6 +22,8 @@ import { Popover } from '../common/Popover';
 import { RedisAddKeyModal } from '../modals/RedisAddKeyModal';
 import { RedisFlushModal } from '../modals/RedisFlushModal';
 import { RedisInfoModal } from '../modals/RedisInfoModal';
+import { RedisPubSubModal } from '../modals/RedisPubSubModal';
+import { RedisStreamJsonModal } from '../modals/RedisStreamJsonModal';
 import { QdrantInfoModal } from '../modals/QdrantInfoModal';
 import { QdrantBatchOpsModal } from '../modals/QdrantBatchOpsModal';
 import { QdrantCloneModal } from '../modals/QdrantCloneModal';
@@ -44,6 +53,9 @@ import {
   FolderOpen,
   FolderPlus,
   FolderInput,
+  FolderTree,
+  List,
+  Loader2,
   Table,
   Eye,
   ChevronRight,
@@ -304,6 +316,20 @@ export const DatabaseExplorer: React.FC<DatabaseExplorerProps> = ({ onCollapse }
     connectionId: string;
     connectionName: string;
   }>({ isOpen: false, connectionId: '', connectionName: '' });
+  const [redisPubSubModal, setRedisPubSubModal] = useState<{
+    isOpen: boolean;
+    connectionId: string;
+    connectionName: string;
+    isReadOnly: boolean;
+  }>({ isOpen: false, connectionId: '', connectionName: '', isReadOnly: false });
+  const [redisStreamJsonModal, setRedisStreamJsonModal] = useState<{
+    isOpen: boolean;
+    connectionId: string;
+    database: string;
+    keyName: string;
+    keyType: string;
+    isReadOnly: boolean;
+  }>({ isOpen: false, connectionId: '', database: 'db0', keyName: '', keyType: 'stream', isReadOnly: false });
   const [pgVectorIndexModal, setPgVectorIndexModal] = useState<{
     isOpen: boolean;
     connectionId: string;
@@ -381,6 +407,236 @@ export const DatabaseExplorer: React.FC<DatabaseExplorerProps> = ({ onCollapse }
   const [esAliasesByConn, setEsAliasesByConn] = useState<Record<string, Record<string, string[]>>>({});
   const [showESSystemIndicesByConn, setShowESSystemIndicesByConn] = useState<Record<string, boolean>>({});
   const [esSystemIndicesByConn, setEsSystemIndicesByConn] = useState<Record<string, ObjectSummary[]>>({});
+
+  // RD-19: Redis Namespace Tree View & SCAN Cursor Pagination
+  const [redisViewModeByConn, setRedisViewModeByConn] = useState<Record<string, 'tree' | 'flat'>>(() => {
+    try {
+      const raw = localStorage.getItem('dhub_redis_view_mode');
+      return raw ? JSON.parse(raw) : {};
+    } catch {
+      return {};
+    }
+  });
+  const [redisDelimiterByConn, setRedisDelimiterByConn] = useState<Record<string, RedisNamespaceDelimiter>>(() => {
+    try {
+      const raw = localStorage.getItem('dhub_redis_delimiter');
+      return raw ? JSON.parse(raw) : {};
+    } catch {
+      return {};
+    }
+  });
+  const [redisScanState, setRedisScanState] = useState<
+    Record<string, { cursor: string; hasMore: boolean; totalDbSize?: number; loading?: boolean }>
+  >({});
+
+  const toggleRedisViewMode = React.useCallback((connId: string) => {
+    setRedisViewModeByConn((prev) => {
+      const current = prev[connId] ?? 'tree';
+      const next: Record<string, 'tree' | 'flat'> = { ...prev, [connId]: current === 'tree' ? 'flat' : 'tree' };
+      try {
+        localStorage.setItem('dhub_redis_view_mode', JSON.stringify(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  }, []);
+
+  const cycleRedisDelimiter = React.useCallback((connId: string) => {
+    setRedisDelimiterByConn((prev) => {
+      const current = prev[connId] ?? ':';
+      const idx = REDIS_NAMESPACE_DELIMITERS.indexOf(current);
+      const nextDelim = REDIS_NAMESPACE_DELIMITERS[(idx + 1) % REDIS_NAMESPACE_DELIMITERS.length];
+      const next = { ...prev, [connId]: nextDelim };
+      try {
+        localStorage.setItem('dhub_redis_delimiter', JSON.stringify(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  }, []);
+
+  const formatRedisTtlComment = (ttlSeconds: number): string => {
+    if (!Number.isFinite(ttlSeconds) || ttlSeconds === -1) return 'no ttl';
+    if (ttlSeconds === -2) return 'expired';
+    if (ttlSeconds < 60) return `ttl: ${ttlSeconds}s`;
+    if (ttlSeconds < 3600) {
+      const m = Math.floor(ttlSeconds / 60);
+      const s = ttlSeconds % 60;
+      return s > 0 ? `ttl: ${m}m${s}s` : `ttl: ${m}m`;
+    }
+    const h = Math.floor(ttlSeconds / 3600);
+    const m = Math.floor((ttlSeconds % 3600) / 60);
+    return m > 0 ? `ttl: ${h}h${m}m` : `ttl: ${h}h`;
+  };
+
+  const initRedisScanState = React.useCallback(
+    async (connId: string, dbName: string, schemaKey: string, loadedCount: number) => {
+      if (loadedCount < 1000) {
+        setRedisScanState((prev) => ({
+          ...prev,
+          [schemaKey]: { cursor: '0', hasMore: false, totalDbSize: loadedCount, loading: false },
+        }));
+        return;
+      }
+      setRedisScanState((prev) => ({
+        ...prev,
+        [schemaKey]: { cursor: '0', hasMore: true, loading: false },
+      }));
+      try {
+        const res = await QueryService.ExecuteQuery({
+          executionId: `redis-dbsize-${Date.now()}`,
+          connectionId: connId,
+          database: dbName,
+          schema: dbName,
+          sql: 'DBSIZE',
+          limit: 1,
+          offset: 0,
+        } as any);
+        const rawSize = Number(res?.rows?.[0]?.[0]);
+        if (Number.isFinite(rawSize) && rawSize >= 0) {
+          setRedisScanState((prev) => ({
+            ...prev,
+            [schemaKey]: {
+              ...(prev[schemaKey] || { cursor: '0', loading: false }),
+              totalDbSize: rawSize,
+              hasMore: rawSize > loadedCount,
+            },
+          }));
+        }
+      } catch {
+        // ignore DBSIZE failures; keep hasMore: true since 1000 keys were returned
+      }
+    },
+    []
+  );
+
+  const handleLoadMoreRedisKeys = React.useCallback(
+    async (connId: string, dbName: string) => {
+      const schemaKey = `${connId}:${dbName}:${dbName}`;
+      const curState = redisScanState[schemaKey];
+      if (curState?.loading) return;
+
+      setRedisScanState((prev) => ({
+        ...prev,
+        [schemaKey]: {
+          ...(prev[schemaKey] || { cursor: '0', hasMore: true }),
+          loading: true,
+        },
+      }));
+
+      try {
+        const existingObjects = useConnectionStore.getState().treeObjects[schemaKey] || [];
+        const seen = new Set(existingObjects.map((o) => o.name));
+        const newKeys: string[] = [];
+        let cursor = curState?.cursor || '0';
+
+        // Advance SCAN up to 5 pages per click until we collect at least 200 new keys or cursor wraps to 0
+        for (let attempt = 0; attempt < 5; attempt++) {
+          const scanRes = await QueryService.ExecuteQuery({
+            executionId: `redis-scan-more-${Date.now()}-${attempt}`,
+            connectionId: connId,
+            database: dbName,
+            schema: dbName,
+            sql: `SCAN ${cursor} MATCH * COUNT 500`,
+            limit: 1000,
+            offset: 0,
+          } as any);
+          if (scanRes?.error) {
+            throw new Error(scanRes.error);
+          }
+          const page = parseRedisScanRows(scanRes?.rows);
+          for (const k of page.keys) {
+            if (!seen.has(k)) {
+              seen.add(k);
+              newKeys.push(k);
+            }
+          }
+          cursor = page.nextCursor;
+          if (cursor === '0' || newKeys.length >= 200) {
+            break;
+          }
+        }
+
+        const newObjects: ObjectSummary[] = [];
+        const BATCH_SIZE = 50;
+        for (let i = 0; i < newKeys.length; i += BATCH_SIZE) {
+          const batch = newKeys.slice(i, i + BATCH_SIZE);
+          const cmds = batch
+            .flatMap((k) => {
+              const qk = quoteRedisArg(k);
+              return [`TYPE ${qk}`, `TTL ${qk}`];
+            })
+            .join('\n');
+
+          let stmtResults: any[] = [];
+          try {
+            const metaRes = await QueryService.ExecuteQuery({
+              executionId: `redis-scan-meta-${Date.now()}-${i}`,
+              connectionId: connId,
+              database: dbName,
+              schema: dbName,
+              sql: cmds,
+              limit: 100,
+              offset: 0,
+            } as any);
+            stmtResults = metaRes?.results || [];
+          } catch {
+            // fallback to default string type if metadata batch fails
+          }
+
+          for (let j = 0; j < batch.length; j++) {
+            const keyName = batch[j];
+            const typeStmt = stmtResults[j * 2];
+            const ttlStmt = stmtResults[j * 2 + 1];
+            const keyType =
+              typeStmt && !typeStmt.error && typeStmt.rows?.[0]?.[0]
+                ? String(typeStmt.rows[0][0])
+                : 'string';
+            const rawTtl =
+              ttlStmt && !ttlStmt.error && ttlStmt.rows?.[0]?.[0] !== undefined
+                ? Number(ttlStmt.rows[0][0])
+                : -1;
+            newObjects.push({
+              schema: dbName,
+              name: keyName,
+              type: keyType,
+              rowEstimate: 1,
+              comment: formatRedisTtlComment(rawTtl),
+            });
+          }
+        }
+
+        if (newObjects.length > 0) {
+          const merged = [...existingObjects, ...newObjects].sort((a, b) =>
+            a.name.localeCompare(b.name)
+          );
+          setTreeObjects(schemaKey, merged);
+        }
+
+        setRedisScanState((prev) => ({
+          ...prev,
+          [schemaKey]: {
+            ...(prev[schemaKey] || {}),
+            cursor,
+            hasMore: cursor !== '0',
+            loading: false,
+          },
+        }));
+      } catch (err: any) {
+        alertError(err?.message || String(err), 'Failed to Load More Redis Keys');
+        setRedisScanState((prev) => ({
+          ...prev,
+          [schemaKey]: {
+            ...(prev[schemaKey] || { cursor: '0', hasMore: true }),
+            loading: false,
+          },
+        }));
+      }
+    },
+    [redisScanState, setTreeObjects, alertError]
+  );
 
   const fetchESAliases = React.useCallback(async (connId: string) => {
     try {
@@ -1773,6 +2029,9 @@ export const DatabaseExplorer: React.FC<DatabaseExplorerProps> = ({ onCollapse }
         try {
           const objects = (await SchemaService.GetObjects(connId, dbName, targetSchema)) ?? [];
           setTreeObjects(schemaKey, objects as any);
+          if (conn?.driver?.toLowerCase() === 'redis') {
+            void initRedisScanState(connId, dbName, schemaKey, objects.length);
+          }
         } catch (e) {
           console.error(`Failed to load objects for ${dbName}:`, e);
         }
@@ -2285,6 +2544,9 @@ export const DatabaseExplorer: React.FC<DatabaseExplorerProps> = ({ onCollapse }
     try {
       const objects = (await SchemaService.GetObjects(connId, dbName, targetSchema)) ?? [];
       setTreeObjects(schemaKey, objects as any);
+      if (conn?.driver?.toLowerCase() === 'redis') {
+        void initRedisScanState(connId, dbName, schemaKey, objects.length);
+      }
       if (conn?.driver === 'qdrant') {
         fetchQdrantAliases(connId);
       }
@@ -5130,8 +5392,9 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                                 ? views.filter((v) => !dbAssignments[v.name] || !validGroupIds.has(dbAssignments[v.name]))
                                 : views;
 
-                              const renderFlatObjectRow = (obj: ObjectSummary, isView: boolean) => {
+                              const renderFlatObjectRow = (obj: ObjectSummary, isView: boolean, displayName?: string) => {
                                 const objDragId = `${c.id}:${dbName}:${obj.name}`;
+                                const labelText = displayName ?? obj.name;
                                 return (
                                   <div
                                     key={obj.name}
@@ -5197,7 +5460,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                                     ) : (
                                       <Table className="h-3 w-3 shrink-0 text-emerald-400" />
                                     )}
-                                    <span className="truncate">{obj.name}</span>
+                                    <span className="truncate">{labelText}</span>
                                     {c.driver === 'mongodb' && obj.engine === 'capped' && (
                                       <span className="ml-auto text-[9px] font-mono px-1 rounded bg-amber-950/60 border border-amber-500/30 text-amber-300 uppercase shrink-0">
                                         Capped
@@ -5492,6 +5755,42 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                                       )}
                                       {c.driver === 'redis' || c.driver === 'qdrant' || c.driver === 'elasticsearch' ? (
                                         <div className="flex items-center gap-0.5">
+                                          {c.driver === 'redis' && (
+                                            <>
+                                              {(redisViewModeByConn[c.id] ?? 'tree') === 'tree' && (
+                                                <button
+                                                  type="button"
+                                                  onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    cycleRedisDelimiter(c.id);
+                                                  }}
+                                                  className="px-1 py-0 rounded text-[9px] font-mono text-zinc-400 hover:text-amber-300 hover:bg-[#2c303c] transition-colors cursor-pointer"
+                                                  title={`Namespace delimiter: "${redisDelimiterByConn[c.id] ?? ':'}" (click to cycle :, /, ., -)`}
+                                                >
+                                                  {redisDelimiterByConn[c.id] ?? ':'}
+                                                </button>
+                                              )}
+                                              <button
+                                                type="button"
+                                                onClick={(e) => {
+                                                  e.stopPropagation();
+                                                  toggleRedisViewMode(c.id);
+                                                }}
+                                                className="p-0.5 rounded text-zinc-400 hover:text-amber-300 hover:bg-[#2c303c] transition-colors cursor-pointer"
+                                                title={
+                                                  (redisViewModeByConn[c.id] ?? 'tree') === 'tree'
+                                                    ? 'Switch to Flat Key List'
+                                                    : 'Switch to Namespace Tree View'
+                                                }
+                                              >
+                                                {(redisViewModeByConn[c.id] ?? 'tree') === 'tree' ? (
+                                                  <FolderTree className="h-2.5 w-2.5 text-amber-400" />
+                                                ) : (
+                                                  <List className="h-2.5 w-2.5" />
+                                                )}
+                                              </button>
+                                            </>
+                                          )}
                                           <button
                                             type="button"
                                             onClick={(e) => {
@@ -5536,7 +5835,88 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                                       )}
                                     </div>
                                   </div>
-                                  {ungroupedTables.map((obj) => renderFlatObjectRow(obj, false))}
+                                  {c.driver === 'redis' && (redisViewModeByConn[c.id] ?? 'tree') === 'tree'
+                                    ? (() => {
+                                        const delim = redisDelimiterByConn[c.id] ?? ':';
+                                        const redisTree = buildRedisKeyTree(ungroupedTables, { delimiter: delim });
+                                        const renderRedisNode = (node: RedisTreeNode): React.ReactNode => {
+                                          if (node.kind === 'key') {
+                                            return renderFlatObjectRow(node.object, false, node.name);
+                                          }
+                                          const nsKey = `redis-ns:${c.id}:${dbName}:${delim}:${node.prefix}`;
+                                          const isNsExpanded = !!expandedNodes[nsKey] || !!filterLower;
+                                          return (
+                                            <div key={`folder:${node.prefix}`}>
+                                              <div
+                                                onClick={(e) => {
+                                                  e.stopPropagation();
+                                                  toggleNode(nsKey);
+                                                }}
+                                                title={`${node.prefix}${delim}* (${node.keyCount} keys)`}
+                                                className="flex items-center gap-1 px-1.5 py-0.5 rounded cursor-pointer hover:bg-[#22242c] text-zinc-300 hover:text-white group/ns"
+                                              >
+                                                {isNsExpanded ? (
+                                                  <ChevronDown className="h-3 w-3 shrink-0 text-zinc-500" />
+                                                ) : (
+                                                  <ChevronRight className="h-3 w-3 shrink-0 text-zinc-500" />
+                                                )}
+                                                {isNsExpanded ? (
+                                                  <FolderOpen className="h-3 w-3 shrink-0 text-amber-400/90" />
+                                                ) : (
+                                                  <Folder className="h-3 w-3 shrink-0 text-amber-400/80" />
+                                                )}
+                                                <span className="truncate text-[11px]">{node.name}</span>
+                                                <span className="ml-auto text-[9px] font-mono text-zinc-500 shrink-0">
+                                                  {node.keyCount}
+                                                </span>
+                                              </div>
+                                              {isNsExpanded && (
+                                                <div className="pl-2.5 ml-1.5 border-l border-[#2a2d36]">
+                                                  {node.children.map((child) => renderRedisNode(child))}
+                                                </div>
+                                              )}
+                                            </div>
+                                          );
+                                        };
+                                        return redisTree.map((node) => renderRedisNode(node));
+                                      })()
+                                    : ungroupedTables.map((obj) => renderFlatObjectRow(obj, false))}
+
+                                  {c.driver === 'redis' &&
+                                    (() => {
+                                      const scanState = redisScanState[schemaKey];
+                                      const showLoadMore =
+                                        scanState?.hasMore ||
+                                        (allObjects.length >= 1000 && scanState?.hasMore !== false);
+                                      if (!showLoadMore) return null;
+                                      return (
+                                        <button
+                                          type="button"
+                                          disabled={!!scanState?.loading}
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            handleLoadMoreRedisKeys(c.id, dbName);
+                                          }}
+                                          className="w-full mt-1 mb-0.5 flex items-center justify-center gap-1.5 px-2 py-1 rounded text-[10px] font-medium bg-[#1d2028] hover:bg-[#272a35] text-amber-300/90 hover:text-amber-200 border border-[#2c303c] disabled:opacity-60 cursor-pointer transition-colors"
+                                          title="Scan next batch of Redis keys using SCAN cursor"
+                                        >
+                                          {scanState?.loading ? (
+                                            <Loader2 className="h-3 w-3 animate-spin" />
+                                          ) : (
+                                            <RefreshCw className="h-2.5 w-2.5" />
+                                          )}
+                                          <span>
+                                            {scanState?.loading
+                                              ? 'Scanning keys...'
+                                              : `Load More Keys (${allObjects.length.toLocaleString()}${
+                                                  scanState?.totalDbSize !== undefined
+                                                    ? ` / ${scanState.totalDbSize.toLocaleString()}`
+                                                    : ''
+                                                })`}
+                                          </span>
+                                        </button>
+                                      );
+                                    })()}
 
                                   {ungroupedViews.length > 0 && (
                                     <>
@@ -6881,6 +7261,24 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                     <span>Server Info & Stats</span>
                   </button>
 
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const conn = contextMenu.connection!;
+                      closeContextMenu();
+                      setRedisPubSubModal({
+                        isOpen: true,
+                        connectionId: conn.id,
+                        connectionName: conn.name,
+                        isReadOnly: Boolean(conn.isReadOnly),
+                      });
+                    }}
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                  >
+                    <Activity className="h-3.5 w-3.5 text-emerald-400 group-hover:text-white" />
+                    <span>Pub/Sub Monitor...</span>
+                  </button>
+
                   {!contextMenu.connection.isReadOnly && (
                     <button
                       type="button"
@@ -7109,6 +7507,24 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                   >
                     <Activity className="h-3.5 w-3.5 text-red-400 group-hover:text-white" />
                     <span>Server Info & Stats</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const conn = contextMenu.connection!;
+                      closeContextMenu();
+                      setRedisPubSubModal({
+                        isOpen: true,
+                        connectionId: conn.id,
+                        connectionName: conn.name,
+                        isReadOnly: Boolean(conn.isReadOnly),
+                      });
+                    }}
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                  >
+                    <Activity className="h-3.5 w-3.5 text-emerald-400 group-hover:text-white" />
+                    <span>Pub/Sub Monitor...</span>
                   </button>
 
                   {!contextMenu.connection.isReadOnly && (
@@ -8025,6 +8441,39 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                     <Copy className="h-3.5 w-3.5 text-zinc-400 group-hover:text-white" />
                     <span>Copy Key Name</span>
                   </button>
+
+                  {(() => {
+                    const cmt = (contextMenu.table?.comment || '').toLowerCase();
+                    const kType = cmt.includes('stream')
+                      ? 'stream'
+                      : cmt.includes('json') || cmt.includes('rejson')
+                      ? 'ReJSON-RL'
+                      : '';
+                    if (!kType) return null;
+                    return (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const conn = contextMenu.connection!;
+                          const db = contextMenu.database || 'db0';
+                          const keyName = contextMenu.table!.name;
+                          closeContextMenu();
+                          setRedisStreamJsonModal({
+                            isOpen: true,
+                            connectionId: conn.id,
+                            database: db,
+                            keyName,
+                            keyType: kType,
+                            isReadOnly: Boolean(conn.isReadOnly),
+                          });
+                        }}
+                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                      >
+                        <Eye className="h-3.5 w-3.5 text-amber-400 group-hover:text-white" />
+                        <span>{kType === 'stream' ? 'Inspect Stream & Groups...' : 'Inspect / Edit RedisJSON...'}</span>
+                      </button>
+                    );
+                  })()}
 
                   {!contextMenu.connection.isReadOnly && (
                     <>
@@ -9400,6 +9849,29 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
         connectionId={redisInfoModal.connectionId}
         connectionName={redisInfoModal.connectionName}
         isReadOnly={Boolean(connections.find((c) => c.id === redisInfoModal.connectionId)?.isReadOnly)}
+      />
+
+      <RedisPubSubModal
+        isOpen={redisPubSubModal.isOpen}
+        onClose={() => setRedisPubSubModal((prev) => ({ ...prev, isOpen: false }))}
+        connectionId={redisPubSubModal.connectionId}
+        connectionName={redisPubSubModal.connectionName}
+        isReadOnly={redisPubSubModal.isReadOnly}
+      />
+
+      <RedisStreamJsonModal
+        isOpen={redisStreamJsonModal.isOpen}
+        onClose={() => setRedisStreamJsonModal((prev) => ({ ...prev, isOpen: false }))}
+        connectionId={redisStreamJsonModal.connectionId}
+        database={redisStreamJsonModal.database}
+        keyName={redisStreamJsonModal.keyName}
+        keyType={redisStreamJsonModal.keyType}
+        isReadOnly={redisStreamJsonModal.isReadOnly}
+        onChanged={() => {
+          if (redisStreamJsonModal.connectionId && redisStreamJsonModal.database) {
+            handleRefreshDatabase(redisStreamJsonModal.connectionId, redisStreamJsonModal.database);
+          }
+        }}
       />
 
       <QdrantInfoModal

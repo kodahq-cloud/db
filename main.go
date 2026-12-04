@@ -28,6 +28,7 @@ func init() {
 	application.RegisterEvent[app.ToolDownloadProgressEvent]("backup:tool-download")
 	application.RegisterEvent[app.ExportProgressEvent]("export:progress")
 	application.RegisterEvent[any]("mongo:changestream")
+	application.RegisterEvent[any]("redis:pubsub:message")
 }
 
 func main() {
