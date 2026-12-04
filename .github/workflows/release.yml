@@ -18,6 +18,9 @@ concurrency:
   group: 'release-${{ github.ref }}'
   cancel-in-progress: false
 
+env:
+  PACKAGE_MANAGER: npm
+
 jobs:
   prepare-version:
     # Only run release pipeline on version tags (v*) or manual workflow_dispatch
