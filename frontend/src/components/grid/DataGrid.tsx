@@ -126,6 +126,9 @@ export const DataGrid: React.FC<DataGridProps> = ({
   errorMessage,
   onApplyWhere,
   isTableTab = false,
+  showFinalToggle = false,
+  useFinal = false,
+  onToggleFinal,
   sortConfigs = EMPTY_SORT_CONFIGS,
   onSortChange,
   envType = 'local',
@@ -2848,6 +2851,9 @@ export const DataGrid: React.FC<DataGridProps> = ({
         stagedCount={stagedCount}
         isTableTab={isTableTab}
         hasApplyWhere={Boolean(onApplyWhere)}
+        showFinalToggle={showFinalToggle}
+        useFinal={useFinal}
+        onToggleFinal={onToggleFinal}
         whereContainerRef={whereContainerRef}
         whereInputRef={whereInputRef}
         suggestionListRef={suggestionListRef}

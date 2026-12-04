@@ -175,7 +175,7 @@ import { QueryResult, ColumnMeta, WorkbenchTab, ConnectionConfig, resolveConnect
 import { parseSingleTableSelect } from './utils/querySource';
 import { pickRowKey } from './utils/rowKey';
 import { quoteSqlIdentifier, buildQualifiedTablePath } from './utils/sqlIdentifier';
-import { getDefaultDatabase, getDefaultSchema, getDriverCapabilities } from './utils/driverCapabilities';
+import { getDefaultDatabase, getDefaultSchema, getDriverCapabilities, supportsClickHouseFinalEngine } from './utils/driverCapabilities';
 
 interface ChangeTarget {
   stagedKey: string;
@@ -447,6 +447,8 @@ export function App() {
         startOffset?: number;
         whereClause?: string;
         sortConfigs?: { column: string; direction: 'asc' | 'desc' }[];
+        engine?: string;
+        useFinal?: boolean;
       }
     >
   >({});
@@ -1490,7 +1492,8 @@ export function App() {
     mode: 'replace' | 'append' | 'prepend' | boolean = 'replace',
     page = 1,
     newWhereClause?: string,
-    newSortConfigs?: { column: string; direction: 'asc' | 'desc' }[]
+    newSortConfigs?: { column: string; direction: 'asc' | 'desc' }[],
+    newUseFinal?: boolean
   ) => {
     const fetchMode: 'replace' | 'append' | 'prepend' =
       typeof mode === 'boolean' ? (mode ? 'append' : 'replace') : mode;
@@ -1529,6 +1532,11 @@ export function App() {
         : prevTabData?.sortConfigs !== undefined
         ? prevTabData.sortConfigs
         : savedViewState?.sortConfigs ?? [];
+
+    const useFinal =
+      newUseFinal !== undefined
+        ? newUseFinal
+        : prevTabData?.useFinal ?? false;
 
     const effectivePageSize =
       limit > 0
@@ -1606,12 +1614,15 @@ export function App() {
           page: effectivePage,
           whereClause,
           sortConfigs,
+          engine: prev[tab.id]?.engine,
+          useFinal,
         },
       }));
     }
 
     let primaryKeys: string[] = tableDataByTab[tab.id]?.primaryKeys || [];
     let structureColumns: ColumnMeta[] = tableDataByTab[tab.id]?.columns || [];
+    let tableEngine: string = tableDataByTab[tab.id]?.engine || '';
 
     try {
       let connList = connections;
@@ -1656,6 +1667,9 @@ export function App() {
             if (structure.columns && structure.columns.length > 0) {
               structureColumns = structure.columns;
             }
+            if (structure.engine) {
+              tableEngine = structure.engine;
+            }
           }
         } catch (structErr) {
           console.warn('Could not fetch structure for table:', structErr);
@@ -1690,7 +1704,11 @@ export function App() {
           selectProjection = nonVecCols.join(', ');
         }
       }
-      let sql = `SELECT ${selectProjection} FROM ${fullTablePath}${combinedWhere}${orderByClause};`;
+      const supportsFinal =
+        getDriverCapabilities(effectiveDriver).supportsFinalModifier &&
+        supportsClickHouseFinalEngine(tableEngine);
+      const finalClause = supportsFinal && useFinal ? ' FINAL' : '';
+      let sql = `SELECT ${selectProjection} FROM ${fullTablePath}${finalClause}${combinedWhere}${orderByClause};`;
       if (effectiveDriver === 'mongodb' && cleanCustom.startsWith('{')) {
         const sortObj: Record<string, 1 | -1> = {};
         if (sortConfigs && sortConfigs.length > 0) {
@@ -1817,6 +1835,8 @@ export function App() {
               page: fetchMode === 'append' ? currentTabState?.page || 1 : effectivePage,
               whereClause,
               sortConfigs,
+              engine: tableEngine || currentTabState?.engine,
+              useFinal,
             },
           };
         });
@@ -1848,6 +1868,8 @@ export function App() {
           page: fetchMode === 'append' ? prev[tab.id]?.page || 1 : page,
           whereClause,
           sortConfigs,
+          engine: tableEngine || prev[tab.id]?.engine,
+          useFinal,
         },
       }));
       setStatusMessage(`Error loading ${tab.table}: ${e?.message || String(e)}`);
@@ -1886,6 +1908,8 @@ export function App() {
         table?: string;
         whereClause?: string;
         sortConfigs?: { column: string; direction: 'asc' | 'desc' }[];
+        engine?: string;
+        useFinal?: boolean;
       }>).detail;
       if (!detail?.table) return;
 
@@ -3685,6 +3709,16 @@ export function App() {
                         loadTableData(activeTab, 0, currentSize, 'replace', 1, whereText);
                       }}
                       isTableTab={true}
+                      showFinalToggle={
+                        getDriverCapabilities(tableConn?.driver || activeTab.driver).supportsFinalModifier &&
+                        supportsClickHouseFinalEngine(tableDataByTab[activeTab.id]?.engine)
+                      }
+                      useFinal={Boolean(tableDataByTab[activeTab.id]?.useFinal)}
+                      onToggleFinal={() => {
+                        const nextFinal = !(tableDataByTab[activeTab.id]?.useFinal ?? false);
+                        const currentSize = tableDataByTab[activeTab.id]?.pageSize || 100;
+                        loadTableData(activeTab, 0, currentSize, 'replace', 1, undefined, undefined, nextFinal);
+                      }}
                       sortConfigs={tableDataByTab[activeTab.id]?.sortConfigs || []}
                       onSortChange={(newSorts) => {
                         const currentSize = tableDataByTab[activeTab.id]?.pageSize || 100;
@@ -4536,6 +4570,16 @@ export function App() {
                       whereClause={tableDataByTab[splitTab.id]?.whereClause}
                       errorMessage={tableDataByTab[splitTab.id]?.error}
                       isTableTab={true}
+                      showFinalToggle={
+                        getDriverCapabilities(splitConn?.driver || splitTab.driver).supportsFinalModifier &&
+                        supportsClickHouseFinalEngine(tableDataByTab[splitTab.id]?.engine)
+                      }
+                      useFinal={Boolean(tableDataByTab[splitTab.id]?.useFinal)}
+                      onToggleFinal={() => {
+                        const nextFinal = !(tableDataByTab[splitTab.id]?.useFinal ?? false);
+                        const currentSize = tableDataByTab[splitTab.id]?.pageSize || 100;
+                        loadTableData(splitTab, 0, currentSize, 'replace', 1, undefined, undefined, nextFinal);
+                      }}
                       sortConfigs={tableDataByTab[splitTab.id]?.sortConfigs || []}
                       onRefresh={() => loadTableData(splitTab)}
                       onSubmitChanges={(skip) => handleSubmitChanges(skip === true, {

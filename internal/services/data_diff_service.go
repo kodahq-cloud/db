@@ -238,6 +238,54 @@ func (s *SchemaService) CompareTableData(req DataDiffRequest) (*DataDiffResult, 
 		dstRes.Rows = dstRes.Rows[:limit]
 	}
 
+	return computeDataDiff(srcRes, dstRes, srcDriverType, dstDriverType, keyCols, truncated, resultDMLPreview(dstDrv.GenerateDMLPreview, dstDriverType, req)), nil
+}
+
+func hasCaseCollidingColumns(cols []string) bool {
+	seen := make(map[string]string, len(cols))
+	for _, c := range cols {
+		lower := strings.ToLower(c)
+		if prev, ok := seen[lower]; ok && prev != c {
+			return true
+		}
+		seen[lower] = c
+	}
+	return false
+}
+
+type dmlPreviewFunc func(syncChanges []driver.RowChange) string
+
+func resultDMLPreview(
+	generateFn func(database, schema, table string, changes []driver.RowChange) ([]string, error),
+	dstDriverType string,
+	req DataDiffRequest,
+) dmlPreviewFunc {
+	return func(syncChanges []driver.RowChange) string {
+		if len(syncChanges) == 0 || generateFn == nil {
+			return ""
+		}
+		stmts, err := generateFn(req.DstDB, req.DstSchema, req.DstTable, syncChanges)
+		if err != nil {
+			return ""
+		}
+		if req.OverridingSystemValue && strings.EqualFold(dstDriverType, "postgres") {
+			for i, st := range stmts {
+				if strings.HasPrefix(strings.ToUpper(strings.TrimSpace(st)), "INSERT INTO ") {
+					stmts[i] = strings.Replace(st, ") VALUES (", ") OVERRIDING SYSTEM VALUE VALUES (", 1)
+				}
+			}
+		}
+		return strings.Join(stmts, "\n")
+	}
+}
+
+func computeDataDiff(
+	srcRes, dstRes *driver.QueryResult,
+	srcDriverType, dstDriverType string,
+	keyCols []string,
+	truncated bool,
+	previewFn dmlPreviewFunc,
+) *DataDiffResult {
 	indexRows := func(res *driver.QueryResult) (map[string]map[string]any, []string) {
 		colNames := make([]string, len(res.Columns))
 		for i, c := range res.Columns {
@@ -275,7 +323,10 @@ func (s *SchemaService) CompareTableData(req DataDiffRequest) (*DataDiffResult, 
 
 	// Determine common columns (for Qdrant / Elasticsearch / MongoDB schemaless collections/indices, include union of source & target fields)
 	isSchemalessDst := strings.EqualFold(dstDriverType, "qdrant") || strings.EqualFold(dstDriverType, "elasticsearch") || strings.EqualFold(dstDriverType, "es") || strings.EqualFold(dstDriverType, "mongodb") || strings.EqualFold(dstDriverType, "mongo")
-	isCaseSensitive := isSchemalessDst || strings.EqualFold(dstDriverType, "postgres") || strings.EqualFold(dstDriverType, "oracle")
+	isCaseSensitive := isSchemalessDst ||
+		strings.EqualFold(srcDriverType, "postgres") || strings.EqualFold(dstDriverType, "postgres") ||
+		strings.EqualFold(srcDriverType, "oracle") || strings.EqualFold(dstDriverType, "oracle") ||
+		hasCaseCollidingColumns(srcCols) || hasCaseCollidingColumns(dstCols)
 	treatEmptyAsNull := strings.EqualFold(srcDriverType, "oracle") || strings.EqualFold(dstDriverType, "oracle")
 	normColKey := func(c string) string {
 		if isCaseSensitive {
@@ -422,18 +473,9 @@ func (s *SchemaService) CompareTableData(req DataDiffRequest) (*DataDiffResult, 
 		}
 	}
 
-	if len(result.SyncChanges) > 0 {
-		if stmts, pErr := dstDrv.GenerateDMLPreview(req.DstDB, req.DstSchema, req.DstTable, result.SyncChanges); pErr == nil {
-			if req.OverridingSystemValue && strings.EqualFold(dstDriverType, "postgres") {
-				for i, st := range stmts {
-					if strings.HasPrefix(strings.ToUpper(strings.TrimSpace(st)), "INSERT INTO ") {
-						stmts[i] = strings.Replace(st, ") VALUES (", ") OVERRIDING SYSTEM VALUE VALUES (", 1)
-					}
-				}
-			}
-			result.SyncSQL = strings.Join(stmts, "\n")
-		}
+	if previewFn != nil && len(result.SyncChanges) > 0 {
+		result.SyncSQL = previewFn(result.SyncChanges)
 	}
 
-	return result, nil
+	return result
 }

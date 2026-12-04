@@ -6,11 +6,14 @@ import (
 	sqldriver "database/sql/driver"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"math/big"
+	"math/rand"
 	"net"
 	"reflect"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -40,19 +43,23 @@ func TestQuoteIdent(t *testing.T) {
 
 func TestQualifiedName(t *testing.T) {
 	tests := []struct {
-		schema   string
-		table    string
-		expected string
+		database  string
+		schema    string
+		table     string
+		defaultDB string
+		expected  string
 	}{
-		{"default", "users", "`users`"},
-		{"", "users", "`users`"},
-		{"analytics", "events", "`analytics`.`events`"},
+		{"default", "", "users", "default", "`default`.`users`"},
+		{"", "", "users", "default", "`default`.`users`"},
+		{"", "analytics", "events", "default", "`analytics`.`events`"},
+		{"analytics", "default", "events", "default", "`analytics`.`events`"},
+		{"main", "", "logs", "custom_default", "`custom_default`.`logs`"},
 	}
 
 	for _, tt := range tests {
-		got := qualifiedName(tt.schema, tt.table)
+		got := qualifiedCHTable(tt.database, tt.schema, tt.table, tt.defaultDB)
 		if got != tt.expected {
-			t.Errorf("qualifiedName(%q, %q) = %q; want %q", tt.schema, tt.table, got, tt.expected)
+			t.Errorf("qualifiedCHTable(%q, %q, %q, %q) = %q; want %q", tt.database, tt.schema, tt.table, tt.defaultDB, got, tt.expected)
 		}
 	}
 }
@@ -874,6 +881,326 @@ func TestGetQueryLogProfile(t *testing.T) {
 
 	if _, err := noRowDrv.GetQueryLogProfile(ctx, "default", "missing"); !errors.Is(err, sql.ErrNoRows) {
 		t.Fatalf("expected sql.ErrNoRows, got %v", err)
+	}
+}
+
+func TestClickHouseDbForConcurrentEviction(t *testing.T) {
+	drv, err := NewClickHouseDriver("clickhouse://default:@127.0.0.1:9000/default")
+	if err != nil {
+		t.Fatalf("NewClickHouseDriver failed: %v", err)
+	}
+	drv.mu.Lock()
+	drv.retireDelay = 20 * time.Millisecond
+	drv.mu.Unlock()
+	defer drv.Close()
+
+	const goroutines = 20
+	const iterations = 200
+	dbNames := make([]string, 12)
+	for i := range dbNames {
+		dbNames[i] = fmt.Sprintf("db%d", i+1)
+	}
+
+	var wg sync.WaitGroup
+	errCh := make(chan error, goroutines)
+	for g := 0; g < goroutines; g++ {
+		wg.Add(1)
+		go func(seed int64) {
+			defer wg.Done()
+			rng := rand.New(rand.NewSource(seed))
+			for it := 0; it < iterations; it++ {
+				dbName := dbNames[rng.Intn(len(dbNames))]
+				pool, err := drv.dbFor(dbName)
+				if err != nil {
+					errCh <- fmt.Errorf("dbFor(%q): %w", dbName, err)
+					return
+				}
+				if pool == nil {
+					errCh <- fmt.Errorf("dbFor(%q) returned nil pool", dbName)
+					return
+				}
+				// Verify pool is not closed immediately by calling Stats().
+				_ = pool.Stats()
+			}
+		}(int64(g + 1))
+	}
+	wg.Wait()
+	close(errCh)
+	for err := range errCh {
+		t.Fatal(err)
+	}
+
+	if _, err := drv.dbFor("db1"); err != nil {
+		t.Fatalf("dbFor(db1) failed: %v", err)
+	}
+	drv.CloseDatabasePool("db1")
+
+	drv.mu.Lock()
+	_, inPools := drv.pools["db1"]
+	inOrder := false
+	for _, name := range drv.poolOrder {
+		if name == "db1" {
+			inOrder = true
+			break
+		}
+	}
+	inRetired := false
+	for _, entry := range drv.retired {
+		if entry.dbName == "db1" {
+			inRetired = true
+			break
+		}
+	}
+	drv.mu.Unlock()
+
+	if inPools || inOrder || inRetired {
+		t.Fatalf("CloseDatabasePool(db1) did not clean up all references (pools=%v, order=%v, retired=%v)", inPools, inOrder, inRetired)
+	}
+}
+
+func TestExtractClickHouseMVTarget(t *testing.T) {
+	tests := []struct {
+		name  string
+		query string
+		want  string
+	}{
+		{
+			name:  "qualified TO target",
+			query: "CREATE MATERIALIZED VIEW default.mv TO default.agg (id UInt64, cnt UInt64) ENGINE = SummingMergeTree ORDER BY id AS SELECT id, count() AS cnt FROM default.raw GROUP BY id",
+			want:  "default.agg",
+		},
+		{
+			name:  "backticked identifiers with ON CLUSTER",
+			query: "CREATE MATERIALIZED VIEW IF NOT EXISTS `analytics`.`mv_hourly` ON CLUSTER 'prod' TO `analytics`.`hourly_stats` (`ts` DateTime) AS SELECT ts FROM `analytics`.`raw`",
+			want:  "analytics.hourly_stats",
+		},
+		{
+			name:  "unqualified TO target",
+			query: "CREATE MATERIALIZED VIEW mv TO agg AS SELECT 1",
+			want:  "agg",
+		},
+		{
+			name:  "no TO clause with TO inside AS SELECT string",
+			query: "CREATE MATERIALIZED VIEW default.mv (to_col String) ENGINE = MergeTree ORDER BY to_col AS SELECT 'TO fake_target' AS to_col FROM default.raw",
+			want:  "",
+		},
+		{
+			name:  "empty query",
+			query: "",
+			want:  "",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := extractClickHouseMVTarget(tt.query)
+			if got != tt.want {
+				t.Errorf("extractClickHouseMVTarget() = %q; want %q", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestBuildReloadDictionarySQL(t *testing.T) {
+	got := buildReloadDictionarySQL("analytics", "country_codes", "default")
+	want := "SYSTEM RELOAD DICTIONARY `analytics`.`country_codes`;"
+	if got != want {
+		t.Fatalf("buildReloadDictionarySQL = %q; want %q", got, want)
+	}
+	gotDefault := buildReloadDictionarySQL("", "country_codes", "default")
+	wantDefault := "SYSTEM RELOAD DICTIONARY `default`.`country_codes`;"
+	if gotDefault != wantDefault {
+		t.Fatalf("buildReloadDictionarySQL(empty) = %q; want %q", gotDefault, wantDefault)
+	}
+}
+
+func TestBuildClickHouseWhereClause(t *testing.T) {
+	// Empty PK should error
+	if _, _, err := buildClickHouseWhereClause(nil, nil, false); err == nil {
+		t.Fatal("expected error for empty primary key")
+	}
+
+	// Single PK
+	singlePK := map[string]any{"id": 42}
+	prevSQL, prevArgs, err := buildClickHouseWhereClause(singlePK, nil, false)
+	if err != nil {
+		t.Fatalf("preview single PK failed: %v", err)
+	}
+	if prevSQL != "`id` = 42" || len(prevArgs) != 0 {
+		t.Fatalf("unexpected single PK preview: sql=%q args=%v", prevSQL, prevArgs)
+	}
+	execSQL, execArgs, err := buildClickHouseWhereClause(singlePK, nil, true)
+	if err != nil {
+		t.Fatalf("exec single PK failed: %v", err)
+	}
+	if execSQL != "`id` = ?" || !reflect.DeepEqual(execArgs, []any{42}) {
+		t.Fatalf("unexpected single PK exec: sql=%q args=%v", execSQL, execArgs)
+	}
+
+	// Composite PK with nil value (IS NULL)
+	compPK := map[string]any{
+		"tenant_id": "acme",
+		"deleted":   nil,
+		"seq":       int64(7),
+	}
+	compPrevSQL, compPrevArgs, err := buildClickHouseWhereClause(compPK, nil, false)
+	if err != nil {
+		t.Fatalf("preview composite PK failed: %v", err)
+	}
+	wantPrevSQL := "`deleted` IS NULL AND `seq` = 7 AND `tenant_id` = 'acme'"
+	if compPrevSQL != wantPrevSQL || len(compPrevArgs) != 0 {
+		t.Fatalf("composite preview mismatch: got sql=%q args=%v, want %q", compPrevSQL, compPrevArgs, wantPrevSQL)
+	}
+
+	compExecSQL, compExecArgs, err := buildClickHouseWhereClause(compPK, nil, true)
+	if err != nil {
+		t.Fatalf("exec composite PK failed: %v", err)
+	}
+	wantExecSQL := "`deleted` IS NULL AND `seq` = ? AND `tenant_id` = ?"
+	wantExecArgs := []any{int64(7), "acme"}
+	if compExecSQL != wantExecSQL || !reflect.DeepEqual(compExecArgs, wantExecArgs) {
+		t.Fatalf("composite exec mismatch: got sql=%q args=%v, want sql=%q args=%v", compExecSQL, compExecArgs, wantExecSQL, wantExecArgs)
+	}
+}
+
+type chP3StubState struct {
+	mu           sync.Mutex
+	executedSQLs []string
+	dictRow      []sqldriver.Value
+	listObjRows  [][]sqldriver.Value
+}
+
+type chP3StubConnector struct {
+	state *chP3StubState
+}
+
+func (c *chP3StubConnector) Connect(_ context.Context) (sqldriver.Conn, error) {
+	return &chP3StubConn{state: c.state}, nil
+}
+
+func (c *chP3StubConnector) Driver() sqldriver.Driver { return nil }
+
+type chP3StubConn struct {
+	state *chP3StubState
+}
+
+func (c *chP3StubConn) Prepare(string) (sqldriver.Stmt, error) { return nil, nil }
+func (c *chP3StubConn) Close() error                           { return nil }
+func (c *chP3StubConn) Begin() (sqldriver.Tx, error)           { return nil, nil }
+
+func (c *chP3StubConn) ExecContext(_ context.Context, query string, _ []sqldriver.NamedValue) (sqldriver.Result, error) {
+	c.state.mu.Lock()
+	c.state.executedSQLs = append(c.state.executedSQLs, query)
+	c.state.mu.Unlock()
+	return sqldriver.RowsAffected(1), nil
+}
+
+func (c *chP3StubConn) QueryContext(_ context.Context, query string, _ []sqldriver.NamedValue) (sqldriver.Rows, error) {
+	if strings.Contains(query, "FROM system.dictionaries") {
+		if len(c.state.dictRow) == 0 {
+			return &chStubRows{cols: []string{"status", "origin", "type", "element_count", "bytes_allocated", "loading_duration", "last_exception"}}, nil
+		}
+		return &chStubRows{
+			cols: []string{"status", "origin", "type", "element_count", "bytes_allocated", "loading_duration", "last_exception"},
+			rows: [][]sqldriver.Value{c.state.dictRow},
+		}, nil
+	}
+	if strings.Contains(query, "FROM system.tables") {
+		return &chStubRows{
+			cols: []string{"name", "engine", "total_rows", "total_bytes", "comment", "deps", "create_table_query"},
+			rows: c.state.listObjRows,
+		}, nil
+	}
+	if strings.Contains(query, "FROM system.functions") {
+		return &chStubRows{cols: []string{"name"}}, nil
+	}
+	return &chStubRows{}, nil
+}
+
+func TestClickHouseDictionaryAndMVListObjects(t *testing.T) {
+	ctx := context.Background()
+	state := &chP3StubState{
+		dictRow: []sqldriver.Value{
+			"LOADED",
+			"default.country_dict",
+			"Flat",
+			uint64(250),
+			"16.00 KiB",
+			float64(0.012),
+			"",
+		},
+		listObjRows: [][]sqldriver.Value{
+			{
+				"mv_hourly",
+				"MaterializedView",
+				int64(0),
+				int64(0),
+				"",
+				"",
+				"CREATE MATERIALIZED VIEW default.mv_hourly TO default.hourly_stats (ts DateTime) AS SELECT ts FROM default.raw_events",
+			},
+			{
+				"raw_events",
+				"MergeTree",
+				int64(100),
+				int64(4096),
+				"",
+				"mv_hourly",
+				"CREATE TABLE default.raw_events (ts DateTime) ENGINE = MergeTree ORDER BY ts",
+			},
+		},
+	}
+
+	drv := &ClickHouseDriver{
+		db:        sql.OpenDB(&chP3StubConnector{state: state}),
+		defaultDB: "default",
+		pools:     make(map[string]*sql.DB),
+	}
+	defer drv.Close()
+
+	objs, err := drv.ListObjects(ctx, "default", "default")
+	if err != nil {
+		t.Fatalf("ListObjects failed: %v", err)
+	}
+	if len(objs) != 2 {
+		t.Fatalf("expected 2 objects, got %d", len(objs))
+	}
+	if objs[0].Type != "materialized_view" || objs[0].TargetTable != "default.hourly_stats" {
+		t.Fatalf("MV TargetTable mismatch: %+v", objs[0])
+	}
+	if objs[1].Type != "table" || objs[1].TargetTable != "mv_hourly" {
+		t.Fatalf("source table deps TargetTable mismatch: %+v", objs[1])
+	}
+
+	st, err := drv.GetDictionaryStatus(ctx, "default", "country_dict")
+	if err != nil {
+		t.Fatalf("GetDictionaryStatus failed: %v", err)
+	}
+	if st.Status != "LOADED" || st.Type != "Flat" || st.ElementCount != 250 || st.BytesAllocated != "16.00 KiB" {
+		t.Fatalf("unexpected DictionaryStatus: %+v", st)
+	}
+
+	if err := drv.ReloadDictionary(ctx, "default", "country_dict"); err != nil {
+		t.Fatalf("ReloadDictionary failed: %v", err)
+	}
+	if err := drv.DropDatabase(ctx, "analytics", false); err != nil {
+		t.Fatalf("DropDatabase failed: %v", err)
+	}
+
+	state.mu.Lock()
+	executed := append([]string(nil), state.executedSQLs...)
+	state.mu.Unlock()
+	if len(executed) != 2 || executed[0] != "SYSTEM RELOAD DICTIONARY `default`.`country_dict`;" || executed[1] != "DROP DATABASE `analytics`" {
+		t.Fatalf("unexpected executed SQLs: %#v", executed)
+	}
+
+	// Read-only guard
+	roDrv := &ClickHouseDriver{db: drv.db, defaultDB: "default", readOnly: true, pools: make(map[string]*sql.DB)}
+	if err := roDrv.ReloadDictionary(ctx, "default", "country_dict"); err == nil {
+		t.Fatal("expected ReloadDictionary to fail in read-only mode")
+	}
+	if err := roDrv.DropDatabase(ctx, "analytics", false); err == nil {
+		t.Fatal("expected DropDatabase to fail in read-only mode")
 	}
 }
 

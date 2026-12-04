@@ -1,9 +1,11 @@
 package oracle
 
 import (
+	"bytes"
 	"context"
 	"database/sql"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"regexp"
@@ -14,7 +16,7 @@ import (
 	"time"
 
 	"koda-db/internal/driver"
-	_ "github.com/sijms/go-ora/v2"
+	go_ora "github.com/sijms/go-ora/v2"
 )
 
 type oracleExecEntry struct {
@@ -138,12 +140,47 @@ func (o *OracleDriver) currentSchema(ctx context.Context) string {
 }
 
 func (o *OracleDriver) ListDatabases(ctx context.Context) ([]string, error) {
+	var conName sql.NullString
+	if err := o.db.QueryRowContext(ctx, `SELECT SYS_CONTEXT('USERENV', 'CON_NAME') FROM DUAL`).Scan(&conName); err == nil && conName.Valid {
+		active := strings.TrimSpace(conName.String)
+		if active != "" {
+			if !strings.EqualFold(active, "CDB$ROOT") {
+				return []string{active}, nil
+			}
+			// Connected to CDB$ROOT: best-effort discover open PDBs from V$PDBS.
+			pdbs := o.listOpenPDBs(ctx)
+			if len(pdbs) > 0 {
+				return append([]string{active}, pdbs...), nil
+			}
+			return []string{active}, nil
+		}
+	}
+
 	var dbName sql.NullString
 	err := o.db.QueryRowContext(ctx, `SELECT SYS_CONTEXT('USERENV', 'DB_NAME') FROM DUAL`).Scan(&dbName)
 	if err == nil && dbName.Valid && strings.TrimSpace(dbName.String) != "" {
 		return []string{strings.TrimSpace(dbName.String)}, nil
 	}
 	return []string{o.defaultDB}, nil
+}
+
+func (o *OracleDriver) listOpenPDBs(ctx context.Context) []string {
+	rows, err := o.db.QueryContext(ctx, `SELECT NAME FROM V$PDBS WHERE OPEN_MODE = 'READ WRITE' ORDER BY NAME`)
+	if err != nil {
+		return nil
+	}
+	defer rows.Close()
+
+	var pdbs []string
+	for rows.Next() {
+		var name sql.NullString
+		if scanErr := rows.Scan(&name); scanErr == nil && name.Valid {
+			if trimmed := strings.TrimSpace(name.String); trimmed != "" {
+				pdbs = append(pdbs, trimmed)
+			}
+		}
+	}
+	return pdbs
 }
 
 func (o *OracleDriver) ListSchemas(ctx context.Context, database string) ([]string, error) {
@@ -730,6 +767,13 @@ func formatOracleTypeWithCharUsed(dataType string, dataLen, charLen sql.NullInt6
 		if numPrec.Valid && numPrec.Int64 != 126 {
 			return fmt.Sprintf("FLOAT(%d)", numPrec.Int64)
 		}
+	case "JSON":
+		return "JSON"
+	case "VECTOR":
+		return "VECTOR"
+	}
+	if strings.HasPrefix(upper, "VECTOR(") {
+		return upper
 	}
 	return dataType
 }
@@ -1431,12 +1475,26 @@ func (o *OracleDriver) ServerInfo(ctx context.Context) (*driver.ServerInfo, erro
 		o.serverMajorDone = true
 	}
 	o.serverMajorMu.Unlock()
+
+	var versionComment string
+	var conName sql.NullString
+	if cErr := o.db.QueryRowContext(ctx, `SELECT SYS_CONTEXT('USERENV', 'CON_NAME') FROM DUAL`).Scan(&conName); cErr == nil && conName.Valid {
+		if trimmed := strings.TrimSpace(conName.String); trimmed != "" {
+			if strings.EqualFold(trimmed, "CDB$ROOT") {
+				versionComment = "CDB: " + trimmed
+			} else {
+				versionComment = "PDB: " + trimmed
+			}
+		}
+	}
+
 	return &driver.ServerInfo{
 		Flavor:                   "oracle",
 		Version:                  ver,
 		Major:                    maj,
 		Minor:                    min,
 		Patch:                    pat,
+		VersionComment:           versionComment,
 		SupportsCheckConstraints: true,
 		SupportsSequences:        true,
 		SupportsReturning:        true,
@@ -1560,42 +1618,47 @@ func (o *OracleDriver) ApplyChanges(ctx context.Context, database, schema, table
 
 	prefix := qualifiedName(schema, table)
 
-	// Best-effort column type lookup for hex BLOB/RAW & DATE/TIMESTAMP coercion.
+	// Best-effort column type lookup for hex BLOB/RAW, DATE/TIMESTAMP, VECTOR/JSON coercion,
+	// and identity-column detection for safe INSERT ALL batching.
 	colTypes := make(map[string]string)
+	hasIdentityCol := false
 	if st, stErr := o.GetTableStructure(ctx, database, schema, table); stErr == nil && st != nil {
 		for _, col := range st.Columns {
 			colTypes[strings.ToUpper(col.Name)] = strings.ToUpper(col.DataType)
+			if col.IsAutoIncr {
+				hasIdentityCol = true
+			}
 		}
 	}
 
 	var totalAffected int64
-	for _, c := range changes {
+	for i := 0; i < len(changes); {
+		c := changes[i]
 		switch c.Type {
 		case "insert":
+			// Collect consecutive inserts with identical column sets to batch roundtrips.
 			if len(c.Changes) == 0 {
 				return 0, fmt.Errorf("insert has no column values")
 			}
-			cols := []string{}
-			placeholders := []string{}
-			vals := []any{}
-			idx := 1
-			for _, k := range sortedKeys(c.Changes) {
-				coerced, cErr := coerceOracleBindValue(colTypes[strings.ToUpper(k)], c.Changes[k])
-				if cErr != nil {
-					return 0, fmt.Errorf("column %q: %w", k, cErr)
+			colsKey := sortedKeys(c.Changes)
+			j := i + 1
+			for j < len(changes) && changes[j].Type == "insert" {
+				if len(changes[j].Changes) == 0 {
+					return 0, fmt.Errorf("insert has no column values")
 				}
-				cols = append(cols, quoteIdent(k))
-				placeholders = append(placeholders, fmt.Sprintf(":%d", idx))
-				vals = append(vals, coerced)
-				idx++
+				if !equalStringSlices(colsKey, sortedKeys(changes[j].Changes)) {
+					break
+				}
+				j++
 			}
-			stmt := fmt.Sprintf(`INSERT INTO %s (%s) VALUES (%s)`, prefix, strings.Join(cols, ", "), strings.Join(placeholders, ", "))
-			res, err := tx.ExecContext(ctx, stmt, vals...)
-			if err != nil {
-				return 0, err
+
+			affected, bErr := o.execOracleInsertBatch(ctx, tx, prefix, colsKey, changes[i:j], colTypes, hasIdentityCol)
+			if bErr != nil {
+				return 0, bErr
 			}
-			ra, _ := res.RowsAffected()
-			totalAffected += ra
+			totalAffected += affected
+			i = j
+			continue
 		case "update":
 			if len(c.PrimaryKey) == 0 {
 				return 0, fmt.Errorf("cannot update row without primary key")
@@ -1666,6 +1729,7 @@ func (o *OracleDriver) ApplyChanges(ctx context.Context, database, schema, table
 			}
 			totalAffected += ra
 		}
+		i++
 	}
 
 	if err := tx.Commit(); err != nil {
@@ -1674,9 +1738,161 @@ func (o *OracleDriver) ApplyChanges(ctx context.Context, database, schema, table
 	return totalAffected, nil
 }
 
+func equalStringSlices(a, b []string) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		if a[i] != b[i] {
+			return false
+		}
+	}
+	return true
+}
+
+func isSafeOracleInsertAllValue(v any) bool {
+	switch val := v.(type) {
+	case []byte, go_ora.Vector, *go_ora.Vector:
+		return false
+	case string:
+		return len(val) <= 4000
+	default:
+		return true
+	}
+}
+
+func (o *OracleDriver) execOracleInsertBatch(
+	ctx context.Context,
+	tx *sql.Tx,
+	prefix string,
+	colsKey []string,
+	batch []driver.RowChange,
+	colTypes map[string]string,
+	hasIdentityCol bool,
+) (int64, error) {
+	quotedCols := make([]string, len(colsKey))
+	for idx, k := range colsKey {
+		quotedCols[idx] = quoteIdent(k)
+	}
+	colList := strings.Join(quotedCols, ", ")
+
+	// Coerce all values up front and check whether INSERT ALL is safe for this batch.
+	coercedRows := make([][]any, len(batch))
+	canInsertAll := !hasIdentityCol && len(batch) >= 2 && len(colsKey) > 0
+	for rIdx, c := range batch {
+		rowVals := make([]any, len(colsKey))
+		for cIdx, k := range colsKey {
+			coerced, cErr := coerceOracleBindValue(colTypes[strings.ToUpper(k)], c.Changes[k])
+			if cErr != nil {
+				return 0, fmt.Errorf("column %q: %w", k, cErr)
+			}
+			rowVals[cIdx] = coerced
+			if canInsertAll && !isSafeOracleInsertAllValue(coerced) {
+				canInsertAll = false
+			}
+		}
+		coercedRows[rIdx] = rowVals
+	}
+
+	if canInsertAll {
+		// Chunk INSERT ALL to stay well below Oracle bind-variable and SQL length limits.
+		maxRowsPerChunk := 50
+		if maxByBinds := 500 / len(colsKey); maxByBinds < maxRowsPerChunk {
+			maxRowsPerChunk = maxByBinds
+		}
+		if maxRowsPerChunk >= 2 {
+			var total int64
+			for start := 0; start < len(coercedRows); start += maxRowsPerChunk {
+				end := start + maxRowsPerChunk
+				if end > len(coercedRows) {
+					end = len(coercedRows)
+				}
+				chunk := coercedRows[start:end]
+				if len(chunk) == 1 {
+					placeholders := make([]string, len(colsKey))
+					for p := range colsKey {
+						placeholders[p] = fmt.Sprintf(":%d", p+1)
+					}
+					stmt := fmt.Sprintf(`INSERT INTO %s (%s) VALUES (%s)`, prefix, colList, strings.Join(placeholders, ", "))
+					res, err := tx.ExecContext(ctx, stmt, chunk[0]...)
+					if err != nil {
+						return 0, err
+					}
+					ra, _ := res.RowsAffected()
+					total += ra
+					continue
+				}
+
+				var sb strings.Builder
+				sb.WriteString("INSERT ALL\n")
+				args := make([]any, 0, len(chunk)*len(colsKey))
+				bindIdx := 1
+				for _, rowVals := range chunk {
+					placeholders := make([]string, len(colsKey))
+					for cIdx := range colsKey {
+						placeholders[cIdx] = fmt.Sprintf(":%d", bindIdx)
+						args = append(args, rowVals[cIdx])
+						bindIdx++
+					}
+					sb.WriteString(fmt.Sprintf("  INTO %s (%s) VALUES (%s)\n", prefix, colList, strings.Join(placeholders, ", ")))
+				}
+				sb.WriteString("SELECT 1 FROM DUAL")
+
+				res, err := tx.ExecContext(ctx, sb.String(), args...)
+				if err != nil {
+					return 0, err
+				}
+				ra, _ := res.RowsAffected()
+				total += ra
+			}
+			return total, nil
+		}
+	}
+
+	// Single row or unsafe for INSERT ALL (IDENTITY, LOB/RAW, VECTOR, >4000-byte strings):
+	// reuse a single prepared statement across the batch when len > 1.
+	placeholders := make([]string, len(colsKey))
+	for p := range colsKey {
+		placeholders[p] = fmt.Sprintf(":%d", p+1)
+	}
+	stmtSQL := fmt.Sprintf(`INSERT INTO %s (%s) VALUES (%s)`, prefix, colList, strings.Join(placeholders, ", "))
+
+	if len(coercedRows) == 1 {
+		res, err := tx.ExecContext(ctx, stmtSQL, coercedRows[0]...)
+		if err != nil {
+			return 0, err
+		}
+		ra, _ := res.RowsAffected()
+		return ra, nil
+	}
+
+	prep, err := tx.PrepareContext(ctx, stmtSQL)
+	if err != nil {
+		return 0, err
+	}
+	defer prep.Close()
+
+	var total int64
+	for _, rowVals := range coercedRows {
+		res, execErr := prep.ExecContext(ctx, rowVals...)
+		if execErr != nil {
+			return 0, execErr
+		}
+		ra, _ := res.RowsAffected()
+		total += ra
+	}
+	return total, nil
+}
+
 func coerceOracleBindValue(colType string, val any) (any, error) {
 	if val == nil {
 		return nil, nil
+	}
+	if colType == "VECTOR" || strings.HasPrefix(colType, "VECTOR(") {
+		return coerceOracleVectorBindValue(val)
+	}
+	if colType == "JSON" {
+		return coerceOracleJSONBindValue(val)
 	}
 	s, ok := val.(string)
 	if !ok {
@@ -1821,4 +2037,181 @@ func DropTableSQL(schema, table string, purge bool) string {
 		stmt += " PURGE"
 	}
 	return stmt
+}
+
+// TablespaceSummary describes an Oracle tablespace's allocation and free space.
+type TablespaceSummary struct {
+	Name          string `json:"name"`
+	Status        string `json:"status"`
+	Contents      string `json:"contents"`
+	UsedBytes     int64  `json:"usedBytes"`
+	FreeBytes     int64  `json:"freeBytes"`
+	TotalBytes    int64  `json:"totalBytes"`
+	ContainerName string `json:"containerName,omitempty"`
+}
+
+// ListTablespaces returns tablespace space usage for the active PDB/database.
+// It prefers DBA_TABLESPACES/DBA_DATA_FILES/DBA_FREE_SPACE and falls back to
+// USER_TABLESPACES/USER_FREE_SPACE when the user lacks DBA dictionary privileges.
+func (o *OracleDriver) ListTablespaces(ctx context.Context) ([]TablespaceSummary, error) {
+	var containerName string
+	var conName sql.NullString
+	if err := o.db.QueryRowContext(ctx, `SELECT SYS_CONTEXT('USERENV', 'CON_NAME') FROM DUAL`).Scan(&conName); err == nil && conName.Valid {
+		containerName = strings.TrimSpace(conName.String)
+	}
+
+	dbaQuery := `
+		SELECT
+			t.TABLESPACE_NAME,
+			NVL(t.STATUS, ''),
+			NVL(t.CONTENTS, ''),
+			NVL(d.TOTAL_BYTES, 0) - NVL(f.FREE_BYTES, 0) AS USED_BYTES,
+			NVL(f.FREE_BYTES, 0) AS FREE_BYTES,
+			NVL(d.TOTAL_BYTES, 0) AS TOTAL_BYTES
+		FROM DBA_TABLESPACES t
+		LEFT JOIN (
+			SELECT TABLESPACE_NAME, SUM(BYTES) AS TOTAL_BYTES
+			FROM DBA_DATA_FILES
+			GROUP BY TABLESPACE_NAME
+		) d ON d.TABLESPACE_NAME = t.TABLESPACE_NAME
+		LEFT JOIN (
+			SELECT TABLESPACE_NAME, SUM(BYTES) AS FREE_BYTES
+			FROM DBA_FREE_SPACE
+			GROUP BY TABLESPACE_NAME
+		) f ON f.TABLESPACE_NAME = t.TABLESPACE_NAME
+		ORDER BY t.TABLESPACE_NAME`
+
+	rows, err := o.db.QueryContext(ctx, dbaQuery)
+	if err != nil {
+		userQuery := `
+			SELECT
+				t.TABLESPACE_NAME,
+				NVL(t.STATUS, ''),
+				NVL(t.CONTENTS, ''),
+				0 AS USED_BYTES,
+				NVL(f.FREE_BYTES, 0) AS FREE_BYTES,
+				NVL(f.FREE_BYTES, 0) AS TOTAL_BYTES
+			FROM USER_TABLESPACES t
+			LEFT JOIN (
+				SELECT TABLESPACE_NAME, SUM(BYTES) AS FREE_BYTES
+				FROM USER_FREE_SPACE
+				GROUP BY TABLESPACE_NAME
+			) f ON f.TABLESPACE_NAME = t.TABLESPACE_NAME
+			ORDER BY t.TABLESPACE_NAME`
+		rows, err = o.db.QueryContext(ctx, userQuery)
+		if err != nil {
+			return nil, err
+		}
+	}
+	defer rows.Close()
+
+	var items []TablespaceSummary
+	for rows.Next() {
+		var ts TablespaceSummary
+		if err := rows.Scan(&ts.Name, &ts.Status, &ts.Contents, &ts.UsedBytes, &ts.FreeBytes, &ts.TotalBytes); err != nil {
+			return nil, err
+		}
+		if ts.UsedBytes < 0 {
+			ts.UsedBytes = 0
+		}
+		ts.ContainerName = containerName
+		items = append(items, ts)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+func coerceOracleVectorBindValue(val any) (any, error) {
+	switch v := val.(type) {
+	case *go_ora.Vector:
+		return v, nil
+	case go_ora.Vector:
+		return v, nil
+	case []float32:
+		return go_ora.NewVector(v)
+	case []float64:
+		return go_ora.NewVector(v)
+	case []uint8:
+		return go_ora.NewVector(v)
+	case []any:
+		floats := make([]float32, len(v))
+		for i, elem := range v {
+			f, err := toFloat32(elem)
+			if err != nil {
+				return nil, fmt.Errorf("invalid vector element at index %d: %w", i, err)
+			}
+			floats[i] = f
+		}
+		return go_ora.NewVector(floats)
+	case string:
+		trimmed := strings.TrimSpace(v)
+		if trimmed == "" {
+			return nil, nil
+		}
+		var floats []float32
+		if err := json.Unmarshal([]byte(trimmed), &floats); err != nil {
+			return nil, fmt.Errorf("invalid vector literal %q: %w", trimmed, err)
+		}
+		return go_ora.NewVector(floats)
+	default:
+		return nil, fmt.Errorf("unsupported vector value type %T", val)
+	}
+}
+
+func toFloat32(v any) (float32, error) {
+	switch n := v.(type) {
+	case float64:
+		return float32(n), nil
+	case float32:
+		return n, nil
+	case int:
+		return float32(n), nil
+	case int64:
+		return float32(n), nil
+	case json.Number:
+		f, err := n.Float64()
+		return float32(f), err
+	default:
+		return 0, fmt.Errorf("expected numeric value, got %T", v)
+	}
+}
+
+func coerceOracleJSONBindValue(val any) (any, error) {
+	switch v := val.(type) {
+	case string:
+		trimmed := strings.TrimSpace(v)
+		if trimmed == "" {
+			return nil, nil
+		}
+		if !json.Valid([]byte(trimmed)) {
+			return nil, fmt.Errorf("invalid JSON value")
+		}
+		return trimmed, nil
+	case json.RawMessage:
+		trimmed := bytes.TrimSpace(v)
+		if len(trimmed) == 0 {
+			return nil, nil
+		}
+		if !json.Valid(trimmed) {
+			return nil, fmt.Errorf("invalid JSON value")
+		}
+		return string(trimmed), nil
+	case []byte:
+		trimmed := bytes.TrimSpace(v)
+		if len(trimmed) == 0 {
+			return nil, nil
+		}
+		if !json.Valid(trimmed) {
+			return nil, fmt.Errorf("invalid JSON value")
+		}
+		return string(trimmed), nil
+	default:
+		b, err := json.Marshal(v)
+		if err != nil {
+			return nil, fmt.Errorf("failed to marshal JSON value: %w", err)
+		}
+		return string(b), nil
+	}
 }

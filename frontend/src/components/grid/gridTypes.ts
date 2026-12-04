@@ -96,6 +96,9 @@ export interface DataGridProps {
   errorMessage?: string | null;
   onApplyWhere?: (whereClause: string) => void;
   isTableTab?: boolean;
+  showFinalToggle?: boolean;
+  useFinal?: boolean;
+  onToggleFinal?: () => void;
   sortConfigs?: SortConfig[];
   onSortChange?: (sortConfigs: SortConfig[]) => void;
   envType?: ConnectionEnvType;

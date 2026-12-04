@@ -31,6 +31,11 @@ type chExecEntry struct {
 	db      string
 }
 
+type retiredPoolEntry struct {
+	dbName string
+	timer  *time.Timer
+}
+
 type ClickHouseDriver struct {
 	db        *sql.DB
 	connStr   string
@@ -38,9 +43,12 @@ type ClickHouseDriver struct {
 	tlsCfg    *tls.Config
 	readOnly  bool
 
-	mu        sync.Mutex
-	pools     map[string]*sql.DB
-	poolOrder []string
+	mu          sync.Mutex
+	pools       map[string]*sql.DB
+	poolOrder   []string
+	retired     map[*sql.DB]*retiredPoolEntry
+	retireDelay time.Duration
+	closed      bool
 
 	execMu      sync.Mutex
 	activeExecs map[string]chExecEntry
@@ -110,6 +118,10 @@ func (c *ClickHouseDriver) dbFor(database string) (*sql.DB, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
+	if c.closed {
+		return nil, fmt.Errorf("driver is closed")
+	}
+
 	if pool, ok := c.pools[database]; ok {
 		for i, name := range c.poolOrder {
 			if name == database {
@@ -143,12 +155,101 @@ func (c *ClickHouseDriver) dbFor(database string) (*sql.DB, error) {
 			continue
 		}
 		c.poolOrder = append(c.poolOrder[:i], c.poolOrder[i+1:]...)
-		_ = oldPool.Close()
+		c.retirePoolLocked(evict, oldPool)
 		delete(c.pools, evict)
 	}
 	c.pools[database] = pool
 	c.poolOrder = append(c.poolOrder, database)
 	return pool, nil
+}
+
+func (c *ClickHouseDriver) retirePoolLocked(dbName string, pool *sql.DB) {
+	if pool == nil {
+		return
+	}
+	if c.closed {
+		_ = pool.Close()
+		return
+	}
+	if c.retired == nil {
+		c.retired = make(map[*sql.DB]*retiredPoolEntry)
+	}
+	delay := c.retireDelay
+	if delay <= 0 {
+		delay = 30 * time.Second
+	}
+	entry := &retiredPoolEntry{dbName: dbName}
+	c.retired[pool] = entry
+	entry.timer = time.AfterFunc(delay, func() {
+		c.mu.Lock()
+		if c.closed {
+			c.mu.Unlock()
+			return
+		}
+		cur, ok := c.retired[pool]
+		if !ok || cur != entry {
+			c.mu.Unlock()
+			return
+		}
+		if pool.Stats().InUse > 0 {
+			if cur.timer != nil {
+				cur.timer.Reset(delay)
+			}
+			c.mu.Unlock()
+			return
+		}
+		delete(c.retired, pool)
+		c.mu.Unlock()
+		_ = pool.Close()
+	})
+}
+
+// CloseDatabasePool closes and evicts any cached connection pool for the given database
+// so administrative operations such as DROP DATABASE do not leave stale pools behind.
+func (c *ClickHouseDriver) CloseDatabasePool(database string) {
+	database = strings.TrimSpace(database)
+	if database == "" || database == "main" || database == c.defaultDB {
+		return
+	}
+
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	if pool, ok := c.pools[database]; ok {
+		if pool != nil {
+			_ = pool.Close()
+		}
+		delete(c.pools, database)
+	}
+	for pool, entry := range c.retired {
+		if entry.dbName == database {
+			if entry.timer != nil {
+				entry.timer.Stop()
+			}
+			_ = pool.Close()
+			delete(c.retired, pool)
+		}
+	}
+	for i := 0; i < len(c.poolOrder); i++ {
+		if c.poolOrder[i] == database {
+			c.poolOrder = append(c.poolOrder[:i], c.poolOrder[i+1:]...)
+			break
+		}
+	}
+}
+
+// DropDatabase closes cached pools for database and drops the database on ClickHouse.
+func (c *ClickHouseDriver) DropDatabase(ctx context.Context, database string, _ bool) error {
+	if c.readOnly {
+		return fmt.Errorf("connection is in read-only mode")
+	}
+	database = strings.TrimSpace(database)
+	if database == "" {
+		return fmt.Errorf("database name is required")
+	}
+	c.CloseDatabasePool(database)
+	_, err := c.db.ExecContext(ctx, fmt.Sprintf("DROP DATABASE %s", quoteIdent(database)))
+	return err
 }
 
 func (c *ClickHouseDriver) Ping(ctx context.Context) error {
@@ -165,10 +266,19 @@ func (c *ClickHouseDriver) ServerVersion(ctx context.Context) (string, error) {
 
 func (c *ClickHouseDriver) Close() error {
 	c.mu.Lock()
+	c.closed = true
 	for name, pool := range c.pools {
 		_ = pool.Close()
 		delete(c.pools, name)
 	}
+	for pool, entry := range c.retired {
+		if entry.timer != nil {
+			entry.timer.Stop()
+		}
+		_ = pool.Close()
+		delete(c.retired, pool)
+	}
+	c.poolOrder = nil
 	c.mu.Unlock()
 
 	if c.db != nil {
@@ -179,13 +289,6 @@ func (c *ClickHouseDriver) Close() error {
 
 func quoteIdent(s string) string {
 	return "`" + strings.ReplaceAll(s, "`", "``") + "`"
-}
-
-func qualifiedName(schema, table string) string {
-	if schema == "" || schema == "default" {
-		return quoteIdent(table)
-	}
-	return quoteIdent(schema) + "." + quoteIdent(table)
 }
 
 func (c *ClickHouseDriver) ListDatabases(ctx context.Context) ([]string, error) {
@@ -246,7 +349,8 @@ func (c *ClickHouseDriver) ListObjects(ctx context.Context, database, schema str
 			total_rows,
 			total_bytes,
 			comment,
-			arrayStringConcat(dependencies_table, ', ') AS deps
+			arrayStringConcat(dependencies_table, ', ') AS deps,
+			create_table_query
 		FROM system.tables 
 		WHERE database = ?
 		ORDER BY name;`
@@ -261,9 +365,9 @@ func (c *ClickHouseDriver) ListObjects(ctx context.Context, database, schema str
 	for rows.Next() {
 		var name, engine string
 		var totalRows, totalBytes sql.NullInt64
-		var comment, deps sql.NullString
+		var comment, deps, createTableQuery sql.NullString
 
-		if err := rows.Scan(&name, &engine, &totalRows, &totalBytes, &comment, &deps); err != nil {
+		if err := rows.Scan(&name, &engine, &totalRows, &totalBytes, &comment, &deps, &createTableQuery); err != nil {
 			return nil, err
 		}
 
@@ -292,6 +396,12 @@ func (c *ClickHouseDriver) ListObjects(ctx context.Context, database, schema str
 		}
 
 		isInternal := strings.HasPrefix(name, ".inner.") || strings.HasPrefix(name, ".inner_id.")
+		targetTable := deps.String
+		if collType == "materialized_view" {
+			if mvTarget := extractClickHouseMVTarget(createTableQuery.String); mvTarget != "" {
+				targetTable = mvTarget
+			}
+		}
 
 		objects = append(objects, driver.ObjectSummary{
 			Schema:      database,
@@ -301,7 +411,7 @@ func (c *ClickHouseDriver) ListObjects(ctx context.Context, database, schema str
 			SizePretty:  sizePretty,
 			Comment:     comment.String,
 			Engine:      engine,
-			TargetTable: deps.String,
+			TargetTable: targetTable,
 			TotalBytes:  totalBytesPtr,
 			IsInternal:  isInternal,
 		})
@@ -333,6 +443,216 @@ func (c *ClickHouseDriver) ListObjects(ctx context.Context, database, schema str
 	}
 
 	return objects, nil
+}
+
+// DictionaryStatus holds metadata from system.dictionaries for a ClickHouse dictionary.
+type DictionaryStatus struct {
+	Database        string  `json:"database"`
+	Name            string  `json:"name"`
+	Status          string  `json:"status"`
+	Origin          string  `json:"origin"`
+	Type            string  `json:"type"`
+	ElementCount    uint64  `json:"elementCount"`
+	BytesAllocated  string  `json:"bytesAllocated"`
+	LoadingDuration float64 `json:"loadingDuration"`
+	LastException   string  `json:"lastException"`
+}
+
+// GetDictionaryStatus queries system.dictionaries for the status and metrics of a dictionary.
+func (c *ClickHouseDriver) GetDictionaryStatus(ctx context.Context, database, name string) (*DictionaryStatus, error) {
+	name = strings.TrimSpace(name)
+	if name == "" {
+		return nil, fmt.Errorf("dictionary name is required")
+	}
+	targetDB := resolveCHDatabase(database, "", c.defaultDB)
+	db, err := c.dbFor(targetDB)
+	if err != nil {
+		return nil, err
+	}
+
+	const q = `SELECT status, origin, type, element_count, formatReadableSize(bytes_allocated), loading_duration, last_exception FROM system.dictionaries WHERE database = ? AND name = ?`
+	var st DictionaryStatus
+	st.Database = targetDB
+	st.Name = name
+	var origin, dictType, bytesAllocated, lastException sql.NullString
+	err = db.QueryRowContext(ctx, q, targetDB, name).Scan(
+		&st.Status,
+		&origin,
+		&dictType,
+		&st.ElementCount,
+		&bytesAllocated,
+		&st.LoadingDuration,
+		&lastException,
+	)
+	if err != nil {
+		return nil, err
+	}
+	st.Origin = origin.String
+	st.Type = dictType.String
+	st.BytesAllocated = bytesAllocated.String
+	st.LastException = lastException.String
+	return &st, nil
+}
+
+func buildReloadDictionarySQL(database, name, defaultDB string) string {
+	return fmt.Sprintf("SYSTEM RELOAD DICTIONARY %s;", qualifiedCHTable(database, "", name, defaultDB))
+}
+
+// ReloadDictionary executes SYSTEM RELOAD DICTIONARY for the given dictionary.
+func (c *ClickHouseDriver) ReloadDictionary(ctx context.Context, database, name string) error {
+	if c.readOnly {
+		return fmt.Errorf("connection is in read-only mode")
+	}
+	name = strings.TrimSpace(name)
+	if name == "" {
+		return fmt.Errorf("dictionary name is required")
+	}
+	targetDB := resolveCHDatabase(database, "", c.defaultDB)
+	db, err := c.dbFor(targetDB)
+	if err != nil {
+		return err
+	}
+	_, err = db.ExecContext(ctx, buildReloadDictionarySQL(targetDB, name, c.defaultDB))
+	return err
+}
+
+// extractClickHouseMVTarget parses a ClickHouse CREATE MATERIALIZED VIEW statement
+// and returns the target table specified in its TO [db.]table clause (unquoted), or "".
+func extractClickHouseMVTarget(createQuery string) string {
+	s := strings.TrimSpace(createQuery)
+	if s == "" {
+		return ""
+	}
+	i, n := 0, len(s)
+	depth := 0
+
+	skipSpaceAndComments := func() {
+		for i < n {
+			c := s[i]
+			if c == ' ' || c == '\t' || c == '\n' || c == '\r' {
+				i++
+				continue
+			}
+			if c == '-' && i+1 < n && s[i+1] == '-' {
+				i += 2
+				for i < n && s[i] != '\n' {
+					i++
+				}
+				continue
+			}
+			if c == '/' && i+1 < n && s[i+1] == '*' {
+				i += 2
+				for i+1 < n && !(s[i] == '*' && s[i+1] == '/') {
+					i++
+				}
+				if i+1 < n {
+					i += 2
+				} else {
+					i = n
+				}
+				continue
+			}
+			break
+		}
+	}
+
+	readIdent := func() string {
+		skipSpaceAndComments()
+		if i >= n {
+			return ""
+		}
+		q := s[i]
+		if q == '`' || q == '"' {
+			i++
+			var sb strings.Builder
+			for i < n {
+				if s[i] == q {
+					if i+1 < n && s[i+1] == q {
+						sb.WriteByte(q)
+						i += 2
+						continue
+					}
+					i++
+					break
+				}
+				sb.WriteByte(s[i])
+				i++
+			}
+			return sb.String()
+		}
+		start := i
+		for i < n && (s[i] == '_' || s[i] == '$' || (s[i] >= 'a' && s[i] <= 'z') || (s[i] >= 'A' && s[i] <= 'Z') || (s[i] >= '0' && s[i] <= '9')) {
+			i++
+		}
+		return s[start:i]
+	}
+
+	for i < n {
+		skipSpaceAndComments()
+		if i >= n {
+			break
+		}
+		c := s[i]
+		if c == '(' {
+			depth++
+			i++
+			continue
+		}
+		if c == ')' {
+			if depth > 0 {
+				depth--
+			}
+			i++
+			continue
+		}
+		if c == '\'' {
+			i++
+			for i < n {
+				if s[i] == '\\' && i+1 < n {
+					i += 2
+					continue
+				}
+				if s[i] == '\'' {
+					if i+1 < n && s[i+1] == '\'' {
+						i += 2
+						continue
+					}
+					i++
+					break
+				}
+				i++
+			}
+			continue
+		}
+		if c == '`' || c == '"' {
+			_ = readIdent()
+			continue
+		}
+		if depth == 0 && ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_') {
+			word := readIdent()
+			if strings.EqualFold(word, "AS") {
+				return ""
+			}
+			if strings.EqualFold(word, "TO") {
+				first := readIdent()
+				if first == "" {
+					return ""
+				}
+				skipSpaceAndComments()
+				if i < n && s[i] == '.' {
+					i++
+					second := readIdent()
+					if second != "" {
+						return first + "." + second
+					}
+				}
+				return first
+			}
+			continue
+		}
+		i++
+	}
+	return ""
 }
 
 func unwrapClickHouseType(t string) string {
@@ -823,7 +1143,7 @@ func generateClickHouseDDL(database, table string, s *driver.TableStructure) str
 
 func generateClickHouseDDLWithEngine(database, table string, s *driver.TableStructure, engineFull string) string {
 	var sb strings.Builder
-	prefix := qualifiedName(database, table)
+	prefix := qualifiedCHTable(database, "", table, "default")
 	sb.WriteString(fmt.Sprintf("CREATE TABLE %s (\n", prefix))
 
 	var defs []string
@@ -1546,14 +1866,36 @@ func resolveCHDatabase(database, schema, defaultDB string) string {
 	return db
 }
 
-func qualifiedCHName(database, schema, table, defaultDB string) string {
+func qualifiedCHTable(database, schema, table, defaultDB string) string {
 	db := resolveCHDatabase(database, schema, defaultDB)
 	return fmt.Sprintf("%s.%s", quoteIdent(db), quoteIdent(table))
 }
 
+func buildClickHouseWhereClause(pk map[string]any, colTypes map[string]string, parameterized bool) (string, []any, error) {
+	if len(pk) == 0 {
+		return "", nil, fmt.Errorf("missing primary key")
+	}
+	var parts []string
+	var args []any
+	for _, k := range sortedKeys(pk) {
+		val := pk[k]
+		if val == nil {
+			parts = append(parts, fmt.Sprintf("%s IS NULL", quoteIdent(k)))
+			continue
+		}
+		if parameterized {
+			parts = append(parts, fmt.Sprintf("%s = ?", quoteIdent(k)))
+			args = append(args, val)
+		} else {
+			parts = append(parts, fmt.Sprintf("%s = %s", quoteIdent(k), formatSQLVal(val)))
+		}
+	}
+	return strings.Join(parts, " AND "), args, nil
+}
+
 func (c *ClickHouseDriver) GenerateDMLPreview(database, schema, table string, changes []driver.RowChange) ([]string, error) {
 	var statements []string
-	prefix := qualifiedCHName(database, schema, table, c.defaultDB)
+	prefix := qualifiedCHTable(database, schema, table, c.defaultDB)
 
 	for _, ch := range changes {
 		switch ch.Type {
@@ -1572,32 +1914,25 @@ func (c *ClickHouseDriver) GenerateDMLPreview(database, schema, table string, ch
 			if len(ch.Changes) == 0 {
 				return nil, fmt.Errorf("update has no column changes")
 			}
-			var sets, where []string
+			var sets []string
 			for _, k := range sortedKeys(ch.Changes) {
 				sets = append(sets, fmt.Sprintf("%s = %s", quoteIdent(k), formatSQLVal(ch.Changes[k])))
 			}
-			for _, k := range sortedKeys(ch.PrimaryKey) {
-				if ch.PrimaryKey[k] == nil {
-					where = append(where, fmt.Sprintf("%s IS NULL", quoteIdent(k)))
-				} else {
-					where = append(where, fmt.Sprintf("%s = %s", quoteIdent(k), formatSQLVal(ch.PrimaryKey[k])))
-				}
+			whereSQL, _, err := buildClickHouseWhereClause(ch.PrimaryKey, nil, false)
+			if err != nil {
+				return nil, err
 			}
-			stmt := fmt.Sprintf("ALTER TABLE %s UPDATE %s WHERE %s SETTINGS mutations_sync = 1;", prefix, strings.Join(sets, ", "), strings.Join(where, " AND "))
+			stmt := fmt.Sprintf("ALTER TABLE %s UPDATE %s WHERE %s SETTINGS mutations_sync = 1;", prefix, strings.Join(sets, ", "), whereSQL)
 			statements = append(statements, stmt)
 		case "delete":
 			if len(ch.PrimaryKey) == 0 {
 				return nil, fmt.Errorf("cannot delete row without primary key")
 			}
-			var where []string
-			for _, k := range sortedKeys(ch.PrimaryKey) {
-				if ch.PrimaryKey[k] == nil {
-					where = append(where, fmt.Sprintf("%s IS NULL", quoteIdent(k)))
-				} else {
-					where = append(where, fmt.Sprintf("%s = %s", quoteIdent(k), formatSQLVal(ch.PrimaryKey[k])))
-				}
+			whereSQL, _, err := buildClickHouseWhereClause(ch.PrimaryKey, nil, false)
+			if err != nil {
+				return nil, err
 			}
-			stmt := fmt.Sprintf("ALTER TABLE %s DELETE WHERE %s SETTINGS mutations_sync = 1;", prefix, strings.Join(where, " AND "))
+			stmt := fmt.Sprintf("ALTER TABLE %s DELETE WHERE %s SETTINGS mutations_sync = 1;", prefix, whereSQL)
 			statements = append(statements, stmt)
 		}
 	}
@@ -1614,7 +1949,7 @@ func (c *ClickHouseDriver) ApplyChanges(ctx context.Context, database, schema, t
 		return 0, err
 	}
 
-	prefix := qualifiedCHName(targetDB, schema, table, c.defaultDB)
+	prefix := qualifiedCHTable(targetDB, schema, table, c.defaultDB)
 	hasMut := false
 	for _, ch := range changes {
 		if ch.Type == "update" || ch.Type == "delete" {
@@ -1679,21 +2014,18 @@ func (c *ClickHouseDriver) ApplyChanges(ctx context.Context, database, schema, t
 			if len(ch.Changes) == 0 {
 				return totalAffected, fmt.Errorf("update has no column changes")
 			}
-			var sets, where []string
+			var sets []string
 			var vals []any
 			for _, k := range sortedKeys(ch.Changes) {
 				sets = append(sets, fmt.Sprintf("%s = ?", quoteIdent(k)))
 				vals = append(vals, ch.Changes[k])
 			}
-			for _, k := range sortedKeys(ch.PrimaryKey) {
-				if ch.PrimaryKey[k] == nil {
-					where = append(where, fmt.Sprintf("%s IS NULL", quoteIdent(k)))
-				} else {
-					where = append(where, fmt.Sprintf("%s = ?", quoteIdent(k)))
-					vals = append(vals, ch.PrimaryKey[k])
-				}
+			whereSQL, whereArgs, err := buildClickHouseWhereClause(ch.PrimaryKey, nil, true)
+			if err != nil {
+				return totalAffected, err
 			}
-			stmt := fmt.Sprintf("ALTER TABLE %s UPDATE %s WHERE %s SETTINGS mutations_sync = 1", prefix, strings.Join(sets, ", "), strings.Join(where, " AND "))
+			vals = append(vals, whereArgs...)
+			stmt := fmt.Sprintf("ALTER TABLE %s UPDATE %s WHERE %s SETTINGS mutations_sync = 1", prefix, strings.Join(sets, ", "), whereSQL)
 			res, err := db.ExecContext(ctx, stmt, vals...)
 			if err != nil {
 				return totalAffected, err
@@ -1707,17 +2039,11 @@ func (c *ClickHouseDriver) ApplyChanges(ctx context.Context, database, schema, t
 			if len(ch.PrimaryKey) == 0 {
 				return totalAffected, fmt.Errorf("cannot delete row without primary key")
 			}
-			var where []string
-			var vals []any
-			for _, k := range sortedKeys(ch.PrimaryKey) {
-				if ch.PrimaryKey[k] == nil {
-					where = append(where, fmt.Sprintf("%s IS NULL", quoteIdent(k)))
-				} else {
-					where = append(where, fmt.Sprintf("%s = ?", quoteIdent(k)))
-					vals = append(vals, ch.PrimaryKey[k])
-				}
+			whereSQL, vals, err := buildClickHouseWhereClause(ch.PrimaryKey, nil, true)
+			if err != nil {
+				return totalAffected, err
 			}
-			stmt := fmt.Sprintf("ALTER TABLE %s DELETE WHERE %s SETTINGS mutations_sync = 1", prefix, strings.Join(where, " AND "))
+			stmt := fmt.Sprintf("ALTER TABLE %s DELETE WHERE %s SETTINGS mutations_sync = 1", prefix, whereSQL)
 			res, err := db.ExecContext(ctx, stmt, vals...)
 			if err != nil {
 				return totalAffected, err
@@ -1765,7 +2091,7 @@ func (c *ClickHouseDriver) InsertBatchRows(ctx context.Context, database, schema
 	for i, col := range columns {
 		quotedCols[i] = quoteIdent(col)
 	}
-	prefix := qualifiedCHName(targetDB, schema, table, c.defaultDB)
+	prefix := qualifiedCHTable(targetDB, schema, table, c.defaultDB)
 	stmtSQL := fmt.Sprintf("INSERT INTO %s (%s)", prefix, strings.Join(quotedCols, ", "))
 
 	stmt, err := tx.PrepareContext(ctx, stmtSQL)

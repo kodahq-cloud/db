@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"koda-db/internal/driver"
+	go_ora "github.com/sijms/go-ora/v2"
 )
 
 func TestQuoteIdentAndQualifiedName(t *testing.T) {
@@ -617,11 +618,51 @@ type fakePLSQLConn struct {
 	execFn  func(query string, args []sqldriver.NamedValue) (sqldriver.Result, error)
 }
 
-func (c *fakePLSQLConn) Prepare(string) (sqldriver.Stmt, error) {
-	return nil, errors.New("not implemented")
+func (c *fakePLSQLConn) Prepare(query string) (sqldriver.Stmt, error) {
+	return &fakePLSQLStmt{conn: c, query: query}, nil
+}
+func (c *fakePLSQLConn) PrepareContext(_ context.Context, query string) (sqldriver.Stmt, error) {
+	return &fakePLSQLStmt{conn: c, query: query}, nil
 }
 func (c *fakePLSQLConn) Close() error               { return nil }
-func (c *fakePLSQLConn) Begin() (sqldriver.Tx, error) { return nil, errors.New("not implemented") }
+func (c *fakePLSQLConn) Begin() (sqldriver.Tx, error) { return &fakePLSQLTx{}, nil }
+func (c *fakePLSQLConn) BeginTx(context.Context, sqldriver.TxOptions) (sqldriver.Tx, error) {
+	return &fakePLSQLTx{}, nil
+}
+
+type fakePLSQLTx struct{}
+
+func (t *fakePLSQLTx) Commit() error   { return nil }
+func (t *fakePLSQLTx) Rollback() error { return nil }
+
+type fakePLSQLStmt struct {
+	conn  *fakePLSQLConn
+	query string
+}
+
+func (s *fakePLSQLStmt) Close() error  { return nil }
+func (s *fakePLSQLStmt) NumInput() int { return -1 }
+func (s *fakePLSQLStmt) Exec(args []sqldriver.Value) (sqldriver.Result, error) {
+	named := make([]sqldriver.NamedValue, len(args))
+	for i, a := range args {
+		named[i] = sqldriver.NamedValue{Ordinal: i + 1, Value: a}
+	}
+	return s.conn.ExecContext(context.Background(), s.query, named)
+}
+func (s *fakePLSQLStmt) ExecContext(ctx context.Context, args []sqldriver.NamedValue) (sqldriver.Result, error) {
+	return s.conn.ExecContext(ctx, s.query, args)
+}
+func (s *fakePLSQLStmt) Query(args []sqldriver.Value) (sqldriver.Rows, error) {
+	named := make([]sqldriver.NamedValue, len(args))
+	for i, a := range args {
+		named[i] = sqldriver.NamedValue{Ordinal: i + 1, Value: a}
+	}
+	return s.conn.QueryContext(context.Background(), s.query, named)
+}
+func (s *fakePLSQLStmt) QueryContext(ctx context.Context, args []sqldriver.NamedValue) (sqldriver.Rows, error) {
+	return s.conn.QueryContext(ctx, s.query, args)
+}
+func (s *fakePLSQLStmt) CheckNamedValue(*sqldriver.NamedValue) error { return nil }
 
 func (c *fakePLSQLConn) QueryContext(_ context.Context, query string, args []sqldriver.NamedValue) (sqldriver.Rows, error) {
 	if c.queryFn != nil {
@@ -1093,4 +1134,265 @@ func TestOracleMViewRefreshAndRecycleBin(t *testing.T) {
 	if got := DropTableSQL("HR", "ORDERS", true); got != `DROP TABLE "HR"."ORDERS" PURGE` {
 		t.Errorf("DropTableSQL(purge=true) = %q", got)
 	}
+}
+
+func TestListDatabases_PDBAndCDB(t *testing.T) {
+	t.Run("active_pdb", func(t *testing.T) {
+		drv := newTestOracleDriver(t, func(query string, _ []sqldriver.NamedValue) fakeQueryResult {
+			if strings.Contains(query, "CON_NAME") {
+				return fakeQueryResult{
+					cols: []string{"CON_NAME"},
+					rows: [][]sqldriver.Value{{"FREEPDB1"}},
+				}
+			}
+			return fakeQueryResult{queryErr: errors.New("unexpected query")}
+		})
+		dbs, err := drv.ListDatabases(context.Background())
+		if err != nil {
+			t.Fatalf("ListDatabases error: %v", err)
+		}
+		if len(dbs) != 1 || dbs[0] != "FREEPDB1" {
+			t.Fatalf("ListDatabases = %v, want [FREEPDB1]", dbs)
+		}
+	})
+
+	t.Run("cdb_root_with_open_pdbs", func(t *testing.T) {
+		drv := newTestOracleDriver(t, func(query string, _ []sqldriver.NamedValue) fakeQueryResult {
+			if strings.Contains(query, "CON_NAME") {
+				return fakeQueryResult{
+					cols: []string{"CON_NAME"},
+					rows: [][]sqldriver.Value{{"CDB$ROOT"}},
+				}
+			}
+			if strings.Contains(query, "FROM V$PDBS") {
+				return fakeQueryResult{
+					cols: []string{"NAME"},
+					rows: [][]sqldriver.Value{{"FREEPDB1"}, {"ORCLPDB1"}},
+				}
+			}
+			return fakeQueryResult{queryErr: errors.New("unexpected query")}
+		})
+		dbs, err := drv.ListDatabases(context.Background())
+		if err != nil {
+			t.Fatalf("ListDatabases error: %v", err)
+		}
+		if len(dbs) != 3 || dbs[0] != "CDB$ROOT" || dbs[1] != "FREEPDB1" || dbs[2] != "ORCLPDB1" {
+			t.Fatalf("ListDatabases = %v, want [CDB$ROOT FREEPDB1 ORCLPDB1]", dbs)
+		}
+	})
+
+	t.Run("fallback_to_db_name_on_11g", func(t *testing.T) {
+		drv := newTestOracleDriver(t, func(query string, _ []sqldriver.NamedValue) fakeQueryResult {
+			if strings.Contains(query, "CON_NAME") {
+				return fakeQueryResult{queryErr: errors.New("ORA-02003: invalid USERENV parameter")}
+			}
+			if strings.Contains(query, "DB_NAME") {
+				return fakeQueryResult{
+					cols: []string{"DB_NAME"},
+					rows: [][]sqldriver.Value{{"ORCL11G"}},
+				}
+			}
+			return fakeQueryResult{queryErr: errors.New("unexpected query")}
+		})
+		dbs, err := drv.ListDatabases(context.Background())
+		if err != nil {
+			t.Fatalf("ListDatabases error: %v", err)
+		}
+		if len(dbs) != 1 || dbs[0] != "ORCL11G" {
+			t.Fatalf("ListDatabases = %v, want [ORCL11G]", dbs)
+		}
+	})
+}
+
+func TestListTablespaces_DBAAndFallback(t *testing.T) {
+	t.Run("dba_tablespaces", func(t *testing.T) {
+		drv := newTestOracleDriver(t, func(query string, _ []sqldriver.NamedValue) fakeQueryResult {
+			switch {
+			case strings.Contains(query, "CON_NAME"):
+				return fakeQueryResult{cols: []string{"CON_NAME"}, rows: [][]sqldriver.Value{{"FREEPDB1"}}}
+			case strings.Contains(query, "FROM DBA_TABLESPACES"):
+				return fakeQueryResult{
+					cols: []string{"TABLESPACE_NAME", "STATUS", "CONTENTS", "USED_BYTES", "FREE_BYTES", "TOTAL_BYTES"},
+					rows: [][]sqldriver.Value{
+						{"USERS", "ONLINE", "PERMANENT", int64(1024), int64(3072), int64(4096)},
+					},
+				}
+			default:
+				return fakeQueryResult{queryErr: errors.New("unexpected query")}
+			}
+		})
+		ts, err := drv.ListTablespaces(context.Background())
+		if err != nil {
+			t.Fatalf("ListTablespaces error: %v", err)
+		}
+		if len(ts) != 1 || ts[0].Name != "USERS" || ts[0].UsedBytes != 1024 || ts[0].FreeBytes != 3072 || ts[0].ContainerName != "FREEPDB1" {
+			t.Fatalf("unexpected tablespaces: %+v", ts)
+		}
+	})
+
+	t.Run("user_tablespaces_fallback", func(t *testing.T) {
+		drv := newTestOracleDriver(t, func(query string, _ []sqldriver.NamedValue) fakeQueryResult {
+			switch {
+			case strings.Contains(query, "CON_NAME"):
+				return fakeQueryResult{cols: []string{"CON_NAME"}, rows: [][]sqldriver.Value{{"FREEPDB1"}}}
+			case strings.Contains(query, "FROM DBA_TABLESPACES"):
+				return fakeQueryResult{queryErr: errors.New("ORA-00942: table or view does not exist")}
+			case strings.Contains(query, "FROM USER_TABLESPACES"):
+				return fakeQueryResult{
+					cols: []string{"TABLESPACE_NAME", "STATUS", "CONTENTS", "USED_BYTES", "FREE_BYTES", "TOTAL_BYTES"},
+					rows: [][]sqldriver.Value{
+						{"USERS", "ONLINE", "PERMANENT", int64(0), int64(2048), int64(2048)},
+					},
+				}
+			default:
+				return fakeQueryResult{queryErr: errors.New("unexpected query")}
+			}
+		})
+		ts, err := drv.ListTablespaces(context.Background())
+		if err != nil {
+			t.Fatalf("ListTablespaces fallback error: %v", err)
+		}
+		if len(ts) != 1 || ts[0].Name != "USERS" || ts[0].FreeBytes != 2048 {
+			t.Fatalf("unexpected fallback tablespaces: %+v", ts)
+		}
+	})
+}
+
+func TestOracleVectorAndJSONSupport(t *testing.T) {
+	if got := formatOracleType("JSON", sql.NullInt64{}, sql.NullInt64{}, sql.NullInt64{}, sql.NullInt64{}); got != "JSON" {
+		t.Fatalf("formatOracleType(JSON) = %q, want JSON", got)
+	}
+	if got := formatOracleType("VECTOR", sql.NullInt64{}, sql.NullInt64{}, sql.NullInt64{}, sql.NullInt64{}); got != "VECTOR" {
+		t.Fatalf("formatOracleType(VECTOR) = %q, want VECTOR", got)
+	}
+
+	// Vector binding from string, []float32, []any, and empty string.
+	v, err := coerceOracleBindValue("VECTOR(3, FLOAT32)", "[0.1, 0.2, 0.3]")
+	if err != nil {
+		t.Fatalf("coerceOracleBindValue(VECTOR string) error: %v", err)
+	}
+	vec, ok := v.(*go_ora.Vector)
+	if !ok || vec == nil || vec.Count != 3 {
+		t.Fatalf("expected *go_ora.Vector with Count=3, got %#v", v)
+	}
+
+	v2, err := coerceOracleBindValue("VECTOR", []any{1, 2.5, 3})
+	if err != nil {
+		t.Fatalf("coerceOracleBindValue(VECTOR []any) error: %v", err)
+	}
+	if vec2, ok := v2.(*go_ora.Vector); !ok || vec2.Count != 3 {
+		t.Fatalf("expected *go_ora.Vector with Count=3, got %#v", v2)
+	}
+
+	if vEmpty, err := coerceOracleBindValue("VECTOR", "   "); err != nil || vEmpty != nil {
+		t.Fatalf("coerceOracleBindValue(VECTOR empty) = (%v, %v), want (nil, nil)", vEmpty, err)
+	}
+	if _, err := coerceOracleBindValue("VECTOR", "not-a-vector"); err == nil {
+		t.Fatalf("expected error for invalid vector literal")
+	}
+
+	// JSON binding from string, map, and invalid JSON.
+	j1, err := coerceOracleBindValue("JSON", `{"a":1}`)
+	if err != nil || j1 != `{"a":1}` {
+		t.Fatalf("coerceOracleBindValue(JSON string) = (%v, %v)", j1, err)
+	}
+	j2, err := coerceOracleBindValue("JSON", map[string]any{"k": "v"})
+	if err != nil || j2 != `{"k":"v"}` {
+		t.Fatalf("coerceOracleBindValue(JSON map) = (%v, %v)", j2, err)
+	}
+	if _, err := coerceOracleBindValue("JSON", `{bad json`); err == nil {
+		t.Fatalf("expected error for invalid JSON")
+	}
+}
+
+func TestApplyChanges_BatchInserts(t *testing.T) {
+	t.Run("batches_consecutive_inserts_with_insert_all", func(t *testing.T) {
+		var execSQLs []string
+		drv := newTestOracleExecDriver(t,
+			func(query string, _ []sqldriver.NamedValue) (sqldriver.Rows, error) {
+				// Return empty table structure (best-effort)
+				if strings.Contains(query, "ALL_TAB_COLUMNS") {
+					return &fakeMultiSetRows{
+						sets: []fakeResultSet{{
+							cols: []string{"COLUMN_NAME", "DATA_TYPE", "DATA_LENGTH", "CHAR_LENGTH", "CHAR_USED", "DATA_PRECISION", "DATA_SCALE", "NULLABLE", "DATA_DEFAULT", "IDENTITY_COLUMN", "COMMENTS"},
+							rows: [][]sqldriver.Value{
+								{"ID", "NUMBER", int64(22), nil, nil, int64(10), int64(0), "N", nil, "NO", nil},
+								{"NAME", "VARCHAR2", int64(100), int64(100), "B", nil, nil, "Y", nil, "NO", nil},
+							},
+						}},
+					}, nil
+				}
+				return &fakeMultiSetRows{}, nil
+			},
+			func(query string, args []sqldriver.NamedValue) (sqldriver.Result, error) {
+				execSQLs = append(execSQLs, query)
+				// 120 rows with 2 columns -> chunked into 50 + 50 + 20 rows = 3 roundtrips
+				return sqldriver.RowsAffected(int64(len(args) / 2)), nil
+			},
+		)
+
+		changes := make([]driver.RowChange, 120)
+		for i := range changes {
+			changes[i] = driver.RowChange{
+				Type:    "insert",
+				Changes: map[string]any{"ID": i + 1, "NAME": "row"},
+			}
+		}
+
+		affected, err := drv.ApplyChanges(context.Background(), "FREEPDB1", "HR", "ITEMS", changes)
+		if err != nil {
+			t.Fatalf("ApplyChanges error: %v", err)
+		}
+		if affected != 120 {
+			t.Fatalf("affected = %d, want 120", affected)
+		}
+		if len(execSQLs) != 3 {
+			t.Fatalf("expected 3 batched INSERT ALL roundtrips for 120 rows, got %d", len(execSQLs))
+		}
+		for i, sqlText := range execSQLs {
+			if !strings.HasPrefix(sqlText, "INSERT ALL\n") || !strings.HasSuffix(sqlText, "SELECT 1 FROM DUAL") {
+				t.Fatalf("execSQLs[%d] not INSERT ALL: %s", i, sqlText)
+			}
+		}
+	})
+
+	t.Run("falls_back_to_prepared_stmt_for_identity_table", func(t *testing.T) {
+		var execCount int
+		drv := newTestOracleExecDriver(t,
+			func(query string, _ []sqldriver.NamedValue) (sqldriver.Rows, error) {
+				if strings.Contains(query, "ALL_TAB_COLUMNS") {
+					return &fakeMultiSetRows{
+						sets: []fakeResultSet{{
+							cols: []string{"COLUMN_NAME", "DATA_TYPE", "DATA_LENGTH", "CHAR_LENGTH", "CHAR_USED", "DATA_PRECISION", "DATA_SCALE", "NULLABLE", "DATA_DEFAULT", "IDENTITY_COLUMN", "COMMENTS"},
+							rows: [][]sqldriver.Value{
+								{"ID", "NUMBER", int64(22), nil, nil, int64(10), int64(0), "N", nil, "YES", nil},
+								{"NAME", "VARCHAR2", int64(100), int64(100), "B", nil, nil, "Y", nil, "NO", nil},
+							},
+						}},
+					}, nil
+				}
+				return &fakeMultiSetRows{}, nil
+			},
+			func(query string, _ []sqldriver.NamedValue) (sqldriver.Result, error) {
+				if strings.HasPrefix(query, "INSERT ALL") {
+					t.Fatalf("must not use INSERT ALL on identity table: %s", query)
+				}
+				execCount++
+				return sqldriver.RowsAffected(1), nil
+			},
+		)
+
+		changes := []driver.RowChange{
+			{Type: "insert", Changes: map[string]any{"NAME": "a"}},
+			{Type: "insert", Changes: map[string]any{"NAME": "b"}},
+			{Type: "insert", Changes: map[string]any{"NAME": "c"}},
+		}
+		affected, err := drv.ApplyChanges(context.Background(), "FREEPDB1", "HR", "ITEMS", changes)
+		if err != nil {
+			t.Fatalf("ApplyChanges identity fallback error: %v", err)
+		}
+		if affected != 3 || execCount != 3 {
+			t.Fatalf("affected=%d execCount=%d, want 3, 3", affected, execCount)
+		}
+	})
 }

@@ -95,6 +95,7 @@ import {
   Unlink,
   Power,
   PowerOff,
+  BookOpen,
 } from 'lucide-react';
 import {
   ConnectionConfig,
@@ -4541,6 +4542,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                   const triggers = isRedis ? [] : baseList.filter((o) => o.type === 'trigger');
                   const events = isRedis ? [] : baseList.filter((o) => o.type === 'event');
                   const sequences = isRedis || !dbCaps.supportsSequences ? [] : baseList.filter((o) => o.type === 'sequence');
+                  const dictionaries = isRedis || !dbCaps.supportsDictionaries ? [] : baseList.filter((o) => o.type === 'dictionary');
                   const isDbActive = activeConnectionId === c.id && activeDatabase === dbName;
 
                   return (
@@ -5064,6 +5066,14 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                                               >
                                                 <Layers className="h-3 w-3 shrink-0 text-blue-400" />
                                                 <span className="truncate">{obj.name}</span>
+                                    {c.driver === 'clickhouse' && obj.targetTable && (
+                                      <span
+                                        className="ml-auto text-[9px] font-mono px-1 rounded bg-blue-950/60 border border-blue-500/30 text-blue-300 truncate max-w-[120px] shrink-0"
+                                        title={`Target: ${obj.targetTable}`}
+                                      >
+                                        → {obj.targetTable}
+                                      </span>
+                                    )}
                                     {c.driver === 'mongodb' && obj.engine === 'capped' && (
                                       <span className="ml-auto text-[9px] font-mono px-1 rounded bg-amber-950/60 border border-amber-500/30 text-amber-300 uppercase shrink-0">
                                         Capped
@@ -5966,15 +5976,23 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                                           kind: 'view',
                                           title: obj.name,
                                           badge: 'MAT VIEW',
-                                          subtitle: `${c.name} / ${dbName}`,
+                                          subtitle: `${c.name} / ${dbName}${c.driver === 'clickhouse' && obj.targetTable ? ` → ${obj.targetTable}` : ''}`,
                                         })
                                       }
                                       onMouseLeave={handleItemMouseLeave}
-                                      title={obj.name}
+                                      title={c.driver === 'clickhouse' && obj.targetTable ? `${obj.name} → ${obj.targetTable}` : obj.name}
                                       className="flex items-center gap-1.5 px-2 py-0.5 rounded cursor-pointer hover:bg-[#22242c] text-zinc-400 hover:text-white"
                                     >
                                       <Layers className="h-3 w-3 shrink-0 text-blue-400" />
                                       <span className="truncate">{obj.name}</span>
+                                    {c.driver === 'clickhouse' && obj.targetTable && (
+                                      <span
+                                        className="ml-auto text-[9px] font-mono px-1 rounded bg-blue-950/60 border border-blue-500/30 text-blue-300 truncate max-w-[120px] shrink-0"
+                                        title={`Target: ${obj.targetTable}`}
+                                      >
+                                        → {obj.targetTable}
+                                      </span>
+                                    )}
                                     {c.driver === 'mongodb' && obj.engine === 'capped' && (
                                       <span className="ml-auto text-[9px] font-mono px-1 rounded bg-amber-950/60 border border-amber-500/30 text-amber-300 uppercase shrink-0">
                                         Capped
@@ -5985,6 +6003,47 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                                         TS
                                       </span>
                                     )}
+                                    </div>
+                                  ))}
+                                </>
+                              )}
+
+                              {dictionaries.length > 0 && (
+                                <>
+                                  <div className="text-[10px] text-zinc-500 flex items-center gap-1 pt-1 py-0.5">
+                                    <Folder className="h-2.5 w-2.5" />
+                                    <span>dictionaries ({dictionaries.length})</span>
+                                  </div>
+                                  {dictionaries.map((obj) => (
+                                    <div
+                                      key={obj.name}
+                                      onClick={() => {
+                                        handleItemMouseLeave();
+                                        handleTableClick(c.id, dbName, targetSchema, obj.name);
+                                      }}
+                                      onContextMenu={(e) => {
+                                        handleItemMouseLeave();
+                                        openContextMenu(e, 'table', {
+                                          connection: c,
+                                          database: dbName,
+                                          schema: targetSchema,
+                                          table: obj,
+                                        });
+                                      }}
+                                      onMouseEnter={(e) =>
+                                        handleItemMouseEnter(e, {
+                                          kind: 'table',
+                                          title: obj.name,
+                                          badge: 'DICTIONARY',
+                                          subtitle: `${c.name} / ${dbName}`,
+                                        })
+                                      }
+                                      onMouseLeave={handleItemMouseLeave}
+                                      title={obj.name}
+                                      className="flex items-center gap-1.5 px-2 py-0.5 rounded cursor-pointer hover:bg-[#22242c] text-zinc-400 hover:text-white"
+                                    >
+                                      <BookOpen className="h-3 w-3 shrink-0 text-amber-400" />
+                                      <span className="truncate">{obj.name}</span>
                                     </div>
                                   ))}
                                 </>
@@ -9099,6 +9158,74 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                     </>
                   )}
 
+                  {contextMenu.connection!.driver === 'clickhouse' && contextMenu.table!.type === 'dictionary' && (
+                    <>
+                      <div className="my-1 border-t border-[#272932]" />
+                      <div className="px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
+                        ClickHouse Dictionary
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const conn = contextMenu.connection!;
+                          const db = contextMenu.database || 'default';
+                          const tbl = contextMenu.table!.name;
+                          const escDb = db.replace(/'/g, "''");
+                          const escTbl = tbl.replace(/'/g, "''");
+                          closeContextMenu();
+                          openTab({
+                            id: `ch-dict-status-${conn.id}-${db}-${tbl}`,
+                            type: 'worksheet',
+                            title: `dict_${tbl}_status.sql`,
+                            connectionId: conn.id,
+                            driver: conn.driver,
+                            database: db,
+                            schema: db,
+                            content: `-- Dictionary status & diagnostics for ${db}.${tbl}\nSELECT\n  status,\n  origin,\n  type,\n  element_count,\n  formatReadableSize(bytes_allocated) AS size,\n  loading_duration,\n  last_exception\nFROM system.dictionaries\nWHERE database = '${escDb}' AND name = '${escTbl}';\n`,
+                          });
+                        }}
+                        className="w-full flex items-center gap-2 px-2.5 py-1 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group text-xs"
+                      >
+                        <Activity className="h-3 w-3 text-cyan-400 group-hover:text-white" />
+                        <span>Dictionary Status &amp; Info...</span>
+                      </button>
+                      {!contextMenu.connection!.isReadOnly && (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const conn = contextMenu.connection!;
+                            const db = contextMenu.database || 'default';
+                            const tbl = contextMenu.table!.name;
+                            closeContextMenu();
+                            const sql = `SYSTEM RELOAD DICTIONARY ${qMy(db)}.${qMy(tbl)};`;
+                            try {
+                              const res = await QueryService.ExecuteQuery({
+                                executionId: `ch-reload-dict-${Date.now()}`,
+                                connectionId: conn.id,
+                                database: db,
+                                schema: db,
+                                sql,
+                                limit: 100,
+                                offset: 0,
+                              } as any);
+                              if (res?.error) {
+                                alertError(`Failed to reload dictionary "${tbl}": ${res.error}`, 'Reload Dictionary Failed');
+                                return;
+                              }
+                              alertSuccess(`Dictionary "${db}.${tbl}" reloaded successfully.`, 'Dictionary Reloaded');
+                            } catch (err: any) {
+                              alertError(err?.message || String(err), 'Reload Dictionary Failed');
+                            }
+                          }}
+                          className="w-full flex items-center gap-2 px-2.5 py-1 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group text-xs"
+                        >
+                          <RefreshCw className="h-3 w-3 text-amber-400 group-hover:text-white" />
+                          <span>Reload Dictionary</span>
+                        </button>
+                      )}
+                    </>
+                  )}
+
                   <div className="my-1 border-t border-[#272932]" />
 
                   {contextMenu.connection!.driver === 'qdrant' && !contextMenu.connection!.isReadOnly && (
@@ -9457,7 +9584,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                           ? 'Drop Collection...'
                           : contextMenu.connection!.driver === 'elasticsearch'
                           ? 'Delete Index...'
-                          : `Drop ${contextMenu.table!.type === 'materialized_view' ? 'Materialized View' : contextMenu.table!.type === 'view' ? 'View' : 'Table'}...`}
+                          : `Drop ${contextMenu.table!.type === 'materialized_view' ? 'Materialized View' : contextMenu.table!.type === 'dictionary' ? 'Dictionary' : contextMenu.table!.type === 'view' ? 'View' : 'Table'}...`}
                       </span>
                     </button>
                   )}

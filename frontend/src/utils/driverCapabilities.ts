@@ -420,3 +420,19 @@ export function buildTableTabId(
   }
   return `table-${connectionId}-${database}-${table}`;
 }
+
+const CLICKHOUSE_FINAL_ENGINES = [
+  'replacingmergetree',
+  'collapsingmergetree',
+  'summingmergetree',
+  'aggregatingmergetree',
+];
+
+/**
+ * Returns true if the ClickHouse table engine supports/benefits from the FINAL query modifier.
+ */
+export function supportsClickHouseFinalEngine(engine?: string | null): boolean {
+  if (!engine) return false;
+  const lower = engine.toLowerCase();
+  return CLICKHOUSE_FINAL_ENGINES.some((e) => lower.includes(e));
+}

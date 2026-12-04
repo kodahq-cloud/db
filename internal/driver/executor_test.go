@@ -8,6 +8,7 @@ import (
 	"io"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestWrapSelectForPagingMSSQL(t *testing.T) {
@@ -307,5 +308,32 @@ func TestExecuteMSSQLBatches_GoRepeat(t *testing.T) {
 				t.Fatalf("expected %d statement results, got %d", tc.wantCalls, len(res.Results))
 			}
 		})
+	}
+}
+
+func TestNormalizeScannedValueMSSQL(t *testing.T) {
+	if got := normalizeScannedValue(float64(float32(3.14)), "REAL", "mssql"); got != "3.14" {
+		t.Fatalf("REAL float64(float32(3.14)) = %#v, want %q", got, "3.14")
+	}
+	if got := normalizeScannedValue(float32(3.14), "real", "sqlserver"); got != "3.14" {
+		t.Fatalf("real float32(3.14) = %#v, want %q", got, "3.14")
+	}
+
+	ts7 := time.Date(2026, 12, 4, 10, 20, 30, 123456700, time.UTC)
+	if got := normalizeScannedValue(ts7, "DATETIME2", "mssql"); got != "2026-12-04 10:20:30.1234567" {
+		t.Fatalf("DATETIME2(7) = %#v, want %q", got, "2026-12-04 10:20:30.1234567")
+	}
+
+	ts3 := time.Date(2026, 12, 4, 10, 20, 30, 123000000, time.UTC)
+	if got := normalizeScannedValue(ts3, "DATETIME", "mssql"); got != "2026-12-04 10:20:30.123" {
+		t.Fatalf("DATETIME = %#v, want %q", got, "2026-12-04 10:20:30.123")
+	}
+
+	if got := normalizeScannedValue(ts7, "TIME", "mssql"); got != "10:20:30.1234567" {
+		t.Fatalf("TIME(7) = %#v, want %q", got, "10:20:30.1234567")
+	}
+
+	if got := normalizeScannedValue(ts7, "DATETIMEOFFSET", "mssql"); got != "2026-12-04 10:20:30.1234567Z" {
+		t.Fatalf("DATETIMEOFFSET(7) = %#v, want %q", got, "2026-12-04 10:20:30.1234567Z")
 	}
 }

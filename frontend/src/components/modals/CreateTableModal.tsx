@@ -804,7 +804,9 @@ function generateTriggerDDL({
   trigger: TriggerDefinition;
 }): string {
   const trgName = trigger.name.trim() || `trg_${tableName}_${trigger.event.toLowerCase().replace(/\s+/g, '_')}`;
-  const timing = (trigger.timing || 'BEFORE').toUpperCase();
+  const isMssql = driver === 'mssql' || driver === 'sqlserver';
+  const rawTiming = (trigger.timing || (isMssql ? 'AFTER' : 'BEFORE')).toUpperCase();
+  const timing = isMssql && rawTiming === 'BEFORE' ? 'AFTER' : rawTiming;
   const event = (trigger.event || 'INSERT').toUpperCase();
   const body = trigger.statement.trim();
 
@@ -820,7 +822,7 @@ function generateTriggerDDL({
         : `EXECUTE FUNCTION ${body}`
       : 'EXECUTE FUNCTION trigger_function()';
     return `CREATE TRIGGER "${trgName}" ${timing} ${event} ON ${schemaPrefix}"${tableName}"\nFOR EACH ROW\n${actionBody};`;
-  } else if (driver === 'mssql') {
+  } else if (driver === 'mssql' || driver === 'sqlserver') {
     const schemaPrefix = targetSchema ? `${qMs(targetSchema)}.` : '';
     const actionBody = body || 'BEGIN\n  SET NOCOUNT ON;\nEND';
     return `CREATE TRIGGER ${schemaPrefix}${qMs(trgName)} ON ${schemaPrefix}${qMs(tableName)}\n${timing} ${event}\nAS\n${actionBody};`;
@@ -1629,7 +1631,7 @@ export function generateAlterSql({
     if (cleanTable !== initialTableName) {
       statements.push(`ALTER TABLE ${tableTarget} RENAME TO "${cleanTable}";`);
     }
-  } else if (driver === 'mssql') {
+  } else if (driver === 'mssql' || driver === 'sqlserver') {
     const msSchema = (targetSchema || 'dbo').trim();
     const schemaPrefix = targetSchema ? `${qMs(targetSchema)}.` : '';
     const mssqlTarget = `${schemaPrefix}${qMs(initialTableName)}`;
@@ -1922,8 +1924,8 @@ export function generateAlterSql({
     const oracleTarget = `${schemaPrefix}${qOr(initialTableName)}`;
 
     originalColumns.forEach((orig) => {
-      const stillExists = validNewCols.some(
-        (c) => c.originalName === orig.name || c.name.trim().toLowerCase() === orig.name.toLowerCase()
+      const stillExists = validNewCols.some((c) =>
+        c.originalName ? c.originalName === orig.name : c.name.trim() === orig.name
       );
       if (!stillExists) {
         statements.push(`ALTER TABLE ${oracleTarget} DROP COLUMN ${qOr(orig.name)};`);
@@ -1932,8 +1934,8 @@ export function generateAlterSql({
 
     validNewCols.forEach((col) => {
       const colName = col.name.trim();
-      const origMatch = originalColumns.find(
-        (o) => o.name === col.originalName || o.name.toLowerCase() === colName.toLowerCase()
+      const origMatch = originalColumns.find((o) =>
+        col.originalName ? o.name === col.originalName : o.name === colName
       );
       let colType = col.dataType.toUpperCase();
       if (col.lengthOrValues.trim()) colType += `(${col.lengthOrValues.trim()})`;
@@ -2629,7 +2631,7 @@ export function generateCreateTableSql({
     });
 
     return statements.join('\n\n');
-  } else if (driver === 'mssql') {
+  } else if (driver === 'mssql' || driver === 'sqlserver') {
     const msSchema = (targetSchema || 'dbo').trim();
     const schemaPrefix = targetSchema ? `${qMs(targetSchema)}.` : '';
     columns.forEach((col) => {
@@ -3225,16 +3227,20 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
           );
 
           const trgs = (structure as any).triggers || [];
+          const isMssqlTrg = driver === 'mssql';
           setOriginalTriggers(trgs);
           setTriggers(
-            trgs.map((t: TriggerMeta, i: number) => ({
-              id: 'trg-' + i + '-' + t.name,
-              name: t.name,
-              originalName: t.name,
-              timing: (t.timing || 'BEFORE').toUpperCase(),
-              event: (t.event || 'INSERT').toUpperCase(),
-              statement: t.statement || '',
-            }))
+            trgs.map((t: TriggerMeta, i: number) => {
+              const rawTiming = (t.timing || (isMssqlTrg ? 'AFTER' : 'BEFORE')).toUpperCase();
+              return {
+                id: 'trg-' + i + '-' + t.name,
+                name: t.name,
+                originalName: t.name,
+                timing: isMssqlTrg && rawTiming === 'BEFORE' ? 'AFTER' : rawTiming,
+                event: (t.event || 'INSERT').toUpperCase(),
+                statement: t.statement || '',
+              };
+            })
           );
 
           if (driver === 'mysql' || driver === 'mariadb') {
@@ -3595,10 +3601,11 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
       driver === 'postgres'
         ? 'EXECUTE FUNCTION my_trigger_fn()'
         : 'BEGIN\n  -- trigger SQL statements\nEND';
+    const isMssqlTrg = driver === 'mssql';
     const newTrg: TriggerDefinition = {
       id: newId,
-      name: `trg_${cleanTbl}_before_insert_${triggers.length + 1}`,
-      timing: driver === 'mssql' ? 'AFTER' : 'BEFORE',
+      name: `trg_${cleanTbl}_${isMssqlTrg ? 'after' : 'before'}_insert_${triggers.length + 1}`,
+      timing: isMssqlTrg ? 'AFTER' : 'BEFORE',
       event: 'INSERT',
       statement: defaultStmt,
     };
@@ -3851,7 +3858,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
 
     const nameSet = new Set<string>();
     for (const c of validCols) {
-      const colKey = driver === 'postgres' ? c.name.trim() : c.name.trim().toLowerCase();
+      const colKey = driver === 'postgres' || driver === 'oracle' ? c.name.trim() : c.name.trim().toLowerCase();
       if (nameSet.has(colKey)) {
         alertWarning(`Duplicate column name detected: "${c.name.trim()}".`, 'Duplicate Column Name');
         return;
@@ -3935,7 +3942,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
 
     const nameSet = new Set<string>();
     for (const c of validCols) {
-      const colKey = driver === 'postgres' ? c.name.trim() : c.name.trim().toLowerCase();
+      const colKey = driver === 'postgres' || driver === 'oracle' ? c.name.trim() : c.name.trim().toLowerCase();
       if (nameSet.has(colKey)) {
         alertWarning(`Duplicate column name detected: "${c.name.trim()}".`, 'Duplicate Column Name');
         return;
@@ -6351,7 +6358,9 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                         onChange={(e) => handleUpdateTrigger(activeTrg.id, { timing: e.target.value })}
                         className="w-full h-7 px-2 rounded bg-[#2b2d30] border border-[#393b40] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
                       >
-                        <option value="BEFORE">BEFORE</option>
+                        {driver !== 'mssql' && (
+                          <option value="BEFORE">BEFORE</option>
+                        )}
                         <option value="AFTER">AFTER</option>
                         {(driver === 'postgres' || driver === 'sqlite' || driver === 'mssql') && (
                           <option value="INSTEAD OF">INSTEAD OF</option>

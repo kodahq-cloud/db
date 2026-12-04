@@ -33,6 +33,9 @@ interface GridToolbarProps {
   stagedCount: number;
   isTableTab: boolean;
   hasApplyWhere: boolean;
+  showFinalToggle?: boolean;
+  useFinal?: boolean;
+  onToggleFinal?: () => void;
   whereContainerRef: React.RefObject<HTMLDivElement>;
   whereInputRef: React.RefObject<HTMLInputElement>;
   suggestionListRef: React.RefObject<HTMLDivElement>;
@@ -82,6 +85,9 @@ export const GridToolbar: React.FC<GridToolbarProps> = ({
   stagedCount,
   isTableTab,
   hasApplyWhere,
+  showFinalToggle = false,
+  useFinal = false,
+  onToggleFinal,
   whereContainerRef,
   whereInputRef,
   suggestionListRef,
@@ -487,8 +493,22 @@ export const GridToolbar: React.FC<GridToolbarProps> = ({
           </div>
         )}
 
-        {(localSortConfigs.length > 0 || frozenColumns.length > 0) && (
+        {(localSortConfigs.length > 0 || frozenColumns.length > 0 || (showFinalToggle && onToggleFinal)) && (
           <div className="flex items-center gap-2 shrink-0">
+            {showFinalToggle && onToggleFinal && (
+              <button
+                type="button"
+                onClick={onToggleFinal}
+                className={`flex items-center gap-1 h-7 px-2 rounded text-[11px] font-mono font-semibold border transition-colors cursor-pointer shrink-0 ${
+                  useFinal
+                    ? 'bg-amber-500/20 border-amber-500/60 text-amber-300'
+                    : 'bg-[#121317] border-[#272932] text-zinc-400 hover:text-zinc-200 hover:border-[#393b40]'
+                }`}
+                title="Toggle ClickHouse FINAL modifier (deduplicate/collapse unmerged MergeTree parts at query time)"
+              >
+                <span>FINAL</span>
+              </button>
+            )}
             {localSortConfigs.length > 0 && (
               <div
                 onContextMenu={(e) => {

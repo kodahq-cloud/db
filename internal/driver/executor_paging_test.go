@@ -25,6 +25,15 @@ func TestNormalizeScannedValue_Dialects(t *testing.T) {
 	if got := normalizeScannedValue([]byte{0xca, 0xfe}, "LongRaw", "oracle"); got != "0xcafe" {
 		t.Fatalf("oracle LongRaw = %#v, want 0xcafe", got)
 	}
+	if got := normalizeScannedValue([]float32{0.5, 1.25}, "VECTOR", "oracle"); got != "[0.5,1.25]" {
+		t.Fatalf("oracle VECTOR float32 = %#v, want [0.5,1.25]", got)
+	}
+	if got := normalizeScannedValue([]byte{1, 2, 3}, "VECTOR", "oracle"); got != "[1,2,3]" {
+		t.Fatalf("oracle VECTOR uint8 = %#v, want [1,2,3]", got)
+	}
+	if got := normalizeScannedValue([]byte(`{"ok":true}`), "JSON", "oracle"); got != `{"ok":true}` {
+		t.Fatalf("oracle JSON = %#v, want {\"ok\":true}", got)
+	}
 	tz := time.Date(2026, 12, 2, 7, 30, 0, 123000000, time.FixedZone("UTC+7", 7*3600))
 	if got := normalizeScannedValue(tz, "TimeStampTZ_DTY", "oracle"); got != "2026-12-02 07:30:00.123+07:00" {
 		t.Fatalf("oracle TimeStampTZ_DTY = %#v", got)

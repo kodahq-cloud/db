@@ -34,6 +34,11 @@ type MSSQLDriver struct {
 	tabPools     map[string]*sql.DB
 	tabPoolOrder []string
 
+	closeOnce   sync.Once
+	closeCh     chan struct{}
+	retireWG    sync.WaitGroup
+	retireGrace time.Duration
+
 	tabSessOnce sync.Once
 	tabSess     *driver.TabSessionManager
 }
@@ -87,6 +92,7 @@ func NewMSSQLDriver(connStr string) (*MSSQLDriver, error) {
 		defaultDB: defaultDB,
 		pools:     make(map[string]*sql.DB),
 		tabPools:  make(map[string]*sql.DB),
+		closeCh:   make(chan struct{}),
 	}, nil
 }
 
@@ -103,12 +109,21 @@ func (m *MSSQLDriver) tabDBFor(database string) (*sql.DB, error) {
 
 func (m *MSSQLDriver) resolvePool(database string, defaultPool *sql.DB, poolsPtr *map[string]*sql.DB, orderPtr *[]string, maxOpen, maxIdle int) (*sql.DB, error) {
 	database = strings.TrimSpace(database)
-	if database == "" || database == "main" || database == m.defaultDB {
+	if database == "" || database == m.defaultDB {
 		return defaultPool, nil
 	}
 
 	m.mu.Lock()
 	defer m.mu.Unlock()
+
+	if m.closeCh == nil {
+		m.closeCh = make(chan struct{})
+	}
+	select {
+	case <-m.closeCh:
+		return nil, errors.New("mssql driver is closed")
+	default:
+	}
 
 	if *poolsPtr == nil {
 		*poolsPtr = make(map[string]*sql.DB)
@@ -152,13 +167,50 @@ func (m *MSSQLDriver) resolvePool(database string, defaultPool *sql.DB, poolsPtr
 			continue
 		}
 		order = append(order[:i], order[i+1:]...)
-		_ = oldPool.Close()
 		delete(pools, evict)
+		m.retirePool(oldPool)
 	}
 	pools[database] = pool
 	order = append(order, database)
 	*orderPtr = order
 	return pool, nil
+}
+
+// retirePool closes an evicted pool asynchronously after a brief grace period and
+// once no connections are in use, preventing a race where a caller that just
+// received the pool from dbFor sees "sql: database is closed".
+func (m *MSSQLDriver) retirePool(pool *sql.DB) {
+	if pool == nil {
+		return
+	}
+	grace := m.retireGrace
+	if grace <= 0 {
+		grace = 5 * time.Second
+	}
+	closeCh := m.closeCh
+	m.retireWG.Add(1)
+	go func() {
+		defer m.retireWG.Done()
+		timer := time.NewTimer(grace)
+		defer timer.Stop()
+		select {
+		case <-timer.C:
+		case <-closeCh:
+			_ = pool.Close()
+			return
+		}
+		for pool.Stats().InUse > 0 {
+			poll := time.NewTimer(100 * time.Millisecond)
+			select {
+			case <-poll.C:
+			case <-closeCh:
+				poll.Stop()
+				_ = pool.Close()
+				return
+			}
+		}
+		_ = pool.Close()
+	}()
 }
 
 func (m *MSSQLDriver) Ping(ctx context.Context) error {
@@ -170,6 +222,12 @@ func (m *MSSQLDriver) Close() error {
 		m.tabSess.CloseAll()
 	}
 	m.mu.Lock()
+	if m.closeCh == nil {
+		m.closeCh = make(chan struct{})
+	}
+	m.closeOnce.Do(func() {
+		close(m.closeCh)
+	})
 	for name, pool := range m.pools {
 		_ = pool.Close()
 		delete(m.pools, name)
@@ -179,6 +237,7 @@ func (m *MSSQLDriver) Close() error {
 		delete(m.tabPools, name)
 	}
 	m.mu.Unlock()
+	m.retireWG.Wait()
 
 	if m.tabDB != nil {
 		_ = m.tabDB.Close()
@@ -283,7 +342,7 @@ func qualifiedName(schema, table string) string {
 }
 
 func (m *MSSQLDriver) ListDatabases(ctx context.Context) ([]string, error) {
-	query := `SELECT name FROM sys.databases WHERE state_desc = 'ONLINE' ORDER BY name;`
+	query := `SELECT name FROM sys.databases WHERE state_desc = 'ONLINE' AND HAS_DBACCESS(name) = 1 ORDER BY name;`
 	rows, err := m.db.QueryContext(ctx, query)
 	if err != nil {
 		return nil, err
@@ -331,7 +390,13 @@ func (m *MSSQLDriver) ListSchemas(ctx context.Context, database string) ([]strin
 		return nil, err
 	}
 	if len(schemas) == 0 {
-		schemas = []string{"dbo"}
+		var defaultSchema sql.NullString
+		if err := db.QueryRowContext(ctx, `SELECT SCHEMA_NAME()`).Scan(&defaultSchema); err != nil {
+			return nil, err
+		}
+		if defaultSchema.Valid && defaultSchema.String != "" {
+			schemas = []string{defaultSchema.String}
+		}
 	}
 	return schemas, nil
 }
@@ -347,11 +412,12 @@ func (m *MSSQLDriver) ListObjects(ctx context.Context, database, schema string) 
 			s.name AS [schema],
 			t.name AS [name],
 			CASE WHEN t.type = 'V' THEN 'view' ELSE 'table' END AS [type],
-			ISNULL(p.row_count, 0) AS [row_estimate]
+			ISNULL(p.row_count, 0) AS [row_estimate],
+			t.temporal_type AS [temporal_type]
 		FROM (
-			SELECT schema_id, name, type, object_id FROM sys.tables
+			SELECT schema_id, name, type, object_id, temporal_type FROM sys.tables
 			UNION ALL
-			SELECT schema_id, name, type, object_id FROM sys.views
+			SELECT schema_id, name, type, object_id, CAST(0 AS tinyint) AS temporal_type FROM sys.views
 		) t
 		JOIN sys.schemas s ON t.schema_id = s.schema_id
 		LEFT JOIN (
@@ -372,8 +438,16 @@ func (m *MSSQLDriver) ListObjects(ctx context.Context, database, schema string) 
 	var objects []driver.ObjectSummary
 	for rows.Next() {
 		var o driver.ObjectSummary
-		if err := rows.Scan(&o.Schema, &o.Name, &o.Type, &o.RowEstimate); err != nil {
+		var temporalType int
+		if err := rows.Scan(&o.Schema, &o.Name, &o.Type, &o.RowEstimate, &temporalType); err != nil {
 			return nil, err
+		}
+		switch temporalType {
+		case 1:
+			o.IsInternal = true
+			o.Comment = "[TEMPORAL HISTORY]"
+		case 2:
+			o.Comment = "[TEMPORAL]"
 		}
 		objects = append(objects, o)
 	}
@@ -398,9 +472,10 @@ func (m *MSSQLDriver) ListObjects(ctx context.Context, database, schema string) 
 			return nil, err
 		}
 		objects = append(objects, driver.ObjectSummary{
-			Schema: rSchema,
-			Name:   rName,
-			Type:   "routine",
+			Schema:      rSchema,
+			Name:        rName,
+			Type:        "routine",
+			RoutineType: strings.ToUpper(strings.TrimSpace(rType)),
 		})
 	}
 	if err := rRows.Err(); err != nil {
@@ -431,6 +506,68 @@ func (m *MSSQLDriver) ListObjects(ctx context.Context, database, schema string) 
 		})
 	}
 	if err := seqRows.Err(); err != nil {
+		return nil, err
+	}
+
+	// Add synonyms
+	synQuery := `
+		SELECT s.name AS [schema], syn.name AS [name], ISNULL(syn.base_object_name, '') AS [target]
+		FROM sys.synonyms syn
+		JOIN sys.schemas s ON syn.schema_id = s.schema_id
+		WHERE (@p1 = '' OR s.name = @p1)
+		ORDER BY s.name, syn.name;`
+	synRows, err := db.QueryContext(ctx, synQuery, schema)
+	if err != nil {
+		return nil, err
+	}
+	defer synRows.Close()
+	for synRows.Next() {
+		var sName, synName, target string
+		if err := synRows.Scan(&sName, &synName, &target); err != nil {
+			return nil, err
+		}
+		objects = append(objects, driver.ObjectSummary{
+			Schema:      sName,
+			Name:        synName,
+			Type:        "synonym",
+			TargetTable: target,
+		})
+	}
+	if err := synRows.Err(); err != nil {
+		return nil, err
+	}
+
+	// Add user-defined types (table types, alias types, CLR types)
+	typeQuery := `
+		SELECT s.name AS [schema], tp.name AS [name],
+			CASE
+				WHEN tp.is_table_type = 1 THEN 'TABLE TYPE'
+				WHEN tp.is_assembly_type = 1 THEN 'CLR TYPE'
+				ELSE 'USER TYPE'
+			END AS [kind]
+		FROM sys.types tp
+		JOIN sys.schemas s ON tp.schema_id = s.schema_id
+		WHERE tp.is_user_defined = 1
+			AND (@p1 = '' OR s.name = @p1)
+		ORDER BY s.name, tp.name;`
+	typeRows, err := db.QueryContext(ctx, typeQuery, schema)
+	if err != nil {
+		return nil, err
+	}
+	defer typeRows.Close()
+	for typeRows.Next() {
+		var sName, typeName, kind string
+		if err := typeRows.Scan(&sName, &typeName, &kind); err != nil {
+			return nil, err
+		}
+		objects = append(objects, driver.ObjectSummary{
+			Schema:  sName,
+			Name:    typeName,
+			Type:    "type",
+			Comment: "[" + kind + "]",
+		})
+	}
+	if err := typeRows.Err(); err != nil {
 		return nil, err
 	}
 
@@ -1041,17 +1178,54 @@ func (m *MSSQLDriver) ServerInfo(ctx context.Context) (*driver.ServerInfo, error
 }
 
 func (m *MSSQLDriver) StreamQuery(ctx context.Context, req driver.QueryRequest, onRow func(cols []driver.ColumnMeta, row []any) error) error {
-	db, err := m.dbFor(req.Database)
-	if err != nil {
-		return err
+	var conn *sql.Conn
+	if req.TabID != "" {
+		var release func()
+		var err error
+		conn, release, _, err = m.tabSessionMgr().Acquire(ctx, req.TabID, req.Database)
+		if err != nil {
+			return err
+		}
+		defer release()
+	} else {
+		db, err := m.dbFor(req.Database)
+		if err != nil {
+			return err
+		}
+		conn, err = db.Conn(ctx)
+		if err != nil {
+			return err
+		}
+		defer conn.Close()
 	}
-	conn, err := db.Conn(ctx)
-	if err != nil {
-		return err
-	}
-	defer conn.Close()
 
-	return driver.StreamQueryWithDialect(ctx, conn, req, "mssql", onRow)
+	batches := driver.SplitMSSQLBatches(req.SQL)
+	if len(batches) == 0 {
+		return nil
+	}
+
+	const maxMSSQLBatchRepeat = 1000
+	for _, batch := range batches {
+		repeat := batch.Repeat
+		if repeat <= 0 {
+			repeat = 1
+		}
+		if repeat > maxMSSQLBatchRepeat {
+			repeat = maxMSSQLBatchRepeat
+		}
+		for rep := 0; rep < repeat; rep++ {
+			rows, err := conn.QueryContext(ctx, batch.SQL)
+			if err != nil {
+				return err
+			}
+			err = driver.StreamRowsResultSetsWithDialect(rows, "mssql", onRow)
+			_ = rows.Close()
+			if err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 func (m *MSSQLDriver) BeginTx(ctx context.Context, database string) (*sql.Tx, error) {

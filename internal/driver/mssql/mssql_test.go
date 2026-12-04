@@ -9,6 +9,7 @@ import (
 	"io"
 	"reflect"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -547,8 +548,8 @@ func TestListObjects_MS21ErrorsNotSwallowed(t *testing.T) {
 		db := sql.OpenDB(&fakeMetaConnector{
 			queryFn: func(query string) (sqldriver.Rows, error) {
 				return &fakeErrRows{
-					cols:    []string{"schema", "name", "type", "row_estimate"},
-					rows:    [][]sqldriver.Value{{"dbo", "users", "table", int64(10)}},
+					cols:    []string{"schema", "name", "type", "row_estimate", "temporal_type"},
+					rows:    [][]sqldriver.Value{{"dbo", "users", "table", int64(10), int64(0)}},
 					nextErr: iterErr,
 				}, nil
 			},
@@ -569,7 +570,7 @@ func TestListObjects_MS21ErrorsNotSwallowed(t *testing.T) {
 				if strings.Contains(query, "INFORMATION_SCHEMA.ROUTINES") {
 					return nil, routineErr
 				}
-				return &fakeErrRows{cols: []string{"schema", "name", "type", "row_estimate"}}, nil
+				return &fakeErrRows{cols: []string{"schema", "name", "type", "row_estimate", "temporal_type"}}, nil
 			},
 		})
 		defer db.Close()
@@ -591,7 +592,7 @@ func TestListObjects_MS21ErrorsNotSwallowed(t *testing.T) {
 				if strings.Contains(query, "sys.sequences") {
 					return nil, seqErr
 				}
-				return &fakeErrRows{cols: []string{"schema", "name", "type", "row_estimate"}}, nil
+				return &fakeErrRows{cols: []string{"schema", "name", "type", "row_estimate", "temporal_type"}}, nil
 			},
 		})
 		defer db.Close()
@@ -1029,5 +1030,293 @@ func TestDropDatabase(t *testing.T) {
 	}
 	if !reflect.DeepEqual(executed, wantExecuted) {
 		t.Fatalf("executed SQL = %#v, want %#v", executed, wantExecuted)
+	}
+}
+
+func TestListObjects_MS33Discovery(t *testing.T) {
+	db := sql.OpenDB(&fakeMetaConnector{
+		queryFn: func(query string) (sqldriver.Rows, error) {
+			switch {
+			case strings.Contains(query, "INFORMATION_SCHEMA.ROUTINES"):
+				return &fakeErrRows{
+					cols: []string{"ROUTINE_SCHEMA", "ROUTINE_NAME", "ROUTINE_TYPE"},
+					rows: [][]sqldriver.Value{
+						{"dbo", "sp_sync", "PROCEDURE"},
+						{"dbo", "fn_calc", "FUNCTION"},
+					},
+				}, nil
+			case strings.Contains(query, "sys.sequences"):
+				return &fakeErrRows{
+					cols: []string{"schema", "name"},
+					rows: [][]sqldriver.Value{{"dbo", "order_seq"}},
+				}, nil
+			case strings.Contains(query, "sys.synonyms"):
+				return &fakeErrRows{
+					cols: []string{"schema", "name", "target"},
+					rows: [][]sqldriver.Value{{"dbo", "syn_users", "[other].[dbo].[users]"}},
+				}, nil
+			case strings.Contains(query, "sys.types"):
+				return &fakeErrRows{
+					cols: []string{"schema", "name", "kind"},
+					rows: [][]sqldriver.Value{
+						{"dbo", "IdList", "TABLE TYPE"},
+						{"dbo", "PhoneNumber", "USER TYPE"},
+					},
+				}, nil
+			default:
+				return &fakeErrRows{
+					cols: []string{"schema", "name", "type", "row_estimate", "temporal_type"},
+					rows: [][]sqldriver.Value{
+						{"dbo", "orders", "table", int64(42), int64(2)},
+						{"dbo", "orders_history", "table", int64(100), int64(1)},
+						{"dbo", "v_orders", "view", int64(0), int64(0)},
+					},
+				}, nil
+			}
+		},
+	})
+	defer db.Close()
+
+	drv := &MSSQLDriver{db: db}
+	objs, err := drv.ListObjects(context.Background(), "", "dbo")
+	if err != nil {
+		t.Fatalf("ListObjects failed: %v", err)
+	}
+
+	byKey := make(map[string]driver.ObjectSummary, len(objs))
+	for _, o := range objs {
+		byKey[o.Type+":"+o.Name] = o
+	}
+
+	if o := byKey["table:orders"]; o.Comment != "[TEMPORAL]" || o.IsInternal {
+		t.Fatalf("temporal table orders = %+v, want Comment=[TEMPORAL] and IsInternal=false", o)
+	}
+	if o := byKey["table:orders_history"]; o.Comment != "[TEMPORAL HISTORY]" || !o.IsInternal {
+		t.Fatalf("temporal history orders_history = %+v, want Comment=[TEMPORAL HISTORY] and IsInternal=true", o)
+	}
+	if o := byKey["routine:sp_sync"]; o.RoutineType != "PROCEDURE" {
+		t.Fatalf("sp_sync RoutineType = %q, want PROCEDURE", o.RoutineType)
+	}
+	if o := byKey["routine:fn_calc"]; o.RoutineType != "FUNCTION" {
+		t.Fatalf("fn_calc RoutineType = %q, want FUNCTION", o.RoutineType)
+	}
+	if o := byKey["synonym:syn_users"]; o.TargetTable != "[other].[dbo].[users]" {
+		t.Fatalf("syn_users = %+v, want TargetTable=[other].[dbo].[users]", o)
+	}
+	if o := byKey["type:IdList"]; o.Comment != "[TABLE TYPE]" {
+		t.Fatalf("IdList = %+v, want Comment=[TABLE TYPE]", o)
+	}
+	if o := byKey["type:PhoneNumber"]; o.Comment != "[USER TYPE]" {
+		t.Fatalf("PhoneNumber = %+v, want Comment=[USER TYPE]", o)
+	}
+}
+
+func TestListDatabases_MS34HasDBAccessFilter(t *testing.T) {
+	var seenQuery string
+	db := sql.OpenDB(&fakeMetaConnector{
+		queryFn: func(query string) (sqldriver.Rows, error) {
+			seenQuery = query
+			return &fakeErrRows{
+				cols: []string{"name"},
+				rows: [][]sqldriver.Value{{"app_db"}, {"master"}},
+			}, nil
+		},
+	})
+	defer db.Close()
+
+	drv := &MSSQLDriver{db: db}
+	dbs, err := drv.ListDatabases(context.Background())
+	if err != nil {
+		t.Fatalf("ListDatabases failed: %v", err)
+	}
+	if !strings.Contains(seenQuery, "HAS_DBACCESS(name) = 1") {
+		t.Fatalf("expected HAS_DBACCESS(name) = 1 in query, got: %s", seenQuery)
+	}
+	if !reflect.DeepEqual(dbs, []string{"app_db", "master"}) {
+		t.Fatalf("dbs = %v, want [app_db master]", dbs)
+	}
+}
+
+func TestDBFor_MS36AsyncRetireRace(t *testing.T) {
+	drv, err := NewMSSQLDriver("sqlserver://sa:pass@127.0.0.1:1?database=master&dial+timeout=1")
+	if err != nil {
+		t.Fatalf("NewMSSQLDriver failed: %v", err)
+	}
+	drv.retireGrace = 25 * time.Millisecond
+	defer drv.Close()
+
+	var wg sync.WaitGroup
+	errCh := make(chan error, 40)
+	for g := 0; g < 20; g++ {
+		wg.Add(1)
+		go func(idx int) {
+			defer wg.Done()
+			dbName := "db_" + string(rune('a'+idx))
+			pool, err := drv.dbFor(dbName)
+			if err != nil {
+				errCh <- err
+				return
+			}
+			// Simulate the window between dbFor returning and caller using the pool.
+			time.Sleep(5 * time.Millisecond)
+			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Millisecond)
+			defer cancel()
+			if _, connErr := pool.Conn(ctx); connErr != nil && strings.Contains(connErr.Error(), "database is closed") {
+				errCh <- connErr
+			}
+		}(g)
+	}
+	wg.Wait()
+	close(errCh)
+	for e := range errCh {
+		t.Fatalf("unexpected error during concurrent dbFor: %v", e)
+	}
+}
+
+type fakeStreamResultSet struct {
+	cols []string
+	rows [][]sqldriver.Value
+}
+
+type fakeStreamConnector struct {
+	queryFn func(query string) ([]fakeStreamResultSet, error)
+}
+
+func (c *fakeStreamConnector) Connect(context.Context) (sqldriver.Conn, error) {
+	return &fakeStreamConn{queryFn: c.queryFn}, nil
+}
+func (c *fakeStreamConnector) Driver() sqldriver.Driver { return nil }
+
+type fakeStreamConn struct {
+	queryFn func(query string) ([]fakeStreamResultSet, error)
+}
+
+func (c *fakeStreamConn) Prepare(string) (sqldriver.Stmt, error) { return nil, nil }
+func (c *fakeStreamConn) Close() error                         { return nil }
+func (c *fakeStreamConn) Begin() (sqldriver.Tx, error)         { return nil, nil }
+func (c *fakeStreamConn) QueryContext(_ context.Context, query string, _ []sqldriver.NamedValue) (sqldriver.Rows, error) {
+	sets, err := c.queryFn(query)
+	if err != nil {
+		return nil, err
+	}
+	return &fakeStreamRows{sets: sets}, nil
+}
+
+type fakeStreamRows struct {
+	sets []fakeStreamResultSet
+	set  int
+	pos  int
+}
+
+func (r *fakeStreamRows) Columns() []string {
+	if r.set >= len(r.sets) {
+		return nil
+	}
+	return r.sets[r.set].cols
+}
+func (r *fakeStreamRows) Close() error { return nil }
+func (r *fakeStreamRows) Next(dest []sqldriver.Value) error {
+	if r.set >= len(r.sets) || r.pos >= len(r.sets[r.set].rows) {
+		return io.EOF
+	}
+	copy(dest, r.sets[r.set].rows[r.pos])
+	r.pos++
+	return nil
+}
+func (r *fakeStreamRows) HasNextResultSet() bool {
+	return r.set+1 < len(r.sets)
+}
+func (r *fakeStreamRows) NextResultSet() error {
+	if r.set+1 >= len(r.sets) {
+		return io.EOF
+	}
+	r.set++
+	r.pos = 0
+	return nil
+}
+
+func TestStreamQuery_MS37BatchesAndMultipleResultSets(t *testing.T) {
+	var seenQueries []string
+	db := sql.OpenDB(&fakeStreamConnector{
+		queryFn: func(query string) ([]fakeStreamResultSet, error) {
+			seenQueries = append(seenQueries, query)
+			if strings.Contains(query, "CREATE TABLE #t") {
+				return []fakeStreamResultSet{
+					{cols: nil, rows: nil}, // DML/DDL with no columns
+					{cols: []string{"id", "val"}, rows: [][]sqldriver.Value{{int64(1), "a"}}},
+				}, nil
+			}
+			return []fakeStreamResultSet{
+				{cols: []string{"id", "val"}, rows: [][]sqldriver.Value{{int64(2), "b"}}},
+				{cols: []string{"id", "val"}, rows: [][]sqldriver.Value{{int64(3), "c"}}},
+			}, nil
+		},
+	})
+	defer db.Close()
+
+	drv := &MSSQLDriver{db: db, tabDB: db, defaultDB: "master"}
+	defer drv.Close()
+
+	var streamed [][]any
+	err := drv.StreamQuery(context.Background(), driver.QueryRequest{
+		TabID: "tab-1",
+		SQL:   "CREATE TABLE #t (id INT);\nGO\nSELECT id, val FROM #t;",
+	}, func(cols []driver.ColumnMeta, row []any) error {
+		streamed = append(streamed, row)
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("StreamQuery failed: %v", err)
+	}
+	if len(seenQueries) != 2 {
+		t.Fatalf("expected 2 batches executed, got %d: %v", len(seenQueries), seenQueries)
+	}
+	if len(streamed) != 3 {
+		t.Fatalf("expected 3 streamed rows across batches and result sets, got %d: %v", len(streamed), streamed)
+	}
+}
+
+func TestMainDatabaseNotAliasedAndListSchemasFallback_MS41(t *testing.T) {
+	defaultDB := sql.OpenDB(&fakeMetaConnector{})
+	defer defaultDB.Close()
+
+	drv := &MSSQLDriver{
+		db:        defaultDB,
+		connStr:   "sqlserver://sa:pass@127.0.0.1:1?database=master",
+		defaultDB: "master",
+		pools:     make(map[string]*sql.DB),
+		closeCh:   make(chan struct{}),
+	}
+	defer drv.Close()
+
+	mainPool, err := drv.dbFor("main")
+	if err != nil {
+		t.Fatalf("dbFor(main) failed: %v", err)
+	}
+	if mainPool == defaultDB {
+		t.Fatalf("expected dbFor(\"main\") to open a dedicated pool rather than aliasing defaultDB")
+	}
+
+	// ListSchemas with empty result should query SCHEMA_NAME() instead of returning hardcoded "dbo".
+	schemaDB := sql.OpenDB(&fakeMetaConnector{
+		queryFn: func(query string) (sqldriver.Rows, error) {
+			if strings.Contains(query, "SCHEMA_NAME()") {
+				return &fakeErrRows{
+					cols: []string{"schema"},
+					rows: [][]sqldriver.Value{{"custom_user_schema"}},
+				}, nil
+			}
+			return &fakeErrRows{cols: []string{"schema_name"}}, nil
+		},
+	})
+	defer schemaDB.Close()
+
+	drvSchema := &MSSQLDriver{db: schemaDB, defaultDB: "master"}
+	schemas, err := drvSchema.ListSchemas(context.Background(), "")
+	if err != nil {
+		t.Fatalf("ListSchemas failed: %v", err)
+	}
+	if !reflect.DeepEqual(schemas, []string{"custom_user_schema"}) {
+		t.Fatalf("schemas = %v, want [custom_user_schema]", schemas)
 	}
 }

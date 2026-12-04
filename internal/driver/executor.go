@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"math/big"
+	"strconv"
 	"strings"
 	"time"
 
@@ -168,6 +169,9 @@ func normalizeScannedValue(v any, dataType string, dialect string) any {
 				return "0x" + hex.EncodeToString(b)
 			}
 		}
+		if dialect == "oracle" && strings.Contains(lowerType, "vector") {
+			return formatOracleVectorBytes(b)
+		}
 		if dialect == "oracle" && (lowerType == "raw" || lowerType == "blob" || lowerType == "long raw" ||
 			lowerType == "longraw" || lowerType == "longvarraw" || lowerType == "varraw" ||
 			lowerType == "bfile" || lowerType == "ocibloblocator" || lowerType == "ocifilelocator") {
@@ -201,6 +205,18 @@ func normalizeScannedValue(v any, dataType string, dialect string) any {
 				}
 				return t.Format("15:04:05")
 			}
+			if lowerType == "datetime2" {
+				if t.Nanosecond() != 0 {
+					return t.Format("2006-01-02 15:04:05.9999999")
+				}
+				return t.Format("2006-01-02 15:04:05")
+			}
+			if lowerType == "datetime" {
+				if t.Nanosecond() != 0 {
+					return t.Format("2006-01-02 15:04:05.999")
+				}
+				return t.Format("2006-01-02 15:04:05")
+			}
 		}
 		if dialect == "oracle" && (strings.Contains(lowerType, "time zone") ||
 			strings.Contains(lowerType, "timestamptz") ||
@@ -223,11 +239,29 @@ func normalizeScannedValue(v any, dataType string, dialect string) any {
 		}
 		return t.Format("2006-01-02 15:04:05")
 	}
+	if dialect == "oracle" && strings.Contains(strings.ToLower(dataType), "vector") {
+		switch vec := v.(type) {
+		case []float32:
+			return formatOracleFloat32Vector(vec)
+		case []float64:
+			return formatOracleFloat64Vector(vec)
+		}
+	}
 	if dialect == "clickhouse" || dialect == "postgres" || dialect == "mysql" || dialect == "mariadb" ||
 		dialect == "sqlite" || dialect == "mssql" || dialect == "sqlserver" || dialect == "oracle" {
 		const maxSafeJSInt = int64(9007199254740991)
 		const maxSafeJSUint = uint64(9007199254740991)
 		switch val := v.(type) {
+		case float32:
+			if (dialect == "mssql" || dialect == "sqlserver") && strings.EqualFold(dataType, "real") {
+				return strconv.FormatFloat(float64(val), 'g', -1, 32)
+			}
+			return val
+		case float64:
+			if (dialect == "mssql" || dialect == "sqlserver") && strings.EqualFold(dataType, "real") {
+				return strconv.FormatFloat(val, 'g', -1, 32)
+			}
+			return val
 		case int64:
 			if val > maxSafeJSInt || val < -maxSafeJSInt {
 				return fmt.Sprintf("%d", val)
@@ -261,6 +295,45 @@ func normalizeScannedValue(v any, dataType string, dialect string) any {
 		}
 	}
 	return v
+}
+
+func formatOracleVectorBytes(b []byte) string {
+	var sb strings.Builder
+	sb.WriteByte('[')
+	for i, v := range b {
+		if i > 0 {
+			sb.WriteByte(',')
+		}
+		sb.WriteString(strconv.FormatUint(uint64(v), 10))
+	}
+	sb.WriteByte(']')
+	return sb.String()
+}
+
+func formatOracleFloat32Vector(vec []float32) string {
+	var sb strings.Builder
+	sb.WriteByte('[')
+	for i, v := range vec {
+		if i > 0 {
+			sb.WriteByte(',')
+		}
+		sb.WriteString(strconv.FormatFloat(float64(v), 'g', -1, 32))
+	}
+	sb.WriteByte(']')
+	return sb.String()
+}
+
+func formatOracleFloat64Vector(vec []float64) string {
+	var sb strings.Builder
+	sb.WriteByte('[')
+	for i, v := range vec {
+		if i > 0 {
+			sb.WriteByte(',')
+		}
+		sb.WriteString(strconv.FormatFloat(v, 'g', -1, 64))
+	}
+	sb.WriteByte(']')
+	return sb.String()
 }
 
 // It returns a QueryResult containing all individual statement results in Results, with the main
@@ -725,18 +798,13 @@ func fetchMySQLWarnings(ctx context.Context, execer QueryExecer) []string {
 	return warnings
 }
 
-// StreamQueryWithDialect executes req.SQL and streams every row to onRow without buffering the
-// entire result set in memory or issuing OFFSET paging queries.
-func StreamQueryWithDialect(ctx context.Context, execer QueryExecer, req QueryRequest, dialect string, onRow func(cols []ColumnMeta, row []any) error) error {
-	rows, err := execer.QueryContext(ctx, req.SQL)
-	if err != nil {
-		return err
-	}
-	defer rows.Close()
-
+func streamCurrentResultSet(rows *sql.Rows, dialect string, onRow func(cols []ColumnMeta, row []any) error) error {
 	colTypes, err := rows.ColumnTypes()
 	if err != nil {
 		return err
+	}
+	if len(colTypes) == 0 {
+		return rows.Err()
 	}
 	columns := make([]ColumnMeta, len(colTypes))
 	for i, ct := range colTypes {
@@ -766,4 +834,29 @@ func StreamQueryWithDialect(ctx context.Context, execer QueryExecer, req QueryRe
 		}
 	}
 	return rows.Err()
+}
+
+// StreamRowsResultSetsWithDialect streams all result sets in rows to onRow without buffering.
+func StreamRowsResultSetsWithDialect(rows *sql.Rows, dialect string, onRow func(cols []ColumnMeta, row []any) error) error {
+	for {
+		if err := streamCurrentResultSet(rows, dialect, onRow); err != nil {
+			return err
+		}
+		if !rows.NextResultSet() {
+			break
+		}
+	}
+	return rows.Err()
+}
+
+// StreamQueryWithDialect executes req.SQL and streams every row to onRow without buffering the
+// entire result set in memory or issuing OFFSET paging queries.
+func StreamQueryWithDialect(ctx context.Context, execer QueryExecer, req QueryRequest, dialect string, onRow func(cols []ColumnMeta, row []any) error) error {
+	rows, err := execer.QueryContext(ctx, req.SQL)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+
+	return streamCurrentResultSet(rows, dialect, onRow)
 }

@@ -191,6 +191,7 @@ export interface ObjectSummary {
   sizePretty?: string;
   comment?: string;
   parentTable?: string;
+  targetTable?: string;
   engine?: string;
   /** "PROCEDURE" or "FUNCTION" for MySQL / MariaDB routines. */
   routineType?: string;
