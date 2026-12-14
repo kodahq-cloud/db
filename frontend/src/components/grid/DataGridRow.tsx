@@ -106,6 +106,10 @@ const DataGridRowInner: React.FC<DataGridRowProps> = ({
 }) => {
   const vIdx = vr.vIdx;
   const colIndicesToRender = visibleColIndices ?? columns.map((_, idx) => idx);
+  const firstScrollablePos =
+    leftColSpacerWidth > 0
+      ? colIndicesToRender.findIndex((cIdx) => !frozenColumnSet.has(columns[cIdx]?.name))
+      : -1;
 
   if (!vr.isInsert) {
     const row = vr.rowData!;
@@ -143,13 +147,7 @@ const DataGridRowInner: React.FC<DataGridRowProps> = ({
         >
           {globalRowIndex + 1}
         </td>
-        {leftColSpacerWidth > 0 && (
-          <td
-            aria-hidden="true"
-            style={{ width: `${leftColSpacerWidth}px`, minWidth: `${leftColSpacerWidth}px`, padding: 0, border: 0 }}
-          />
-        )}
-        {colIndicesToRender.map((cIdx) => {
+        {colIndicesToRender.map((cIdx, pos) => {
           const col = columns[cIdx];
           if (!col) return null;
           const isSelected = selectedColSet.has(cIdx);
@@ -164,8 +162,14 @@ const DataGridRowInner: React.FC<DataGridRowProps> = ({
           const isEditable = colEditableUpdate[cIdx];
 
           return (
-            <td
-              key={col.name}
+            <React.Fragment key={col.name}>
+              {pos === firstScrollablePos && (
+                <td
+                  aria-hidden="true"
+                  style={{ width: `${leftColSpacerWidth}px`, minWidth: `${leftColSpacerWidth}px`, padding: 0, border: 0 }}
+                />
+              )}
+              <td
               data-vidx={vIdx}
               data-cidx={cIdx}
               onMouseDown={(e) => onCellMouseDown(e, vIdx, cIdx)}
@@ -312,7 +316,8 @@ const DataGridRowInner: React.FC<DataGridRowProps> = ({
                     <ExternalLink className="h-3 w-3" />
                   </button>
                 )}
-            </td>
+              </td>
+            </React.Fragment>
           );
         })}
         {rightColSpacerWidth > 0 && (
@@ -356,13 +361,7 @@ const DataGridRowInner: React.FC<DataGridRowProps> = ({
       >
         +
       </td>
-      {leftColSpacerWidth > 0 && (
-        <td
-          aria-hidden="true"
-          style={{ width: `${leftColSpacerWidth}px`, minWidth: `${leftColSpacerWidth}px`, padding: 0, border: 0 }}
-        />
-      )}
-      {colIndicesToRender.map((cIdx) => {
+      {colIndicesToRender.map((cIdx, pos) => {
         const col = columns[cIdx];
         if (!col) return null;
         const isSelected = selectedColSet.has(cIdx);
@@ -378,8 +377,14 @@ const DataGridRowInner: React.FC<DataGridRowProps> = ({
         const isInsEditable = colEditableInsert[cIdx];
 
         return (
-          <td
-            key={col.name}
+          <React.Fragment key={col.name}>
+            {pos === firstScrollablePos && (
+              <td
+                aria-hidden="true"
+                style={{ width: `${leftColSpacerWidth}px`, minWidth: `${leftColSpacerWidth}px`, padding: 0, border: 0 }}
+              />
+            )}
+            <td
             data-vidx={vIdx}
             data-cidx={cIdx}
             onMouseDown={(e) => onCellMouseDown(e, vIdx, cIdx)}
@@ -469,7 +474,8 @@ const DataGridRowInner: React.FC<DataGridRowProps> = ({
             ) : (
               String(displayVal)
             )}
-          </td>
+            </td>
+          </React.Fragment>
         );
       })}
       {rightColSpacerWidth > 0 && (

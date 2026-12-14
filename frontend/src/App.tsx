@@ -1147,6 +1147,23 @@ export function App() {
   const splitTab = splitTabId && splitTabId !== activeTabId ? tabs.find((t) => t.id === splitTabId) : undefined;
   const currentTabId = activeTab?.id || '';
 
+  const updateTabFrozenColumns = (targetTabId: string, frozenCols: string[]) => {
+    const currTabs = useWorkbenchStore.getState().tabs;
+    useWorkbenchStore.setState({
+      tabs: currTabs.map((t) =>
+        t.id === targetTabId
+          ? {
+              ...t,
+              tableViewState: {
+                ...(t.tableViewState || {}),
+                frozenColumns: frozenCols,
+              },
+            }
+          : t
+      ),
+    });
+  };
+
   const isRunning = isRunningByTab[currentTabId] || false;
   const queryResult = queryResultByTab[currentTabId] || null;
   const activeResultIndex = activeResultIndexByTab[currentTabId] || 0;
@@ -3795,22 +3812,7 @@ export function App() {
                         (tableDataByTab[activeTab.id] as any)?.structure?.isUpdatable === false
                       }
                       initialFrozenColumns={activeTab.tableViewState?.frozenColumns}
-                      onFrozenColumnsChange={(frozenCols) => {
-                        const currTabs = useWorkbenchStore.getState().tabs;
-                        useWorkbenchStore.setState({
-                          tabs: currTabs.map((t) =>
-                            t.id === activeTab.id
-                              ? {
-                                  ...t,
-                                  tableViewState: {
-                                    ...(t.tableViewState || {}),
-                                    frozenColumns: frozenCols,
-                                  },
-                                }
-                              : t
-                          ),
-                        });
-                      }}
+                      onFrozenColumnsChange={(frozenCols) => updateTabFrozenColumns(activeTab.id, frozenCols)}
                       hiddenColumnsCount={(activeTab.tableViewState?.hiddenColumns || []).length}
                       onHideColumn={(colName) => {
                         const currTabs = useWorkbenchStore.getState().tabs;
@@ -4610,6 +4612,8 @@ export function App() {
                         Boolean(splitConn?.isReadOnly) ||
                         (tableDataByTab[splitTab.id] as any)?.structure?.isUpdatable === false
                       }
+                      initialFrozenColumns={splitTab.tableViewState?.frozenColumns}
+                      onFrozenColumnsChange={(frozenCols) => updateTabFrozenColumns(splitTab.id, frozenCols)}
                     />
                   );
                 })() : splitTab.type === 'er_diagram' ? (

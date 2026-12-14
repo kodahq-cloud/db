@@ -19,7 +19,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  PACKAGE_MANAGER: npm
+  PACKAGE_MANAGER: bun
 
 jobs:
   prepare-version:
@@ -80,10 +80,8 @@ jobs:
           fetch-depth: 0
           token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v7.1.0
-        with:
-          node-version: 20
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
 
       - name: Setup Go
         uses: actions/setup-go@v7.1.0
@@ -93,8 +91,17 @@ jobs:
 
       - name: Install Wails v3 CLI
         run: |
-          CGO_ENABLED=0 go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0
-          echo "$(go env GOPATH)/bin" >> $GITHUB_PATH
+          for i in 1 2 3; do
+            if CGO_ENABLED=0 go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0; then
+              break
+            fi
+            if [ "$i" -eq 3 ]; then
+              exit 1
+            fi
+            echo "Attempt $i failed, retrying in 5s..."
+            sleep 5
+          done
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
 
       - name: Sync Version across Config, Code, README, and Tag
         id: sync_step
@@ -148,6 +155,9 @@ jobs:
         with:
           ref: ${{ needs.sync-version.outputs.commit_sha }}
 
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+
       - name: Build Linux & Windows
         uses: tss182/action-wails3-linux-windows@v1.0.1
         with:
@@ -180,11 +190,16 @@ jobs:
         with:
           ref: ${{ needs.sync-version.outputs.commit_sha }}
 
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+
       - name: Build macOS
         uses: tss182/action-wails3-macos@v1.0.1
         with:
           app-name: koda-db
           version: ${{ needs.prepare-version.outputs.version }}
+          package-manager: bun
+          wails-version: v3.1.0
           pre-build-command: make update-asset
           universal: "true"
           zip-app: "false"

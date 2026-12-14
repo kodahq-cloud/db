@@ -198,12 +198,11 @@ export const DataGrid: React.FC<DataGridProps> = ({
   const [localSortConfigs, setLocalSortConfigs] = useState<SortConfig[]>(sortConfigs || []);
   const [frozenColumns, setFrozenColumns] = useState<string[]>(() => {
     if (disableFreeze) return [];
-    return initialFrozenColumns && initialFrozenColumns.length > 0
-      ? initialFrozenColumns
-      : Array.from(new Set(columns.filter((c) => c.isPrimaryKey || primaryKeys.includes(c.name)).map((c) => c.name)));
+    if (initialFrozenColumns !== undefined) return initialFrozenColumns;
+    return Array.from(new Set(columns.filter((c) => c.isPrimaryKey || primaryKeys.includes(c.name)).map((c) => c.name)));
   });
   const prevTabTableKeyRef = useRef<string>(`${tabId || ''}::${tableName || ''}`);
-  const hasInitializedPKsRef = useRef<boolean>(false);
+  const hasInitializedPKsRef = useRef<boolean>(initialFrozenColumns !== undefined);
   const primaryKeysKey = primaryKeys.join(',');
 
   // O(1) lookup structures for columns, primary keys, and frozen columns
@@ -214,6 +213,24 @@ export const DataGrid: React.FC<DataGridProps> = ({
     columns.forEach((col, idx) => map.set(col.name, idx));
     return map;
   }, [columns]);
+  const { frozenColIndices, scrollableColIndices } = useMemo(() => {
+    const frozen: number[] = [];
+    const seenFrozen = new Set<number>();
+    for (const name of frozenColumns) {
+      const idx = colIndexMap.get(name);
+      if (idx !== undefined && !seenFrozen.has(idx)) {
+        seenFrozen.add(idx);
+        frozen.push(idx);
+      }
+    }
+    const scrollable: number[] = [];
+    for (let idx = 0; idx < columns.length; idx++) {
+      if (!seenFrozen.has(idx)) {
+        scrollable.push(idx);
+      }
+    }
+    return { frozenColIndices: frozen, scrollableColIndices: scrollable };
+  }, [columns, frozenColumns, colIndexMap]);
 
   const stagedChanges = useGridEditStore((state) => state.stagedByTab[tabId] ?? EMPTY_STAGED);
   const stageCellUpdate = useGridEditStore((state) => state.stageCellUpdate);
@@ -291,17 +308,25 @@ export const DataGrid: React.FC<DataGridProps> = ({
 
     if (prevTabTableKeyRef.current !== currentKey) {
       prevTabTableKeyRef.current = currentKey;
-      hasInitializedPKsRef.current = uniquePKs.length > 0;
-      setFrozenColumns(uniquePKs);
       hasSampledRowsRef.current = false;
       userHasResizedRef.current = false;
+      if (disableFreeze) {
+        hasInitializedPKsRef.current = true;
+        setFrozenColumns([]);
+      } else if (initialFrozenColumns !== undefined) {
+        hasInitializedPKsRef.current = true;
+        setFrozenColumns(initialFrozenColumns);
+      } else {
+        hasInitializedPKsRef.current = uniquePKs.length > 0;
+        setFrozenColumns(uniquePKs);
+      }
     } else if (disableFreeze) {
       setFrozenColumns([]);
-    } else if (!hasInitializedPKsRef.current && uniquePKs.length > 0) {
+    } else if (!hasInitializedPKsRef.current && initialFrozenColumns === undefined && uniquePKs.length > 0) {
       hasInitializedPKsRef.current = true;
       setFrozenColumns((prev) => Array.from(new Set([...prev, ...uniquePKs])));
     }
-  }, [tabId, tableName, columns, primaryKeysKey, primaryKeySet, disableFreeze]);
+  }, [tabId, tableName, columns, primaryKeysKey, primaryKeySet, disableFreeze, initialFrozenColumns]);
 
   useEffect(() => {
     const drv = (driver || '').toLowerCase();
@@ -696,11 +721,12 @@ export const DataGrid: React.FC<DataGridProps> = ({
 
   const handleToggleFreeze = (colName: string) => {
     if (disableFreeze) return;
-    setFrozenColumns((prev) => {
-      const next = prev.includes(colName) ? prev.filter((c) => c !== colName) : [...prev, colName];
-      onFrozenColumnsChange?.(next);
-      return next;
-    });
+    const next = frozenColumns.includes(colName)
+      ? frozenColumns.filter((c) => c !== colName)
+      : [...frozenColumns, colName];
+    hasInitializedPKsRef.current = true;
+    setFrozenColumns(next);
+    onFrozenColumnsChange?.(next);
   };
 
   const storageKey = useMemo(
@@ -834,26 +860,20 @@ export const DataGrid: React.FC<DataGridProps> = ({
   const frozenOffsets = useMemo(() => {
     const offsets: Record<string, number> = {};
     let currentLeft = ROW_NUM_COL_WIDTH;
-    for (let idx = 0; idx < columns.length; idx++) {
+    for (const idx of frozenColIndices) {
       const col = columns[idx];
-      if (frozenColumnSet.has(col.name)) {
-        offsets[col.name] = currentLeft;
-        const isPK = Boolean(col.isPrimaryKey || primaryKeySet.has(col.name));
-        const w = colWidths[col.name] || getMinimumColumnWidth(col, isPK);
-        currentLeft += w;
-      }
+      if (!col) continue;
+      offsets[col.name] = currentLeft;
+      const w = colWidths[col.name] || 120;
+      currentLeft += w;
     }
     return offsets;
-  }, [columns, frozenColumnSet, colWidths, primaryKeySet]);
+  }, [columns, frozenColIndices, colWidths]);
 
   const lastFrozenColName = useMemo(() => {
-    for (let i = columns.length - 1; i >= 0; i--) {
-      if (frozenColumnSet.has(columns[i].name)) {
-        return columns[i].name;
-      }
-    }
-    return null;
-  }, [columns, frozenColumnSet]);
+    if (frozenColIndices.length === 0) return null;
+    return columns[frozenColIndices[frozenColIndices.length - 1]]?.name ?? null;
+  }, [columns, frozenColIndices]);
 
   const [hoveredCol, setHoveredCol] = useState<ColumnHoverInfo | null>(null);
   const hoverTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -958,9 +978,10 @@ export const DataGrid: React.FC<DataGridProps> = ({
         const isTargetFrozen = targetCol && frozenColumnSet.has(targetCol.name);
 
         let frozenLeftOffset = ROW_NUM_COL_WIDTH;
-        if (!isTargetFrozen && frozenColumns.length > 0) {
-          for (const col of columns) {
-            if (frozenColumnSet.has(col.name)) {
+        if (!isTargetFrozen && frozenColIndices.length > 0) {
+          for (const fIdx of frozenColIndices) {
+            const col = columns[fIdx];
+            if (col) {
               frozenLeftOffset += currentWidthsRef.current[col.name] || colWidths[col.name] || 120;
             }
           }
@@ -1182,19 +1203,6 @@ export const DataGrid: React.FC<DataGridProps> = ({
   });
   rowVirtualizerRef.current = rowVirtualizer;
 
-  const { frozenColIndices, scrollableColIndices } = useMemo(() => {
-    const frozen: number[] = [];
-    const scrollable: number[] = [];
-    columns.forEach((col, idx) => {
-      if (frozenColumnSet.has(col.name)) {
-        frozen.push(idx);
-      } else {
-        scrollable.push(idx);
-      }
-    });
-    return { frozenColIndices: frozen, scrollableColIndices: scrollable };
-  }, [columns, frozenColumnSet]);
-
   const isColVirtualized = scrollableColIndices.length > 30;
   const colVirtualizer = useVirtualizer({
     horizontal: true,
@@ -1225,7 +1233,7 @@ export const DataGrid: React.FC<DataGridProps> = ({
 
   const visibleColIndices = useMemo(() => {
     if (!isColVirtualized || !virtualCols) {
-      return undefined as number[] | undefined;
+      return [...frozenColIndices, ...scrollableColIndices];
     }
     const visibleScrollable = virtualCols.map((vc) => scrollableColIndices[vc.index]);
     return [...frozenColIndices, ...visibleScrollable];
@@ -2913,6 +2921,7 @@ export const DataGrid: React.FC<DataGridProps> = ({
         onToggleFreeze={handleToggleFreeze}
         onShowAllFrozen={() => setShowAllFrozenModal(true)}
         onClearAllFrozen={() => {
+          hasInitializedPKsRef.current = true;
           setFrozenColumns([]);
           onFrozenColumnsChange?.([]);
         }}
@@ -3076,14 +3085,18 @@ export const DataGrid: React.FC<DataGridProps> = ({
           >
             <colgroup>
               <col style={{ width: `${ROW_NUM_COL_WIDTH}px`, minWidth: `${ROW_NUM_COL_WIDTH}px` }} />
-              {leftColSpacerWidth > 0 && (
-                <col style={{ width: `${leftColSpacerWidth}px`, minWidth: `${leftColSpacerWidth}px` }} />
-              )}
-              {(visibleColIndices ?? columns.map((_, i) => i)).map((cIdx) => {
+              {visibleColIndices.map((cIdx, pos) => {
                 const col = columns[cIdx];
                 if (!col) return null;
                 const w = colWidths[col.name] || 120;
-                return <col key={col.name} style={{ width: `${w}px`, minWidth: `${w}px` }} />;
+                return (
+                  <React.Fragment key={col.name}>
+                    {leftColSpacerWidth > 0 && pos === frozenColIndices.length && (
+                      <col style={{ width: `${leftColSpacerWidth}px`, minWidth: `${leftColSpacerWidth}px` }} />
+                    )}
+                    <col style={{ width: `${w}px`, minWidth: `${w}px` }} />
+                  </React.Fragment>
+                );
               })}
               {rightColSpacerWidth > 0 && (
                 <col style={{ width: `${rightColSpacerWidth}px`, minWidth: `${rightColSpacerWidth}px` }} />
@@ -3115,14 +3128,7 @@ export const DataGrid: React.FC<DataGridProps> = ({
                 >
                   #
                 </th>
-                {leftColSpacerWidth > 0 && (
-                  <th
-                    aria-hidden="true"
-                    className={`p-0 border-b ${gridCellBorder} ${gridTheadBg}`}
-                    style={{ width: `${leftColSpacerWidth}px`, minWidth: `${leftColSpacerWidth}px` }}
-                  />
-                )}
-                {(visibleColIndices ?? columns.map((_, i) => i)).map((cIdx) => {
+                {visibleColIndices.map((cIdx, pos) => {
                   const col = columns[cIdx];
                   if (!col) return null;
                   const isPK = Boolean(col.isPrimaryKey || primaryKeySet.has(col.name));
@@ -3141,7 +3147,15 @@ export const DataGrid: React.FC<DataGridProps> = ({
                     colDropTarget?.name === col.name && colDropTarget.pos === 'after';
 
                   return (
-                    <th
+                    <React.Fragment key={col.name}>
+                      {leftColSpacerWidth > 0 && pos === frozenColIndices.length && (
+                        <th
+                          aria-hidden="true"
+                          className={`p-0 border-b ${gridCellBorder} ${gridTheadBg}`}
+                          style={{ width: `${leftColSpacerWidth}px`, minWidth: `${leftColSpacerWidth}px` }}
+                        />
+                      )}
+                      <th
                       key={col.name}
                       ref={(el) => {
                         thRefs.current[col.name] = el;
@@ -3335,6 +3349,7 @@ export const DataGrid: React.FC<DataGridProps> = ({
                         />
                       </div>
                     </th>
+                    </React.Fragment>
                   );
                 })}
                 {rightColSpacerWidth > 0 && (
@@ -3723,7 +3738,12 @@ export const DataGrid: React.FC<DataGridProps> = ({
         }
         onSetSelectedToNull={handleSetSelectedToNull}
         onToggleFreeze={handleToggleFreeze}
-        onUnfreezeAll={() => setFrozenColumns([])}
+        onUnfreezeAll={() => {
+          if (disableFreeze) return;
+          hasInitializedPKsRef.current = true;
+          setFrozenColumns([]);
+          onFrozenColumnsChange?.([]);
+        }}
         onAutoFitColumn={(cIdx) => {
           const colName = columns[cIdx].name;
           const autoW = getInitialColumnWidth(columns[cIdx], rows, cIdx);
@@ -3801,6 +3821,7 @@ export const DataGrid: React.FC<DataGridProps> = ({
           frozenColumns={frozenColumns}
           onClose={() => setShowAllFrozenModal(false)}
           onUpdateFrozen={(next) => {
+            hasInitializedPKsRef.current = true;
             setFrozenColumns(next);
             onFrozenColumnsChange?.(next);
           }}
