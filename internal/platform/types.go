@@ -107,6 +107,14 @@ type Invoice struct {
 	UpdatedAt      string  `json:"updated_at"`
 }
 
+// InvoiceListResponse represents paginated user invoices.
+type InvoiceListResponse struct {
+	Invoices []*Invoice `json:"invoices"`
+	Total    int64      `json:"total"`
+	Page     int        `json:"page"`
+	Limit    int        `json:"limit"`
+}
+
 // PaymentFeeItem represents a payment method channel returned by Duitku.
 type PaymentFeeItem struct {
 	PaymentMethod string `json:"payment_method"`

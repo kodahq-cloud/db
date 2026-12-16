@@ -434,6 +434,47 @@ func (c *Client) ValidateVoucher(ctx context.Context, accessToken, code, planID,
 	}, nil
 }
 
+func pbInvoiceToModel(inv *platformpb.Invoice) *Invoice {
+	if inv == nil {
+		return nil
+	}
+	var pStart, pEnd, paidAt *string
+	if inv.GetPeriodStart() != "" {
+		val := inv.GetPeriodStart()
+		pStart = &val
+	}
+	if inv.GetPeriodEnd() != "" {
+		val := inv.GetPeriodEnd()
+		pEnd = &val
+	}
+	if inv.GetPaidAt() != "" {
+		val := inv.GetPaidAt()
+		paidAt = &val
+	}
+	return &Invoice{
+		ID:             inv.GetId(),
+		UserID:         inv.GetUserId(),
+		WorkspaceID:    inv.GetWorkspaceId(),
+		PlanID:         inv.GetPlanId(),
+		PlanPricingID:  inv.GetPlanPricingId(),
+		BillingPeriod:  inv.GetBillingPeriod(),
+		Product:        inv.GetProduct(),
+		Type:           strings.ToLower(strings.TrimPrefix(inv.GetType().String(), "INVOICE_TYPE_")),
+		Seats:          int(inv.GetSeats()),
+		Price:          inv.GetPrice(),
+		TotalAmount:    float64(inv.GetAmount()),
+		PeriodStart:    pStart,
+		PeriodEnd:      pEnd,
+		Status:         strings.ToLower(strings.TrimPrefix(inv.GetStatus().String(), "INVOICE_STATUS_")),
+		PaymentMethod:  inv.GetPaymentMethod(),
+		VoucherCode:    inv.GetVoucherCode(),
+		DiscountAmount: inv.GetDiscountAmount(),
+		PaidAt:         paidAt,
+		CreatedAt:      inv.GetCreatedAt(),
+		UpdatedAt:      inv.GetUpdatedAt(),
+	}
+}
+
 func (c *Client) CreateInvoice(ctx context.Context, accessToken, workspaceID, planID, planPricingID string, seats int, voucherCode string) (*Invoice, error) {
 	res, err := c.invoiceClient.CreateInvoice(c.authCtx(ctx, accessToken), &platformpb.CreateInvoiceRequest{
 		WorkspaceId:   workspaceID,
@@ -446,25 +487,40 @@ func (c *Client) CreateInvoice(ctx context.Context, accessToken, workspaceID, pl
 	if err != nil {
 		return nil, cleanGRPCError(err)
 	}
-	inv := res.GetInvoice()
-	return &Invoice{
-		ID:             inv.GetId(),
-		UserID:         inv.GetUserId(),
-		WorkspaceID:    inv.GetWorkspaceId(),
-		PlanID:         inv.GetPlanId(),
-		PlanPricingID:  inv.GetPlanPricingId(),
-		BillingPeriod:  inv.GetBillingPeriod(),
-		Type:           strings.ToLower(strings.TrimPrefix(inv.GetType().String(), "INVOICE_TYPE_")),
-		Seats:          int(inv.GetSeats()),
-		Price:          inv.GetPrice(),
-		TotalAmount:    float64(inv.GetAmount()),
-		Status:         strings.ToLower(strings.TrimPrefix(inv.GetStatus().String(), "INVOICE_STATUS_")),
-		PaymentMethod:  inv.GetPaymentMethod(),
-		VoucherCode:    inv.GetVoucherCode(),
-		DiscountAmount: inv.GetDiscountAmount(),
-		CreatedAt:      inv.GetCreatedAt(),
-		UpdatedAt:      inv.GetUpdatedAt(),
+	return pbInvoiceToModel(res.GetInvoice()), nil
+}
+
+func (c *Client) ListInvoices(ctx context.Context, accessToken, workspaceID string, page, limit int, statuses []string, search string) (*InvoiceListResponse, error) {
+	res, err := c.invoiceClient.ListInvoices(c.authCtx(ctx, accessToken), &platformpb.ListInvoicesRequest{
+		WorkspaceId: workspaceID,
+		Page:        int32(page),
+		Limit:       int32(limit),
+		Statuses:    statuses,
+		Search:      search,
+	})
+	if err != nil {
+		return nil, cleanGRPCError(err)
+	}
+	invoices := make([]*Invoice, 0, len(res.GetInvoices()))
+	for _, inv := range res.GetInvoices() {
+		invoices = append(invoices, pbInvoiceToModel(inv))
+	}
+	return &InvoiceListResponse{
+		Invoices: invoices,
+		Total:    int64(res.GetTotal()),
+		Page:     int(res.GetPage()),
+		Limit:    int(res.GetLimit()),
 	}, nil
+}
+
+func (c *Client) CancelInvoice(ctx context.Context, accessToken, invoiceID string) (*Invoice, error) {
+	res, err := c.invoiceClient.CancelInvoice(c.authCtx(ctx, accessToken), &platformpb.CancelInvoiceRequest{
+		InvoiceId: invoiceID,
+	})
+	if err != nil {
+		return nil, cleanGRPCError(err)
+	}
+	return pbInvoiceToModel(res.GetInvoice()), nil
 }
 
 func (c *Client) GetPaymentMethods(ctx context.Context, accessToken string, amount int64) ([]*PaymentFeeItem, error) {

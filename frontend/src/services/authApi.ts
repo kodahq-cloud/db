@@ -87,6 +87,7 @@ export interface Invoice {
   plan_id?: string;
   plan_pricing_id?: string;
   billing_period?: string;
+  product?: string;
   type: string;
   seats: number;
   price: number;
@@ -96,6 +97,13 @@ export interface Invoice {
   voucher_code?: string;
   discount_amount: number;
   created_at: string;
+}
+
+export interface InvoiceListResponse {
+  invoices: Invoice[];
+  total: number;
+  page: number;
+  limit: number;
 }
 
 export interface PaymentFeeItem {
@@ -175,6 +183,10 @@ export const authApi = {
     Call.ByName(`${svc}.ValidateVoucher`, code, planId, planPricingId, seats),
   createInvoice: (planId: string, planPricingId: string, seats: number, voucherCode: string): Promise<Invoice> =>
     Call.ByName(`${svc}.CreateInvoice`, planId, planPricingId, seats, voucherCode),
+  listInvoices: (page = 1, limit = 20, statuses: string[] = [], search = ''): Promise<InvoiceListResponse> =>
+    Call.ByName(`${svc}.ListInvoices`, page, limit, statuses, search),
+  cancelInvoice: (invoiceId: string): Promise<Invoice> =>
+    Call.ByName(`${svc}.CancelInvoice`, invoiceId),
   getPaymentMethods: (amount: number): Promise<PaymentFeeItem[]> =>
     Call.ByName(`${svc}.GetPaymentMethods`, amount),
   createPaymentTransaction: (invoiceId: string, paymentMethod: string): Promise<PaymentTransactionResponse> =>

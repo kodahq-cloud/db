@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import {
   Crown,
   Check,
+  Copy,
   X,
   Loader2,
   Tag,
@@ -11,6 +12,7 @@ import {
   Landmark,
   Wallet,
 } from 'lucide-react';
+import { QrCodeImage } from '../QrCodeImage';
 import {
   authApi,
   SubscriptionPlan,
@@ -57,6 +59,7 @@ export const PlanUpgradeModal: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [isLoadingMethods, setIsLoadingMethods] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [copiedVA, setCopiedVA] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
@@ -209,6 +212,12 @@ export const PlanUpgradeModal: React.FC = () => {
     }
   };
 
+  const handleCopyVA = (va: string) => {
+    navigator.clipboard.writeText(va);
+    setCopiedVA(true);
+    setTimeout(() => setCopiedVA(false), 2000);
+  };
+
   const handleCheckStatus = async () => {
     if (!invoice) return;
     setBusy(true);
@@ -340,36 +349,94 @@ export const PlanUpgradeModal: React.FC = () => {
               Loading subscription plans...
             </div>
           ) : paymentTx ? (
-            <div className="rounded-xl border border-emerald-500/30 bg-[#0A0F1D] p-4 space-y-3 text-xs">
-              <div className="font-semibold text-white">Complete Payment</div>
-              <div className="text-zinc-400">
-                Amount: <span className="text-emerald-400 font-semibold">{paymentTx.amount}</span>
+            <div className="space-y-4">
+              <div className="p-4 rounded-xl bg-[#0A0F1D] border border-[#242E42] flex items-center justify-between text-xs">
+                <div>
+                  <span className="text-[10px] text-zinc-400 uppercase tracking-wider block">
+                    Invoice ID
+                  </span>
+                  <span className="font-mono font-semibold text-white">
+                    {invoice?.id || paymentTx.reference || '—'}
+                  </span>
+                </div>
+                <div className="text-right">
+                  <span className="text-[10px] text-zinc-400 uppercase tracking-wider block">
+                    Total
+                  </span>
+                  <span className="font-mono font-bold text-emerald-400 text-sm">
+                    Rp {Number(paymentTx.amount || invoice?.total_amount || 0).toLocaleString('id-ID')}
+                  </span>
+                </div>
               </div>
+
               {paymentTx.va_number && (
-                <div className="text-zinc-300">
-                  VA Number: <code className="font-mono text-emerald-300">{paymentTx.va_number}</code>
+                <div className="space-y-2">
+                  <label className="block text-xs font-semibold text-white uppercase tracking-wider">
+                    Virtual Account Number
+                  </label>
+                  <div className="flex items-center justify-between p-4 rounded-xl bg-[#0A0F1D] border border-emerald-500/40">
+                    <span className="text-lg font-mono font-black text-white tracking-wider">
+                      {paymentTx.va_number}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleCopyVA(paymentTx.va_number)}
+                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-500 text-[#0A0F1D] hover:bg-emerald-600 cursor-pointer"
+                    >
+                      {copiedVA ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                      {copiedVA ? 'Copied!' : 'Copy'}
+                    </button>
+                  </div>
                 </div>
               )}
+
+              {paymentTx.qr_string && (
+                <div className="space-y-2 text-center p-4 rounded-xl bg-[#0A0F1D] border border-[#242E42]">
+                  <span className="block text-xs font-semibold text-white uppercase tracking-wider mb-2">
+                    Scan QRIS to Pay
+                  </span>
+                  <QrCodeImage
+                    qrString={paymentTx.qr_string}
+                    loadingText="Memuat QR Code..."
+                    errorText="Gagal memuat QR Code"
+                  />
+                </div>
+              )}
+
               {paymentTx.payment_url && (
                 <a
                   href={paymentTx.payment_url}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 px-3.5 py-2 font-semibold text-[#0A0F1D]"
+                  className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs font-bold bg-[#1A2234] hover:bg-[#222c42] border border-[#242E42] text-zinc-200 cursor-pointer"
                 >
-                  Open Payment Page
                   <ExternalLink className="h-3.5 w-3.5" />
+                  <span>Open Payment Page</span>
                 </a>
               )}
-              <button
-                type="button"
-                onClick={handleCheckStatus}
-                disabled={busy}
-                className="ml-2 inline-flex items-center gap-1.5 rounded-lg border border-[#242E42] bg-[#1A2234] px-3.5 py-2 text-zinc-200 hover:bg-[#222c42] cursor-pointer"
-              >
-                <RefreshCw className={`h-3.5 w-3.5 ${busy ? 'animate-spin' : ''}`} />
-                Check Payment Status
-              </button>
+
+              <div className="flex items-center justify-between gap-2 pt-3 border-t border-[#242E42]">
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    setPaymentTx(null);
+                    setError(null);
+                  }}
+                  className="px-4 py-2 rounded-xl text-xs font-semibold text-zinc-300 hover:bg-[#1A2234] border border-[#242E42] cursor-pointer disabled:opacity-50"
+                >
+                  Change Method
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCheckStatus}
+                  disabled={busy}
+                  className="px-5 py-2.5 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-600 text-[#0A0F1D] shadow-md disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 ${busy ? 'animate-spin' : ''}`} />
+                  <span>{busy ? 'Checking...' : 'Check Payment Status'}</span>
+                </button>
+              </div>
             </div>
           ) : (
             proPlan && (

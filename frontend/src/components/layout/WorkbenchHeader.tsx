@@ -18,6 +18,7 @@ import {
   LogIn,
   Clock,
   AlertTriangle,
+  Receipt,
 } from 'lucide-react';
 import { Window, System } from '@wailsio/runtime';
 import { KodaDBLogo } from '../common/KodaDBLogo';
@@ -76,6 +77,7 @@ export const WorkbenchHeader: React.FC<WorkbenchHeaderProps> = ({
   const user = useAuthStore((s) => s.user);
   const openAuthModal = useAuthStore((s) => s.openAuthModal);
   const openPlanModal = useAuthStore((s) => s.openPlanModal);
+  const openInvoicesModal = useAuthStore((s) => s.openInvoicesModal);
   const logout = useAuthStore((s) => s.logout);
 
   const isProActive = isUserProActive(user);
@@ -358,6 +360,18 @@ export const WorkbenchHeader: React.FC<WorkbenchHeaderProps> = ({
                     {user?.email || 'guest@local'}
                   </p>
                 </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowUserDropdown(false);
+                    openInvoicesModal();
+                  }}
+                  className="w-full flex items-center gap-2.5 px-3.5 py-2 text-zinc-200 hover:bg-white/[0.06] transition-colors text-left cursor-pointer"
+                >
+                  <Receipt className="h-4 w-4 text-zinc-400" />
+                  <span>Invoices</span>
+                </button>
 
                 <button
                   type="button"

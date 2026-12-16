@@ -9,6 +9,7 @@ import { AuthModal } from './components/modals/AuthModal';
 import { UnlockDeviceModal } from './components/modals/UnlockDeviceModal';
 import { RecoveryCodeModal } from './components/modals/RecoveryCodeModal';
 import { PlanUpgradeModal } from './components/modals/PlanUpgradeModal';
+import { InvoicesModal } from './components/modals/InvoicesModal';
 import { QueryService, SchemaService, ConnectionService, WorkspaceService } from '../bindings/github.com/kodahq-cloud/db/internal/services';
 import { Call } from '@wailsio/runtime';
 import { LeftSidebar, LeftSidebarTab } from './components/layout/LeftSidebar';
@@ -5025,6 +5026,7 @@ export function App() {
       <AlertModal />
       <ToastContainer />
       <PlanUpgradeModal />
+      <InvoicesModal />
       {!checkingSession && !authUser ? (
         <AuthModal fullScreen />
       ) : (

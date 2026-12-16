@@ -16,6 +16,7 @@ interface AuthState {
 
   isPlanModalOpen: boolean;
   planPromptReason: string | null;
+  isInvoicesModalOpen: boolean;
 
   setUser: (user: KodaUser | null) => void;
   setKeyStatus: (status: KeyStatus) => void;
@@ -29,6 +30,8 @@ interface AuthState {
   closeAuthModal: () => void;
   openPlanModal: (reason?: string | null) => void;
   closePlanModal: () => void;
+  openInvoicesModal: () => void;
+  closeInvoicesModal: () => void;
 }
 
 export const useAuthStore = create<AuthState>((set, get) => ({
@@ -43,6 +46,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   isPlanModalOpen: false,
   planPromptReason: null,
+  isInvoicesModalOpen: false,
 
   setUser: (user) => set({ user }),
   setKeyStatus: (keyStatus) => set({ keyStatus }),
@@ -128,4 +132,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   openPlanModal: (reason = null) =>
     set({ isPlanModalOpen: true, planPromptReason: reason }),
   closePlanModal: () => set({ isPlanModalOpen: false, planPromptReason: null }),
+  openInvoicesModal: () => set({ isInvoicesModalOpen: true }),
+  closeInvoicesModal: () => set({ isInvoicesModalOpen: false }),
 }));

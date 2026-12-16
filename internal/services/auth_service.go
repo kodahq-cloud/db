@@ -758,6 +758,30 @@ func (s *AuthService) CreateInvoice(planID, planPricingID string, seats int, vou
 	return s.client.CreateInvoice(ctx, token, "", planID, planPricingID, seats, voucherCode)
 }
 
+func (s *AuthService) ListInvoices(page, limit int, statuses []string, search string) (*platform.InvoiceListResponse, error) {
+	s.mu.RLock()
+	token := s.accessToken
+	s.mu.RUnlock()
+	if token == "" || s.client == nil {
+		return nil, errors.New("must be signed in")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	return s.client.ListInvoices(ctx, token, "", page, limit, statuses, search)
+}
+
+func (s *AuthService) CancelInvoice(invoiceID string) (*platform.Invoice, error) {
+	s.mu.RLock()
+	token := s.accessToken
+	s.mu.RUnlock()
+	if token == "" || s.client == nil {
+		return nil, errors.New("must be signed in")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	return s.client.CancelInvoice(ctx, token, invoiceID)
+}
+
 func (s *AuthService) GetPaymentMethods(amount int64) ([]*platform.PaymentFeeItem, error) {
 	s.mu.RLock()
 	token := s.accessToken
