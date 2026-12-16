@@ -19,7 +19,7 @@ import (
 	"sync"
 	"time"
 
-	"koda-db/internal/driver"
+	"github.com/kodahq-cloud/db/internal/driver"
 )
 
 // ElasticsearchDriver implements driver.DatabaseDriver over Elasticsearch/OpenSearch's HTTP REST API.

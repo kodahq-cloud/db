@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"koda-db/internal/driver"
+	"github.com/kodahq-cloud/db/internal/driver"
 )
 
 func TestQdrantDriverLifecycleAndQueries(t *testing.T) {

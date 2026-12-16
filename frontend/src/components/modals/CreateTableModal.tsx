@@ -45,8 +45,8 @@ import {
   sqliteQuoteIdentifier,
 } from '../../utils/sqliteSql';
 import { detectPgVectorColumnKind, getOpclassFor, getMaxIndexDimsForKind } from '../../utils/pgvector';
-import { IndexMeta, PartitionMeta, ProjectionMeta } from '../../../bindings/koda-db/internal/driver/models';
-import { QueryService, SchemaService } from '../../../bindings/koda-db/internal/services';
+import { IndexMeta, PartitionMeta, ProjectionMeta } from '../../../bindings/github.com/kodahq-cloud/db/internal/driver/models';
+import { QueryService, SchemaService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';
 import { alertSuccess, alertError, alertWarning } from '../../stores/useAlertStore';
 import { useWorkbenchStore } from '../../stores/useWorkbenchStore';
 import { useConnectionStore } from '../../stores/useConnectionStore';
@@ -3970,7 +3970,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
         });
         // Transactional rebuild with foreign_key_check; rolls back and keeps the old table on failure.
         await Call.ByName(
-          'koda-db/internal/services.SchemaService.RebuildSqliteTable',
+          'github.com/kodahq-cloud/db/internal/services.SchemaService.RebuildSqliteTable',
           connection.id,
           execDb,
           initialTableName,

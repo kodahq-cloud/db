@@ -15,11 +15,11 @@ import (
 	"sync"
 	"time"
 
-	"koda-db/internal/app"
-	"koda-db/internal/driver"
-	"koda-db/internal/manager"
-	"koda-db/internal/store"
-	"koda-db/internal/tunnel"
+	"github.com/kodahq-cloud/db/internal/app"
+	"github.com/kodahq-cloud/db/internal/driver"
+	"github.com/kodahq-cloud/db/internal/manager"
+	"github.com/kodahq-cloud/db/internal/store"
+	"github.com/kodahq-cloud/db/internal/tunnel"
 )
 
 // GetDefaultBackupPath returns the default .sql backup file path for a database.

@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { Dialogs } from '@wailsio/runtime';
 import { Download, FileText, CheckCircle2, AlertCircle, Loader2, X } from 'lucide-react';
-import * as ExportService from '../../../bindings/koda-db/internal/services/exportservice';
-import { ExportRequest } from '../../../bindings/koda-db/internal/services/models';
+import * as ExportService from '../../../bindings/github.com/kodahq-cloud/db/internal/services/exportservice';
+import { ExportRequest } from '../../../bindings/github.com/kodahq-cloud/db/internal/services/models';
 import { useConnectionStore } from '../../stores/useConnectionStore';
 
 export interface ExportModalProps {

@@ -1,5 +1,5 @@
 import type { AiProvider } from '../stores/useSettingsStore';
-import { WorkspaceService } from '../../bindings/koda-db/internal/services';
+import { WorkspaceService } from '../../bindings/github.com/kodahq-cloud/db/internal/services';
 
 export interface AiChatHistoryItem {
   role: 'user' | 'assistant';

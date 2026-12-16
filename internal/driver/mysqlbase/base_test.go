@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	drv "koda-db/internal/driver"
-	"koda-db/internal/driver/mysqlmeta"
+	drv "github.com/kodahq-cloud/db/internal/driver"
+	"github.com/kodahq-cloud/db/internal/driver/mysqlmeta"
 )
 
 func TestQuoteIdent(t *testing.T) {

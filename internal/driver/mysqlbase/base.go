@@ -8,11 +8,11 @@ import (
 	"strings"
 	"sync"
 
-	"koda-db/internal/driver"
-	"koda-db/internal/driver/mysqlapply"
-	"koda-db/internal/driver/mysqlmeta"
-	"koda-db/internal/driver/mysqlschema"
-	"koda-db/internal/driver/mysqlsession"
+	"github.com/kodahq-cloud/db/internal/driver"
+	"github.com/kodahq-cloud/db/internal/driver/mysqlapply"
+	"github.com/kodahq-cloud/db/internal/driver/mysqlmeta"
+	"github.com/kodahq-cloud/db/internal/driver/mysqlschema"
+	"github.com/kodahq-cloud/db/internal/driver/mysqlsession"
 
 	mysqldriver "github.com/go-sql-driver/mysql"
 )

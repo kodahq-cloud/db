@@ -28,11 +28,11 @@ import (
 	"unicode/utf8"
 
 	goredis "github.com/redis/go-redis/v9"
-	"koda-db/internal/app"
-	"koda-db/internal/config"
-	"koda-db/internal/driver"
-	redisdriver "koda-db/internal/driver/redis"
-	"koda-db/internal/store"
+	"github.com/kodahq-cloud/db/internal/app"
+	"github.com/kodahq-cloud/db/internal/config"
+	"github.com/kodahq-cloud/db/internal/driver"
+	redisdriver "github.com/kodahq-cloud/db/internal/driver/redis"
+	"github.com/kodahq-cloud/db/internal/store"
 )
 
 const kodaDBPortableToolMarker = "KODA_DB_PORTABLE_BACKUP_TOOL_V1"

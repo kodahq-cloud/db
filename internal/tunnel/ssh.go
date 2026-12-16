@@ -13,7 +13,7 @@ import (
 	"sync"
 	"time"
 
-	"koda-db/internal/config"
+	"github.com/kodahq-cloud/db/internal/config"
 
 	"golang.org/x/crypto/ssh"
 	"golang.org/x/crypto/ssh/agent"

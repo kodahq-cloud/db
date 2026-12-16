@@ -3,7 +3,7 @@ package manager
 import (
 	"testing"
 
-	"koda-db/internal/store"
+	"github.com/kodahq-cloud/db/internal/store"
 )
 
 func TestQdrantSessionURLAndSSHResolution(t *testing.T) {

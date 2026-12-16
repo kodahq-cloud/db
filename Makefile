@@ -4,7 +4,7 @@
 	migrate-up migrate-down migrate-reset migrate-force \
 	app\:migrate\:up app\:migrate\:down app\:migrate\:reset app\:migrate\:force \
 	app-migrate-up app-migrate-down app-migrate-reset app-migrate-force \
-	wire tidy bindings update-assets update-asset sync-version reset\:sqlite reset-sqlite db\:reset reset-db clean
+	wire tidy bindings update-assets update-asset sync-version release\:r2 release-r2 reset\:sqlite reset-sqlite db\:reset reset-db clean
 
 STEPS ?= 1
 WAILS ?= wails3
@@ -32,6 +32,7 @@ help:
 	@echo "  make bindings            - Generate Go-TypeScript bindings (wails3 task common:generate:bindings)"
 	@echo "  make update-assets       - Update build assets & sync version everywhere"
 	@echo "  make sync-version        - Sync version from build/config.yml across project"
+	@echo "  make release:r2          - Upload built artifacts to R2 and publish release API"
 	@echo "  make reset:sqlite        - Reset local SQLite metadata database (koda_db_meta.db)"
 	@echo "  make clean               - Remove temporary build files"
 	@echo "  make migrate:up          - Run SQLite migrations up"
@@ -180,6 +181,11 @@ update-asset: update-assets
 
 sync-version:
 	@./scripts/sync-version.sh
+
+release-r2: release\:r2
+release\:r2:
+	@echo "==> Uploading Koda DB release to R2 and publishing to API..."
+	@./scripts/release-r2.sh
 
 ## Utilities
 reset\:sqlite:

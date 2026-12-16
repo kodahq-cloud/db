@@ -11,7 +11,7 @@ import {
   Check,
 } from 'lucide-react';
 import { ConnectionConfig, WorkbenchTab, resolveConnectionEnv } from '../../types/domain';
-import { QueryService } from '../../../bindings/koda-db/internal/services';
+import { QueryService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';
 import { alertSuccess, alertError, confirmDialog } from '../../stores/useAlertStore';
 
 interface ActivityMonitorProps {

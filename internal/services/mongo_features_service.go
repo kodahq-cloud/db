@@ -15,7 +15,7 @@ import (
 	"go.mongodb.org/mongo-driver/mongo"
 	"go.mongodb.org/mongo-driver/mongo/gridfs"
 	"go.mongodb.org/mongo-driver/mongo/options"
-	"koda-db/internal/driver/mongodb"
+	"github.com/kodahq-cloud/db/internal/driver/mongodb"
 )
 
 func (s *SchemaService) getMongoClient(ctx context.Context, connectionID string) (*mongodb.MongoDBDriver, error) {

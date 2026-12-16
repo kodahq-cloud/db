@@ -10,8 +10,8 @@ import (
 	"sort"
 	"strings"
 
-	"koda-db/internal/driver"
-	"koda-db/internal/driver/mysqlmeta"
+	"github.com/kodahq-cloud/db/internal/driver"
+	"github.com/kodahq-cloud/db/internal/driver/mysqlmeta"
 )
 
 // maxPlaceholdersPerBatch caps bind parameters per multi-row INSERT below MySQL's 65,535 limit

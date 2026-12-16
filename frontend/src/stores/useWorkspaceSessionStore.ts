@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { WorkspaceService } from '../../bindings/koda-db/internal/services';
+import { WorkspaceService } from '../../bindings/github.com/kodahq-cloud/db/internal/services';
 import { WorkspaceItem, WorkbenchTab } from '../types/domain';
 import { alertSuccess, alertError, alertWarning } from './useAlertStore';
 import { useWorkbenchStore } from './useWorkbenchStore';

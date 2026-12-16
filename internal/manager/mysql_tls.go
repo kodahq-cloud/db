@@ -9,7 +9,7 @@ import (
 
 	mysqldriver "github.com/go-sql-driver/mysql"
 
-	"koda-db/internal/store"
+	"github.com/kodahq-cloud/db/internal/store"
 )
 
 // configureMySQLTLS applies the connection's SSL settings to mc and fails closed: a CA or

@@ -17,7 +17,7 @@ import {
 import { useSettingsStore } from '../../stores/useSettingsStore';
 import { useConnectionStore } from '../../stores/useConnectionStore';
 import { useWorkbenchStore } from '../../stores/useWorkbenchStore';
-import { SchemaService, WorkspaceService } from '../../../bindings/koda-db/internal/services';
+import { SchemaService, WorkspaceService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';
 import {
   AI_PROVIDER_DEFAULTS,
   logAiToTerminal,

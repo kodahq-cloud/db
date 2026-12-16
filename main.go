@@ -6,7 +6,8 @@ import (
 	"os"
 	"runtime/debug"
 
-	"koda-db/internal/app"
+	"github.com/kodahq-cloud/db/internal/app"
+	"github.com/kodahq-cloud/db/internal/config"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
@@ -16,6 +17,16 @@ var assets embed.FS
 
 //go:embed frontend/public/app-icon.png
 var appIcon []byte
+
+//go:embed .env
+var envFS embed.FS
+
+func getEmbeddedEnv() []byte {
+	if data, err := envFS.ReadFile(".env"); err == nil {
+		return data
+	}
+	return nil
+}
 
 func init() {
 	// Register custom events for typed JS bindings
@@ -40,7 +51,12 @@ func main() {
 		debug.SetMemoryLimit(512 << 20) // 512 MiB soft limit
 	}
 
-	deps, err := InitializeApp()
+	envCfg, err := config.LoadEnvConfig(".", getEmbeddedEnv())
+	if err != nil {
+		log.Fatalf("failed to load environment config: %v", err)
+	}
+
+	deps, err := InitializeApp(envCfg)
 	if err != nil {
 		log.Fatalf("failed to initialize application: %v", err)
 	}
@@ -63,6 +79,7 @@ func main() {
 			application.NewService(deps.Workspace),
 			application.NewService(deps.Export),
 			application.NewService(deps.Update),
+			application.NewService(deps.Auth),
 		},
 		Assets: application.AssetOptions{
 			Handler: application.AssetFileServerFS(assets),

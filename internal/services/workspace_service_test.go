@@ -6,8 +6,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"koda-db/internal/services"
-	"koda-db/internal/store"
+	"github.com/kodahq-cloud/db/internal/services"
+	"github.com/kodahq-cloud/db/internal/store"
 )
 
 func TestWorkspaceService_ExportAndImportConfig(t *testing.T) {

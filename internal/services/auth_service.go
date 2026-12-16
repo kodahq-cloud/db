@@ -1,0 +1,1002 @@
+package services
+
+import (
+	"context"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"html"
+	"net"
+	"net/http"
+	"net/url"
+	"os"
+	"os/exec"
+	"runtime"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/kodahq-cloud/db/internal/platform"
+	"github.com/kodahq-cloud/db/internal/security"
+	"github.com/kodahq-cloud/db/internal/store"
+
+	"github.com/wailsapp/wails/v3/pkg/application"
+)
+
+// AuthService manages unified Koda authentication, E2E encryption keys, and subscription plans.
+type AuthService struct {
+	client       *platform.Client
+	keyManager   security.KeyManager
+	sessionStore security.SessionStore
+	store        *store.LocalStore
+	appGetter    func() *application.App
+
+	mu             sync.RWMutex
+	refreshMu      sync.Mutex
+	syncMu         sync.Mutex
+	syncTimer      *time.Timer
+	syncRevision   int64
+	currentUser    *platform.User
+	accessToken    string
+	refreshToken   string
+	pendingPrivKey string
+}
+
+// NewAuthService creates a new AuthService and restores any existing shared Koda session from OS Keychain.
+func NewAuthService(
+	client *platform.Client,
+	keyManager security.KeyManager,
+	sessionStore security.SessionStore,
+	localStore *store.LocalStore,
+	appGetter func() *application.App,
+) *AuthService {
+	s := &AuthService{
+		client:       client,
+		keyManager:   keyManager,
+		sessionStore: sessionStore,
+		store:        localStore,
+		appGetter:    appGetter,
+	}
+
+	if sessionStore != nil {
+		if user, accessToken, refreshToken, err := sessionStore.GetSession(); err == nil && user != nil {
+			s.currentUser = user
+			s.accessToken = accessToken
+			s.refreshToken = refreshToken
+		}
+	}
+
+	return s
+}
+
+func (s *AuthService) IsProActive() bool {
+	s.mu.RLock()
+	u := s.currentUser
+	s.mu.RUnlock()
+	if u == nil || u.IsGuest {
+		return false
+	}
+	if !strings.EqualFold(strings.TrimSpace(u.DBPlan), "pro") {
+		return false
+	}
+	if u.DBSubscriptionEndAt != nil && strings.TrimSpace(*u.DBSubscriptionEndAt) != "" {
+		raw := strings.TrimSpace(*u.DBSubscriptionEndAt)
+		normalized := raw
+		if len(raw) > 10 && raw[10] == ' ' {
+			normalized = strings.Replace(raw, " ", "T", 1)
+		}
+		if t, err := time.Parse(time.RFC3339, normalized); err == nil {
+			if time.Now().After(t) {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+func (s *AuthService) getDeviceName() string {
+	host, err := os.Hostname()
+	if err != nil || host == "" {
+		host = runtime.GOOS
+	}
+	return fmt.Sprintf("Koda DB (%s)", host)
+}
+
+func (s *AuthService) computeKeyStatus(email, serverPubKey string) string {
+	if email == "" {
+		return "unlocked"
+	}
+	if serverPubKey == "" {
+		return "needs_setup"
+	}
+	pub, priv, err := s.keyManager.GetKeyPair(email)
+	if err != nil || priv == "" {
+		return "needs_unlock"
+	}
+	if pub != "" && strings.TrimSpace(pub) != strings.TrimSpace(serverPubKey) {
+		return "needs_unlock"
+	}
+	return "unlocked"
+}
+
+func (s *AuthService) GetCurrentUser() (*platform.User, error) {
+	s.mu.RLock()
+	u := s.currentUser
+	token := s.accessToken
+	s.mu.RUnlock()
+
+	if u == nil {
+		return nil, errors.New("not authenticated")
+	}
+
+	if !u.IsGuest && token != "" && s.client != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		if fresh, err := s.client.GetCurrentUser(ctx, token); err == nil && fresh != nil {
+			s.mu.Lock()
+			s.currentUser = fresh
+			rt := s.refreshToken
+			s.mu.Unlock()
+			if s.sessionStore != nil {
+				_ = s.sessionStore.SaveSession(fresh, token, rt)
+			}
+			copyUser := *fresh
+			return &copyUser, nil
+		}
+	}
+
+	copyUser := *u
+	return &copyUser, nil
+}
+
+func (s *AuthService) Login(email, password string) (*platform.AuthResponse, error) {
+	if s.client == nil {
+		return nil, errors.New("server client unavailable")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+
+	var localPub string
+	if pub, _, err := s.keyManager.GetKeyPair(email); err == nil {
+		localPub = pub
+	}
+
+	resp, err := s.client.Login(ctx, email, password, localPub, s.getDeviceName())
+	if err != nil {
+		return nil, err
+	}
+
+	// If server has encrypted private key and local key is missing, try password decrypt.
+	if resp.User.PublicKey != "" {
+		if _, _, err := s.keyManager.GetKeyPair(resp.User.Email); err != nil && resp.User.EncryptedPrivateKey != "" {
+			if decPriv, decErr := s.keyManager.DecryptPrivateKey(resp.User.EncryptedPrivateKey, password); decErr == nil {
+				_ = s.keyManager.SaveKeyPair(resp.User.Email, resp.User.PublicKey, decPriv)
+			}
+		}
+	}
+
+	resp.KeyStatus = s.computeKeyStatus(resp.User.Email, resp.User.PublicKey)
+
+	s.mu.Lock()
+	s.currentUser = &resp.User
+	s.accessToken = resp.Tokens.AccessToken
+	s.refreshToken = resp.Tokens.RefreshToken
+	s.mu.Unlock()
+
+	if s.sessionStore != nil {
+		_ = s.sessionStore.SaveSession(&resp.User, resp.Tokens.AccessToken, resp.Tokens.RefreshToken)
+	}
+
+	return resp, nil
+}
+
+func (s *AuthService) Register(name, email, password string) (*platform.AuthResponse, error) {
+	if s.client == nil {
+		return nil, errors.New("server client unavailable")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+
+	pubKey, privKey, err := s.keyManager.GenerateRSAKeyPair()
+	if err != nil {
+		return nil, fmt.Errorf("failed to generate encryption keys: %w", err)
+	}
+	recoveryCode, err := s.keyManager.GenerateRecoveryCode()
+	if err != nil {
+		return nil, fmt.Errorf("failed to generate recovery code: %w", err)
+	}
+	encPriv, err := s.keyManager.EncryptPrivateKeyWithRecoveryCode(privKey, recoveryCode)
+	if err != nil {
+		return nil, fmt.Errorf("failed to encrypt private key: %w", err)
+	}
+
+	resp, err := s.client.Register(ctx, name, email, password, pubKey, encPriv)
+	if err != nil {
+		return nil, err
+	}
+
+	_ = s.keyManager.SaveKeyPair(email, pubKey, privKey)
+	_ = s.keyManager.SaveRecoveryCode(email, recoveryCode)
+	resp.RecoveryCode = recoveryCode
+	resp.KeyStatus = "unlocked"
+
+	return resp, nil
+}
+
+func (s *AuthService) VerifyOTP(email, otp string) error {
+	if s.client == nil {
+		return errors.New("server client unavailable")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	return s.client.VerifyOTP(ctx, email, otp)
+}
+
+func (s *AuthService) ResendOTP(email string) error {
+	if s.client == nil {
+		return errors.New("server client unavailable")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	return s.client.ResendOTP(ctx, email)
+}
+
+func (s *AuthService) ForgotPassword(email string) error {
+	if s.client == nil {
+		return errors.New("server client unavailable")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	return s.client.ForgotPassword(ctx, email)
+}
+
+func (s *AuthService) ResetPassword(email, otp, newPassword string) error {
+	if s.client == nil {
+		return errors.New("server client unavailable")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	return s.client.ResetPassword(ctx, email, otp, newPassword, "", "")
+}
+
+func (s *AuthService) LoginGuest() (*platform.AuthResponse, error) {
+	guest := platform.User{
+		ID:      "guest",
+		Email:   "guest@local",
+		Name:    "Developer",
+		IsGuest: true,
+		Plan:    "free",
+	}
+	s.mu.Lock()
+	s.currentUser = &guest
+	s.accessToken = ""
+	s.refreshToken = ""
+	s.mu.Unlock()
+
+	return &platform.AuthResponse{
+		User:      guest,
+		KeyStatus: "unlocked",
+	}, nil
+}
+
+func (s *AuthService) Logout() error {
+	s.mu.Lock()
+	token := s.accessToken
+	isGuest := s.currentUser != nil && s.currentUser.IsGuest
+	s.currentUser = nil
+	s.accessToken = ""
+	s.refreshToken = ""
+	s.pendingPrivKey = ""
+	s.mu.Unlock()
+
+	if !isGuest && token != "" && s.client != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		_ = s.client.Logout(ctx, token)
+	}
+
+	if !isGuest && s.sessionStore != nil {
+		_ = s.sessionStore.ClearSession()
+	}
+	return nil
+}
+
+func (s *AuthService) RefreshToken() (*platform.AuthTokens, error) {
+	s.refreshMu.Lock()
+	defer s.refreshMu.Unlock()
+
+	s.mu.RLock()
+	rt := s.refreshToken
+	u := s.currentUser
+	s.mu.RUnlock()
+
+	if rt == "" || s.client == nil {
+		return nil, errors.New("no refresh token available")
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	tokens, err := s.client.RefreshToken(ctx, rt)
+	if err != nil {
+		return nil, err
+	}
+
+	s.mu.Lock()
+	s.accessToken = tokens.AccessToken
+	if tokens.RefreshToken != "" {
+		s.refreshToken = tokens.RefreshToken
+	}
+	curUser := s.currentUser
+	curRT := s.refreshToken
+	s.mu.Unlock()
+
+	if s.sessionStore != nil && curUser != nil {
+		_ = s.sessionStore.SaveSession(curUser, tokens.AccessToken, curRT)
+	}
+	_ = u
+	return tokens, nil
+}
+
+func (s *AuthService) OAuthLogin(provider string) (*platform.AuthResponse, error) {
+	if s.client == nil {
+		return nil, errors.New("server client unavailable")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
+	defer cancel()
+
+	cfg, err := s.client.GetOAuthConfig(ctx, provider)
+	if err != nil {
+		return nil, err
+	}
+
+	code, verifier, redirectURI, err := s.runOAuthBrowserFlow(ctx, cfg)
+	if err != nil {
+		return nil, err
+	}
+
+	resp, err := s.client.OAuthLogin(ctx, provider, code, verifier, redirectURI, s.getDeviceName())
+	if err != nil {
+		return nil, err
+	}
+
+	resp.KeyStatus = s.computeKeyStatus(resp.User.Email, resp.User.PublicKey)
+
+	s.mu.Lock()
+	s.currentUser = &resp.User
+	s.accessToken = resp.Tokens.AccessToken
+	s.refreshToken = resp.Tokens.RefreshToken
+	s.mu.Unlock()
+
+	if s.sessionStore != nil {
+		_ = s.sessionStore.SaveSession(&resp.User, resp.Tokens.AccessToken, resp.Tokens.RefreshToken)
+	}
+
+	return resp, nil
+}
+
+func (s *AuthService) runOAuthBrowserFlow(ctx context.Context, cfg *platform.OAuthProviderConfig) (string, string, string, error) {
+	verifierBytes := make([]byte, 32)
+	if _, err := rand.Read(verifierBytes); err != nil {
+		return "", "", "", err
+	}
+	verifier := base64.RawURLEncoding.EncodeToString(verifierBytes)
+	h := sha256.Sum256([]byte(verifier))
+	challenge := base64.RawURLEncoding.EncodeToString(h[:])
+
+	stateBytes := make([]byte, 16)
+	_, _ = rand.Read(stateBytes)
+	state := base64.RawURLEncoding.EncodeToString(stateBytes)
+
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		return "", "", "", fmt.Errorf("failed to start OAuth callback listener: %w", err)
+	}
+	defer ln.Close()
+
+	port := ln.Addr().(*net.TCPAddr).Port
+	redirectURI := fmt.Sprintf("http://127.0.0.1:%d/callback", port)
+
+	type cbResult struct {
+		code string
+		err  error
+	}
+	resCh := make(chan cbResult, 1)
+
+	mux := http.NewServeMux()
+	mux.HandleFunc("/callback", func(w http.ResponseWriter, r *http.Request) {
+		q := r.URL.Query()
+		if errParam := q.Get("error"); errParam != "" {
+			desc := q.Get("error_description")
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			fmt.Fprintf(w, "<html><body><h2>Sign-in failed</h2><p>%s</p></body></html>", html.EscapeString(desc))
+			resCh <- cbResult{err: fmt.Errorf("oauth error: %s (%s)", errParam, desc)}
+			return
+		}
+		if q.Get("state") != state {
+			http.Error(w, "Invalid OAuth state", http.StatusBadRequest)
+			resCh <- cbResult{err: errors.New("invalid OAuth state")}
+			return
+		}
+		code := q.Get("code")
+		if code == "" {
+			http.Error(w, "Missing authorization code", http.StatusBadRequest)
+			resCh <- cbResult{err: errors.New("missing authorization code")}
+			return
+		}
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		fmt.Fprint(w, `<html><body style="font-family:sans-serif;background:#0A0F1D;color:#F9FAFB;display:flex;align-items:center;justify-content:center;height:100vh;margin:0"><div style="text-align:center"><h2 style="color:#10B981">Koda DB Sign-In Successful</h2><p>You can close this browser tab and return to Koda DB.</p></div></body></html>`)
+		resCh <- cbResult{code: code}
+	})
+
+	srv := &http.Server{Handler: mux}
+	go func() {
+		_ = srv.Serve(ln)
+	}()
+	defer srv.Close()
+
+	u, err := url.Parse(cfg.AuthURL)
+	if err != nil {
+		return "", "", "", err
+	}
+	q := u.Query()
+	q.Set("client_id", cfg.ClientID)
+	q.Set("redirect_uri", redirectURI)
+	q.Set("response_type", "code")
+	q.Set("scope", cfg.Scopes)
+	q.Set("state", state)
+	q.Set("code_challenge", challenge)
+	q.Set("code_challenge_method", "S256")
+	u.RawQuery = q.Encode()
+
+	if err := s.openBrowserURL(u.String()); err != nil {
+		return "", "", "", fmt.Errorf("failed to open browser: %w", err)
+	}
+
+	select {
+	case res := <-resCh:
+		if res.err != nil {
+			return "", "", "", res.err
+		}
+		return res.code, verifier, redirectURI, nil
+	case <-ctx.Done():
+		return "", "", "", errors.New("OAuth sign-in timed out")
+	}
+}
+
+func (s *AuthService) openBrowserURL(targetURL string) error {
+	if s.appGetter != nil {
+		if app := s.appGetter(); app != nil && app.Browser != nil {
+			if err := app.Browser.OpenURL(targetURL); err == nil {
+				return nil
+			}
+		}
+	}
+	switch runtime.GOOS {
+	case "darwin":
+		return exec.Command("open", targetURL).Start()
+	case "windows":
+		return exec.Command("rundll32", "url.dll,FileProtocolHandler", targetURL).Start()
+	default:
+		return exec.Command("xdg-open", targetURL).Start()
+	}
+}
+
+// --- E2EE Key Management ---
+
+func (s *AuthService) GetKeyStatus() string {
+	s.mu.RLock()
+	u := s.currentUser
+	s.mu.RUnlock()
+	if u == nil || u.IsGuest {
+		return "unlocked"
+	}
+	return s.computeKeyStatus(u.Email, u.PublicKey)
+}
+
+func (s *AuthService) SetupEncryptionKeys() (string, error) {
+	s.mu.RLock()
+	u := s.currentUser
+	token := s.accessToken
+	s.mu.RUnlock()
+	if u == nil || u.IsGuest || token == "" {
+		return "", errors.New("must be signed in to set up encryption keys")
+	}
+
+	pubKey, privKey, err := s.keyManager.GenerateRSAKeyPair()
+	if err != nil {
+		return "", err
+	}
+	recoveryCode, err := s.keyManager.GenerateRecoveryCode()
+	if err != nil {
+		return "", err
+	}
+	encPriv, err := s.keyManager.EncryptPrivateKeyWithRecoveryCode(privKey, recoveryCode)
+	if err != nil {
+		return "", err
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	updatedUser, err := s.client.SetupEncryptionKeys(ctx, token, pubKey, encPriv)
+	if err != nil {
+		return "", err
+	}
+
+	if err := s.keyManager.SaveKeyPair(u.Email, pubKey, privKey); err != nil {
+		return "", err
+	}
+	_ = s.keyManager.SaveRecoveryCode(u.Email, recoveryCode)
+
+	s.mu.Lock()
+	s.currentUser = updatedUser
+	rt := s.refreshToken
+	s.mu.Unlock()
+	if s.sessionStore != nil {
+		_ = s.sessionStore.SaveSession(updatedUser, token, rt)
+	}
+
+	return recoveryCode, nil
+}
+
+func (s *AuthService) UnlockWithPassword(password string) error {
+	s.mu.RLock()
+	u := s.currentUser
+	s.mu.RUnlock()
+	if u == nil || u.IsGuest {
+		return errors.New("not signed in")
+	}
+	if u.EncryptedPrivateKey == "" {
+		return errors.New("no encrypted private key on account")
+	}
+	privKey, err := s.keyManager.DecryptPrivateKey(u.EncryptedPrivateKey, password)
+	if err != nil {
+		return errors.New("incorrect password or unable to decrypt key")
+	}
+	return s.keyManager.SaveKeyPair(u.Email, u.PublicKey, privKey)
+}
+
+func (s *AuthService) UnlockWithRecoveryCode(recoveryCode string) error {
+	s.mu.RLock()
+	u := s.currentUser
+	s.mu.RUnlock()
+	if u == nil || u.IsGuest {
+		return errors.New("not signed in")
+	}
+	if u.EncryptedPrivateKey == "" {
+		return errors.New("no encrypted private key on account")
+	}
+	privKey, err := s.keyManager.DecryptPrivateKeyWithRecoveryCode(u.EncryptedPrivateKey, recoveryCode)
+	if err != nil {
+		return errors.New("invalid recovery code")
+	}
+	if err := s.keyManager.SaveKeyPair(u.Email, u.PublicKey, privKey); err != nil {
+		return err
+	}
+	_ = s.keyManager.SaveRecoveryCode(u.Email, recoveryCode)
+	return nil
+}
+
+func (s *AuthService) RequestDeviceApproval() (*platform.DeviceApprovalInfo, error) {
+	s.mu.RLock()
+	token := s.accessToken
+	s.mu.RUnlock()
+	if token == "" || s.client == nil {
+		return nil, errors.New("not authenticated")
+	}
+	tempPub, tempPriv, err := s.keyManager.GenerateRSAKeyPair()
+	if err != nil {
+		return nil, err
+	}
+	s.mu.Lock()
+	s.pendingPrivKey = tempPriv
+	s.mu.Unlock()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	return s.client.CreateDeviceApproval(ctx, token, tempPub, s.getDeviceName())
+}
+
+func (s *AuthService) PollDeviceApproval(requestID string) (*platform.DeviceApprovalInfo, error) {
+	s.mu.RLock()
+	token := s.accessToken
+	u := s.currentUser
+	tempPriv := s.pendingPrivKey
+	s.mu.RUnlock()
+	if token == "" || s.client == nil || u == nil {
+		return nil, errors.New("not authenticated")
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	info, err := s.client.GetDeviceApprovalStatus(ctx, token, requestID)
+	if err != nil {
+		return nil, err
+	}
+	if strings.EqualFold(info.Status, "approved") && info.EncryptedPayload != "" && tempPriv != "" {
+		plain, decErr := security.DecryptHybridPayload(info.EncryptedPayload, tempPriv)
+		if decErr != nil {
+			return nil, fmt.Errorf("failed to decrypt transferred key: %w", decErr)
+		}
+		privPEM := string(plain)
+		pubPEM, pubErr := s.keyManager.ExtractPublicKeyFromPrivateKey(privPEM)
+		if pubErr != nil {
+			pubPEM = u.PublicKey
+		}
+		if err := s.keyManager.SaveKeyPair(u.Email, pubPEM, privPEM); err != nil {
+			return nil, err
+		}
+		s.mu.Lock()
+		s.pendingPrivKey = ""
+		s.mu.Unlock()
+	}
+	return info, nil
+}
+
+func (s *AuthService) ListPendingDeviceApprovals() ([]*platform.DeviceApprovalInfo, error) {
+	s.mu.RLock()
+	token := s.accessToken
+	s.mu.RUnlock()
+	if token == "" || s.client == nil {
+		return nil, nil
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	return s.client.ListPendingDeviceApprovals(ctx, token)
+}
+
+func (s *AuthService) ApproveDeviceRequest(requestID string) error {
+	s.mu.RLock()
+	token := s.accessToken
+	u := s.currentUser
+	s.mu.RUnlock()
+	if token == "" || s.client == nil || u == nil {
+		return errors.New("not authenticated")
+	}
+	_, privKey, err := s.keyManager.GetKeyPair(u.Email)
+	if err != nil || privKey == "" {
+		return errors.New("local private key is not unlocked")
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	info, err := s.client.GetDeviceApprovalStatus(ctx, token, requestID)
+	if err != nil {
+		return err
+	}
+	payload, err := security.EncryptHybridPayload([]byte(privKey), info.TempPublicKey)
+	if err != nil {
+		return err
+	}
+	return s.client.ApproveDevice(ctx, token, requestID, payload)
+}
+
+func (s *AuthService) RejectDeviceApproval(requestID string) error {
+	s.mu.RLock()
+	token := s.accessToken
+	s.mu.RUnlock()
+	if token == "" || s.client == nil {
+		return errors.New("not authenticated")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	return s.client.RejectDeviceApproval(ctx, token, requestID)
+}
+
+func (s *AuthService) GetRecoveryCode() (string, error) {
+	s.mu.RLock()
+	u := s.currentUser
+	s.mu.RUnlock()
+	if u == nil || u.IsGuest {
+		return "", errors.New("not signed in")
+	}
+	return s.keyManager.GetRecoveryCode(u.Email)
+}
+
+func (s *AuthService) ImportPrivateKey(pemContent string) error {
+	s.mu.RLock()
+	u := s.currentUser
+	s.mu.RUnlock()
+	if u == nil || u.IsGuest {
+		return errors.New("not signed in")
+	}
+	pubPEM, err := s.keyManager.ExtractPublicKeyFromPrivateKey(pemContent)
+	if err != nil {
+		return err
+	}
+	return s.keyManager.SaveKeyPair(u.Email, pubPEM, strings.TrimSpace(pemContent))
+}
+
+func (s *AuthService) ExportPrivateKey() (string, error) {
+	s.mu.RLock()
+	u := s.currentUser
+	s.mu.RUnlock()
+	if u == nil || u.IsGuest {
+		return "", errors.New("not signed in")
+	}
+	_, privPEM, err := s.keyManager.GetKeyPair(u.Email)
+	return privPEM, err
+}
+
+// --- Subscription & Billing ---
+
+func (s *AuthService) GetSubscriptionPlans() ([]*platform.Plan, error) {
+	s.mu.RLock()
+	token := s.accessToken
+	s.mu.RUnlock()
+	if s.client == nil {
+		return nil, errors.New("server client unavailable")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	return s.client.GetPlans(ctx, token)
+}
+
+func (s *AuthService) ValidateVoucher(code, planID, planPricingID string, seats int) (*platform.VoucherValidation, error) {
+	s.mu.RLock()
+	token := s.accessToken
+	s.mu.RUnlock()
+	if token == "" || s.client == nil {
+		return nil, errors.New("must be signed in")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	return s.client.ValidateVoucher(ctx, token, code, planID, planPricingID, seats)
+}
+
+func (s *AuthService) CreateInvoice(planID, planPricingID string, seats int, voucherCode string) (*platform.Invoice, error) {
+	s.mu.RLock()
+	token := s.accessToken
+	s.mu.RUnlock()
+	if token == "" || s.client == nil {
+		return nil, errors.New("must be signed in")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	return s.client.CreateInvoice(ctx, token, "", planID, planPricingID, seats, voucherCode)
+}
+
+func (s *AuthService) GetPaymentMethods(amount int64) ([]*platform.PaymentFeeItem, error) {
+	s.mu.RLock()
+	token := s.accessToken
+	s.mu.RUnlock()
+	if token == "" || s.client == nil {
+		return nil, errors.New("must be signed in")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	return s.client.GetPaymentMethods(ctx, token, amount)
+}
+
+func (s *AuthService) CreatePaymentTransaction(invoiceID, paymentMethod string) (*platform.PaymentTransactionResponse, error) {
+	s.mu.RLock()
+	token := s.accessToken
+	s.mu.RUnlock()
+	if token == "" || s.client == nil {
+		return nil, errors.New("must be signed in")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	return s.client.CreatePaymentTransaction(ctx, token, invoiceID, paymentMethod)
+}
+
+func (s *AuthService) CheckPaymentStatus(invoiceID string) (*platform.PaymentStatusResponse, error) {
+	s.mu.RLock()
+	token := s.accessToken
+	s.mu.RUnlock()
+	if token == "" || s.client == nil {
+		return nil, errors.New("must be signed in")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	res, err := s.client.CheckPaymentStatus(ctx, token, invoiceID)
+	if err == nil && res != nil && res.IsPaid {
+		// Refresh current user so Plan/SubscriptionEndAt reflects Pro immediately.
+		_, _ = s.GetCurrentUser()
+	}
+	return res, err
+}
+
+// --- E2E Config Auto-Sync ---
+
+const syncPasswordsSettingKey = "sync_passwords"
+
+type dbSyncPayload struct {
+	Folders     []store.ConnectionFolder  `json:"folders"`
+	Connections []store.ConnectionConfig  `json:"connections"`
+	Worksheets  []store.Worksheet         `json:"worksheets"`
+	Snippets    []store.QuerySnippet      `json:"snippets"`
+	Workspaces  []store.WorkspaceSnapshot `json:"workspaces"`
+	Settings    map[string]string         `json:"settings"`
+	SyncAt      string                    `json:"sync_at"`
+}
+
+func (s *AuthService) GetSyncPasswords() bool {
+	if s.store == nil {
+		return false
+	}
+	settings, err := s.store.GetSettings()
+	if err != nil {
+		return false
+	}
+	return strings.EqualFold(strings.TrimSpace(settings[syncPasswordsSettingKey]), "true")
+}
+
+func (s *AuthService) SetSyncPasswords(enabled bool) error {
+	if s.store == nil {
+		return errors.New("store unavailable")
+	}
+	val := "false"
+	if enabled {
+		val = "true"
+	}
+	if err := s.store.SaveSetting(syncPasswordsSettingKey, val); err != nil {
+		return err
+	}
+	s.ScheduleAutoSync()
+	return nil
+}
+
+func (s *AuthService) ScheduleAutoSync() {
+	s.mu.RLock()
+	u := s.currentUser
+	token := s.accessToken
+	s.mu.RUnlock()
+	if u == nil || u.IsGuest || token == "" || s.client == nil || s.store == nil {
+		return
+	}
+
+	s.syncMu.Lock()
+	if s.syncTimer != nil {
+		s.syncTimer.Stop()
+	}
+	s.syncTimer = time.AfterFunc(2*time.Second, func() {
+		_ = s.PushConfig()
+	})
+	s.syncMu.Unlock()
+}
+
+func (s *AuthService) PushConfig() error {
+	s.mu.RLock()
+	u := s.currentUser
+	token := s.accessToken
+	rev := s.syncRevision
+	s.mu.RUnlock()
+
+	if u == nil || u.IsGuest || token == "" || s.client == nil || s.store == nil {
+		return nil
+	}
+
+	pubKey := strings.TrimSpace(u.PublicKey)
+	if pubKey == "" {
+		if pub, _, err := s.keyManager.GetKeyPair(u.Email); err == nil {
+			pubKey = strings.TrimSpace(pub)
+		}
+	}
+	if pubKey == "" {
+		return errors.New("E2E public key not initialized")
+	}
+
+	ctx := context.Background()
+	folders, _ := s.store.ListFolders(ctx)
+	conns, _ := s.store.ListConnections(ctx)
+	worksheets, _ := s.store.ListWorksheets(ctx, "")
+	snippets, _ := s.store.ListSnippets(ctx)
+	workspaces, _ := s.store.ListWorkspaces(ctx)
+	settings, _ := s.store.GetSettings()
+
+	syncPasswords := s.GetSyncPasswords()
+	if !syncPasswords {
+		for i := range conns {
+			conns[i].Password = ""
+			conns[i].SSHPassword = ""
+		}
+	}
+
+	payload := dbSyncPayload{
+		Folders:     folders,
+		Connections: conns,
+		Worksheets:  worksheets,
+		Snippets:    snippets,
+		Workspaces:  workspaces,
+		Settings:    settings,
+		SyncAt:      time.Now().UTC().Format(time.RFC3339),
+	}
+	raw, err := json.Marshal(payload)
+	if err != nil {
+		return err
+	}
+
+	enc, err := security.EncryptHybridPayload(raw, pubKey)
+	if err != nil {
+		return err
+	}
+
+	rpcCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
+	defer cancel()
+	newRev, _, err := s.client.PushDBConfig(rpcCtx, token, enc, rev)
+	if err != nil {
+		return err
+	}
+
+	s.mu.Lock()
+	s.syncRevision = newRev
+	s.mu.Unlock()
+	return nil
+}
+
+func (s *AuthService) PullConfig() error {
+	s.mu.RLock()
+	u := s.currentUser
+	token := s.accessToken
+	s.mu.RUnlock()
+
+	if u == nil || u.IsGuest || token == "" || s.client == nil || s.store == nil {
+		return nil
+	}
+
+	_, privKey, err := s.keyManager.GetKeyPair(u.Email)
+	if err != nil || privKey == "" {
+		return errors.New("E2E private key is locked")
+	}
+
+	ctx := context.Background()
+	rpcCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
+	defer cancel()
+	enc, rev, _, err := s.client.PullDBConfig(rpcCtx, token)
+	if err != nil {
+		return err
+	}
+	if strings.TrimSpace(enc) == "" {
+		return nil
+	}
+
+	plain, err := security.DecryptHybridPayload(enc, privKey)
+	if err != nil {
+		return err
+	}
+
+	var payload dbSyncPayload
+	if err := json.Unmarshal(plain, &payload); err != nil {
+		return err
+	}
+
+	for _, f := range payload.Folders {
+		_, _ = s.store.SaveFolder(ctx, f)
+	}
+	for _, c := range payload.Connections {
+		if c.Password == "" || c.SSHPassword == "" {
+			if existing, getErr := s.store.GetConnection(ctx, c.ID); getErr == nil && existing != nil {
+				if c.Password == "" {
+					c.Password = existing.Password
+				}
+				if c.SSHPassword == "" {
+					c.SSHPassword = existing.SSHPassword
+				}
+			}
+		}
+		_, _ = s.store.SaveConnection(ctx, c)
+	}
+	for _, w := range payload.Worksheets {
+		_, _ = s.store.SaveWorksheet(ctx, w)
+	}
+	for _, sn := range payload.Snippets {
+		_, _ = s.store.SaveSnippet(ctx, sn)
+	}
+	for _, ws := range payload.Workspaces {
+		_, _ = s.store.SaveWorkspace(ctx, ws)
+	}
+	for k, v := range payload.Settings {
+		if k == syncPasswordsSettingKey {
+			continue // keep local device preference for password sync
+		}
+		_ = s.store.SaveSetting(k, v)
+	}
+
+	s.mu.Lock()
+	s.syncRevision = rev
+	s.mu.Unlock()
+	return nil
+}

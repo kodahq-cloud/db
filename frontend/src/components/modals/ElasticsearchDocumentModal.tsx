@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { X, Plus, Sparkles, Loader2, FileCode, Copy } from 'lucide-react';
 import { ColumnMeta } from '../../types/domain';
-import { QueryService } from '../../../bindings/koda-db/internal/services';
+import { QueryService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';
 import { alertError, alertSuccess } from '../../stores/useAlertStore';
 import { isVectorColumn } from '../grid/gridFormatters';
 

@@ -17,7 +17,7 @@ import (
 
 	"github.com/golang-sql/sqlexp"
 	_ "github.com/microsoft/go-mssqldb"
-	"koda-db/internal/driver"
+	"github.com/kodahq-cloud/db/internal/driver"
 )
 
 const maxExtraPools = 8

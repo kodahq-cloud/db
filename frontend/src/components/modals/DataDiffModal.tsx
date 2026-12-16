@@ -12,7 +12,7 @@ import {
   UploadCloud,
 } from 'lucide-react';
 import { useConnectionStore } from '../../stores/useConnectionStore';
-import { SchemaService, QueryService } from '../../../bindings/koda-db/internal/services';
+import { SchemaService, QueryService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';
 import { alertError, alertSuccess, confirmDialog } from '../../stores/useAlertStore';
 import { buildAlertConnectionContext } from '../../types/domain';
 

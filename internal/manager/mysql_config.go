@@ -10,7 +10,7 @@ import (
 
 	mysqldriver "github.com/go-sql-driver/mysql"
 
-	"koda-db/internal/store"
+	"github.com/kodahq-cloud/db/internal/store"
 )
 
 type mysqlOptions struct {

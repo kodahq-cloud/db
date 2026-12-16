@@ -1,5 +1,5 @@
 import { Call, Browser, Events } from '@wailsio/runtime';
-import { UpdateService } from '../../bindings/koda-db/internal/services';
+import { UpdateService } from '../../bindings/github.com/kodahq-cloud/db/internal/services';
 import { APP_VERSION } from '../version';
 
 export interface UpdateProgress {
@@ -84,7 +84,7 @@ export async function checkForUpdate(): Promise<UpdateInfo> {
 
   // 2. Try Go backend service by name
   try {
-    const res = await Call.ByName('koda-db/internal/services.UpdateService.CheckForUpdate');
+    const res = await Call.ByName('github.com/kodahq-cloud/db/internal/services.UpdateService.CheckForUpdate');
     if (res && typeof res === 'object') {
       return res as UpdateInfo;
     }
@@ -93,7 +93,7 @@ export async function checkForUpdate(): Promise<UpdateInfo> {
   }
 
   // 3. Fallback: direct fetch from GitHub API (GitHub API has CORS enabled for public repositories)
-  const resp = await fetch('https://api.github.com/repos/tss182/koda-db/releases/latest', {
+  const resp = await fetch('https://api.github.com/repos/tss182/github.com/kodahq-cloud/db/releases/latest', {
     headers: {
       Accept: 'application/vnd.github.v3+json',
     },
@@ -107,8 +107,8 @@ export async function checkForUpdate(): Promise<UpdateInfo> {
         latestVersion: APP_VERSION,
         releaseTitle: '',
         releaseNotes: '',
-        releaseUrl: 'https://github.com/tss182/koda-db/releases',
-        downloadUrl: 'https://github.com/tss182/koda-db/releases',
+        releaseUrl: 'https://github.com/tss182/github.com/kodahq-cloud/db/releases',
+        downloadUrl: 'https://github.com/tss182/github.com/kodahq-cloud/db/releases',
         assetFileName: '',
         assetSize: 0,
         publishedAt: '',
@@ -131,8 +131,8 @@ export async function checkForUpdate(): Promise<UpdateInfo> {
     latestVersion: latestTag,
     releaseTitle: data.name || latestTag,
     releaseNotes: data.body || '',
-    releaseUrl: data.html_url || 'https://github.com/tss182/koda-db/releases',
-    downloadUrl: asset ? asset.browser_download_url : (data.html_url || 'https://github.com/tss182/koda-db/releases'),
+    releaseUrl: data.html_url || 'https://github.com/tss182/github.com/kodahq-cloud/db/releases',
+    downloadUrl: asset ? asset.browser_download_url : (data.html_url || 'https://github.com/tss182/github.com/kodahq-cloud/db/releases'),
     assetFileName: asset?.name || '',
     assetSize: asset?.size || 0,
     publishedAt: data.published_at || '',
@@ -159,7 +159,7 @@ export async function openUpdateURL(url: string): Promise<void> {
   }
 
   try {
-    await Call.ByName('koda-db/internal/services.UpdateService.OpenURL', url);
+    await Call.ByName('github.com/kodahq-cloud/db/internal/services.UpdateService.OpenURL', url);
   } catch (e) {
     window.open(url, '_blank');
   }
@@ -170,7 +170,7 @@ export async function downloadAndStageUpdate(downloadUrl: string, assetFileName:
     return await UpdateService.DownloadAndStage(downloadUrl, assetFileName);
   } catch (err) {
     console.debug('Typed UpdateService.DownloadAndStage fallback:', err);
-    return await Call.ByName('koda-db/internal/services.UpdateService.DownloadAndStage', downloadUrl, assetFileName);
+    return await Call.ByName('github.com/kodahq-cloud/db/internal/services.UpdateService.DownloadAndStage', downloadUrl, assetFileName);
   }
 }
 
@@ -180,7 +180,7 @@ export async function applyDownloadedUpdate(filePath?: string): Promise<void> {
     return await UpdateService.ApplyUpdate(target);
   } catch (err) {
     console.debug('Typed UpdateService.ApplyUpdate fallback:', err);
-    return await Call.ByName('koda-db/internal/services.UpdateService.ApplyUpdate', target);
+    return await Call.ByName('github.com/kodahq-cloud/db/internal/services.UpdateService.ApplyUpdate', target);
   }
 }
 
@@ -189,7 +189,7 @@ export async function cancelUpdateDownload(): Promise<void> {
     return await UpdateService.CancelDownload();
   } catch (err) {
     console.debug('Typed UpdateService.CancelDownload fallback:', err);
-    return await Call.ByName('koda-db/internal/services.UpdateService.CancelDownload');
+    return await Call.ByName('github.com/kodahq-cloud/db/internal/services.UpdateService.CancelDownload');
   }
 }
 

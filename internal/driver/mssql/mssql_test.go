@@ -14,7 +14,7 @@ import (
 	"time"
 
 	"github.com/golang-sql/sqlexp"
-	"koda-db/internal/driver"
+	"github.com/kodahq-cloud/db/internal/driver"
 )
 
 func TestQuoteIdent(t *testing.T) {

@@ -1,7 +1,7 @@
 import React, { Suspense, lazy } from 'react';
 import { useWorkbenchStore } from '../../stores/useWorkbenchStore';
 import { useConnectionStore } from '../../stores/useConnectionStore';
-import { SchemaService } from '../../../bindings/koda-db/internal/services';
+import { SchemaService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';
 import { ConsoleList } from './ConsoleList';
 import { Popover } from '../common/Popover';
 import {

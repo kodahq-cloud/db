@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"koda-db/internal/driver"
+	"github.com/kodahq-cloud/db/internal/driver"
 	pgx "github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"

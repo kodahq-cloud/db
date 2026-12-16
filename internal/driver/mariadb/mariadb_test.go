@@ -3,7 +3,7 @@ package mariadb
 import (
 	"testing"
 
-	"koda-db/internal/driver"
+	"github.com/kodahq-cloud/db/internal/driver"
 )
 
 func TestGenerateDMLPreview_NullTextPrimaryKey(t *testing.T) {

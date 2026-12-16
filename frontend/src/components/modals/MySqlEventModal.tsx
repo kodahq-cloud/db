@@ -14,7 +14,7 @@ import {
   CheckCircle2,
   Play,
 } from 'lucide-react';
-import { QueryService } from '../../../bindings/koda-db/internal/services';
+import { QueryService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';
 import { quoteMySqlString, quoteSqlIdentifier } from '../../utils/sqlIdentifier';
 import { alertError, alertSuccess, confirmDialog } from '../../stores/useAlertStore';
 

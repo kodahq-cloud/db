@@ -6,8 +6,8 @@ import (
 	"log"
 	"os"
 
-	"koda-db/database/migration"
-	"koda-db/internal/config"
+	"github.com/kodahq-cloud/db/database/migration"
+	"github.com/kodahq-cloud/db/internal/config"
 )
 
 func main() {

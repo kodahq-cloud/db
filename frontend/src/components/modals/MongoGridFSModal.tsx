@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { X, FileText, Trash2, RefreshCw, Loader2, Download, Upload, Copy } from 'lucide-react';
 import { Call, Dialogs } from '@wailsio/runtime';
-import { QueryService } from '../../../bindings/koda-db/internal/services';
+import { QueryService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';
 import { alertError, alertSuccess, confirmDialog } from '../../stores/useAlertStore';
 
 interface MongoGridFSModalProps {
@@ -73,7 +73,7 @@ export const MongoGridFSModal: React.FC<MongoGridFSModalProps> = ({
       if (!picked || typeof picked !== 'string') return;
       setUploading(true);
       await Call.ByName(
-        'koda-db/internal/services.SchemaService.MongoGridFSUpload',
+        'github.com/kodahq-cloud/db/internal/services.SchemaService.MongoGridFSUpload',
         connectionId,
         database,
         bucketPrefix,
@@ -98,7 +98,7 @@ export const MongoGridFSModal: React.FC<MongoGridFSModalProps> = ({
       });
       if (!dest || typeof dest !== 'string') return;
       await Call.ByName(
-        'koda-db/internal/services.SchemaService.MongoGridFSDownload',
+        'github.com/kodahq-cloud/db/internal/services.SchemaService.MongoGridFSDownload',
         connectionId,
         database,
         bucketPrefix,

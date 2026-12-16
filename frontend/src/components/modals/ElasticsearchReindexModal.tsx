@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { X, Copy, Loader2, Play, Square, ArrowRightLeft } from 'lucide-react';
-import { QueryService } from '../../../bindings/koda-db/internal/services';
+import { QueryService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';
 import { alertError, alertSuccess, confirmDialog } from '../../stores/useAlertStore';
 
 interface ElasticsearchReindexModalProps {

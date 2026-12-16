@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Hash, X, Play, Terminal, Loader2, RotateCcw } from 'lucide-react';
-import { QueryService } from '../../../bindings/koda-db/internal/services';
+import { QueryService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';
 import { quoteSqlIdentifier } from '../../utils/sqlIdentifier';
 import { alertError, alertSuccess } from '../../stores/useAlertStore';
 

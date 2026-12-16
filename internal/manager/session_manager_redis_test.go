@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"testing"
 
-	"koda-db/internal/store"
+	"github.com/kodahq-cloud/db/internal/store"
 )
 
 func TestSessionManager_RedisURIAndTLS(t *testing.T) {

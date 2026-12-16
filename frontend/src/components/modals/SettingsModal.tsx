@@ -41,14 +41,16 @@ import { useSettingsStore, type AiProvider } from '../../stores/useSettingsStore
 import { AI_PROVIDER_DEFAULTS, sendAiChatMessage } from '../../utils/aiClient';
 import { useConnectionStore } from '../../stores/useConnectionStore';
 import { useUpdateStore } from '../../stores/useUpdateStore';
+import { useAuthStore } from '../../stores/useAuthStore';
+import { authApi } from '../../services/authApi';
 import { useWorkbenchStore } from '../../stores/useWorkbenchStore';
 import { alertSuccess, alertError, alertWarning } from '../../stores/useAlertStore';
 import { COPY_FORMAT_LABELS, COPY_FORMAT_OPTIONS } from '../grid/CopyFormatSelector';
 import { KodaDBLogo } from '../common/KodaDBLogo';
 import { APP_VERSION } from '../../version';
 import { Dialogs } from '@wailsio/runtime';
-import { WorkspaceService } from '../../../bindings/koda-db/internal/services';
-import type { ConfigImportSummary } from '../../../bindings/koda-db/internal/services/models';
+import { WorkspaceService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';
+import type { ConfigImportSummary } from '../../../bindings/github.com/kodahq-cloud/db/internal/services/models';
 
 export const SettingsModal: React.FC = () => {
   const {
@@ -116,6 +118,20 @@ export const SettingsModal: React.FC = () => {
   const [exportConnections, setExportConnections] = useState<boolean>(true);
   const [exportPasswords, setExportPasswords] = useState<boolean>(false);
   const [isExporting, setIsExporting] = useState<boolean>(false);
+
+  // Cloud Sync State
+  const authUser = useAuthStore((s) => s.user);
+  const [syncPasswords, setSyncPasswords] = useState<boolean>(false);
+  const [isSyncingCloud, setIsSyncingCloud] = useState<boolean>(false);
+  const [cloudSyncStatus, setCloudSyncStatus] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isSettingsOpen) return;
+    authApi
+      .getSyncPasswords()
+      .then((val) => setSyncPasswords(Boolean(val)))
+      .catch(() => {});
+  }, [isSettingsOpen]);
 
   // Import State
   const [selectedFile, setSelectedFile] = useState<{
@@ -1426,6 +1442,104 @@ export const SettingsModal: React.FC = () => {
             {/* Import & Export Tab */}
             {activeSettingsTab === 'backup' && (
               <div className="space-y-6">
+                {/* Cloud Sync (E2E Encrypted) */}
+                <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-4 space-y-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <h3 className="text-xs font-semibold text-emerald-400">
+                        Cloud Sync (E2E Encrypted)
+                      </h3>
+                      <p className="text-[11px] text-zinc-400 mt-0.5">
+                        All connections, folders, worksheets, snippets, and settings automatically sync to your Koda account using end-to-end encryption.
+                      </p>
+                    </div>
+                  </div>
+
+                  <label className="flex items-center justify-between gap-3 rounded-lg border border-[#2b2e3a] bg-[#14151a] px-3 py-2.5 cursor-pointer">
+                    <div>
+                      <div className="text-xs font-medium text-zinc-200">
+                        Sync connection passwords
+                      </div>
+                      <div className="text-[10px] text-zinc-500">
+                        Off by default. When disabled, database &amp; SSH passwords stay only on this device.
+                      </div>
+                    </div>
+                    <input
+                      type="checkbox"
+                      checked={syncPasswords}
+                      onChange={async (e) => {
+                        const next = e.target.checked;
+                        setSyncPasswords(next);
+                        try {
+                          await authApi.setSyncPasswords(next);
+                          setCloudSyncStatus(
+                            next
+                              ? 'Password sync enabled. Configs will sync E2E encrypted.'
+                              : 'Password sync disabled. Passwords stay local only.'
+                          );
+                        } catch {
+                          setCloudSyncStatus('Failed to update sync preference.');
+                        }
+                      }}
+                      className="rounded border-zinc-600 bg-[#0A0F1D] text-emerald-500 focus:ring-emerald-500"
+                    />
+                  </label>
+
+                  {authUser && !authUser.is_guest ? (
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={isSyncingCloud}
+                        onClick={async () => {
+                          setIsSyncingCloud(true);
+                          setCloudSyncStatus(null);
+                          try {
+                            await authApi.pushConfig();
+                            setCloudSyncStatus('Synced encrypted configs to server.');
+                          } catch (err) {
+                            setCloudSyncStatus(
+                              err instanceof Error ? err.message : 'Sync failed.'
+                            );
+                          } finally {
+                            setIsSyncingCloud(false);
+                          }
+                        }}
+                        className="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-[#0A0F1D] text-xs font-semibold cursor-pointer disabled:opacity-50"
+                      >
+                        {isSyncingCloud ? 'Syncing...' : 'Sync Now'}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isSyncingCloud}
+                        onClick={async () => {
+                          setIsSyncingCloud(true);
+                          setCloudSyncStatus(null);
+                          try {
+                            await authApi.pullConfig();
+                            setCloudSyncStatus('Pulled & decrypted configs from server.');
+                          } catch (err) {
+                            setCloudSyncStatus(
+                              err instanceof Error ? err.message : 'Pull failed.'
+                            );
+                          } finally {
+                            setIsSyncingCloud(false);
+                          }
+                        }}
+                        className="px-3 py-1.5 rounded-lg border border-[#2b2e3a] bg-[#1a1b22] hover:bg-[#232530] text-zinc-200 text-xs font-medium cursor-pointer disabled:opacity-50"
+                      >
+                        Pull from Cloud
+                      </button>
+                      {cloudSyncStatus && (
+                        <span className="text-[11px] text-emerald-300">{cloudSyncStatus}</span>
+                      )}
+                    </div>
+                  ) : (
+                    <p className="text-[11px] text-amber-400">
+                      Sign in with your Koda account to enable cloud sync.
+                    </p>
+                  )}
+                </div>
+
                 <div>
                   <div className="flex items-center justify-between mb-1">
                     <label className="text-xs font-semibold text-zinc-200 uppercase tracking-wider">

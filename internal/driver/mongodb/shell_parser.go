@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"koda-db/internal/driver"
+	"github.com/kodahq-cloud/db/internal/driver"
 )
 
 type shellStmtKind int

@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"koda-db/internal/store"
+	"github.com/kodahq-cloud/db/internal/store"
 )
 
 func TestNewMySQLConfig_SafeDefaults(t *testing.T) {

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { X, Wand2, Play, Square } from 'lucide-react';
-import { SchemaService, QueryService } from '../../../bindings/koda-db/internal/services';
+import { SchemaService, QueryService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';
 import { ColumnMeta, resolveConnectionEnv } from '../../types/domain';
 import { useConnectionStore } from '../../stores/useConnectionStore';
 import { alertError, alertSuccess } from '../../stores/useAlertStore';

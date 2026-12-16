@@ -6,7 +6,7 @@ import (
 	"errors"
 	"time"
 
-	"koda-db/internal/crypto"
+	"github.com/kodahq-cloud/db/internal/crypto"
 	"github.com/google/uuid"
 )
 

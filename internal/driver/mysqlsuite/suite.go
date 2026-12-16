@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"koda-db/internal/driver"
+	"github.com/kodahq-cloud/db/internal/driver"
 )
 
 // Run executes the shared suite against drv. db is the database every test creates tables in.

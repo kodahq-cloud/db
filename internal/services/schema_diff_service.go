@@ -12,8 +12,8 @@ import (
 	"sync"
 	"time"
 
-	"koda-db/internal/driver"
-	"koda-db/internal/driver/sqlfmt"
+	"github.com/kodahq-cloud/db/internal/driver"
+	"github.com/kodahq-cloud/db/internal/driver/sqlfmt"
 )
 
 type ColumnDiff struct {

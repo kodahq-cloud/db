@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { X, Bookmark, Plus, Trash2, Play, Search, Copy, Check } from 'lucide-react';
-import { WorkspaceService } from '../../../bindings/koda-db/internal/services';
+import { WorkspaceService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';
 import { alertError, alertSuccess, confirmDialog } from '../../stores/useAlertStore';
 
 interface Snippet {

@@ -4,7 +4,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"koda-db/database/migration"
+	"github.com/kodahq-cloud/db/database/migration"
 )
 
 func TestMigrate_AllFunctions(t *testing.T) {

@@ -4,17 +4,23 @@
 package main
 
 import (
-	"koda-db/internal/manager"
-	"koda-db/internal/services"
-	"koda-db/internal/store"
+	"github.com/kodahq-cloud/db/internal/config"
+	"github.com/kodahq-cloud/db/internal/manager"
+	"github.com/kodahq-cloud/db/internal/platform"
+	"github.com/kodahq-cloud/db/internal/security"
+	"github.com/kodahq-cloud/db/internal/services"
+	"github.com/kodahq-cloud/db/internal/store"
 
 	"github.com/google/wire"
 )
 
 // InitializeApp constructs the application dependency graph using Google Wire.
 // Run `make wire` after changing providers.
-func InitializeApp() (*App, error) {
+func InitializeApp(envCfg *config.EnvConfig) (*App, error) {
 	wire.Build(
+		platform.NewClient,
+		security.NewKeyManager,
+		security.NewSessionStore,
 		store.NewLocalStore,
 		manager.NewSessionManager,
 		NewAppHolder,
@@ -25,6 +31,7 @@ func InitializeApp() (*App, error) {
 		services.NewWorkspaceService,
 		services.NewExportService,
 		services.NewUpdateService,
+		services.NewAuthService,
 		NewApp,
 	)
 	return &App{}, nil

@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { X, Search, Check, Database } from 'lucide-react';
+import { X, Search, Check, Database, Lock } from 'lucide-react';
 import { DbDriverIcon } from '../common/DbDriverIcon';
+import { useAuthStore } from '../../stores/useAuthStore';
+import { isFreeDriver, isUserProActive } from '../../utils/plan';
 
 export type DriverType = 'sqlite' | 'postgres' | 'mysql' | 'mariadb' | 'redis' | 'mssql' | 'mongodb' | 'clickhouse' | 'oracle' | 'qdrant' | 'elasticsearch';
 
@@ -165,6 +167,10 @@ export const DriverPickerModal: React.FC<DriverPickerModalProps> = ({
   selectedDriver,
   onSelectDriver,
 }) => {
+  const user = useAuthStore((s) => s.user);
+  const openPlanModal = useAuthStore((s) => s.openPlanModal);
+  const isPro = isUserProActive(user);
+
   const [search, setSearch] = useState('');
   const [activeGroup, setActiveGroup] = useState<'All' | DriverOption['group']>('All');
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -326,25 +332,45 @@ export const DriverPickerModal: React.FC<DriverPickerModalProps> = ({
                   <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
                     {groupDrivers.map((d) => {
                       const isSelected = selectedDriver === d.id;
+                      const isLocked = !isPro && !isFreeDriver(d.id);
                       return (
                         <button
                           key={d.id}
                           type="button"
                           onClick={() => {
+                            if (isLocked) {
+                              onClose();
+                              openPlanModal(
+                                `${d.name} connections require Koda Pro. Free tier supports MySQL, MariaDB, and SQLite.`
+                              );
+                              return;
+                            }
                             onSelectDriver(d.id);
                             onClose();
                           }}
                           className={`group relative flex flex-col items-center justify-between p-3 rounded-xl border text-center transition-all cursor-pointer min-h-[104px] ${
-                            isSelected
-                              ? 'border-blue-500 bg-blue-500/15 shadow-sm shadow-blue-500/20 ring-1 ring-blue-500/60'
-                              : 'border-[#272932] bg-[#14151a] hover:bg-[#1f212a] hover:border-zinc-500 hover:shadow-md'
+                            isLocked
+                              ? 'border-[#272932] bg-[#14151a]/70 opacity-75 hover:opacity-100 hover:border-amber-500/40'
+                              : isSelected
+                                ? 'border-blue-500 bg-blue-500/15 shadow-sm shadow-blue-500/20 ring-1 ring-blue-500/60'
+                                : 'border-[#272932] bg-[#14151a] hover:bg-[#1f212a] hover:border-zinc-500 hover:shadow-md'
                           }`}
                         >
-                          {/* Selected Badge */}
-                          {isSelected && (
-                            <div className="absolute top-2 right-2 flex items-center justify-center h-4 w-4 rounded-full bg-blue-500 text-white">
-                              <Check className="h-2.5 w-2.5 stroke-[3]" />
+                          {/* Selected or Pro Lock Badge */}
+                          {isLocked ? (
+                            <div
+                              className="absolute top-2 right-2 flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-[9px] font-bold text-amber-400"
+                              title="Requires Koda Pro"
+                            >
+                              <Lock className="h-2.5 w-2.5" />
+                              <span>PRO</span>
                             </div>
+                          ) : (
+                            isSelected && (
+                              <div className="absolute top-2 right-2 flex items-center justify-center h-4 w-4 rounded-full bg-blue-500 text-white">
+                                <Check className="h-2.5 w-2.5 stroke-[3]" />
+                              </div>
+                            )
                           )}
 
                           {/* Logo */}

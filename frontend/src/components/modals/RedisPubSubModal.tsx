@@ -87,7 +87,7 @@ export const RedisPubSubModal: React.FC<RedisPubSubModalProps> = ({
     setIsSubscribed(false);
     if (activeId) {
       await Call.ByName(
-        'koda-db/internal/services.SchemaService.StopRedisPubSub',
+        'github.com/kodahq-cloud/db/internal/services.SchemaService.StopRedisPubSub',
         activeId
       ).catch(() => {});
     }
@@ -110,7 +110,7 @@ export const RedisPubSubModal: React.FC<RedisPubSubModalProps> = ({
 
     try {
       await Call.ByName(
-        'koda-db/internal/services.SchemaService.StartRedisPubSub',
+        'github.com/kodahq-cloud/db/internal/services.SchemaService.StartRedisPubSub',
         connectionId,
         channels,
         patterns,
@@ -172,7 +172,7 @@ export const RedisPubSubModal: React.FC<RedisPubSubModalProps> = ({
     setPubStatus(null);
     try {
       const receivers = await Call.ByName(
-        'koda-db/internal/services.SchemaService.PublishRedisMessage',
+        'github.com/kodahq-cloud/db/internal/services.SchemaService.PublishRedisMessage',
         connectionId,
         ch,
         pubPayload

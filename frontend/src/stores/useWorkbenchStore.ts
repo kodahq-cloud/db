@@ -1,6 +1,22 @@
 import { create } from 'zustand';
 import { WorkbenchTab } from '../types/domain';
-import { WorkspaceService } from '../../bindings/koda-db/internal/services';
+import { WorkspaceService } from '../../bindings/github.com/kodahq-cloud/db/internal/services';
+import { useAuthStore } from './useAuthStore';
+import { FREE_MAX_TABS, isUserProActive } from '../utils/plan';
+
+function canOpenNewTab(currentTabCount: number): boolean {
+  const user = useAuthStore.getState().user;
+  if (isUserProActive(user)) return true;
+  if (currentTabCount >= FREE_MAX_TABS) {
+    useAuthStore
+      .getState()
+      .openPlanModal(
+        `Free tier is limited to ${FREE_MAX_TABS} open tabs. Upgrade to Koda Pro for unlimited tabs.`
+      );
+    return false;
+  }
+  return true;
+}
 
 export interface ConsoleRecord {
   id: string;
@@ -389,6 +405,9 @@ export const useWorkbenchStore = create<WorkbenchState>((set, get) => ({
   openTab: (tab) => {
     const { tabs, consoles } = get();
     const existing = tabs.find((t) => t.id === tab.id);
+    if (!existing && !canOpenNewTab(tabs.length)) {
+      return;
+    }
     const nextTabs = existing ? tabs : [...tabs, tab];
 
     let nextConsoles = consoles;
@@ -622,7 +641,10 @@ export const useWorkbenchStore = create<WorkbenchState>((set, get) => ({
   },
 
   createConsole: (connectionId = '', database = '', schema = '', title, content) => {
-    const { consoles } = get();
+    const { consoles, tabs } = get();
+    if (!canOpenNewTab(tabs.length)) {
+      return '';
+    }
     const id = `console-${Date.now()}`;
     const defaultTitle = title || `console_${consoles.length + 1}.sql`;
     const defaultContent =

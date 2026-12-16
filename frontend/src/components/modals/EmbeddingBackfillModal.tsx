@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import * as QueryService from '../../../bindings/koda-db/internal/services/queryservice';
+import * as QueryService from '../../../bindings/github.com/kodahq-cloud/db/internal/services/queryservice';
 import { X, Sparkles, Play, Square, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { ColumnMeta } from '../../types/domain';
 import { detectPgVectorColumnKind } from '../../utils/pgvector';

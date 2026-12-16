@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import { Dialogs } from '@wailsio/runtime';
 import { ConnectionConfig } from '../../types/domain';
-import { QueryService, SchemaService } from '../../../bindings/koda-db/internal/services';
+import { QueryService, SchemaService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';
 import { alertError, alertSuccess, confirmDialog } from '../../stores/useAlertStore';
 import { useConnectionStore } from '../../stores/useConnectionStore';
 

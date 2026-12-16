@@ -11,7 +11,7 @@ import (
 	"sync"
 	"testing"
 
-	"koda-db/internal/driver"
+	"github.com/kodahq-cloud/db/internal/driver"
 )
 
 func TestElasticsearchDriverLifecycleAndQueries(t *testing.T) {

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"koda-db/internal/driver/mysqlsuite"
+	"github.com/kodahq-cloud/db/internal/driver/mysqlsuite"
 )
 
 // withAppOptions adds the connection options the application always sets, so the suite

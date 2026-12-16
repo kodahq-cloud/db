@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Call } from '@wailsio/runtime';
-import * as QueryService from '../../../bindings/koda-db/internal/services/queryservice';
+import * as QueryService from '../../../bindings/github.com/kodahq-cloud/db/internal/services/queryservice';
 import {
   X,
   Sparkles,
@@ -128,15 +128,15 @@ export const PgVectorIndexModal: React.FC<PgVectorIndexModalProps> = ({
     }
     try {
       const [statusRes, overviewRes, schemasRes] = await Promise.allSettled([
-        Call.ByName('koda-db/internal/services.SchemaService.GetPgVectorStatus', connectionId, database || 'postgres'),
+        Call.ByName('github.com/kodahq-cloud/db/internal/services.SchemaService.GetPgVectorStatus', connectionId, database || 'postgres'),
         Call.ByName(
-          'koda-db/internal/services.SchemaService.GetTableVectorOverview',
+          'github.com/kodahq-cloud/db/internal/services.SchemaService.GetTableVectorOverview',
           connectionId,
           database || 'postgres',
           schema || 'public',
           tableName
         ),
-        Call.ByName('koda-db/internal/services.SchemaService.GetSchemas', connectionId, database || 'postgres'),
+        Call.ByName('github.com/kodahq-cloud/db/internal/services.SchemaService.GetSchemas', connectionId, database || 'postgres'),
       ]);
 
       const errors: string[] = [];
@@ -351,7 +351,7 @@ export const PgVectorIndexModal: React.FC<PgVectorIndexModalProps> = ({
         alertSuccess('pgvector', `Extension installed in schema "${targetSchema}" successfully.`);
       } else {
         const st = await Call.ByName(
-          'koda-db/internal/services.SchemaService.InstallOrUpgradePgVector',
+          'github.com/kodahq-cloud/db/internal/services.SchemaService.InstallOrUpgradePgVector',
           connectionId,
           database || 'postgres',
           action

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { X, Play, Loader2, AlertTriangle, Search } from 'lucide-react';
-import { QueryService } from '../../../bindings/koda-db/internal/services';
+import { QueryService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';
 import { alertError, alertSuccess, confirmDialog } from '../../stores/useAlertStore';
 
 interface MongoBatchOpsModalProps {

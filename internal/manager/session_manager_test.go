@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"github.com/microsoft/go-mssqldb/msdsn"
-	"koda-db/internal/store"
+	"github.com/kodahq-cloud/db/internal/store"
 	_ "modernc.org/sqlite"
 )
 

@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"koda-db/internal/manager"
-	"koda-db/internal/store"
+	"github.com/kodahq-cloud/db/internal/manager"
+	"github.com/kodahq-cloud/db/internal/store"
 	_ "modernc.org/sqlite"
 )
 

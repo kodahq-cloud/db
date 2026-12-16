@@ -1,4 +1,4 @@
-import type { ServerInfo } from '../../bindings/koda-db/internal/driver/models';
+import type { ServerInfo } from '../../bindings/github.com/kodahq-cloud/db/internal/driver/models';
 
 export type DriverCategory =
   | 'relational'

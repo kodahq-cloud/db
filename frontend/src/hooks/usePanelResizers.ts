@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { WorkspaceService } from '../../bindings/koda-db/internal/services';
+import { WorkspaceService } from '../../bindings/github.com/kodahq-cloud/db/internal/services';
 
 export function usePanelResizers() {
   const [leftSidebarWidth, setLeftSidebarWidth] = useState<number>(() => {

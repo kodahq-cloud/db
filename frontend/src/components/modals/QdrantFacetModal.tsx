@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { X, BarChart3, Loader2, Filter } from 'lucide-react';
-import { QueryService } from '../../../bindings/koda-db/internal/services';
+import { QueryService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';
 
 interface QdrantFacetModalProps {
   isOpen: boolean;

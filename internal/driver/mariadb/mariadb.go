@@ -1,8 +1,8 @@
 package mariadb
 
 import (
-	"koda-db/internal/driver"
-	"koda-db/internal/driver/mysqlbase"
+	"github.com/kodahq-cloud/db/internal/driver"
+	"github.com/kodahq-cloud/db/internal/driver/mysqlbase"
 )
 
 type MariaDBDriver struct {

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"koda-db/internal/driver"
+	"github.com/kodahq-cloud/db/internal/driver"
 )
 
 // GetDatabaseDDL returns the combined DDL statements (schema only, no data) for a database or specific schema.

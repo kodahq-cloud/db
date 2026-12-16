@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { WorkspaceService } from '../../bindings/koda-db/internal/services';
+import { WorkspaceService } from '../../bindings/github.com/kodahq-cloud/db/internal/services';
 import { APP_DEFAULTS } from '../config/defaults';
 
 export type ThemeMode = 'dark' | 'light';

@@ -7,21 +7,27 @@ import (
 	"strings"
 	"time"
 
-	"koda-db/internal/app"
-	"koda-db/internal/manager"
-	"koda-db/internal/store"
-	"koda-db/internal/tunnel"
+	"github.com/kodahq-cloud/db/internal/app"
+	"github.com/kodahq-cloud/db/internal/manager"
+	"github.com/kodahq-cloud/db/internal/store"
+	"github.com/kodahq-cloud/db/internal/tunnel"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
 const connectionOpTimeout = 10 * time.Second
 
+type PlanChecker interface {
+	IsProActive() bool
+}
+
 type ConnectionService struct {
 	store        *store.LocalStore
 	sessions     *manager.SessionManager
 	appGetter    func() *application.App
 	onDisconnect func(connectionID string)
+	onChange     func()
+	planChecker  PlanChecker
 }
 
 func NewConnectionService(s *store.LocalStore, sm *manager.SessionManager, appGetter func() *application.App) *ConnectionService {
@@ -36,6 +42,40 @@ func (s *ConnectionService) SetOnDisconnect(fn func(connectionID string)) {
 	s.onDisconnect = fn
 }
 
+func (s *ConnectionService) SetPlanChecker(pc PlanChecker) {
+	s.planChecker = pc
+}
+
+func (s *ConnectionService) SetOnChange(fn func()) {
+	s.onChange = fn
+}
+
+func (s *ConnectionService) notifyChange() {
+	if s.onChange != nil {
+		s.onChange()
+	}
+}
+
+// IsFreeDriver returns true if the database driver is available on the Free tier.
+func IsFreeDriver(driver string) bool {
+	switch strings.ToLower(strings.TrimSpace(driver)) {
+	case "mysql", "mariadb", "sqlite":
+		return true
+	default:
+		return false
+	}
+}
+
+func (s *ConnectionService) ensureDriverAllowed(driver string) error {
+	if IsFreeDriver(driver) {
+		return nil
+	}
+	if s.planChecker != nil && !s.planChecker.IsProActive() {
+		return fmt.Errorf("%s connections require Koda Pro. Free tier supports MySQL, MariaDB, and SQLite", strings.ToUpper(strings.TrimSpace(driver)))
+	}
+	return nil
+}
+
 func (s *ConnectionService) ListConnections() ([]store.ConnectionConfig, error) {
 	return s.store.ListConnections(context.Background())
 }
@@ -45,23 +85,43 @@ func (s *ConnectionService) ListFolders() ([]store.ConnectionFolder, error) {
 }
 
 func (s *ConnectionService) SaveFolder(folder store.ConnectionFolder) (string, error) {
-	return s.store.SaveFolder(context.Background(), folder)
+	id, err := s.store.SaveFolder(context.Background(), folder)
+	if err == nil {
+		s.notifyChange()
+	}
+	return id, err
 }
 
 func (s *ConnectionService) DeleteFolder(id string) error {
-	return s.store.DeleteFolder(context.Background(), id)
+	err := s.store.DeleteFolder(context.Background(), id)
+	if err == nil {
+		s.notifyChange()
+	}
+	return err
 }
 
 func (s *ConnectionService) MoveConnectionToFolder(connectionID string, folderID *string) error {
-	return s.store.MoveConnectionToFolder(context.Background(), connectionID, folderID)
+	err := s.store.MoveConnectionToFolder(context.Background(), connectionID, folderID)
+	if err == nil {
+		s.notifyChange()
+	}
+	return err
 }
 
 func (s *ConnectionService) UpdateConnectionsLayout(items []store.ConnectionLayoutUpdate) error {
-	return s.store.UpdateConnectionsLayout(context.Background(), items)
+	err := s.store.UpdateConnectionsLayout(context.Background(), items)
+	if err == nil {
+		s.notifyChange()
+	}
+	return err
 }
 
 func (s *ConnectionService) UpdateFoldersOrder(folderIDs []string) error {
-	return s.store.UpdateFoldersOrder(context.Background(), folderIDs)
+	err := s.store.UpdateFoldersOrder(context.Background(), folderIDs)
+	if err == nil {
+		s.notifyChange()
+	}
+	return err
 }
 
 func (s *ConnectionService) GetConnection(id string) (*store.ConnectionConfig, error) {
@@ -69,6 +129,9 @@ func (s *ConnectionService) GetConnection(id string) (*store.ConnectionConfig, e
 }
 
 func (s *ConnectionService) SaveConnection(cfg store.ConnectionConfig) (string, error) {
+	if err := s.ensureDriverAllowed(cfg.Driver); err != nil {
+		return "", err
+	}
 	if cfg.ID != "" {
 		if s.onDisconnect != nil {
 			s.onDisconnect(cfg.ID)
@@ -79,6 +142,7 @@ func (s *ConnectionService) SaveConnection(cfg store.ConnectionConfig) (string, 
 	if err != nil {
 		return "", err
 	}
+	s.notifyChange()
 	return id, nil
 }
 
@@ -87,10 +151,17 @@ func (s *ConnectionService) DeleteConnection(id string) error {
 		s.onDisconnect(id)
 	}
 	s.sessions.Disconnect(id)
-	return s.store.DeleteConnection(context.Background(), id)
+	err := s.store.DeleteConnection(context.Background(), id)
+	if err == nil {
+		s.notifyChange()
+	}
+	return err
 }
 
 func (s *ConnectionService) TestConnection(cfg store.ConnectionConfig) (string, error) {
+	if err := s.ensureDriverAllowed(cfg.Driver); err != nil {
+		return "", err
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), connectionOpTimeout)
 	defer cancel()
 
@@ -112,6 +183,12 @@ func (s *ConnectionService) ResetSSHHostKey(host string, port int) error {
 }
 
 func (s *ConnectionService) Connect(id string) (string, error) {
+	if cfg, err := s.store.GetConnection(context.Background(), id); err == nil && cfg != nil {
+		if err := s.ensureDriverAllowed(cfg.Driver); err != nil {
+			s.emitState(id, "error", err.Error())
+			return "", err
+		}
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), connectionOpTimeout)
 	defer cancel()
 

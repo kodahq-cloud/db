@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"koda-db/internal/driver"
+	"github.com/kodahq-cloud/db/internal/driver"
 	"github.com/redis/go-redis/v9"
 )
 

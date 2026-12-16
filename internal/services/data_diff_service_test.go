@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"testing"
 
-	"koda-db/internal/driver"
+	"github.com/kodahq-cloud/db/internal/driver"
 )
 
 func TestDataDiffOracle_CaseSensitiveQuotedIdentifiers(t *testing.T) {

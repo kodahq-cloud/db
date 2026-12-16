@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import * as QueryService from '../../../bindings/koda-db/internal/services/queryservice';
+import * as QueryService from '../../../bindings/github.com/kodahq-cloud/db/internal/services/queryservice';
 import {
   X,
   HardDrive,

@@ -3,7 +3,13 @@ import { useShallow } from 'zustand/react/shallow';
 import { useWorkbenchStore } from './stores/useWorkbenchStore';
 import { useConnectionStore } from './stores/useConnectionStore';
 import { useGridEditStore } from './stores/useGridEditStore';
-import { QueryService, SchemaService, ConnectionService, WorkspaceService } from '../bindings/koda-db/internal/services';
+import { useAuthStore } from './stores/useAuthStore';
+import { authApi, DeviceApprovalInfo } from './services/authApi';
+import { AuthModal } from './components/modals/AuthModal';
+import { UnlockDeviceModal } from './components/modals/UnlockDeviceModal';
+import { RecoveryCodeModal } from './components/modals/RecoveryCodeModal';
+import { PlanUpgradeModal } from './components/modals/PlanUpgradeModal';
+import { QueryService, SchemaService, ConnectionService, WorkspaceService } from '../bindings/github.com/kodahq-cloud/db/internal/services';
 import { Call } from '@wailsio/runtime';
 import { LeftSidebar, LeftSidebarTab } from './components/layout/LeftSidebar';
 import { DatabaseExplorer } from './components/layout/DatabaseExplorer';
@@ -195,6 +201,35 @@ interface ResultSource {
 }
 
 export function App() {
+  const authUser = useAuthStore((s) => s.user);
+  const checkingSession = useAuthStore((s) => s.checkingSession);
+  const keyStatus = useAuthStore((s) => s.keyStatus);
+  const setupRecoveryCode = useAuthStore((s) => s.setupRecoveryCode);
+  const [pendingApproval, setPendingApproval] = useState<DeviceApprovalInfo | null>(null);
+  const [approvalBusy, setApprovalBusy] = useState(false);
+
+  useEffect(() => {
+    useAuthStore.getState().checkSession();
+  }, []);
+
+  useEffect(() => {
+    if (!authUser || authUser.is_guest || keyStatus !== 'unlocked') {
+      setPendingApproval(null);
+      return;
+    }
+    const poll = async () => {
+      try {
+        const list = await authApi.listPendingDeviceApprovals();
+        setPendingApproval(list && list.length > 0 ? list[0] : null);
+      } catch {
+        // ignore
+      }
+    };
+    poll();
+    const timer = setInterval(poll, 8000);
+    return () => clearInterval(timer);
+  }, [authUser, keyStatus]);
+
   const {
     tabs,
     activeTabId,
@@ -511,7 +546,7 @@ export function App() {
       const requestedLimit = limitMatch ? Math.max(100, Number(limitMatch[1]) || 100) : 100;
       const res: any =
         sessionParams && Object.keys(sessionParams).length > 0
-          ? await Call.ByName('koda-db/internal/services.QueryService.ExecutePgVectorSearch', {
+          ? await Call.ByName('github.com/kodahq-cloud/db/internal/services.QueryService.ExecutePgVectorSearch', {
               executionId: 'vec-search-' + Date.now(),
               connectionId: tab.connectionId,
               database: targetDb,
@@ -4989,6 +5024,77 @@ export function App() {
       <UpdateModal />
       <AlertModal />
       <ToastContainer />
+      <PlanUpgradeModal />
+      {!checkingSession && !authUser ? (
+        <AuthModal fullScreen />
+      ) : (
+        <AuthModal />
+      )}
+      {setupRecoveryCode && authUser && (
+        <RecoveryCodeModal
+          isOpen={true}
+          email={authUser.email}
+          recoveryCode={setupRecoveryCode}
+          onContinue={() => {
+            useAuthStore.getState().setSetupRecoveryCode(null);
+            useAuthStore.getState().setKeyStatus('unlocked');
+          }}
+        />
+      )}
+      {authUser && !authUser.is_guest && keyStatus === 'needs_unlock' && (
+        <UnlockDeviceModal
+          isOpen={true}
+          email={authUser.email}
+          onUnlocked={() => useAuthStore.getState().setKeyStatus('unlocked')}
+          onLogout={() => useAuthStore.getState().logout()}
+        />
+      )}
+      {pendingApproval && authUser && !authUser.is_guest && keyStatus === 'unlocked' && (
+        <div className="fixed bottom-4 right-4 z-50 max-w-sm w-full rounded-xl border border-emerald-500/40 bg-[#111827] p-4 shadow-2xl text-xs text-zinc-200 space-y-2.5">
+          <div className="font-semibold text-white">New Device Login Request</div>
+          <p className="text-zinc-400">
+            <span className="font-medium text-zinc-200">{pendingApproval.device_name}</span> wants to
+            unlock your E2E encryption key.
+          </p>
+          <div className="inline-block px-2.5 py-1 rounded bg-[#0A0F1D] border border-[#242E42] font-mono text-sm font-bold text-emerald-400 tracking-widest">
+            {pendingApproval.verification_code}
+          </div>
+          <div className="flex justify-end gap-2 pt-1">
+            <button
+              type="button"
+              disabled={approvalBusy}
+              onClick={async () => {
+                setApprovalBusy(true);
+                try {
+                  await authApi.rejectDeviceApproval(pendingApproval.id);
+                  setPendingApproval(null);
+                } finally {
+                  setApprovalBusy(false);
+                }
+              }}
+              className="px-3 py-1.5 rounded-lg border border-[#242E42] text-zinc-300 hover:bg-white/5 cursor-pointer"
+            >
+              Reject
+            </button>
+            <button
+              type="button"
+              disabled={approvalBusy}
+              onClick={async () => {
+                setApprovalBusy(true);
+                try {
+                  await authApi.approveDeviceRequest(pendingApproval.id);
+                  setPendingApproval(null);
+                } finally {
+                  setApprovalBusy(false);
+                }
+              }}
+              className="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-[#0A0F1D] font-semibold cursor-pointer"
+            >
+              Approve
+            </button>
+          </div>
+        </div>
+      )}
       <TableStructureModal
         isOpen={tableStructureModal.isOpen}
         mode={tableStructureModal.mode}

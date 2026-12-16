@@ -2,7 +2,7 @@ import React, { useEffect, useState, useRef } from 'react';
 import { useWorkbenchStore } from '../../stores/useWorkbenchStore';
 import { useConnectionStore } from '../../stores/useConnectionStore';
 import { useSettingsStore } from '../../stores/useSettingsStore';
-import { SchemaService } from '../../../bindings/koda-db/internal/services';
+import { SchemaService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';
 import {
   Search,
   Table,

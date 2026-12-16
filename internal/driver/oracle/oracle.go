@@ -15,7 +15,7 @@ import (
 	"sync"
 	"time"
 
-	"koda-db/internal/driver"
+	"github.com/kodahq-cloud/db/internal/driver"
 	go_ora "github.com/sijms/go-ora/v2"
 )
 

@@ -11,9 +11,9 @@ import (
 	"sync/atomic"
 	"time"
 
-	"koda-db/internal/driver"
-	"koda-db/internal/driver/mysqlconn"
-	"koda-db/internal/driver/mysqlmeta"
+	"github.com/kodahq-cloud/db/internal/driver"
+	"github.com/kodahq-cloud/db/internal/driver/mysqlconn"
+	"github.com/kodahq-cloud/db/internal/driver/mysqlmeta"
 )
 
 const (

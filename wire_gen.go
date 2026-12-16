@@ -7,17 +7,26 @@
 package main
 
 import (
-	"koda-db/internal/manager"
-	"koda-db/internal/services"
-	"koda-db/internal/store"
+	"github.com/kodahq-cloud/db/internal/config"
+	"github.com/kodahq-cloud/db/internal/manager"
+	"github.com/kodahq-cloud/db/internal/platform"
+	"github.com/kodahq-cloud/db/internal/security"
+	"github.com/kodahq-cloud/db/internal/services"
+	"github.com/kodahq-cloud/db/internal/store"
 )
 
 // Injectors from wire.go:
 
 // InitializeApp constructs the application dependency graph using Google Wire.
 // Run `make wire` after changing providers.
-func InitializeApp() (*App, error) {
+func InitializeApp(envCfg *config.EnvConfig) (*App, error) {
 	appHolder := NewAppHolder()
+	platformClient, err := platform.NewClient(envCfg)
+	if err != nil {
+		return nil, err
+	}
+	keyManager := security.NewKeyManager()
+	sessionStore := security.NewSessionStore()
 	localStore, err := store.NewLocalStore()
 	if err != nil {
 		return nil, err
@@ -30,6 +39,7 @@ func InitializeApp() (*App, error) {
 	workspaceService := services.NewWorkspaceService(localStore)
 	exportService := services.NewExportService(localStore, sessionManager, v)
 	updateService := services.NewUpdateService(v)
-	app := NewApp(appHolder, localStore, sessionManager, connectionService, schemaService, queryService, workspaceService, exportService, updateService)
+	authService := services.NewAuthService(platformClient, keyManager, sessionStore, localStore, v)
+	app := NewApp(appHolder, platformClient, localStore, sessionManager, connectionService, schemaService, queryService, workspaceService, exportService, updateService, authService)
 	return app, nil
 }

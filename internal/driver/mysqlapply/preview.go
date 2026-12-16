@@ -5,9 +5,9 @@ import (
 	"sort"
 	"strings"
 
-	"koda-db/internal/driver"
-	"koda-db/internal/driver/mysqlmeta"
-	"koda-db/internal/driver/sqlfmt"
+	"github.com/kodahq-cloud/db/internal/driver"
+	"github.com/kodahq-cloud/db/internal/driver/mysqlmeta"
+	"github.com/kodahq-cloud/db/internal/driver/sqlfmt"
 )
 
 func sortedMapKeys(m map[string]any) []string {

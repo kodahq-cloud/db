@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { ConnectionConfig, ConnectionFolder, ObjectSummary, TableGroup } from '../types/domain';
-import { ConnectionService, WorkspaceService } from '../../bindings/koda-db/internal/services';
-import type { ServerInfo } from '../../bindings/koda-db/internal/driver/models';
+import { ConnectionService, WorkspaceService } from '../../bindings/github.com/kodahq-cloud/db/internal/services';
+import type { ServerInfo } from '../../bindings/github.com/kodahq-cloud/db/internal/driver/models';
 
 const LEGACY_FOLDERS_KEY = 'koda_db_connection_folders_v1';
 const LEGACY_CONN_FOLDER_MAP_KEY = 'koda_db_connection_folder_map_v1';

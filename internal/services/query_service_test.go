@@ -12,9 +12,9 @@ import (
 	"testing"
 	"time"
 
-	"koda-db/internal/driver"
-	"koda-db/internal/manager"
-	"koda-db/internal/store"
+	"github.com/kodahq-cloud/db/internal/driver"
+	"github.com/kodahq-cloud/db/internal/manager"
+	"github.com/kodahq-cloud/db/internal/store"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 )

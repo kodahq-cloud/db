@@ -21,7 +21,7 @@ import {
   CheckCircle2,
   ArrowUpDown,
 } from 'lucide-react';
-import { QueryService } from '../../../bindings/koda-db/internal/services';
+import { QueryService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';
 import { alertError, alertSuccess, confirmDialog } from '../../stores/useAlertStore';
 import { quoteRedisArg } from '../../utils/redisQuote';
 

@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 import { ConnectionConfig } from '../../types/domain';
 import { LifecycleExplainInfo, LifecyclePolicyEntry, parseLifecycleExplain, parseLifecyclePolicies } from '../../utils/esLifecycle';
-import { QueryService, SchemaService } from '../../../bindings/koda-db/internal/services';
+import { QueryService, SchemaService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';
 import { alertError, alertSuccess, confirmDialog } from '../../stores/useAlertStore';
 import { useConnectionStore } from '../../stores/useConnectionStore';
 import { ES_FIELD_TYPES, ESFieldType, VectorSimilarity } from './ElasticsearchCreateIndexModal';

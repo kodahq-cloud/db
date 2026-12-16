@@ -204,7 +204,7 @@ export const useUpdateStore = create<UpdateStore>((set, get) => ({
 
   openReleasePage: async () => {
     const { updateInfo } = get();
-    const url = updateInfo?.releaseUrl || 'https://github.com/tss182/koda-db/releases';
+    const url = updateInfo?.releaseUrl || 'https://github.com/tss182/github.com/kodahq-cloud/db/releases';
     await openUpdateURL(url);
   },
 }));

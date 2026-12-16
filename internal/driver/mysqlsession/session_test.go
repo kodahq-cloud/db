@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	drv "koda-db/internal/driver"
+	drv "github.com/kodahq-cloud/db/internal/driver"
 )
 
 func TestExtractUseDatabase(t *testing.T) {

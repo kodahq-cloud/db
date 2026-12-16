@@ -3,7 +3,7 @@ import { useWorkbenchStore, ConsoleRecord } from '../../stores/useWorkbenchStore
 import { useConnectionStore } from '../../stores/useConnectionStore';
 import { useWorkspaceSessionStore } from '../../stores/useWorkspaceSessionStore';
 import { getActiveWorkspaceAllowedConnectionIds } from '../../types/domain';
-import { SchemaService } from '../../../bindings/koda-db/internal/services';
+import { SchemaService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';
 import { getDriverCapabilities, getDefaultDatabase, getDefaultSchema } from '../../utils/driverCapabilities';
 import {
   Terminal,

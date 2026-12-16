@@ -11,7 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"koda-db/internal/config"
+	"github.com/kodahq-cloud/db/internal/config"
 	"github.com/zalando/go-keyring"
 )
 

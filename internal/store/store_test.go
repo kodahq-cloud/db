@@ -5,7 +5,7 @@ import (
 	"os"
 	"testing"
 
-	"koda-db/internal/driver"
+	"github.com/kodahq-cloud/db/internal/driver"
 	_ "modernc.org/sqlite"
 )
 

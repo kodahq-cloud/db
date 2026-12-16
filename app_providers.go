@@ -1,9 +1,10 @@
 package main
 
 import (
-	"koda-db/internal/manager"
-	"koda-db/internal/services"
-	"koda-db/internal/store"
+	"github.com/kodahq-cloud/db/internal/manager"
+	"github.com/kodahq-cloud/db/internal/platform"
+	"github.com/kodahq-cloud/db/internal/services"
+	"github.com/kodahq-cloud/db/internal/store"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
@@ -27,19 +28,22 @@ func ProvideAppGetter(h *AppHolder) func() *application.App { return h.Getter() 
 
 // App aggregates every long-lived dependency built by Wire.
 type App struct {
-	Holder     *AppHolder
-	Store      *store.LocalStore
-	SessionMgr *manager.SessionManager
-	Conn       *services.ConnectionService
-	Schema     *services.SchemaService
-	Query      *services.QueryService
-	Workspace  *services.WorkspaceService
-	Export     *services.ExportService
-	Update     *services.UpdateService
+	Holder         *AppHolder
+	PlatformClient *platform.Client
+	Store          *store.LocalStore
+	SessionMgr     *manager.SessionManager
+	Conn           *services.ConnectionService
+	Schema         *services.SchemaService
+	Query          *services.QueryService
+	Workspace      *services.WorkspaceService
+	Export         *services.ExportService
+	Update         *services.UpdateService
+	Auth           *services.AuthService
 }
 
 func NewApp(
 	holder *AppHolder,
+	platformClient *platform.Client,
 	localStore *store.LocalStore,
 	sessionMgr *manager.SessionManager,
 	conn *services.ConnectionService,
@@ -48,15 +52,18 @@ func NewApp(
 	workspace *services.WorkspaceService,
 	export *services.ExportService,
 	update *services.UpdateService,
+	auth *services.AuthService,
 ) *App {
 	conn.SetOnDisconnect(func(connectionID string) {
 		query.CleanupConnectionTransactions(connectionID)
 		schema.CleanupConnectionStreams(connectionID)
 	})
+	conn.SetPlanChecker(auth)
+	conn.SetOnChange(auth.ScheduleAutoSync)
 	return &App{
-		Holder: holder, Store: localStore, SessionMgr: sessionMgr,
+		Holder: holder, PlatformClient: platformClient, Store: localStore, SessionMgr: sessionMgr,
 		Conn: conn, Schema: schema, Query: query,
-		Workspace: workspace, Export: export, Update: update,
+		Workspace: workspace, Export: export, Update: update, Auth: auth,
 	}
 }
 
@@ -64,4 +71,7 @@ func NewApp(
 func (a *App) Close() {
 	a.SessionMgr.CloseAll()
 	_ = a.Store.Close()
+	if a.PlatformClient != nil {
+		_ = a.PlatformClient.Close()
+	}
 }

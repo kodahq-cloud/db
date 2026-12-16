@@ -17,8 +17,8 @@ import (
 	"sync"
 	"time"
 
-	"koda-db/internal/app"
-	"koda-db/internal/version"
+	"github.com/kodahq-cloud/db/internal/app"
+	"github.com/kodahq-cloud/db/internal/version"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 )

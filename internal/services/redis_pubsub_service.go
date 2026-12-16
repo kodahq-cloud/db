@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	redisdriver "koda-db/internal/driver/redis"
+	redisdriver "github.com/kodahq-cloud/db/internal/driver/redis"
 )
 
 type redisPubSubEntry struct {

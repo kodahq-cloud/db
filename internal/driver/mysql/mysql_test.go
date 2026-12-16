@@ -3,7 +3,7 @@ package mysql
 import (
 	"testing"
 
-	"koda-db/internal/driver"
+	"github.com/kodahq-cloud/db/internal/driver"
 )
 
 func TestGenerateDMLPreview(t *testing.T) {

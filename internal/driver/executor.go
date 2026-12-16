@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"koda-db/internal/driver/mysqlmeta"
+	"github.com/kodahq-cloud/db/internal/driver/mysqlmeta"
 )
 
 type QueryExecer interface {

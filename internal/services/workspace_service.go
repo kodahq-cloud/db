@@ -11,8 +11,8 @@ import (
 	"strings"
 	"time"
 
-	"koda-db/internal/store"
-	"koda-db/internal/version"
+	"github.com/kodahq-cloud/db/internal/store"
+	"github.com/kodahq-cloud/db/internal/version"
 
 	"github.com/google/uuid"
 )

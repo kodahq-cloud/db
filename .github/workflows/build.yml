@@ -1,0 +1,405 @@
+name: Release Koda DB
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: 'release-${{ github.ref }}'
+  cancel-in-progress: false
+
+env:
+  PACKAGE_MANAGER: bun
+  GOPRIVATE: github.com/kodahq-cloud/*
+
+jobs:
+  prepare-version:
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.version_step.outputs.version }}
+      tag_name: ${{ steps.version_step.outputs.tag_name }}
+      target_branch: ${{ steps.version_step.outputs.target_branch }}
+      is_master: ${{ steps.version_step.outputs.is_master }}
+      changelog: ${{ steps.version_step.outputs.changelog }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract Tag, Version, and Check master
+        id: version_step
+        run: |
+          TAG_NAME="${GITHUB_REF_NAME}"
+          VERSION="${TAG_NAME#v}"
+          echo "Processing Release for Tag: $TAG_NAME (Version: $VERSION)"
+          echo "tag_name=$TAG_NAME" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+          TARGET_BRANCH="main"
+          if git show-ref --verify --quiet refs/remotes/origin/master && ! git show-ref --verify --quiet refs/remotes/origin/main; then
+            TARGET_BRANCH="master"
+          fi
+          git fetch origin "${TARGET_BRANCH}:refs/remotes/origin/${TARGET_BRANCH}" 2>/dev/null || true
+          echo "target_branch=${TARGET_BRANCH}" >> "$GITHUB_OUTPUT"
+
+          if git merge-base --is-ancestor "${{ github.sha }}" "origin/${TARGET_BRANCH}"; then
+            echo "is_master=true" >> "$GITHUB_OUTPUT"
+            echo "Verified: Tag $TAG_NAME is on ${TARGET_BRANCH}."
+          else
+            echo "is_master=false" >> "$GITHUB_OUTPUT"
+            echo "Tag $TAG_NAME (${{ github.sha }}) is not on ${TARGET_BRANCH}. Skipping build."
+          fi
+
+          TAG_MSG=$(git for-each-ref --format='%(contents)' "refs/tags/${TAG_NAME}" 2>/dev/null | sed '/^-----BEGIN PGP SIGNATURE-----/,$d' | sed -e 's/[[:space:]]*$//' || true)
+          if [ -n "$TAG_MSG" ]; then
+            {
+              echo "changelog<<CHANGELOG_EOF"
+              echo "$TAG_MSG"
+              echo "CHANGELOG_EOF"
+            } >> "$GITHUB_OUTPUT"
+          else
+            PREV_TAG=$(git describe --tags --abbrev=0 "${TAG_NAME}^" 2>/dev/null || true)
+            if [ -n "$PREV_TAG" ]; then
+              COMMITS=$(git log --no-merges --pretty=format:"- %s" "${PREV_TAG}..HEAD" | grep -v "^- publish: version " | head -n 30 || true)
+            else
+              COMMITS=$(git log --no-merges -n 20 --pretty=format:"- %s" | grep -v "^- publish: version " || true)
+            fi
+            if [ -z "$COMMITS" ]; then
+              COMMITS="- Release ${TAG_NAME}"
+            fi
+            {
+              echo "changelog<<CHANGELOG_EOF"
+              echo "### What's New in ${TAG_NAME}"
+              echo ""
+              echo "$COMMITS"
+              echo "CHANGELOG_EOF"
+            } >> "$GITHUB_OUTPUT"
+          fi
+
+  sync-version:
+    needs: prepare-version
+    if: needs.prepare-version.outputs.is_master == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    outputs:
+      commit_sha: ${{ steps.sync_step.outputs.commit_sha }}
+    steps:
+      - name: Checkout target branch
+        uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ needs.prepare-version.outputs.target_branch }}
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Setup Go
+        uses: actions/setup-go@v7.1.0
+        with:
+          go-version-file: 'go.mod'
+          check-latest: true
+
+      - name: Install Wails v3 CLI
+        run: |
+          for i in 1 2 3; do
+            if CGO_ENABLED=0 go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0; then
+              break
+            fi
+            if [ "$i" -eq 3 ]; then
+              exit 1
+            fi
+            echo "Attempt $i failed, retrying in 5s..."
+            sleep 5
+          done
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
+      - name: Sync Version across Config, Code, README, and Tag
+        id: sync_step
+        run: |
+          VERSION="${{ needs.prepare-version.outputs.version }}"
+          TAG_NAME="${{ needs.prepare-version.outputs.tag_name }}"
+          TARGET_BRANCH="${{ needs.prepare-version.outputs.target_branch }}"
+
+          python3 -c "
+          import re
+          with open('build/config.yml', 'r') as f:
+              content = f.read()
+          pattern = r'(info:\s*\n(?:[ \t]+.*\n)*?[ \t]+version:\s*[\"\'\']).*?([\"\'\'][ \t]*(?:#.*)?)'
+          new_content = re.sub(pattern, rf'\g<1>${VERSION}\g<2>', content, count=1)
+          with open('build/config.yml', 'w') as f:
+              f.write(new_content)
+          "
+          echo "==> Updated build/config.yml with version: $VERSION"
+
+          make update-asset
+
+          git config --local user.name "github-actions[bot]"
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+
+          if git diff --quiet && git diff --staged --quiet; then
+            echo "==> No changes detected. Version already up-to-date."
+          else
+            git add -A
+            git commit -m "publish: version ${VERSION}"
+            git push origin "$TARGET_BRANCH"
+            git tag -f "$TAG_NAME"
+            git push origin "refs/tags/${TAG_NAME}" --force
+          fi
+
+          COMMIT_SHA=$(git rev-parse HEAD)
+          echo "commit_sha=$COMMIT_SHA" >> "$GITHUB_OUTPUT"
+
+  build-linux-windows:
+    needs:
+      - prepare-version
+      - sync-version
+    if: needs.prepare-version.outputs.is_master == 'true'
+    runs-on: ubuntu-24.04
+    container:
+      image: ghcr.io/tss182/wails3-linux-windows:latest
+    env:
+      GIT_COMMITTER_NAME: "github-actions[bot]"
+      GIT_COMMITTER_EMAIL: "github-actions[bot]@users.noreply.github.com"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ needs.sync-version.outputs.commit_sha }}
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Configure Git for private Go modules
+        shell: bash
+        env:
+          GH_PAT: ${{ secrets.GH_PAT }}
+        run: |
+          if [ -n "$GH_PAT" ]; then
+            git config --global url."https://x-access-token:${GH_PAT}@github.com/".insteadOf "https://github.com/"
+          fi
+
+      - name: Setup .env from ENV_FILE secret
+        shell: bash
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+        run: |
+          if [ -n "$ENV_FILE" ]; then
+            printf '%s\n' "$ENV_FILE" > .env
+            grep -E '^(VITE_SENTRY_DSN|APP_ENV)=' .env >> "$GITHUB_ENV" || true
+          elif [ -f .env.example ]; then
+            cp .env.example .env
+          fi
+
+      - name: Build Linux & Windows
+        uses: tss182/action-wails3-linux-windows@v1.0.1
+        with:
+          skip-setup: "true"
+          app-name: koda-db
+          version: ${{ needs.prepare-version.outputs.version }}
+          pre-build-command: make update-asset
+
+      - name: Upload Linux & Windows Artifacts
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: linux-windows-artifacts
+          path: |
+            bin/koda-db_${{ needs.prepare-version.outputs.version }}_linux_amd64.deb
+            bin/koda-db-${{ needs.prepare-version.outputs.version }}-1.x86_64.rpm
+            bin/koda-db-${{ needs.prepare-version.outputs.version }}-windows-amd64-installer.exe
+            bin/koda-db-${{ needs.prepare-version.outputs.version }}-windows-arm64-installer.exe
+          if-no-files-found: error
+
+  build-macos:
+    needs:
+      - prepare-version
+      - sync-version
+    if: needs.prepare-version.outputs.is_master == 'true'
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ needs.sync-version.outputs.commit_sha }}
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Configure Git for private Go modules
+        shell: bash
+        env:
+          GH_PAT: ${{ secrets.GH_PAT }}
+        run: |
+          if [ -n "$GH_PAT" ]; then
+            git config --global url."https://x-access-token:${GH_PAT}@github.com/".insteadOf "https://github.com/"
+          fi
+
+      - name: Setup .env from ENV_FILE secret
+        shell: bash
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+        run: |
+          if [ -n "$ENV_FILE" ]; then
+            printf '%s\n' "$ENV_FILE" > .env
+            grep -E '^(VITE_SENTRY_DSN|APP_ENV)=' .env >> "$GITHUB_ENV" || true
+          elif [ -f .env.example ]; then
+            cp .env.example .env
+          fi
+
+      - name: Build macOS
+        uses: tss182/action-wails3-macos@v1.0.1
+        with:
+          app-name: koda-db
+          version: ${{ needs.prepare-version.outputs.version }}
+          package-manager: bun
+          wails-version: v3.1.0
+          pre-build-command: make update-asset
+          universal: "true"
+          zip-app: "false"
+          dmg-fail-on-error: "true"
+
+      - name: Upload macOS Artifacts
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: macos-artifacts
+          path: |
+            bin/koda-db-${{ needs.prepare-version.outputs.version }}-macos.dmg
+          if-no-files-found: error
+
+  upload-r2:
+    needs:
+      - prepare-version
+      - build-linux-windows
+      - build-macos
+    if: needs.prepare-version.outputs.is_master == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+
+      - name: Download All Artifacts
+        uses: actions/download-artifact@v8.0.1
+        with:
+          path: dist-release
+          merge-multiple: true
+
+      - name: Generate Checksums
+        run: |
+          cd dist-release
+          sha256sum * > checksums.txt
+          cat checksums.txt
+
+      - name: Upload to Cloudflare R2
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          R2_PREFIX: ${{ vars.R2_PREFIX || 'db' }}
+          TAG_NAME: ${{ needs.prepare-version.outputs.tag_name }}
+        run: |
+          if [ -z "$R2_BUCKET" ] || [ -z "$R2_ENDPOINT" ]; then
+            echo "Error: R2_BUCKET or R2_ENDPOINT is not configured." >&2
+            exit 1
+          fi
+          PREFIX="${R2_PREFIX#/}"
+          PREFIX="${PREFIX%/}"
+          aws s3 sync dist-release/ "s3://${R2_BUCKET}/${PREFIX}/${TAG_NAME}/" --endpoint-url "${R2_ENDPOINT}"
+          aws s3 sync dist-release/ "s3://${R2_BUCKET}/${PREFIX}/latest/" --endpoint-url "${R2_ENDPOINT}" --delete
+
+      - name: Publish Release to Koda Platform API
+        env:
+          API_BASE_URL: ${{ secrets.API_BASE_URL }}
+          RELEASE_PUBLISH_SECRET: ${{ secrets.RELEASE_PUBLISH_SECRET }}
+          R2_PUBLIC_BASE_URL: ${{ vars.R2_PUBLIC_BASE_URL }}
+          R2_PREFIX: ${{ vars.R2_PREFIX || 'db' }}
+          TAG_NAME: ${{ needs.prepare-version.outputs.tag_name }}
+          VERSION: ${{ needs.prepare-version.outputs.version }}
+          RELEASE_CHANGELOG: ${{ needs.prepare-version.outputs.changelog }}
+        run: |
+          if [ -z "$API_BASE_URL" ] || [ -z "$RELEASE_PUBLISH_SECRET" ]; then
+            echo "Skipping API release publish: API_BASE_URL or RELEASE_PUBLISH_SECRET not configured."
+            exit 0
+          fi
+
+          python3 - <<'PY' > release_payload.json
+          import json, os, pathlib
+
+          dist_dir = pathlib.Path("dist-release")
+          checksums = {}
+          cs_file = dist_dir / "checksums.txt"
+          if cs_file.exists():
+              for line in cs_file.read_text().splitlines():
+                  parts = line.strip().split()
+                  if len(parts) >= 2:
+                      fname = parts[-1].lstrip("./")
+                      checksums[fname] = parts[0]
+
+          prefix = os.environ.get("R2_PREFIX", "db").strip("/")
+          tag = os.environ["TAG_NAME"]
+          version = os.environ["VERSION"]
+          public_base = os.environ.get("R2_PUBLIC_BASE_URL", "").strip().rstrip("/")
+
+          downloads = []
+          for p in sorted(dist_dir.iterdir()):
+              if not p.is_file() or p.name == "checksums.txt":
+                  continue
+              name = p.name
+              lower = name.lower()
+              if lower.endswith(".deb"):
+                  platform, arch, pkg = "linux", "arm64" if "arm64" in lower else "x64", "deb"
+              elif lower.endswith(".rpm"):
+                  platform, arch, pkg = "linux", "arm64" if "aarch64" in lower or "arm64" in lower else "x64", "rpm"
+              elif lower.endswith(".appimage"):
+                  platform, arch, pkg = "linux", "arm64" if "arm64" in lower else "x64", "appimage"
+              elif lower.endswith(".exe"):
+                  platform, arch, pkg = "windows", "arm64" if "arm64" in lower else "x64", "exe"
+              elif lower.endswith(".msi"):
+                  platform, arch, pkg = "windows", "arm64" if "arm64" in lower else "x64", "msi"
+              elif lower.endswith(".dmg"):
+                  platform, pkg = "macos", "dmg"
+                  if "arm64" in lower:
+                      arch = "arm64"
+                  elif "amd64" in lower or "x64" in lower or "x86_64" in lower:
+                      arch = "x64"
+                  else:
+                      arch = "universal"
+              else:
+                  continue
+
+              obj_key = f"{prefix}/{tag}/{name}" if prefix else f"{tag}/{name}"
+              url = f"{public_base}/{obj_key}" if public_base else obj_key
+              downloads.append({
+                  "platform": platform,
+                  "arch": arch,
+                  "package_type": pkg,
+                  "file_name": name,
+                  "download_url": url,
+                  "file_size_bytes": p.stat().st_size,
+                  "checksum_sha256": checksums.get(name, ""),
+              })
+
+          payload = {
+              "product": "db",
+              "version": version,
+              "title": f"Koda DB v{version}",
+              "changelog": os.environ.get("RELEASE_CHANGELOG", "").strip() or f"Release v{version}",
+              "is_latest": True,
+              "downloads": downloads,
+          }
+          print(json.dumps(payload))
+          PY
+
+          curl -fsS -X POST "${API_BASE_URL%/}/v1/platform/releases/publish" \
+            -H "Content-Type: application/json" \
+            -H "X-Release-Secret: ${RELEASE_PUBLISH_SECRET}" \
+            --data-binary @release_payload.json

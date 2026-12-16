@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { X, Server, RefreshCw, Database, GitFork, Cpu, Loader2 } from 'lucide-react';
-import { QueryService } from '../../../bindings/koda-db/internal/services';
+import { QueryService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';
 
 interface MongoInfoModalProps {
   isOpen: boolean;

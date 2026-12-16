@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { Dialogs } from '@wailsio/runtime';
 import { X, Eye, Copy, Check, Download, RefreshCw, AlertCircle, FileCode } from 'lucide-react';
-import { SchemaService } from '../../../bindings/koda-db/internal/services';
+import { SchemaService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';
 import { ConnectionConfig, resolveConnectionEnv } from '../../types/domain';
 import { alertError, alertSuccess } from '../../stores/useAlertStore';
 import { getDriverCapabilities, getDefaultDatabase, getDefaultSchema } from '../../utils/driverCapabilities';

@@ -7,11 +7,11 @@ import (
 	"sync"
 	"time"
 
-	"koda-db/internal/app"
-	"koda-db/internal/driver"
-	"koda-db/internal/driver/postgres"
-	"koda-db/internal/manager"
-	"koda-db/internal/store"
+	"github.com/kodahq-cloud/db/internal/app"
+	"github.com/kodahq-cloud/db/internal/driver"
+	"github.com/kodahq-cloud/db/internal/driver/postgres"
+	"github.com/kodahq-cloud/db/internal/manager"
+	"github.com/kodahq-cloud/db/internal/store"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
