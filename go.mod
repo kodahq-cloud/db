@@ -2,6 +2,11 @@ module github.com/kodahq-cloud/db
 
 go 1.26.0
 
+ignore (
+	./frontend/node_modules
+	./frontend/dist
+)
+
 require (
 	github.com/ClickHouse/clickhouse-go/v2 v2.51.0
 	github.com/go-sql-driver/mysql v1.10.1

@@ -84,15 +84,14 @@ tasks:
       - exclude: node_modules/**/*
     generates:
       - dist/**/*
-    deps:
-      - task: install:frontend:deps
+    cmds:
       - task: generate:bindings
         vars:
           BUILD_FLAGS:
             ref: .BUILD_FLAGS
           OBFUSCATED:
             ref: .OBFUSCATED
-    cmds:
+      - task: install:frontend:deps
       - task: frontend:run
         vars:
           SCRIPT: '{{if eq .DEV "true"}}build:dev{{else}}build{{end}}'
