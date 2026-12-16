@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=Koda DB
+Name=koda-db
 Exec=koda-db
 Icon=koda-db
 Categories=Development;
