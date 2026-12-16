@@ -1,5 +1,16 @@
-import React, { useState, useEffect } from 'react';
-import { Crown, Check, X, Loader2, Tag, ExternalLink, RefreshCw } from 'lucide-react';
+import React, { useState, useEffect, useMemo } from 'react';
+import {
+  Crown,
+  Check,
+  X,
+  Loader2,
+  Tag,
+  ExternalLink,
+  RefreshCw,
+  QrCode,
+  Landmark,
+  Wallet,
+} from 'lucide-react';
 import {
   authApi,
   SubscriptionPlan,
@@ -10,6 +21,21 @@ import {
   VoucherValidation,
 } from '../../services/authApi';
 import { useAuthStore } from '../../stores/useAuthStore';
+
+const QRIS_CODES = new Set(['NQ', 'SP', 'LQ', 'SQ', 'DQ', 'QR']);
+const VA_CODES = new Set(['BC', 'M2', 'VA', 'I1', 'B1', 'BT', 'A1', 'AG', 'NC', 'BR', 'BV']);
+
+function isQrisMethod(pm: PaymentFeeItem): boolean {
+  const code = (pm.payment_method || '').toUpperCase();
+  const name = (pm.payment_name || '').toLowerCase();
+  return QRIS_CODES.has(code) || name.includes('qris');
+}
+
+function isVaMethod(pm: PaymentFeeItem): boolean {
+  const code = (pm.payment_method || '').toUpperCase();
+  const name = (pm.payment_name || '').toLowerCase();
+  return VA_CODES.has(code) || name.includes('virtual account') || /\bva\b/.test(name);
+}
 
 export const PlanUpgradeModal: React.FC = () => {
   const isOpen = useAuthStore((s) => s.isPlanModalOpen);
@@ -29,6 +55,7 @@ export const PlanUpgradeModal: React.FC = () => {
   const [paymentTx, setPaymentTx] = useState<PaymentTransactionResponse | null>(null);
 
   const [loading, setLoading] = useState(false);
+  const [isLoadingMethods, setIsLoadingMethods] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
@@ -61,25 +88,71 @@ export const PlanUpgradeModal: React.FC = () => {
       .finally(() => setLoading(false));
   }, [isOpen, user]);
 
-  useEffect(() => {
-    if (!isOpen || !selectedPricing || !user || user.is_guest) return;
-    const amount = Math.round(
+  const selectedAmount = useMemo(() => {
+    if (!selectedPricing) return 0;
+    return Math.round(
       voucherResult?.valid ? voucherResult.final_amount : selectedPricing.discounted_price_per_seat
     );
-    if (amount <= 0) {
+  }, [selectedPricing, voucherResult]);
+
+  useEffect(() => {
+    if (!isOpen || !selectedPricing || !user || user.is_guest) return;
+    if (selectedAmount <= 0) {
       setPaymentMethods([]);
+      setSelectedMethod('');
       return;
     }
+
+    let cancelled = false;
+    setIsLoadingMethods(true);
     authApi
-      .getPaymentMethods(amount)
+      .getPaymentMethods(selectedAmount)
       .then((methods) => {
-        setPaymentMethods(methods || []);
-        if (methods && methods.length > 0 && !selectedMethod) {
-          setSelectedMethod(methods[0].payment_method);
+        if (cancelled) return;
+        const raw = (methods || []).filter(Boolean);
+        const filtered = selectedAmount < 100000 ? raw.filter(isQrisMethod) : raw;
+        setPaymentMethods(filtered);
+        if (filtered.length > 0) {
+          setSelectedMethod((prev) =>
+            filtered.some((m) => m.payment_method === prev) ? prev : filtered[0].payment_method
+          );
+        } else {
+          setSelectedMethod('');
         }
       })
-      .catch(() => {});
-  }, [isOpen, selectedPricing, voucherResult, user, selectedMethod]);
+      .catch(() => {
+        if (!cancelled) setPaymentMethods([]);
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoadingMethods(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, selectedPricing, selectedAmount, user]);
+
+  const categorizedMethods = useMemo(() => {
+    const qris: PaymentFeeItem[] = [];
+    const va: PaymentFeeItem[] = [];
+    const other: PaymentFeeItem[] = [];
+
+    for (const pm of paymentMethods) {
+      if (isQrisMethod(pm)) {
+        qris.push(pm);
+      } else if (isVaMethod(pm)) {
+        va.push(pm);
+      } else {
+        other.push(pm);
+      }
+    }
+
+    const groups: { key: 'qris' | 'va' | 'other'; label: string; items: PaymentFeeItem[] }[] = [];
+    if (qris.length > 0) groups.push({ key: 'qris', label: 'QRIS', items: qris });
+    if (va.length > 0) groups.push({ key: 'va', label: 'Virtual Account', items: va });
+    if (other.length > 0) groups.push({ key: 'other', label: 'E-Wallet & Others', items: other });
+    return groups;
+  }, [paymentMethods]);
 
   if (!isOpen) return null;
 
@@ -349,18 +422,94 @@ export const PlanUpgradeModal: React.FC = () => {
                   </button>
                 </div>
 
-                {paymentMethods.length > 0 && (
-                  <select
-                    value={selectedMethod}
-                    onChange={(e) => setSelectedMethod(e.target.value)}
-                    className="w-full rounded-lg border border-[#242E42] bg-[#0A0F1D] px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"
-                  >
-                    {paymentMethods.map((m) => (
-                      <option key={m.payment_method} value={m.payment_method}>
-                        {m.payment_name} (Fee: {m.total_fee})
-                      </option>
-                    ))}
-                  </select>
+                {/* Categorized Payment Methods List (QRIS only when amount < 100,000) */}
+                {selectedAmount > 0 && (
+                  <div className="space-y-3 pt-2 border-t border-[#242E42]">
+                    <div className="flex items-center justify-between gap-2">
+                      <label className="block text-xs font-semibold text-white">
+                        Payment Method
+                      </label>
+                      {selectedAmount < 100000 && (
+                        <span className="text-[11px] text-zinc-400">
+                          Payments under Rp 100.000 support QRIS
+                        </span>
+                      )}
+                    </div>
+
+                    {isLoadingMethods ? (
+                      <div className="py-3 flex items-center gap-2 text-xs text-zinc-400">
+                        <Loader2 className="h-4 w-4 animate-spin text-emerald-400" />
+                        <span>Loading payment methods...</span>
+                      </div>
+                    ) : categorizedMethods.length === 0 ? (
+                      <p className="text-xs text-zinc-400">No payment methods available.</p>
+                    ) : (
+                      <div className="space-y-3 max-h-56 overflow-y-auto pr-1">
+                        {categorizedMethods.map((group) => (
+                          <div key={group.key} className="space-y-1.5">
+                            <div className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+                              {group.label}
+                            </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
+                              {group.items.map((pm) => {
+                                const active = selectedMethod === pm.payment_method;
+                                const feeNum = Number(pm.total_fee || 0);
+                                return (
+                                  <button
+                                    key={pm.payment_method}
+                                    type="button"
+                                    onClick={() => setSelectedMethod(pm.payment_method)}
+                                    className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-2 ${
+                                      active
+                                        ? 'border-emerald-500 bg-emerald-500/15 ring-1 ring-emerald-500/30'
+                                        : 'border-[#242E42] bg-[#0A0F1D] hover:border-zinc-600'
+                                    }`}
+                                  >
+                                    <div className="flex items-center gap-2 min-w-0">
+                                      {pm.payment_image ? (
+                                        <img
+                                          src={pm.payment_image}
+                                          alt={pm.payment_name}
+                                          className="h-5 w-8 object-contain bg-white rounded px-0.5 shrink-0"
+                                        />
+                                      ) : group.key === 'qris' ? (
+                                        <QrCode className="h-4 w-4 text-emerald-400 shrink-0" />
+                                      ) : group.key === 'va' ? (
+                                        <Landmark className="h-4 w-4 text-emerald-400 shrink-0" />
+                                      ) : (
+                                        <Wallet className="h-4 w-4 text-emerald-400 shrink-0" />
+                                      )}
+                                      <div className="min-w-0">
+                                        <div className="text-xs font-semibold text-white truncate">
+                                          {pm.payment_name}
+                                        </div>
+                                        {feeNum > 0 && (
+                                          <div className="text-[10px] text-zinc-400 font-mono">
+                                            +Rp {feeNum.toLocaleString('id-ID')}
+                                          </div>
+                                        )}
+                                      </div>
+                                    </div>
+                                    <span
+                                      className={`h-4 w-4 rounded-full border flex items-center justify-center shrink-0 ${
+                                        active
+                                          ? 'border-emerald-400 bg-emerald-500/20'
+                                          : 'border-zinc-600'
+                                      }`}
+                                    >
+                                      {active && (
+                                        <span className="h-2 w-2 rounded-full bg-emerald-400" />
+                                      )}
+                                    </span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 )}
 
                 <button
