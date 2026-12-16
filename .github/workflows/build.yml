@@ -254,6 +254,9 @@ jobs:
             cp .env.example .env
           fi
 
+      - name: Disable Spotlight indexing (avoid hdiutil detach race)
+        run: sudo mdutil -a -i off || true
+
       - name: Build macOS
         uses: tss182/action-wails3-macos@v1.0.1
         with:
