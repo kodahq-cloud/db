@@ -290,10 +290,13 @@ jobs:
       - name: Build Linux & Package (.deb / .rpm)
         env:
           GOARCH: amd64
+          VERSION: ${{ needs.prepare-version.outputs.version }}
         run: |
           wails3 task linux:build
           wails3 task linux:generate:deb
           wails3 task linux:generate:rpm
+          mv "bin/koda-db.deb" "bin/koda-db_${VERSION}_linux_amd64.deb"
+          mv "bin/koda-db.rpm" "bin/koda-db-${VERSION}-1.x86_64.rpm"
 
       - name: Upload Linux Artifacts
         uses: actions/upload-artifact@v7.0.2
