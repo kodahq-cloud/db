@@ -1,5 +1,8 @@
 import { create } from 'zustand';
 import { authApi, KodaUser } from '../services/authApi';
+import { useConnectionStore } from './useConnectionStore';
+import { useWorkspaceSessionStore } from './useWorkspaceSessionStore';
+import { useSettingsStore } from './useSettingsStore';
 
 export type KeyStatus = 'unlocked' | 'needs_unlock' | 'needs_setup';
 export type AuthModalView = 'login' | 'register' | 'forgot-password';
@@ -23,6 +26,7 @@ interface AuthState {
   setSetupRecoveryCode: (code: string | null) => void;
   checkSession: () => Promise<KodaUser | null>;
   syncKeyStatus: (user?: KodaUser | null) => Promise<void>;
+  pullAndRefreshLocalState: () => Promise<void>;
   loginGuest: () => Promise<KodaUser | null>;
   logout: () => Promise<void>;
 
@@ -95,7 +99,16 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
     set({ keyStatus: 'unlocked' });
     // Auto-pull E2E encrypted DB configs once key is unlocked
-    authApi.pullConfig().catch(() => {});
+    get().pullAndRefreshLocalState().catch(() => {});
+  },
+
+  pullAndRefreshLocalState: async () => {
+    await authApi.pullConfig();
+    await Promise.allSettled([
+      useConnectionStore.getState().loadConnectionsAndFolders(),
+      useWorkspaceSessionStore.getState().loadWorkspaces(),
+      useSettingsStore.getState().reloadSettings(),
+    ]);
   },
 
   loginGuest: async () => {

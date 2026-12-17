@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   Sparkles,
   Settings as SettingsIcon,
@@ -26,6 +26,8 @@ import { WorkspaceSelector } from './WorkspaceSelector';
 import { HelpTab, useWorkbenchStore } from '../../stores/useWorkbenchStore';
 import { useSettingsStore } from '../../stores/useSettingsStore';
 import { useAuthStore } from '../../stores/useAuthStore';
+import { authApi } from '../../services/authApi';
+import { useI18n } from '../../utils/i18n';
 import {
   isUserProActive,
   isUserExpired,
@@ -72,6 +74,7 @@ export const WorkbenchHeader: React.FC<WorkbenchHeaderProps> = ({
   const [isMaximised, setIsMaximised] = useState(false);
   const [controlsOnLeft, setControlsOnLeft] = useState(() => detectControlsOnLeft(isMac));
   const [showUserDropdown, setShowUserDropdown] = useState(false);
+  const [isOnline, setIsOnline] = useState<boolean>(true);
   const userDropdownRef = useRef<HTMLDivElement>(null);
 
   const user = useAuthStore((s) => s.user);
@@ -79,12 +82,37 @@ export const WorkbenchHeader: React.FC<WorkbenchHeaderProps> = ({
   const openPlanModal = useAuthStore((s) => s.openPlanModal);
   const openInvoicesModal = useAuthStore((s) => s.openInvoicesModal);
   const logout = useAuthStore((s) => s.logout);
+  const { t } = useI18n();
 
   const isProActive = isUserProActive(user);
   const isExpiredUser = isUserExpired(user);
   const isFreeUser = !isProActive && !isExpiredUser;
   const daysRemaining = getSubscriptionDaysRemaining(user);
   const isExpiringSoon = daysRemaining !== null && daysRemaining <= 7;
+
+  const checkServerStatus = useCallback(async () => {
+    try {
+      const online = await authApi.checkServerStatus();
+      setIsOnline(Boolean(online));
+    } catch {
+      setIsOnline(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (user?.is_guest) {
+      setIsOnline(false);
+      return;
+    }
+    checkServerStatus();
+    const interval = setInterval(checkServerStatus, 5000);
+    const handleFocus = () => checkServerStatus();
+    window.addEventListener('focus', handleFocus);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('focus', handleFocus);
+    };
+  }, [checkServerStatus, user?.is_guest]);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -315,6 +343,36 @@ export const WorkbenchHeader: React.FC<WorkbenchHeaderProps> = ({
             </button>
           )}
 
+          {/* Server Online / Offline Status Indicator (left of user name) */}
+          {user?.is_guest ? (
+            <div
+              data-testid="status-guest"
+              className="flex items-center gap-1.5 px-2 py-0.5 sm:px-2.5 rounded-full bg-amber-500/10 border border-amber-500/25 text-amber-400 text-[11px] font-semibold tracking-wide select-none shrink-0"
+              title={t('topbar.guestMode', 'Guest Mode')}
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0" />
+              <span className="hidden md:inline">{t('topbar.guestMode', 'Guest Mode')}</span>
+            </div>
+          ) : isOnline ? (
+            <div
+              data-testid="status-online"
+              className="flex items-center gap-1.5 px-2 py-0.5 sm:px-2.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-[11px] font-semibold tracking-wide select-none shrink-0"
+              title="Connected to server"
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shrink-0" />
+              <span className="hidden md:inline">{t('topbar.online', 'Online')}</span>
+            </div>
+          ) : (
+            <div
+              data-testid="status-offline"
+              className="flex items-center gap-1.5 px-2 py-0.5 sm:px-2.5 rounded-full bg-rose-500/10 border border-rose-500/30 text-rose-400 text-[11px] font-semibold tracking-wide select-none animate-pulse shrink-0"
+              title="Offline - Server unreachable"
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-rose-400 shrink-0" />
+              <span className="hidden md:inline">{t('topbar.offline', 'Offline')}</span>
+            </div>
+          )}
+
           {/* User Profile Dropdown */}
           <div ref={userDropdownRef} className="relative shrink-0">
             <button
@@ -370,7 +428,7 @@ export const WorkbenchHeader: React.FC<WorkbenchHeaderProps> = ({
                   className="w-full flex items-center gap-2.5 px-3.5 py-2 text-zinc-200 hover:bg-white/[0.06] transition-colors text-left cursor-pointer"
                 >
                   <Receipt className="h-4 w-4 text-zinc-400" />
-                  <span>Invoices</span>
+                  <span>{t('header.invoices', 'Invoices')}</span>
                 </button>
 
                 <button
@@ -382,7 +440,7 @@ export const WorkbenchHeader: React.FC<WorkbenchHeaderProps> = ({
                   className="w-full flex items-center gap-2.5 px-3.5 py-2 text-zinc-200 hover:bg-white/[0.06] transition-colors text-left cursor-pointer"
                 >
                   <SettingsIcon className="h-4 w-4 text-zinc-400" />
-                  <span>Settings</span>
+                  <span>{t('header.settings', 'Settings')}</span>
                   {updateInfo?.hasUpdate && (
                     <span className="ml-auto h-1.5 w-1.5 rounded-full bg-emerald-400" />
                   )}
@@ -397,7 +455,7 @@ export const WorkbenchHeader: React.FC<WorkbenchHeaderProps> = ({
                   className="w-full flex items-center gap-2.5 px-3.5 py-2 text-zinc-200 hover:bg-white/[0.06] transition-colors text-left cursor-pointer"
                 >
                   <HelpCircle className="h-4 w-4 text-zinc-400" />
-                  <span>Help</span>
+                  <span>{t('header.help', 'Help')}</span>
                 </button>
 
                 <div className="border-t border-[#242E42] my-1" />
@@ -412,7 +470,7 @@ export const WorkbenchHeader: React.FC<WorkbenchHeaderProps> = ({
                     className="w-full flex items-center gap-2.5 px-3.5 py-2 text-emerald-400 hover:bg-emerald-500/10 transition-colors text-left cursor-pointer font-medium"
                   >
                     <LogIn className="h-4 w-4" />
-                    <span>Sign In / Sync Account</span>
+                    <span>{t('header.signInSync', 'Sign In / Sync Account')}</span>
                   </button>
                 ) : (
                   <button
@@ -424,7 +482,7 @@ export const WorkbenchHeader: React.FC<WorkbenchHeaderProps> = ({
                     className="w-full flex items-center gap-2.5 px-3.5 py-2 text-rose-400 hover:bg-rose-500/10 transition-colors text-left cursor-pointer"
                   >
                     <LogOut className="h-4 w-4" />
-                    <span>Logout</span>
+                    <span>{t('header.logout', 'Logout')}</span>
                   </button>
                 )}
               </div>

@@ -85,8 +85,6 @@ github.com/klauspost/compress v1.20.4 h1:dD0v/bvxtjCBqQu6sx1TNWkalEY5lNTIe+HY9w8
 github.com/klauspost/compress v1.20.4/go.mod h1:LUdAzn7YLVvxLpc7y3V1m40wESHTgc1422pwwBSKYuI=
 github.com/klauspost/cpuid/v2 v2.4.0 h1:S6Hrbc7+ywsr0r+RLapfGBHfyefhCTwEh3A0tV913Dw=
 github.com/klauspost/cpuid/v2 v2.4.0/go.mod h1:19jmZ9mjzoF//ddRSUsv0zfBTJWh3QJh9FNxZTMrGxU=
-github.com/kodahq-cloud/proto v0.0.0-20261216125640-f5a092c4feea h1:JZNfr2jwHwnNkRISNzDuVAyu99CKDpSK4rgA7OFksWY=
-github.com/kodahq-cloud/proto v0.0.0-20261216125640-f5a092c4feea/go.mod h1:DruWbI0HYzzOI7O9Ga+RlQvc8CUB5OecDYSeJBuQ6VQ=
 github.com/kodahq-cloud/proto v0.0.1 h1:KBXioS7tZofDzNINl4BRs7G9yKZ5eZszYoqKPQjBz4w=
 github.com/kodahq-cloud/proto v0.0.1/go.mod h1:DruWbI0HYzzOI7O9Ga+RlQvc8CUB5OecDYSeJBuQ6VQ=
 github.com/kr/pretty v0.3.1 h1:flRD4NNwYAUpkphVc1HcthR4KEIFJ65n8Mw5qdRn3LE=

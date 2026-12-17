@@ -74,6 +74,7 @@ type PlanPricing struct {
 type Plan struct {
 	ID            string        `json:"id"`
 	Product       string        `json:"product,omitempty"`
+	Products      []string      `json:"products,omitempty"`
 	Name          string        `json:"name"`
 	Type          string        `json:"type"`
 	MinSeats      int           `json:"min_seats"`
@@ -90,9 +91,10 @@ type Invoice struct {
 	WorkspaceID    string  `json:"workspace_id"`
 	PlanID         string  `json:"plan_id,omitempty"`
 	PlanPricingID  string  `json:"plan_pricing_id,omitempty"`
-	BillingPeriod  string  `json:"billing_period,omitempty"`
-	Product        string  `json:"product,omitempty"`
-	Type           string  `json:"type"`
+	BillingPeriod  string   `json:"billing_period,omitempty"`
+	Product        string   `json:"product,omitempty"`
+	Products       []string `json:"products,omitempty"`
+	Type           string   `json:"type"`
 	Seats          int     `json:"seats"`
 	Price          float64 `json:"price"`
 	TotalAmount    float64 `json:"total_amount"`
@@ -115,12 +117,18 @@ type InvoiceListResponse struct {
 	Limit    int        `json:"limit"`
 }
 
-// PaymentFeeItem represents a payment method channel returned by Duitku.
+// PaymentFeeItem represents a normalized payment method channel across any payment gateway.
 type PaymentFeeItem struct {
-	PaymentMethod string `json:"payment_method"`
-	PaymentName   string `json:"payment_name"`
-	PaymentImage  string `json:"payment_image"`
-	TotalFee      string `json:"total_fee"`
+	Provider       string `json:"provider,omitempty"`
+	PaymentMethod  string `json:"payment_method"`
+	PaymentName    string `json:"payment_name"`
+	PaymentImage   string `json:"payment_image"`
+	TotalFee       string `json:"total_fee"`
+	GroupID        string `json:"group_id,omitempty"`
+	GroupName      string `json:"group_name,omitempty"`
+	GroupSortOrder int    `json:"group_sort_order,omitempty"`
+	SortOrder      int    `json:"sort_order,omitempty"`
+	MinAmount      int64  `json:"min_amount,omitempty"`
 }
 
 // PaymentTransactionResponse represents the result of initiating a payment.
@@ -157,4 +165,29 @@ type VoucherValidation struct {
 	DiscountAmount float64 `json:"discount_amount"`
 	FinalAmount    float64 `json:"final_amount"`
 	TrialDays      int     `json:"trial_days,omitempty"`
+}
+
+// UserSession represents an active device session for the user (max 3 per account).
+type UserSession struct {
+	ID           string `json:"id"`
+	DeviceName   string `json:"device_name"`
+	IPAddress    string `json:"ip_address"`
+	UserAgent    string `json:"user_agent"`
+	IsCurrent    bool   `json:"is_current"`
+	CreatedAt    string `json:"created_at"`
+	LastActiveAt string `json:"last_active_at"`
+}
+
+// OAuthIdentity represents a linked OAuth login provider (e.g., google, github).
+type OAuthIdentity struct {
+	Provider         string `json:"provider"`
+	ProviderEmail    string `json:"provider_email,omitempty"`
+	ProviderUsername string `json:"provider_username,omitempty"`
+	CreatedAt        string `json:"created_at,omitempty"`
+}
+
+// LinkedIdentitiesResult holds the user's linked OAuth providers and whether a password is set.
+type LinkedIdentitiesResult struct {
+	Identities  []OAuthIdentity `json:"identities"`
+	HasPassword bool            `json:"has_password"`
 }

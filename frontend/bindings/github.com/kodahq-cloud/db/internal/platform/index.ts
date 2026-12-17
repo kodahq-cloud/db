@@ -6,11 +6,15 @@ export type {
     AuthTokens,
     DeviceApprovalInfo,
     Invoice,
+    InvoiceListResponse,
+    LinkedIdentitiesResult,
+    OAuthIdentity,
     PaymentFeeItem,
     PaymentStatusResponse,
     PaymentTransactionResponse,
     Plan,
     PlanPricing,
     User,
+    UserSession,
     VoucherValidation
 } from "./models.js";

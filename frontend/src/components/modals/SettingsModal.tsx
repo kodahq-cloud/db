@@ -36,13 +36,31 @@ import {
   Bot,
   Eye,
   EyeOff,
+  Globe,
+  Monitor,
+  Laptop,
+  Smartphone,
+  Terminal,
+  LogOut,
+  ChevronDown,
+  LogIn,
+  Cloud,
+  User as UserIcon,
+  Crown,
 } from 'lucide-react';
 import { useSettingsStore, type AiProvider } from '../../stores/useSettingsStore';
 import { AI_PROVIDER_DEFAULTS, sendAiChatMessage } from '../../utils/aiClient';
 import { useConnectionStore } from '../../stores/useConnectionStore';
 import { useUpdateStore } from '../../stores/useUpdateStore';
 import { useAuthStore } from '../../stores/useAuthStore';
-import { authApi } from '../../services/authApi';
+import { authApi, type UserSession } from '../../services/authApi';
+import { useI18n, SUPPORTED_LANGUAGES, type Language } from '../../utils/i18n';
+import { AccountSecurityPanel } from './AccountSecurityPanel';
+import {
+  isUserProActive,
+  isUserExpired,
+  getSubscriptionDaysRemaining,
+} from '../../utils/plan';
 import { useWorkbenchStore } from '../../stores/useWorkbenchStore';
 import { alertSuccess, alertError, alertWarning } from '../../stores/useAlertStore';
 import { COPY_FORMAT_LABELS, COPY_FORMAT_OPTIONS } from '../grid/CopyFormatSelector';
@@ -154,6 +172,243 @@ export const SettingsModal: React.FC = () => {
   } | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const hasAutoCheckedThisOpenRef = useRef<boolean>(false);
+
+  const setAuthUser = useAuthStore((s) => s.setUser);
+  const openAuthModal = useAuthStore((s) => s.openAuthModal);
+  const openPlanModal = useAuthStore((s) => s.openPlanModal);
+  const { language, setLanguage, t } = useI18n();
+
+  const [showLangDropdown, setShowLangDropdown] = useState(false);
+  const langDropdownRef = useRef<HTMLDivElement | null>(null);
+  const [savingLanguage, setSavingLanguage] = useState(false);
+
+  const [sessions, setSessions] = useState<UserSession[]>([]);
+  const [isLoadingSessions, setIsLoadingSessions] = useState(false);
+  const [sessionsError, setSessionsError] = useState<string | null>(null);
+  const [revokingSessionId, setRevokingSessionId] = useState<string | null>(null);
+  const [isRevokingAll, setIsRevokingAll] = useState(false);
+
+  const isSignedInAccount = Boolean(authUser && !authUser.is_guest);
+
+  const fetchSessions = async () => {
+    if (!isSignedInAccount) {
+      setSessions([]);
+      return;
+    }
+    setIsLoadingSessions(true);
+    setSessionsError(null);
+    try {
+      const list = await authApi.listSessions();
+      setSessions(list || []);
+    } catch (err: any) {
+      setSessionsError(err?.message || 'Failed to load active sessions.');
+    } finally {
+      setIsLoadingSessions(false);
+    }
+  };
+
+  useEffect(() => {
+    if (isSettingsOpen && activeSettingsTab === 'sessions' && isSignedInAccount) {
+      fetchSessions();
+    }
+  }, [isSettingsOpen, activeSettingsTab, isSignedInAccount]);
+
+  useEffect(() => {
+    if (isSettingsOpen && isSignedInAccount && sessions.length === 0 && !isLoadingSessions) {
+      fetchSessions();
+    }
+  }, [isSettingsOpen, isSignedInAccount]);
+
+  useEffect(() => {
+    const handleLangClickOutside = (e: MouseEvent) => {
+      if (langDropdownRef.current && !langDropdownRef.current.contains(e.target as Node)) {
+        setShowLangDropdown(false);
+      }
+    };
+    document.addEventListener('mousedown', handleLangClickOutside);
+    return () => document.removeEventListener('mousedown', handleLangClickOutside);
+  }, []);
+
+  const handleSelectLanguage = async (selectedLang: Language) => {
+    setLanguage(selectedLang);
+    setShowLangDropdown(false);
+    if (!isSignedInAccount) {
+      alertSuccess(t('settings.languageSaved', 'Language preference saved.'));
+      return;
+    }
+    setSavingLanguage(true);
+    try {
+      const updated = await authApi.updateProfile(
+        authUser?.name || '',
+        authUser?.timezone || '',
+        selectedLang,
+        theme
+      );
+      if (updated) {
+        setAuthUser(updated);
+      }
+      alertSuccess(t('settings.languageSaved', 'Language preference saved.'));
+    } catch (err: any) {
+      alertWarning(err?.message || 'Saved locally; failed to sync language to account.');
+    } finally {
+      setSavingLanguage(false);
+    }
+  };
+
+  const handleRevokeSession = async (sessionId: string) => {
+    if (!window.confirm(t('settings.confirmSignOutSession', 'Are you sure you want to sign out this session?'))) {
+      return;
+    }
+    setRevokingSessionId(sessionId);
+    try {
+      await authApi.revokeSession(sessionId);
+      await fetchSessions();
+      alertSuccess('Session signed out.');
+    } catch (err: any) {
+      alertError(err?.message || 'Failed to sign out session.');
+    } finally {
+      setRevokingSessionId(null);
+    }
+  };
+
+  const handleRevokeAllOther = async () => {
+    if (!window.confirm(t('settings.confirmSignOutAllOther', 'Are you sure you want to sign out all other devices?'))) {
+      return;
+    }
+    setIsRevokingAll(true);
+    try {
+      await authApi.revokeAllOtherSessions();
+      await fetchSessions();
+      alertSuccess('Signed out all other devices.');
+    } catch (err: any) {
+      alertError(err?.message || 'Failed to sign out other devices.');
+    } finally {
+      setIsRevokingAll(false);
+    }
+  };
+
+  // Users tab state (Profile, Email OTP, Password)
+  const [profileName, setProfileName] = useState(authUser?.name || '');
+  const [isSavingName, setIsSavingName] = useState(false);
+  const [nameMessage, setNameMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  const [isEditingEmail, setIsEditingEmail] = useState(false);
+  const [newEmail, setNewEmail] = useState('');
+  const [otpSent, setOtpSent] = useState(false);
+  const [otpCode, setOtpCode] = useState('');
+  const [isSendingOtp, setIsSendingOtp] = useState(false);
+  const [isVerifyingEmail, setIsVerifyingEmail] = useState(false);
+  const [emailMessage, setEmailMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  const [oldPassword, setOldPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showOldPass, setShowOldPass] = useState(false);
+  const [showNewPass, setShowNewPass] = useState(false);
+  const [showConfirmPass, setShowConfirmPass] = useState(false);
+  const [isUpdatingPassword, setIsUpdatingPassword] = useState(false);
+  const [passwordMessage, setPasswordMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  useEffect(() => {
+    setProfileName(authUser?.name || '');
+  }, [authUser?.name]);
+
+  const handleSaveName = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!profileName.trim() || !isSignedInAccount) return;
+    setIsSavingName(true);
+    setNameMessage(null);
+    try {
+      const updated = await authApi.updateProfile(
+        profileName.trim(),
+        authUser?.timezone || '',
+        language || authUser?.language || 'en',
+        theme
+      );
+      if (updated) {
+        setAuthUser(updated);
+      }
+      setNameMessage({ type: 'success', text: 'Display name updated successfully.' });
+    } catch (err: any) {
+      setNameMessage({ type: 'error', text: err?.message || 'Failed to update display name.' });
+    } finally {
+      setIsSavingName(false);
+    }
+  };
+
+  const handleRequestEmailOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newEmail.trim()) return;
+    setIsSendingOtp(true);
+    setEmailMessage(null);
+    try {
+      await authApi.requestChangeEmail(newEmail.trim());
+      setOtpSent(true);
+      setEmailMessage({ type: 'success', text: 'Verification OTP sent to your new email.' });
+    } catch (err: any) {
+      setEmailMessage({ type: 'error', text: err?.message || 'Failed to send verification OTP.' });
+    } finally {
+      setIsSendingOtp(false);
+    }
+  };
+
+  const handleVerifyEmailChange = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newEmail.trim() || otpCode.trim().length !== 6) return;
+    setIsVerifyingEmail(true);
+    setEmailMessage(null);
+    try {
+      const updated = await authApi.verifyChangeEmail(newEmail.trim(), otpCode.trim());
+      if (updated) {
+        setAuthUser(updated);
+      }
+      setIsEditingEmail(false);
+      setOtpSent(false);
+      setNewEmail('');
+      setOtpCode('');
+      setEmailMessage({ type: 'success', text: 'Email address updated and verified.' });
+    } catch (err: any) {
+      setEmailMessage({ type: 'error', text: err?.message || 'Invalid or expired OTP code.' });
+    } finally {
+      setIsVerifyingEmail(false);
+    }
+  };
+
+  const handleUpdatePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (newPassword !== confirmPassword) {
+      setPasswordMessage({ type: 'error', text: 'New passwords do not match.' });
+      return;
+    }
+    if (newPassword.length < 8) {
+      setPasswordMessage({ type: 'error', text: 'Password must be at least 8 characters.' });
+      return;
+    }
+    setIsUpdatingPassword(true);
+    setPasswordMessage(null);
+    try {
+      await authApi.changePassword(oldPassword, newPassword);
+      setOldPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      setPasswordMessage({ type: 'success', text: 'Password updated successfully.' });
+    } catch (err: any) {
+      setPasswordMessage({ type: 'error', text: err?.message || 'Failed to update password.' });
+    } finally {
+      setIsUpdatingPassword(false);
+    }
+  };
+
+  const isProActive = isUserProActive(authUser);
+  const isProExpired = isUserExpired(authUser);
+  const daysRemaining = getSubscriptionDaysRemaining(authUser);
+  const formattedSubscriptionEnd = (() => {
+    const raw = authUser?.db_subscription_end_at || authUser?.subscription_end_at;
+    if (!raw) return null;
+    const d = new Date(raw);
+    if (Number.isNaN(d.getTime())) return raw;
+    return d.toLocaleDateString();
+  })();
 
   // Sync custom input with active defaultPageSize
   useEffect(() => {
@@ -396,7 +651,7 @@ export const SettingsModal: React.FC = () => {
             </div>
             <div>
               <h2 className="text-sm font-semibold text-zinc-100 flex items-center gap-2">
-                Settings & Preferences
+                {t('settings.title', 'Settings & Preferences')}
               </h2>
               <p className="text-[11px] text-zinc-400">
                 Configure theme appearance, data grid display, SQL editor, and preferences
@@ -429,7 +684,7 @@ export const SettingsModal: React.FC = () => {
               }`}
             >
               <Palette className="h-4 w-4" />
-              <span>Appearance</span>
+              <span>{t('settings.appearance', 'Appearance')}</span>
             </button>
 
             <button
@@ -441,7 +696,7 @@ export const SettingsModal: React.FC = () => {
               }`}
             >
               <Table className="h-4 w-4" />
-              <span>Data Grid & Query</span>
+              <span>{t('settings.datagrid', 'Data Grid & Query')}</span>
             </button>
 
             <button
@@ -453,7 +708,7 @@ export const SettingsModal: React.FC = () => {
               }`}
             >
               <FileCode className="h-4 w-4" />
-              <span>SQL Worksheet</span>
+              <span>{t('settings.editor', 'SQL Worksheet')}</span>
             </button>
 
             <button
@@ -465,7 +720,56 @@ export const SettingsModal: React.FC = () => {
               }`}
             >
               <Bot className="h-4 w-4" />
-              <span>AI Assistant</span>
+              <span>{t('settings.ai', 'AI Assistant')}</span>
+            </button>
+
+            <button
+              onClick={() => setActiveSettingsTab('sessions')}
+              className={`flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-xs font-medium transition-colors text-left cursor-pointer ${
+                activeSettingsTab === 'sessions'
+                  ? 'bg-blue-600 text-white shadow-xs'
+                  : 'text-zinc-400 hover:text-zinc-200 hover:bg-[#20222b]'
+              }`}
+            >
+              <span className="flex items-center gap-2.5">
+                <Monitor className="h-4 w-4 shrink-0" />
+                <span>{t('settings.sessions', 'Sessions')}</span>
+              </span>
+              {isSignedInAccount && sessions.length > 0 && (
+                <span
+                  className={`px-1.5 py-0.5 rounded-full text-[10px] font-mono font-semibold border ${
+                    activeSettingsTab === 'sessions'
+                      ? 'bg-white/20 border-white/30 text-white'
+                      : 'bg-blue-500/15 border-blue-500/30 text-blue-300'
+                  }`}
+                >
+                  {sessions.length}/3
+                </span>
+              )}
+            </button>
+
+            <button
+              onClick={() => setActiveSettingsTab('users')}
+              className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-colors text-left cursor-pointer ${
+                activeSettingsTab === 'users'
+                  ? 'bg-blue-600 text-white shadow-xs'
+                  : 'text-zinc-400 hover:text-zinc-200 hover:bg-[#20222b]'
+              }`}
+            >
+              <UserIcon className="h-4 w-4" />
+              <span>{t('settings.users', 'Users')}</span>
+            </button>
+
+            <button
+              onClick={() => setActiveSettingsTab('sync')}
+              className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-colors text-left cursor-pointer ${
+                activeSettingsTab === 'sync'
+                  ? 'bg-blue-600 text-white shadow-xs'
+                  : 'text-zinc-400 hover:text-zinc-200 hover:bg-[#20222b]'
+              }`}
+            >
+              <Cloud className="h-4 w-4" />
+              <span>{t('settings.sync', 'Sync')}</span>
             </button>
 
             <button
@@ -477,7 +781,7 @@ export const SettingsModal: React.FC = () => {
               }`}
             >
               <ArrowDownUp className="h-4 w-4" />
-              <span>Import & Export</span>
+              <span>{t('settings.backup', 'Import & Export')}</span>
             </button>
 
             <button
@@ -495,7 +799,7 @@ export const SettingsModal: React.FC = () => {
             >
               <span className="flex items-center gap-2.5">
                 <Info className="h-4 w-4 shrink-0" />
-                <span>Version</span>
+                <span>{t('settings.version', 'Version')}</span>
               </span>
               {updateInfo?.hasUpdate && (
                 <span
@@ -644,12 +948,352 @@ export const SettingsModal: React.FC = () => {
                   </div>
                 </div>
 
+                {/* Language & Region Selection */}
+                <div className="p-4 rounded-xl bg-[#1e2027] border border-[#2b2e3a] space-y-3">
+                  <div>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="text-xs font-semibold text-zinc-200 uppercase tracking-wider">
+                        {t('settings.languageTitle', 'Language & Region')}
+                      </label>
+                      {savingLanguage && (
+                        <span className="text-[10px] text-blue-400 flex items-center gap-1">
+                          <Loader2 className="h-3 w-3 animate-spin" />
+                          {t('common.saving', 'Saving...')}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[11px] text-zinc-400">
+                      {t('settings.languageDesc', 'Select your preferred display language for the Koda DB interface.')}
+                    </p>
+                  </div>
+
+                  <div ref={langDropdownRef} className="relative max-w-sm">
+                    {(() => {
+                      const activeLang =
+                        SUPPORTED_LANGUAGES.find((l) => l.code === language) || SUPPORTED_LANGUAGES[0];
+                      return (
+                        <button
+                          type="button"
+                          data-testid="language-dropdown-btn"
+                          aria-haspopup="listbox"
+                          aria-expanded={showLangDropdown}
+                          onClick={() => setShowLangDropdown((prev) => !prev)}
+                          className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[#14151a] hover:bg-[#1a1c24] border border-[#2e3240] focus:border-blue-500 text-xs text-zinc-100 transition-colors cursor-pointer"
+                        >
+                          <div className="flex items-center gap-2 min-w-0">
+                            <Globe className="h-4 w-4 text-zinc-400 shrink-0" />
+                            <span className="font-semibold truncate">{activeLang.nativeName}</span>
+                            <span className="text-[11px] text-zinc-400 font-mono shrink-0">
+                              {activeLang.name} ({activeLang.code.toUpperCase()})
+                            </span>
+                          </div>
+                          <ChevronDown
+                            className={`h-4 w-4 text-zinc-400 shrink-0 transition-transform ${
+                              showLangDropdown ? 'rotate-180' : ''
+                            }`}
+                          />
+                        </button>
+                      );
+                    })()}
+
+                    {showLangDropdown && (
+                      <div
+                        role="listbox"
+                        className="absolute left-0 right-0 top-full mt-1.5 bg-[#1b1d24] border border-[#2e3240] rounded-xl shadow-2xl z-50 py-1 max-h-60 overflow-y-auto"
+                      >
+                        {SUPPORTED_LANGUAGES.map((lang) => {
+                          const isSelected = language === lang.code;
+                          return (
+                            <button
+                              key={lang.code}
+                              type="button"
+                              role="option"
+                              aria-selected={isSelected}
+                              onClick={() => handleSelectLanguage(lang.code)}
+                              className={`w-full flex items-center justify-between gap-2 px-3 py-2 text-xs text-left transition-colors cursor-pointer ${
+                                isSelected
+                                  ? 'bg-blue-600/20 text-blue-300 font-semibold'
+                                  : 'text-zinc-200 hover:bg-[#252834]'
+                              }`}
+                            >
+                              <div className="flex items-center gap-2 min-w-0">
+                                <span className="truncate">{lang.nativeName}</span>
+                                <span className="text-[10px] text-zinc-400 font-mono shrink-0">
+                                  {lang.name} ({lang.code.toUpperCase()})
+                                </span>
+                              </div>
+                              {isSelected && <Check className="h-3.5 w-3.5 text-blue-400 shrink-0" />}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
                 <div className="rounded-lg bg-blue-950/20 border border-blue-900/30 p-3 text-[11px] text-blue-300/90 leading-relaxed flex items-start gap-2">
                   <Sparkles className="h-4 w-4 text-blue-400 shrink-0 mt-0.5" />
                   <span>
                     Your theme preference is saved automatically and persists across sessions.
                   </span>
                 </div>
+              </div>
+            )}
+
+            {/* Sessions Tab (Max 3 concurrent sessions per account) */}
+            {activeSettingsTab === 'sessions' && (
+              <div className="space-y-5">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <h3 className="text-sm font-semibold text-zinc-100">
+                      {t('settings.sessionsTitle', 'Active Sessions')}
+                    </h3>
+                    <p className="text-[11px] text-zinc-400 mt-0.5">
+                      {t(
+                        'settings.sessionsSubDesc',
+                        'Manage signed-in devices. Koda DB enforces a maximum of 3 concurrent sessions per account.'
+                      )}
+                    </p>
+                  </div>
+
+                  {isSignedInAccount && (
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={fetchSessions}
+                        disabled={isLoadingSessions}
+                        className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#2e3240] bg-[#1e2027] hover:bg-[#252834] text-zinc-200 text-[11px] font-medium transition-colors cursor-pointer disabled:opacity-50"
+                      >
+                        <RefreshCw className={`h-3.5 w-3.5 ${isLoadingSessions ? 'animate-spin' : ''}`} />
+                        <span>{t('common.refresh', 'Refresh')}</span>
+                      </button>
+
+                      {sessions.filter((s) => !s.is_current).length > 0 && (
+                        <button
+                          type="button"
+                          onClick={handleRevokeAllOther}
+                          disabled={isRevokingAll}
+                          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 text-[11px] font-semibold transition-colors cursor-pointer disabled:opacity-50"
+                        >
+                          <LogOut className="h-3.5 w-3.5" />
+                          <span>
+                            {isRevokingAll
+                              ? t('settings.signingOut', 'Signing out...')
+                              : t('settings.signOutAllOther', 'Sign Out All Other Devices')}
+                          </span>
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                {!isSignedInAccount ? (
+                  <div className="p-6 rounded-xl bg-[#1e2027] border border-[#2b2e3a] text-center space-y-3">
+                    <div className="w-10 h-10 mx-auto rounded-xl bg-blue-500/10 border border-blue-500/25 flex items-center justify-center text-blue-400">
+                      <Monitor className="h-5 w-5" />
+                    </div>
+                    <p className="text-xs text-zinc-300 max-w-md mx-auto leading-relaxed">
+                      {t(
+                        'settings.sessionsSignInRequired',
+                        'Sign in to your Koda account to view and manage active device sessions (max 3 per account).'
+                      )}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        closeSettings();
+                        openAuthModal('login');
+                      }}
+                      className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold transition-colors cursor-pointer"
+                    >
+                      <LogIn className="h-3.5 w-3.5" />
+                      <span>{t('settings.signInButton', 'Sign In')}</span>
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    {/* 3-Session Slot Capacity Card */}
+                    <div className="p-4 rounded-xl bg-[#1e2027] border border-[#2b2e3a] space-y-3">
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-semibold text-zinc-200">
+                            {t('settings.sessionsSlotsUsed', 'Active Slots')}
+                          </span>
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-blue-500/15 text-blue-300 border border-blue-500/30">
+                            {Math.min(sessions.length, 3)} / 3
+                          </span>
+                        </div>
+                        <span className="text-[10px] text-zinc-400">
+                          {t(
+                            'settings.sessionsLimitHint',
+                            'When you sign in on a 4th device, the oldest active session is automatically signed out.'
+                          )}
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        {[0, 1, 2].map((slotIdx) => {
+                          const slotSession = sessions[slotIdx];
+                          const isOccupied = Boolean(slotSession);
+                          const isCurrent = Boolean(slotSession?.is_current);
+                          return (
+                            <div
+                              key={slotIdx}
+                              className={`p-3 rounded-lg border flex items-center gap-2.5 ${
+                                isCurrent
+                                  ? 'bg-blue-600/10 border-blue-500/40'
+                                  : isOccupied
+                                  ? 'bg-[#14151a] border-[#2e3240]'
+                                  : 'bg-[#14151a]/50 border-dashed border-[#2b2e3a]'
+                              }`}
+                            >
+                              <div
+                                className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
+                                  isCurrent
+                                    ? 'bg-blue-600 text-white'
+                                    : isOccupied
+                                    ? 'bg-[#252834] text-zinc-300'
+                                    : 'bg-[#1b1d24] text-zinc-600'
+                                }`}
+                              >
+                                <Monitor className="h-3.5 w-3.5" />
+                              </div>
+                              <div className="min-w-0">
+                                <p className="text-[11px] font-semibold text-zinc-200 truncate">
+                                  {isOccupied
+                                    ? slotSession.device_name || `Session ${slotIdx + 1}`
+                                    : t('settings.slotAvailable', 'Slot {n} Available').replace(
+                                        '{n}',
+                                        String(slotIdx + 1)
+                                      )}
+                                </p>
+                                <p className="text-[10px] font-mono text-zinc-400 truncate">
+                                  {isOccupied
+                                    ? isCurrent
+                                      ? t('settings.currentSession', 'Current Session')
+                                      : t('settings.activeSession', 'Active Session')
+                                    : t('settings.slotUnused', 'Unused')}
+                                </p>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {sessionsError && (
+                      <div className="p-3 rounded-xl text-xs bg-rose-500/10 text-rose-300 border border-rose-500/25 flex items-center gap-2">
+                        <AlertCircle className="h-4 w-4 shrink-0" />
+                        <span>{sessionsError}</span>
+                      </div>
+                    )}
+
+                    {/* Connected Devices List */}
+                    <div className="space-y-2.5">
+                      <h4 className="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider px-0.5">
+                        {t('settings.connectedDevices', 'Connected Devices')} ({sessions.length})
+                      </h4>
+
+                      {isLoadingSessions && sessions.length === 0 ? (
+                        <div className="p-8 rounded-xl bg-[#1e2027] border border-[#2b2e3a] text-center space-y-2">
+                          <Loader2 className="h-6 w-6 mx-auto text-blue-400 animate-spin" />
+                          <p className="text-xs text-zinc-400">
+                            {t('settings.loadingSessions', 'Loading active sessions...')}
+                          </p>
+                        </div>
+                      ) : sessions.length === 0 ? (
+                        <div className="p-8 rounded-xl bg-[#1e2027] border border-[#2b2e3a] text-center space-y-2">
+                          <Monitor className="h-7 w-7 mx-auto text-zinc-500" />
+                          <p className="text-xs text-zinc-400">
+                            {t('settings.noSessions', 'No active sessions found')}
+                          </p>
+                        </div>
+                      ) : (
+                        sessions.map((sess) => {
+                          const isRevoking = revokingSessionId === sess.id;
+                          const deviceLower = (sess.device_name || '').toLowerCase();
+                          const DeviceIcon =
+                            deviceLower.includes('mac') ||
+                            deviceLower.includes('darwin') ||
+                            deviceLower.includes('laptop')
+                              ? Laptop
+                              : deviceLower.includes('linux')
+                              ? Terminal
+                              : deviceLower.includes('phone') ||
+                                deviceLower.includes('android') ||
+                                deviceLower.includes('ios') ||
+                                deviceLower.includes('iphone')
+                              ? Smartphone
+                              : Monitor;
+
+                          return (
+                            <div
+                              key={sess.id}
+                              className={`p-3.5 rounded-xl border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                                sess.is_current
+                                  ? 'bg-[#1e2027] border-blue-500/40 ring-1 ring-blue-500/20'
+                                  : 'bg-[#1e2027] border-[#2b2e3a] hover:border-[#3b4052]'
+                              }`}
+                            >
+                              <div className="flex items-start sm:items-center gap-3 min-w-0">
+                                <div
+                                  className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
+                                    sess.is_current
+                                      ? 'bg-blue-500/15 text-blue-400 border border-blue-500/25'
+                                      : 'bg-[#14151a] text-zinc-400 border border-[#2b2e3a]'
+                                  }`}
+                                >
+                                  <DeviceIcon className="h-4 w-4" />
+                                </div>
+
+                                <div className="min-w-0 space-y-1">
+                                  <div className="flex items-center gap-2 flex-wrap">
+                                    <span className="text-xs font-semibold text-zinc-100">
+                                      {sess.device_name || 'Desktop Client'}
+                                    </span>
+                                    {sess.is_current && (
+                                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/25">
+                                        <CheckCircle2 className="h-3 w-3" />
+                                        {t('settings.currentDevice', 'Current Device')}
+                                      </span>
+                                    )}
+                                  </div>
+
+                                  <div className="flex items-center gap-3 text-[11px] text-zinc-400 font-mono flex-wrap">
+                                    {sess.ip_address && <span>IP: {sess.ip_address}</span>}
+                                    {sess.last_active_at && (
+                                      <span className="flex items-center gap-1">
+                                        <Clock className="h-3 w-3" />
+                                        {t('settings.lastActive', 'Last Active')}:{' '}
+                                        {new Date(sess.last_active_at).toLocaleString()}
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
+                              </div>
+
+                              {!sess.is_current && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleRevokeSession(sess.id)}
+                                  disabled={isRevoking}
+                                  className="px-3 py-1.5 rounded-lg border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 text-[11px] font-semibold flex items-center gap-1.5 transition-colors cursor-pointer self-end sm:self-center shrink-0 disabled:opacity-50"
+                                >
+                                  <LogOut className="h-3.5 w-3.5" />
+                                  <span>
+                                    {isRevoking
+                                      ? t('settings.signingOut', 'Signing out...')
+                                      : t('settings.signOutSession', 'Sign Out')}
+                                  </span>
+                                </button>
+                              )}
+                            </div>
+                          );
+                        })
+                      )}
+                    </div>
+                  </>
+                )}
               </div>
             )}
 
@@ -1439,8 +2083,396 @@ export const SettingsModal: React.FC = () => {
               </div>
             )}
 
-            {/* Import & Export Tab */}
-            {activeSettingsTab === 'backup' && (
+            {/* Users Tab (Profile, Plan, Email OTP, Password, Google/GitHub OAuth, Recovery Code) */}
+            {activeSettingsTab === 'users' && (
+              <div className="space-y-5">
+                <div>
+                  <h3 className="text-sm font-semibold text-zinc-100">User Profile &amp; Account</h3>
+                  <p className="text-[11px] text-zinc-400 mt-0.5">
+                    Manage your account profile name, email address, linked Google/GitHub login, and security credentials.
+                  </p>
+                </div>
+
+                {!isSignedInAccount ? (
+                  <div className="p-6 rounded-xl bg-[#1e2027] border border-[#2b2e3a] text-center space-y-3">
+                    <div className="w-10 h-10 mx-auto rounded-xl bg-blue-500/10 border border-blue-500/25 flex items-center justify-center text-blue-400">
+                      <UserIcon className="h-5 w-5" />
+                    </div>
+                    <p className="text-xs text-zinc-300 max-w-md mx-auto leading-relaxed">
+                      Sign in with Email, Google, or GitHub to manage your profile, connected login methods, and E2EE recovery code.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        closeSettings();
+                        openAuthModal('login');
+                      }}
+                      className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold transition-colors cursor-pointer"
+                    >
+                      <LogIn className="h-3.5 w-3.5" />
+                      <span>{t('settings.signInButton', 'Sign In')}</span>
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    {/* 0. Subscription & Plan */}
+                    <div className="p-4 rounded-xl bg-[#1e2027] border border-[#2b2e3a] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2">
+                          <h4 className="text-xs font-semibold text-zinc-200 uppercase tracking-wider">
+                            Subscription Plan
+                          </h4>
+                          {isProActive ? (
+                            <span className="px-2 py-0.5 bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-[10px] font-bold rounded">
+                              PRO
+                            </span>
+                          ) : isProExpired ? (
+                            <span className="px-2 py-0.5 bg-rose-500/15 text-rose-300 border border-rose-500/30 text-[10px] font-bold rounded">
+                              PRO EXPIRED
+                            </span>
+                          ) : (
+                            <span className="px-2 py-0.5 bg-[#14151a] text-zinc-400 border border-[#2b2e3a] text-[10px] font-bold rounded">
+                              FREE
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-[11px] text-zinc-400">
+                          {isProActive ? (
+                            formattedSubscriptionEnd ? (
+                              <>
+                                Valid until <span className="font-semibold text-zinc-200">{formattedSubscriptionEnd}</span>
+                                {daysRemaining !== null && (
+                                  <span> ({daysRemaining === 1 ? '1 day left' : `${daysRemaining} days left`})</span>
+                                )}
+                              </>
+                            ) : (
+                              'Your Pro subscription is currently active.'
+                            )
+                          ) : isProExpired ? (
+                            formattedSubscriptionEnd ? (
+                              <>
+                                Expired on <span className="font-semibold text-rose-300">{formattedSubscriptionEnd}</span>. Renew to restore Pro access.
+                              </>
+                            ) : (
+                              'Your Pro subscription has expired. Renew to restore Pro access.'
+                            )
+                          ) : (
+                            'You are on the Free plan. Upgrade to unlock Pro features.'
+                          )}
+                        </p>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          closeSettings();
+                          openPlanModal();
+                        }}
+                        className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer shrink-0 flex items-center gap-1.5 ${
+                          isProExpired
+                            ? 'bg-rose-600 hover:bg-rose-500 text-white'
+                            : 'bg-blue-600 hover:bg-blue-500 text-white'
+                        }`}
+                      >
+                        <Crown className="h-3.5 w-3.5" />
+                        <span>
+                          {isProActive ? 'Extend Pro' : isProExpired ? 'Renew Pro' : 'Upgrade to Pro'}
+                        </span>
+                      </button>
+                    </div>
+
+                    {/* 1. Display Name */}
+                    <div className="p-4 rounded-xl bg-[#1e2027] border border-[#2b2e3a] space-y-3">
+                      <div>
+                        <h4 className="text-xs font-semibold text-zinc-200 uppercase tracking-wider">
+                          Display Name
+                        </h4>
+                        <p className="text-[11px] text-zinc-400 mt-0.5">
+                          Your public name visible across your Koda account.
+                        </p>
+                      </div>
+
+                      {nameMessage && (
+                        <div
+                          className={`p-2.5 rounded-lg text-xs flex items-center gap-2 ${
+                            nameMessage.type === 'success'
+                              ? 'bg-emerald-500/10 text-emerald-300 border border-emerald-500/25'
+                              : 'bg-rose-500/10 text-rose-300 border border-rose-500/25'
+                          }`}
+                        >
+                          <span>{nameMessage.text}</span>
+                        </div>
+                      )}
+
+                      <form onSubmit={handleSaveName} className="flex gap-2.5">
+                        <input
+                          type="text"
+                          value={profileName}
+                          onChange={(e) => setProfileName(e.target.value)}
+                          placeholder="Enter your full name"
+                          className="flex-1 px-3 py-1.5 rounded-lg bg-[#14151a] border border-[#2e3240] focus:border-blue-500 text-xs text-zinc-100 outline-none"
+                        />
+                        <button
+                          type="submit"
+                          disabled={isSavingName || !profileName.trim() || profileName.trim() === authUser?.name}
+                          className="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-semibold disabled:opacity-50 transition-colors cursor-pointer shrink-0"
+                        >
+                          {isSavingName ? 'Saving...' : 'Save Name'}
+                        </button>
+                      </form>
+                    </div>
+
+                    {/* 2. Email Address with OTP Change Workflow */}
+                    <div className="p-4 rounded-xl bg-[#1e2027] border border-[#2b2e3a] space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <div>
+                          <h4 className="text-xs font-semibold text-zinc-200 uppercase tracking-wider">
+                            Email Address
+                          </h4>
+                          <p className="text-[11px] text-zinc-400 mt-0.5">
+                            The primary email address associated with your Koda account.
+                          </p>
+                        </div>
+                        {authUser?.email_verified ? (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/25">
+                            <CheckCircle2 className="h-3 w-3" />
+                            Verified
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-medium bg-amber-500/15 text-amber-300 border border-amber-500/25">
+                            <AlertTriangle className="h-3 w-3" />
+                            Unverified
+                          </span>
+                        )}
+                      </div>
+
+                      {emailMessage && (
+                        <div
+                          className={`p-2.5 rounded-lg text-xs ${
+                            emailMessage.type === 'success'
+                              ? 'bg-emerald-500/10 text-emerald-300 border border-emerald-500/25'
+                              : 'bg-rose-500/10 text-rose-300 border border-rose-500/25'
+                          }`}
+                        >
+                          {emailMessage.text}
+                        </div>
+                      )}
+
+                      <div className="flex gap-2.5">
+                        <input
+                          type="email"
+                          disabled
+                          value={authUser?.email || ''}
+                          className="flex-1 px-3 py-1.5 rounded-lg bg-[#14151a]/70 border border-[#2b2e3a] text-xs text-zinc-400 cursor-not-allowed"
+                        />
+                        {!isEditingEmail && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setIsEditingEmail(true);
+                              setEmailMessage(null);
+                            }}
+                            className="px-3.5 py-1.5 bg-[#14151a] hover:bg-[#252834] text-zinc-200 border border-[#2e3240] rounded-lg text-xs font-semibold transition-colors cursor-pointer shrink-0"
+                          >
+                            Change Email
+                          </button>
+                        )}
+                      </div>
+
+                      {isEditingEmail && !otpSent && (
+                        <form onSubmit={handleRequestEmailOtp} className="pt-2.5 border-t border-[#2b2e3a] space-y-2.5">
+                          <div className="flex items-center justify-between">
+                            <label className="text-[11px] font-medium text-zinc-300">
+                              Enter New Email Address
+                            </label>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setIsEditingEmail(false);
+                                setNewEmail('');
+                                setEmailMessage(null);
+                              }}
+                              className="text-[11px] text-zinc-400 hover:text-zinc-200 cursor-pointer"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                          <div className="flex gap-2.5">
+                            <input
+                              type="email"
+                              required
+                              value={newEmail}
+                              onChange={(e) => setNewEmail(e.target.value)}
+                              placeholder="new.email@example.com"
+                              className="flex-1 px-3 py-1.5 rounded-lg bg-[#14151a] border border-[#2e3240] focus:border-blue-500 text-xs text-zinc-100 outline-none"
+                            />
+                            <button
+                              type="submit"
+                              disabled={isSendingOtp || !newEmail.trim()}
+                              className="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-semibold disabled:opacity-50 transition-colors cursor-pointer shrink-0"
+                            >
+                              {isSendingOtp ? 'Sending Code...' : 'Send Verification OTP'}
+                            </button>
+                          </div>
+                        </form>
+                      )}
+
+                      {isEditingEmail && otpSent && (
+                        <form onSubmit={handleVerifyEmailChange} className="pt-2.5 border-t border-[#2b2e3a] space-y-2.5">
+                          <div className="flex items-center justify-between">
+                            <label className="text-[11px] font-medium text-zinc-300">
+                              Enter 6-Digit OTP Code sent to <strong className="text-blue-300">{newEmail}</strong>
+                            </label>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setOtpSent(false);
+                                setOtpCode('');
+                                setEmailMessage(null);
+                              }}
+                              className="text-[11px] text-zinc-400 hover:text-zinc-200 cursor-pointer"
+                            >
+                              Change Email Address
+                            </button>
+                          </div>
+                          <div className="flex gap-2.5">
+                            <input
+                              type="text"
+                              required
+                              maxLength={6}
+                              value={otpCode}
+                              onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
+                              placeholder="123456"
+                              className="w-36 text-center font-mono tracking-widest text-sm px-3 py-1.5 rounded-lg bg-[#14151a] border border-[#2e3240] focus:border-blue-500 text-zinc-100 outline-none"
+                            />
+                            <button
+                              type="submit"
+                              disabled={isVerifyingEmail || otpCode.length !== 6}
+                              className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-semibold disabled:opacity-50 transition-colors cursor-pointer shrink-0"
+                            >
+                              {isVerifyingEmail ? 'Verifying...' : 'Verify & Update Email'}
+                            </button>
+                          </div>
+                        </form>
+                      )}
+                    </div>
+
+                    {/* 3. Change Password */}
+                    <div className="p-4 rounded-xl bg-[#1e2027] border border-[#2b2e3a] space-y-3">
+                      <div>
+                        <h4 className="text-xs font-semibold text-zinc-200 uppercase tracking-wider">
+                          Change Password
+                        </h4>
+                        <p className="text-[11px] text-zinc-400 mt-0.5">
+                          Ensure your account uses a strong password of at least 8 characters.
+                        </p>
+                      </div>
+
+                      {passwordMessage && (
+                        <div
+                          className={`p-2.5 rounded-lg text-xs ${
+                            passwordMessage.type === 'success'
+                              ? 'bg-emerald-500/10 text-emerald-300 border border-emerald-500/25'
+                              : 'bg-rose-500/10 text-rose-300 border border-rose-500/25'
+                          }`}
+                        >
+                          {passwordMessage.text}
+                        </div>
+                      )}
+
+                      <form onSubmit={handleUpdatePassword} className="space-y-3">
+                        <div>
+                          <label className="text-[11px] font-medium text-zinc-400 block mb-1">
+                            Current Password
+                          </label>
+                          <div className="relative">
+                            <input
+                              type={showOldPass ? 'text' : 'password'}
+                              required
+                              value={oldPassword}
+                              onChange={(e) => setOldPassword(e.target.value)}
+                              placeholder="••••••••"
+                              className="w-full px-3 py-1.5 pr-9 rounded-lg bg-[#14151a] border border-[#2e3240] focus:border-blue-500 text-xs text-zinc-100 outline-none"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setShowOldPass(!showOldPass)}
+                              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-200 cursor-pointer"
+                            >
+                              {showOldPass ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div>
+                            <label className="text-[11px] font-medium text-zinc-400 block mb-1">
+                              New Password
+                            </label>
+                            <div className="relative">
+                              <input
+                                type={showNewPass ? 'text' : 'password'}
+                                required
+                                value={newPassword}
+                                onChange={(e) => setNewPassword(e.target.value)}
+                                placeholder="••••••••"
+                                className="w-full px-3 py-1.5 pr-9 rounded-lg bg-[#14151a] border border-[#2e3240] focus:border-blue-500 text-xs text-zinc-100 outline-none"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => setShowNewPass(!showNewPass)}
+                                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-200 cursor-pointer"
+                              >
+                                {showNewPass ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                              </button>
+                            </div>
+                          </div>
+
+                          <div>
+                            <label className="text-[11px] font-medium text-zinc-400 block mb-1">
+                              Confirm New Password
+                            </label>
+                            <div className="relative">
+                              <input
+                                type={showConfirmPass ? 'text' : 'password'}
+                                required
+                                value={confirmPassword}
+                                onChange={(e) => setConfirmPassword(e.target.value)}
+                                placeholder="••••••••"
+                                className="w-full px-3 py-1.5 pr-9 rounded-lg bg-[#14151a] border border-[#2e3240] focus:border-blue-500 text-xs text-zinc-100 outline-none"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => setShowConfirmPass(!showConfirmPass)}
+                                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-200 cursor-pointer"
+                              >
+                                {showConfirmPass ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="flex justify-end">
+                          <button
+                            type="submit"
+                            disabled={isUpdatingPassword || !oldPassword || !newPassword || !confirmPassword}
+                            className="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-semibold disabled:opacity-50 transition-colors cursor-pointer"
+                          >
+                            {isUpdatingPassword ? 'Updating Password...' : 'Update Password'}
+                          </button>
+                        </div>
+                      </form>
+                    </div>
+
+                    {/* 4. Connected Login Methods (Email/Password, Google, GitHub) & Recovery Code */}
+                    <AccountSecurityPanel user={authUser} onUserUpdated={setAuthUser} />
+                  </>
+                )}
+              </div>
+            )}
+
+            {/* Sync Tab */}
+            {activeSettingsTab === 'sync' && (
               <div className="space-y-6">
                 {/* Cloud Sync (E2E Encrypted) */}
                 <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-4 space-y-3">
@@ -1515,7 +2547,7 @@ export const SettingsModal: React.FC = () => {
                           setIsSyncingCloud(true);
                           setCloudSyncStatus(null);
                           try {
-                            await authApi.pullConfig();
+                            await useAuthStore.getState().pullAndRefreshLocalState();
                             setCloudSyncStatus('Pulled & decrypted configs from server.');
                           } catch (err) {
                             setCloudSyncStatus(
@@ -1539,7 +2571,12 @@ export const SettingsModal: React.FC = () => {
                     </p>
                   )}
                 </div>
+              </div>
+            )}
 
+            {/* Import & Export Tab */}
+            {activeSettingsTab === 'backup' && (
+              <div className="space-y-6">
                 <div>
                   <div className="flex items-center justify-between mb-1">
                     <label className="text-xs font-semibold text-zinc-200 uppercase tracking-wider">
@@ -1952,7 +2989,7 @@ export const SettingsModal: React.FC = () => {
               title="Reset settings to factory defaults"
             >
               <RotateCcw className="h-3 w-3" />
-              <span>Reset Defaults</span>
+              <span>{t('settings.resetDefaults', 'Reset Defaults')}</span>
             </button>
 
             {activeSettingsTab !== 'backup' && (
@@ -1963,7 +3000,7 @@ export const SettingsModal: React.FC = () => {
                 title="Open Import & Export tab"
               >
                 <ArrowDownUp className="h-3 w-3" />
-                <span>Import / Export</span>
+                <span>{t('settings.backup', 'Import / Export')}</span>
               </button>
             )}
           </div>
@@ -1973,7 +3010,7 @@ export const SettingsModal: React.FC = () => {
             onClick={closeSettings}
             className="px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold shadow-sm transition-colors cursor-pointer"
           >
-            Done
+            {t('settings.done', 'Done')}
           </button>
         </div>
       </div>

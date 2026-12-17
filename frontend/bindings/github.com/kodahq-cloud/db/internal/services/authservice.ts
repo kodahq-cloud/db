@@ -18,8 +18,26 @@ export function ApproveDeviceRequest(requestID: string): $CancellablePromise<voi
     return $Call.ByID(2340947089, requestID);
 }
 
+export function CancelInvoice(invoiceID: string): $CancellablePromise<platform$0.Invoice | null> {
+    return $Call.ByID(2588351462, invoiceID);
+}
+
+/**
+ * ChangePassword updates the authenticated user's password.
+ */
+export function ChangePassword(oldPassword: string, newPassword: string): $CancellablePromise<void> {
+    return $Call.ByID(222128548, oldPassword, newPassword);
+}
+
 export function CheckPaymentStatus(invoiceID: string): $CancellablePromise<platform$0.PaymentStatusResponse | null> {
     return $Call.ByID(2148680809, invoiceID);
+}
+
+/**
+ * CheckServerStatus checks if the backend platform server is reachable.
+ */
+export function CheckServerStatus(): $CancellablePromise<boolean> {
+    return $Call.ByID(329309194);
 }
 
 export function CreateInvoice(planID: string, planPricingID: string, seats: number, voucherCode: string): $CancellablePromise<platform$0.Invoice | null> {
@@ -70,8 +88,33 @@ export function IsProActive(): $CancellablePromise<boolean> {
     return $Call.ByID(2559540558);
 }
 
+/**
+ * LinkOAuthIdentity links a Google or GitHub OAuth account to the current user.
+ */
+export function LinkOAuthIdentity(provider: string): $CancellablePromise<platform$0.OAuthIdentity | null> {
+    return $Call.ByID(1208174534, provider);
+}
+
+export function ListInvoices(page: number, limit: number, statuses: string[] | null, search: string): $CancellablePromise<platform$0.InvoiceListResponse | null> {
+    return $Call.ByID(1525047801, page, limit, statuses, search);
+}
+
+/**
+ * ListLinkedIdentities returns the linked OAuth providers (Google, GitHub) and password status.
+ */
+export function ListLinkedIdentities(): $CancellablePromise<platform$0.LinkedIdentitiesResult | null> {
+    return $Call.ByID(2811855954);
+}
+
 export function ListPendingDeviceApprovals(): $CancellablePromise<(platform$0.DeviceApprovalInfo | null)[] | null> {
     return $Call.ByID(2151624986);
+}
+
+/**
+ * ListSessions lists all active sessions for the current user (max 3 per account).
+ */
+export function ListSessions(): $CancellablePromise<(platform$0.UserSession | null)[] | null> {
+    return $Call.ByID(4146541804);
 }
 
 export function Login(email: string, password: string): $CancellablePromise<platform$0.AuthResponse | null> {
@@ -114,6 +157,13 @@ export function RejectDeviceApproval(requestID: string): $CancellablePromise<voi
     return $Call.ByID(1940627695, requestID);
 }
 
+/**
+ * RequestChangeEmail sends a 6-digit OTP to the new email address to initiate an email change.
+ */
+export function RequestChangeEmail(newEmail: string): $CancellablePromise<void> {
+    return $Call.ByID(192938966, newEmail);
+}
+
 export function RequestDeviceApproval(): $CancellablePromise<platform$0.DeviceApprovalInfo | null> {
     return $Call.ByID(789459795);
 }
@@ -126,8 +176,36 @@ export function ResetPassword(email: string, otp: string, newPassword: string): 
     return $Call.ByID(1323421429, email, otp, newPassword);
 }
 
+/**
+ * RevokeAllOtherSessions revokes all active sessions except the current one.
+ */
+export function RevokeAllOtherSessions(): $CancellablePromise<void> {
+    return $Call.ByID(2018277101);
+}
+
+/**
+ * RevokeSession revokes a specific user session by ID.
+ */
+export function RevokeSession(sessionID: string): $CancellablePromise<void> {
+    return $Call.ByID(336251569, sessionID);
+}
+
+/**
+ * RotateRecoveryCode generates a new E2EE recovery code and updates the encrypted private key on the server.
+ */
+export function RotateRecoveryCode(): $CancellablePromise<string> {
+    return $Call.ByID(255222272);
+}
+
 export function ScheduleAutoSync(): $CancellablePromise<void> {
     return $Call.ByID(3539179896);
+}
+
+/**
+ * SetPassword sets a password for an OAuth-only account.
+ */
+export function SetPassword(newPassword: string): $CancellablePromise<void> {
+    return $Call.ByID(133154054, newPassword);
 }
 
 export function SetSyncPasswords(enabled: boolean): $CancellablePromise<void> {
@@ -138,6 +216,13 @@ export function SetupEncryptionKeys(): $CancellablePromise<string> {
     return $Call.ByID(1593026823);
 }
 
+/**
+ * UnlinkOAuthIdentity disconnects a linked OAuth provider from the current user.
+ */
+export function UnlinkOAuthIdentity(provider: string): $CancellablePromise<void> {
+    return $Call.ByID(862071419, provider);
+}
+
 export function UnlockWithPassword(password: string): $CancellablePromise<void> {
     return $Call.ByID(1196397552, password);
 }
@@ -146,10 +231,38 @@ export function UnlockWithRecoveryCode(recoveryCode: string): $CancellablePromis
     return $Call.ByID(208780883, recoveryCode);
 }
 
+/**
+ * UpdateProfile updates the current user's profile (e.g. language, theme, name, timezone) on the platform server.
+ */
+export function UpdateProfile(name: string, timezone: string, language: string, theme: string): $CancellablePromise<platform$0.User | null> {
+    return $Call.ByID(3463218141, name, timezone, language, theme);
+}
+
 export function ValidateVoucher(code: string, planID: string, planPricingID: string, seats: number): $CancellablePromise<platform$0.VoucherValidation | null> {
     return $Call.ByID(2998496719, code, planID, planPricingID, seats);
 }
 
+/**
+ * VerifyChangeEmail verifies the OTP and updates the user's email address.
+ */
+export function VerifyChangeEmail(newEmail: string, otp: string): $CancellablePromise<platform$0.User | null> {
+    return $Call.ByID(1208697024, newEmail, otp);
+}
+
 export function VerifyOTP(email: string, otp: string): $CancellablePromise<void> {
     return $Call.ByID(2103814977, email, otp);
+}
+
+/**
+ * ViewRecoveryCode verifies the user's password and returns the local E2EE recovery code.
+ */
+export function ViewRecoveryCode(password: string): $CancellablePromise<string> {
+    return $Call.ByID(3027819842, password);
+}
+
+/**
+ * ViewRecoveryCodeViaOAuth verifies the user via a connected OAuth provider and returns the local recovery code.
+ */
+export function ViewRecoveryCodeViaOAuth(provider: string): $CancellablePromise<string> {
+    return $Call.ByID(3955863481, provider);
 }

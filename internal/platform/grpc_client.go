@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net"
 	"strings"
+	"time"
 
 	"github.com/kodahq-cloud/db/internal/config"
 
@@ -398,6 +399,7 @@ func (c *Client) GetPlans(ctx context.Context, accessToken string) ([]*Plan, err
 		out = append(out, &Plan{
 			ID:            p.GetId(),
 			Product:       p.GetProduct(),
+			Products:      p.GetProducts(),
 			Name:          p.GetName(),
 			Type:          p.GetType(),
 			MinSeats:      int(p.GetMinSeats()),
@@ -459,6 +461,7 @@ func pbInvoiceToModel(inv *platformpb.Invoice) *Invoice {
 		PlanPricingID:  inv.GetPlanPricingId(),
 		BillingPeriod:  inv.GetBillingPeriod(),
 		Product:        inv.GetProduct(),
+		Products:       inv.GetProducts(),
 		Type:           strings.ToLower(strings.TrimPrefix(inv.GetType().String(), "INVOICE_TYPE_")),
 		Seats:          int(inv.GetSeats()),
 		Price:          inv.GetPrice(),
@@ -497,6 +500,7 @@ func (c *Client) ListInvoices(ctx context.Context, accessToken, workspaceID stri
 		Limit:       int32(limit),
 		Statuses:    statuses,
 		Search:      search,
+		Product:     "db",
 	})
 	if err != nil {
 		return nil, cleanGRPCError(err)
@@ -531,10 +535,16 @@ func (c *Client) GetPaymentMethods(ctx context.Context, accessToken string, amou
 	out := make([]*PaymentFeeItem, 0, len(res.GetPaymentFee()))
 	for _, p := range res.GetPaymentFee() {
 		out = append(out, &PaymentFeeItem{
-			PaymentMethod: p.GetPaymentMethod(),
-			PaymentName:   p.GetPaymentName(),
-			PaymentImage:  p.GetPaymentImage(),
-			TotalFee:      p.GetTotalFee(),
+			Provider:       p.GetProvider(),
+			PaymentMethod:  p.GetPaymentMethod(),
+			PaymentName:    p.GetPaymentName(),
+			PaymentImage:   p.GetPaymentImage(),
+			TotalFee:       p.GetTotalFee(),
+			GroupID:        p.GetGroupId(),
+			GroupName:      p.GetGroupName(),
+			GroupSortOrder: int(p.GetGroupSortOrder()),
+			SortOrder:      int(p.GetSortOrder()),
+			MinAmount:      p.GetMinAmount(),
 		})
 	}
 	return out, nil
@@ -593,4 +603,165 @@ func (c *Client) PullDBConfig(ctx context.Context, accessToken string) (string, 
 		return "", 0, "", cleanGRPCError(err)
 	}
 	return res.GetEncryptedPayload(), res.GetRevision(), res.GetUpdatedAt(), nil
+}
+
+// UpdateProfile updates the authenticated user's profile fields (name, timezone, language, theme).
+func (c *Client) UpdateProfile(ctx context.Context, accessToken, name, timezone, language, theme string) (*User, error) {
+	res, err := c.authClient.UpdateProfile(c.authCtx(ctx, accessToken), &platformpb.UpdateProfileRequest{
+		Name:     name,
+		Timezone: timezone,
+		Language: language,
+		Theme:    theme,
+	})
+	if err != nil {
+		return nil, cleanGRPCError(err)
+	}
+	u := pbUserToDomain(res.GetUser())
+	return &u, nil
+}
+
+// ListSessions lists all active sessions for the authenticated user.
+func (c *Client) ListSessions(ctx context.Context, accessToken string) ([]*UserSession, error) {
+	res, err := c.authClient.ListSessions(c.authCtx(ctx, accessToken), &platformpb.ListSessionsRequest{})
+	if err != nil {
+		return nil, cleanGRPCError(err)
+	}
+	sessions := make([]*UserSession, 0, len(res.GetSessions()))
+	for _, s := range res.GetSessions() {
+		sessions = append(sessions, &UserSession{
+			ID:           s.GetId(),
+			DeviceName:   s.GetDeviceName(),
+			IPAddress:    s.GetIpAddress(),
+			UserAgent:    s.GetUserAgent(),
+			IsCurrent:    s.GetIsCurrent(),
+			CreatedAt:    s.GetCreatedAt(),
+			LastActiveAt: s.GetLastActiveAt(),
+		})
+	}
+	return sessions, nil
+}
+
+// RevokeSession revokes a specific user session by ID.
+func (c *Client) RevokeSession(ctx context.Context, accessToken, sessionID string) error {
+	_, err := c.authClient.RevokeSession(c.authCtx(ctx, accessToken), &platformpb.RevokeSessionRequest{
+		SessionId: sessionID,
+	})
+	return cleanGRPCError(err)
+}
+
+// Ping checks whether the platform gRPC server is reachable.
+func (c *Client) Ping(ctx context.Context) bool {
+	if c == nil || c.conn == nil || c.authClient == nil {
+		return false
+	}
+	ctxTimeout, cancel := context.WithTimeout(ctx, 2*time.Second)
+	defer cancel()
+
+	_, err := c.authClient.GetCurrentUser(ctxTimeout, &platformpb.GetCurrentUserRequest{})
+	if err != nil {
+		if st, ok := status.FromError(err); ok {
+			if st.Code() == codes.Unavailable || st.Code() == codes.DeadlineExceeded {
+				return false
+			}
+			return true
+		}
+		return false
+	}
+	return true
+}
+
+// RevokeAllOtherSessions revokes all active sessions except the current one.
+func (c *Client) RevokeAllOtherSessions(ctx context.Context, accessToken string) error {
+	_, err := c.authClient.RevokeAllOtherSessions(c.authCtx(ctx, accessToken), &platformpb.RevokeAllOtherSessionsRequest{})
+	return cleanGRPCError(err)
+}
+
+func (c *Client) RequestChangeEmail(ctx context.Context, accessToken, newEmail string) error {
+	_, err := c.authClient.RequestChangeEmail(c.authCtx(ctx, accessToken), &platformpb.RequestChangeEmailRequest{
+		NewEmail: newEmail,
+	})
+	return cleanGRPCError(err)
+}
+
+func (c *Client) VerifyChangeEmail(ctx context.Context, accessToken, newEmail, otp string) (*User, error) {
+	res, err := c.authClient.VerifyChangeEmail(c.authCtx(ctx, accessToken), &platformpb.VerifyChangeEmailRequest{
+		NewEmail: newEmail,
+		Otp:      otp,
+	})
+	if err != nil {
+		return nil, cleanGRPCError(err)
+	}
+	u := pbUserToDomain(res.GetUser())
+	return &u, nil
+}
+
+func (c *Client) ChangePassword(ctx context.Context, accessToken, oldPassword, newPassword string) error {
+	_, err := c.authClient.ChangePassword(c.authCtx(ctx, accessToken), &platformpb.ChangePasswordRequest{
+		OldPassword: oldPassword,
+		NewPassword: newPassword,
+	})
+	return cleanGRPCError(err)
+}
+
+func (c *Client) VerifyPassword(ctx context.Context, accessToken, password string) (bool, error) {
+	res, err := c.authClient.VerifyPassword(c.authCtx(ctx, accessToken), &platformpb.VerifyPasswordRequest{
+		Password: password,
+	})
+	if err != nil {
+		return false, cleanGRPCError(err)
+	}
+	return res.GetValid(), nil
+}
+
+func (c *Client) SetPassword(ctx context.Context, accessToken, newPassword string) error {
+	_, err := c.authClient.SetPassword(c.authCtx(ctx, accessToken), &platformpb.SetPasswordRequest{
+		NewPassword: newPassword,
+	})
+	return cleanGRPCError(err)
+}
+
+func (c *Client) ListLinkedIdentities(ctx context.Context, accessToken string) (*LinkedIdentitiesResult, error) {
+	res, err := c.authClient.ListLinkedIdentities(c.authCtx(ctx, accessToken), &platformpb.ListLinkedIdentitiesRequest{})
+	if err != nil {
+		return nil, cleanGRPCError(err)
+	}
+	out := make([]OAuthIdentity, 0, len(res.GetIdentities()))
+	for _, id := range res.GetIdentities() {
+		out = append(out, OAuthIdentity{
+			Provider:         id.GetProvider(),
+			ProviderEmail:    id.GetProviderEmail(),
+			ProviderUsername: id.GetProviderUsername(),
+			CreatedAt:        id.GetCreatedAt(),
+		})
+	}
+	return &LinkedIdentitiesResult{
+		Identities:  out,
+		HasPassword: res.GetHasPassword(),
+	}, nil
+}
+
+func (c *Client) LinkOAuthIdentity(ctx context.Context, accessToken, provider, code, codeVerifier, redirectURI string) (*OAuthIdentity, error) {
+	res, err := c.authClient.LinkOAuthIdentity(c.authCtx(ctx, accessToken), &platformpb.LinkOAuthIdentityRequest{
+		Provider:     provider,
+		Code:         code,
+		CodeVerifier: codeVerifier,
+		RedirectUri:  redirectURI,
+	})
+	if err != nil {
+		return nil, cleanGRPCError(err)
+	}
+	id := res.GetIdentity()
+	return &OAuthIdentity{
+		Provider:         id.GetProvider(),
+		ProviderEmail:    id.GetProviderEmail(),
+		ProviderUsername: id.GetProviderUsername(),
+		CreatedAt:        id.GetCreatedAt(),
+	}, nil
+}
+
+func (c *Client) UnlinkOAuthIdentity(ctx context.Context, accessToken, provider string) error {
+	_, err := c.authClient.UnlinkOAuthIdentity(c.authCtx(ctx, accessToken), &platformpb.UnlinkOAuthIdentityRequest{
+		Provider: provider,
+	})
+	return cleanGRPCError(err)
 }

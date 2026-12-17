@@ -970,6 +970,11 @@ func (s *AuthService) PullConfig() error {
 	rpcCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
 	enc, rev, _, err := s.client.PullDBConfig(rpcCtx, token)
+	if err != nil && isAuthExpiredErr(err) {
+		if tokens, rErr := s.RefreshToken(); rErr == nil && tokens != nil && tokens.AccessToken != "" {
+			enc, rev, _, err = s.client.PullDBConfig(rpcCtx, tokens.AccessToken)
+		}
+	}
 	if err != nil {
 		return err
 	}
@@ -1023,4 +1028,455 @@ func (s *AuthService) PullConfig() error {
 	s.syncRevision = rev
 	s.mu.Unlock()
 	return nil
+}
+
+func (s *AuthService) authenticatedToken() (string, error) {
+	s.mu.RLock()
+	u := s.currentUser
+	token := s.accessToken
+	s.mu.RUnlock()
+
+	if u == nil || u.IsGuest || token == "" {
+		return "", errors.New("must be signed in")
+	}
+	if s.client == nil {
+		return "", errors.New("server client unavailable")
+	}
+	return token, nil
+}
+
+func isAuthExpiredErr(err error) bool {
+	if err == nil {
+		return false
+	}
+	lower := strings.ToLower(err.Error())
+	return strings.Contains(lower, "unauthenticated") ||
+		strings.Contains(lower, "expired") ||
+		strings.Contains(lower, "invalid token")
+}
+
+// UpdateProfile updates the current user's profile (e.g. language, theme, name, timezone) on the platform server.
+func (s *AuthService) UpdateProfile(name, timezone, language, theme string) (*platform.User, error) {
+	token, err := s.authenticatedToken()
+	if err != nil {
+		return nil, err
+	}
+
+	s.mu.RLock()
+	cur := s.currentUser
+	s.mu.RUnlock()
+	if cur != nil {
+		if strings.TrimSpace(name) == "" {
+			name = cur.Name
+		}
+		if strings.TrimSpace(timezone) == "" {
+			timezone = cur.Timezone
+		}
+		if strings.TrimSpace(language) == "" {
+			language = cur.Language
+		}
+		if strings.TrimSpace(theme) == "" {
+			theme = cur.Theme
+		}
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	updated, err := s.client.UpdateProfile(ctx, token, name, timezone, language, theme)
+	if err != nil && isAuthExpiredErr(err) {
+		if tokens, rErr := s.RefreshToken(); rErr == nil && tokens != nil && tokens.AccessToken != "" {
+			updated, err = s.client.UpdateProfile(ctx, tokens.AccessToken, name, timezone, language, theme)
+		}
+	}
+	if err != nil {
+		return nil, err
+	}
+
+	if updated != nil {
+		s.mu.Lock()
+		s.currentUser = updated
+		tok := s.accessToken
+		rt := s.refreshToken
+		s.mu.Unlock()
+		if s.sessionStore != nil {
+			_ = s.sessionStore.SaveSession(updated, tok, rt)
+		}
+	}
+	return updated, nil
+}
+
+// ListSessions lists all active sessions for the current user (max 3 per account).
+func (s *AuthService) ListSessions() ([]*platform.UserSession, error) {
+	token, err := s.authenticatedToken()
+	if err != nil {
+		return nil, err
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	sessions, err := s.client.ListSessions(ctx, token)
+	if err != nil && isAuthExpiredErr(err) {
+		if tokens, rErr := s.RefreshToken(); rErr == nil && tokens != nil && tokens.AccessToken != "" {
+			sessions, err = s.client.ListSessions(ctx, tokens.AccessToken)
+		}
+	}
+	return sessions, err
+}
+
+// RevokeSession revokes a specific user session by ID.
+func (s *AuthService) RevokeSession(sessionID string) error {
+	token, err := s.authenticatedToken()
+	if err != nil {
+		return err
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	err = s.client.RevokeSession(ctx, token, sessionID)
+	if err != nil && isAuthExpiredErr(err) {
+		if tokens, rErr := s.RefreshToken(); rErr == nil && tokens != nil && tokens.AccessToken != "" {
+			err = s.client.RevokeSession(ctx, tokens.AccessToken, sessionID)
+		}
+	}
+	return err
+}
+
+// CheckServerStatus checks if the backend platform server is reachable.
+func (s *AuthService) CheckServerStatus() bool {
+	if s.client == nil {
+		return false
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	return s.client.Ping(ctx)
+}
+
+// RevokeAllOtherSessions revokes all active sessions except the current one.
+func (s *AuthService) RevokeAllOtherSessions() error {
+	token, err := s.authenticatedToken()
+	if err != nil {
+		return err
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	err = s.client.RevokeAllOtherSessions(ctx, token)
+	if err != nil && isAuthExpiredErr(err) {
+		if tokens, rErr := s.RefreshToken(); rErr == nil && tokens != nil && tokens.AccessToken != "" {
+			err = s.client.RevokeAllOtherSessions(ctx, tokens.AccessToken)
+		}
+	}
+	return err
+}
+
+// RequestChangeEmail sends a 6-digit OTP to the new email address to initiate an email change.
+func (s *AuthService) RequestChangeEmail(newEmail string) error {
+	newEmail = strings.TrimSpace(strings.ToLower(newEmail))
+	if newEmail == "" {
+		return errors.New("email address is required")
+	}
+	token, err := s.authenticatedToken()
+	if err != nil {
+		return err
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+
+	err = s.client.RequestChangeEmail(ctx, token, newEmail)
+	if err != nil && isAuthExpiredErr(err) {
+		if tokens, rErr := s.RefreshToken(); rErr == nil && tokens != nil && tokens.AccessToken != "" {
+			err = s.client.RequestChangeEmail(ctx, tokens.AccessToken, newEmail)
+		}
+	}
+	return err
+}
+
+// VerifyChangeEmail verifies the OTP and updates the user's email address.
+func (s *AuthService) VerifyChangeEmail(newEmail, otp string) (*platform.User, error) {
+	newEmail = strings.TrimSpace(strings.ToLower(newEmail))
+	otp = strings.TrimSpace(otp)
+	if newEmail == "" || otp == "" {
+		return nil, errors.New("email and OTP are required")
+	}
+	token, err := s.authenticatedToken()
+	if err != nil {
+		return nil, err
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+
+	user, err := s.client.VerifyChangeEmail(ctx, token, newEmail, otp)
+	if err != nil && isAuthExpiredErr(err) {
+		if tokens, rErr := s.RefreshToken(); rErr == nil && tokens != nil && tokens.AccessToken != "" {
+			user, err = s.client.VerifyChangeEmail(ctx, tokens.AccessToken, newEmail, otp)
+		}
+	}
+	if err != nil {
+		return nil, err
+	}
+	if user != nil {
+		s.mu.Lock()
+		s.currentUser = user
+		tok := s.accessToken
+		rt := s.refreshToken
+		s.mu.Unlock()
+		if s.sessionStore != nil {
+			_ = s.sessionStore.SaveSession(user, tok, rt)
+		}
+	}
+	return user, nil
+}
+
+// ChangePassword updates the authenticated user's password.
+func (s *AuthService) ChangePassword(oldPassword, newPassword string) error {
+	if oldPassword == "" || newPassword == "" {
+		return errors.New("old and new passwords are required")
+	}
+	token, err := s.authenticatedToken()
+	if err != nil {
+		return err
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+
+	err = s.client.ChangePassword(ctx, token, oldPassword, newPassword)
+	if err != nil && isAuthExpiredErr(err) {
+		if tokens, rErr := s.RefreshToken(); rErr == nil && tokens != nil && tokens.AccessToken != "" {
+			err = s.client.ChangePassword(ctx, tokens.AccessToken, oldPassword, newPassword)
+		}
+	}
+	return err
+}
+
+// SetPassword sets a password for an OAuth-only account.
+func (s *AuthService) SetPassword(newPassword string) error {
+	if len(newPassword) < 6 {
+		return errors.New("password must be at least 6 characters")
+	}
+	token, err := s.authenticatedToken()
+	if err != nil {
+		return err
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+
+	err = s.client.SetPassword(ctx, token, newPassword)
+	if err != nil && isAuthExpiredErr(err) {
+		if tokens, rErr := s.RefreshToken(); rErr == nil && tokens != nil && tokens.AccessToken != "" {
+			err = s.client.SetPassword(ctx, tokens.AccessToken, newPassword)
+		}
+	}
+	if err != nil {
+		return err
+	}
+	s.mu.Lock()
+	if s.currentUser != nil {
+		s.currentUser.HasPassword = true
+		if s.sessionStore != nil {
+			_ = s.sessionStore.SaveSession(s.currentUser, s.accessToken, s.refreshToken)
+		}
+	}
+	s.mu.Unlock()
+	return nil
+}
+
+// ListLinkedIdentities returns the linked OAuth providers (Google, GitHub) and password status.
+func (s *AuthService) ListLinkedIdentities() (*platform.LinkedIdentitiesResult, error) {
+	token, err := s.authenticatedToken()
+	if err != nil {
+		return nil, err
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	res, err := s.client.ListLinkedIdentities(ctx, token)
+	if err != nil && isAuthExpiredErr(err) {
+		if tokens, rErr := s.RefreshToken(); rErr == nil && tokens != nil && tokens.AccessToken != "" {
+			res, err = s.client.ListLinkedIdentities(ctx, tokens.AccessToken)
+		}
+	}
+	return res, err
+}
+
+// LinkOAuthIdentity links a Google or GitHub OAuth account to the current user.
+func (s *AuthService) LinkOAuthIdentity(provider string) (*platform.OAuthIdentity, error) {
+	token, err := s.authenticatedToken()
+	if err != nil {
+		return nil, err
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
+	defer cancel()
+
+	cfg, err := s.client.GetOAuthConfig(ctx, provider)
+	if err != nil {
+		return nil, err
+	}
+	code, verifier, redirectURI, err := s.runOAuthBrowserFlow(ctx, cfg)
+	if err != nil {
+		return nil, err
+	}
+
+	res, err := s.client.LinkOAuthIdentity(ctx, token, provider, code, verifier, redirectURI)
+	if err != nil && isAuthExpiredErr(err) {
+		if tokens, rErr := s.RefreshToken(); rErr == nil && tokens != nil && tokens.AccessToken != "" {
+			res, err = s.client.LinkOAuthIdentity(ctx, tokens.AccessToken, provider, code, verifier, redirectURI)
+		}
+	}
+	return res, err
+}
+
+// UnlinkOAuthIdentity disconnects a linked OAuth provider from the current user.
+func (s *AuthService) UnlinkOAuthIdentity(provider string) error {
+	token, err := s.authenticatedToken()
+	if err != nil {
+		return err
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	err = s.client.UnlinkOAuthIdentity(ctx, token, provider)
+	if err != nil && isAuthExpiredErr(err) {
+		if tokens, rErr := s.RefreshToken(); rErr == nil && tokens != nil && tokens.AccessToken != "" {
+			err = s.client.UnlinkOAuthIdentity(ctx, tokens.AccessToken, provider)
+		}
+	}
+	return err
+}
+
+// ViewRecoveryCode verifies the user's password and returns the local E2EE recovery code.
+func (s *AuthService) ViewRecoveryCode(password string) (string, error) {
+	token, err := s.authenticatedToken()
+	if err != nil {
+		return "", err
+	}
+	s.mu.RLock()
+	u := s.currentUser
+	s.mu.RUnlock()
+	if u == nil {
+		return "", errors.New("must be signed in")
+	}
+	if !u.HasPassword {
+		return "", errors.New("no password is set on this account; please verify via OAuth or set a password first")
+	}
+	if strings.TrimSpace(password) == "" {
+		return "", errors.New("password is required to view recovery code")
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	valid, err := s.client.VerifyPassword(ctx, token, password)
+	if err != nil && isAuthExpiredErr(err) {
+		if tokens, rErr := s.RefreshToken(); rErr == nil && tokens != nil && tokens.AccessToken != "" {
+			valid, err = s.client.VerifyPassword(ctx, tokens.AccessToken, password)
+		}
+	}
+	if err != nil {
+		return "", err
+	}
+	if !valid {
+		return "", errors.New("invalid password")
+	}
+
+	code, err := s.keyManager.GetRecoveryCode(u.Email)
+	if err != nil || strings.TrimSpace(code) == "" {
+		return "", errors.New("recovery code is not stored on this device; you can rotate to generate a new recovery code")
+	}
+	return code, nil
+}
+
+// ViewRecoveryCodeViaOAuth verifies the user via a connected OAuth provider and returns the local recovery code.
+func (s *AuthService) ViewRecoveryCodeViaOAuth(provider string) (string, error) {
+	_, err := s.authenticatedToken()
+	if err != nil {
+		return "", err
+	}
+	s.mu.RLock()
+	u := s.currentUser
+	s.mu.RUnlock()
+	if u == nil {
+		return "", errors.New("must be signed in")
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
+	defer cancel()
+
+	cfg, err := s.client.GetOAuthConfig(ctx, provider)
+	if err != nil {
+		return "", err
+	}
+	code, verifier, redirectURI, err := s.runOAuthBrowserFlow(ctx, cfg)
+	if err != nil {
+		return "", err
+	}
+	resp, err := s.client.OAuthLogin(ctx, provider, code, verifier, redirectURI, "")
+	if err != nil {
+		return "", err
+	}
+	if resp.User.ID != u.ID {
+		return "", errors.New("OAuth account does not match the currently signed-in user")
+	}
+	rc, err := s.keyManager.GetRecoveryCode(u.Email)
+	if err != nil || strings.TrimSpace(rc) == "" {
+		return "", errors.New("recovery code is not stored on this device; you can rotate to generate a new recovery code")
+	}
+	return rc, nil
+}
+
+// RotateRecoveryCode generates a new E2EE recovery code and updates the encrypted private key on the server.
+func (s *AuthService) RotateRecoveryCode() (string, error) {
+	token, err := s.authenticatedToken()
+	if err != nil {
+		return "", err
+	}
+	s.mu.RLock()
+	u := s.currentUser
+	s.mu.RUnlock()
+	if u == nil {
+		return "", errors.New("must be signed in")
+	}
+
+	pubPEM, privPEM, err := s.keyManager.GetKeyPair(u.Email)
+	if err != nil || strings.TrimSpace(privPEM) == "" {
+		return "", errors.New("local private key is not unlocked on this device")
+	}
+	if pubPEM == "" {
+		pubPEM, _ = s.keyManager.ExtractPublicKeyFromPrivateKey(privPEM)
+	}
+
+	newCode, err := s.keyManager.GenerateRecoveryCode()
+	if err != nil {
+		return "", err
+	}
+	encryptedPrivKey, err := s.keyManager.EncryptPrivateKeyWithRecoveryCode(privPEM, newCode)
+	if err != nil {
+		return "", err
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+
+	updatedUser, err := s.client.SetupEncryptionKeys(ctx, token, pubPEM, encryptedPrivKey)
+	if err != nil && isAuthExpiredErr(err) {
+		if tokens, rErr := s.RefreshToken(); rErr == nil && tokens != nil && tokens.AccessToken != "" {
+			updatedUser, err = s.client.SetupEncryptionKeys(ctx, tokens.AccessToken, pubPEM, encryptedPrivKey)
+		}
+	}
+	if err != nil {
+		return "", err
+	}
+
+	_ = s.keyManager.SaveRecoveryCode(u.Email, newCode)
+
+	s.mu.Lock()
+	if s.currentUser != nil && updatedUser != nil {
+		s.currentUser.EncryptedPrivateKey = updatedUser.EncryptedPrivateKey
+	}
+	s.mu.Unlock()
+
+	return newCode, nil
 }

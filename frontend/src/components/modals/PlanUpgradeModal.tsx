@@ -24,21 +24,6 @@ import {
 } from '../../services/authApi';
 import { useAuthStore } from '../../stores/useAuthStore';
 
-const QRIS_CODES = new Set(['NQ', 'SP', 'LQ', 'SQ', 'DQ', 'QR']);
-const VA_CODES = new Set(['BC', 'M2', 'VA', 'I1', 'B1', 'BT', 'A1', 'AG', 'NC', 'BR', 'BV']);
-
-function isQrisMethod(pm: PaymentFeeItem): boolean {
-  const code = (pm.payment_method || '').toUpperCase();
-  const name = (pm.payment_name || '').toLowerCase();
-  return QRIS_CODES.has(code) || name.includes('qris');
-}
-
-function isVaMethod(pm: PaymentFeeItem): boolean {
-  const code = (pm.payment_method || '').toUpperCase();
-  const name = (pm.payment_name || '').toLowerCase();
-  return VA_CODES.has(code) || name.includes('virtual account') || /\bva\b/.test(name);
-}
-
 export const PlanUpgradeModal: React.FC = () => {
   const isOpen = useAuthStore((s) => s.isPlanModalOpen);
   const reason = useAuthStore((s) => s.planPromptReason);
@@ -63,7 +48,15 @@ export const PlanUpgradeModal: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
-  const proPlan = plans.find((p) => p.type?.toLowerCase() === 'pro') || plans[0] || null;
+  const paidPlans = useMemo(
+    () => plans.filter((p) => p.type?.toLowerCase() !== 'free' && (p.pricings?.length ?? 0) > 0),
+    [plans]
+  );
+  const proPlan =
+    paidPlans.find((p) => p.id === selectedPricing?.plan_id) ||
+    paidPlans.find((p) => p.type?.toLowerCase() === 'pro') ||
+    paidPlans[0] ||
+    null;
 
   useEffect(() => {
     if (!isOpen) return;
@@ -112,8 +105,7 @@ export const PlanUpgradeModal: React.FC = () => {
       .getPaymentMethods(selectedAmount)
       .then((methods) => {
         if (cancelled) return;
-        const raw = (methods || []).filter(Boolean);
-        const filtered = selectedAmount < 100000 ? raw.filter(isQrisMethod) : raw;
+        const filtered = (methods || []).filter(Boolean);
         setPaymentMethods(filtered);
         if (filtered.length > 0) {
           setSelectedMethod((prev) =>
@@ -136,24 +128,46 @@ export const PlanUpgradeModal: React.FC = () => {
   }, [isOpen, selectedPricing, selectedAmount, user]);
 
   const categorizedMethods = useMemo(() => {
-    const qris: PaymentFeeItem[] = [];
-    const va: PaymentFeeItem[] = [];
+    const groupMap = new Map<
+      string,
+      { key: string; label: string; sortOrder: number; items: PaymentFeeItem[] }
+    >();
     const other: PaymentFeeItem[] = [];
 
     for (const pm of paymentMethods) {
-      if (isQrisMethod(pm)) {
-        qris.push(pm);
-      } else if (isVaMethod(pm)) {
-        va.push(pm);
+      const gid = (pm.group_id || '').trim();
+      if (gid) {
+        const existing = groupMap.get(gid);
+        if (existing) {
+          existing.items.push(pm);
+        } else {
+          groupMap.set(gid, {
+            key: gid,
+            label: (pm.group_name || '').trim() || 'Other',
+            sortOrder: pm.group_sort_order ?? 0,
+            items: [pm],
+          });
+        }
       } else {
         other.push(pm);
       }
     }
 
-    const groups: { key: 'qris' | 'va' | 'other'; label: string; items: PaymentFeeItem[] }[] = [];
-    if (qris.length > 0) groups.push({ key: 'qris', label: 'QRIS', items: qris });
-    if (va.length > 0) groups.push({ key: 'va', label: 'Virtual Account', items: va });
-    if (other.length > 0) groups.push({ key: 'other', label: 'E-Wallet & Others', items: other });
+    const groups = Array.from(groupMap.values())
+      .sort((a, b) => a.sortOrder - b.sortOrder || a.label.localeCompare(b.label))
+      .map((g) => ({
+        key: g.key,
+        label: g.label,
+        items: [...g.items].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0)),
+      }));
+
+    if (other.length > 0) {
+      groups.push({
+        key: 'other',
+        label: 'Other',
+        items: [...other].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0)),
+      });
+    }
     return groups;
   }, [paymentMethods]);
 
@@ -441,32 +455,55 @@ export const PlanUpgradeModal: React.FC = () => {
           ) : (
             proPlan && (
               <div className="space-y-3">
-                {proPlan.pricings?.length > 0 && (
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                    {proPlan.pricings.map((pr) => {
-                      const active = selectedPricing?.id === pr.id;
-                      return (
-                        <button
-                          key={pr.id}
-                          type="button"
-                          onClick={() => setSelectedPricing(pr)}
-                          className={`rounded-lg border p-2.5 text-left cursor-pointer transition-colors ${
-                            active
-                              ? 'border-emerald-500 bg-emerald-500/15'
-                              : 'border-[#242E42] bg-[#0A0F1D] hover:border-zinc-600'
-                          }`}
-                        >
-                          <div className="text-xs font-semibold text-white capitalize">
-                            {pr.billing_period}
+                {paidPlans.map((plan) => {
+                  const planProducts =
+                    plan.products && plan.products.length > 0
+                      ? plan.products
+                      : [plan.product || 'db'];
+                  return (
+                    <div key={plan.id} className="space-y-2">
+                      {(paidPlans.length > 1 || planProducts.length > 1) && (
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-semibold text-zinc-200">{plan.name}</span>
+                          <div className="flex items-center gap-1">
+                            {planProducts.map((prod) => (
+                              <span
+                                key={prod}
+                                className="rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-semibold text-emerald-300"
+                              >
+                                {prod === 'api' ? 'Koda API' : 'Koda DB'}
+                              </span>
+                            ))}
                           </div>
-                          <div className="text-[11px] text-emerald-400 font-mono mt-0.5">
-                            {pr.currency} {pr.discounted_price_per_seat.toLocaleString()}
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
+                        </div>
+                      )}
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                        {plan.pricings.map((pr) => {
+                          const active = selectedPricing?.id === pr.id;
+                          return (
+                            <button
+                              key={pr.id}
+                              type="button"
+                              onClick={() => setSelectedPricing(pr)}
+                              className={`rounded-lg border p-2.5 text-left cursor-pointer transition-colors ${
+                                active
+                                  ? 'border-emerald-500 bg-emerald-500/15'
+                                  : 'border-[#242E42] bg-[#0A0F1D] hover:border-zinc-600'
+                              }`}
+                            >
+                              <div className="text-xs font-semibold text-white capitalize">
+                                {pr.billing_period}
+                              </div>
+                              <div className="text-[11px] text-emerald-400 font-mono mt-0.5">
+                                {pr.currency} {pr.discounted_price_per_seat.toLocaleString()}
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
 
                 <div className="flex gap-2">
                   <div className="relative flex-1">
@@ -496,11 +533,6 @@ export const PlanUpgradeModal: React.FC = () => {
                       <label className="block text-xs font-semibold text-white">
                         Payment Method
                       </label>
-                      {selectedAmount < 100000 && (
-                        <span className="text-[11px] text-zinc-400">
-                          Payments under Rp 100.000 support QRIS
-                        </span>
-                      )}
                     </div>
 
                     {isLoadingMethods ? (

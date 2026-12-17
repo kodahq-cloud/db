@@ -132,13 +132,27 @@ export const InvoicesModal: React.FC = () => {
     setLoadingMethods(true);
     const amount = Math.round(inv.total_amount || 0);
     try {
+      const existingMethod = (inv.payment_method || '').trim();
+      if (existingMethod) {
+        setSelectedMethod(existingMethod);
+        const tx = await authApi.createPaymentTransaction(inv.id, existingMethod);
+        setPaymentTx(tx);
+        return;
+      }
+
       const methods = await authApi.getPaymentMethods(amount);
       const raw = (methods || []).filter(Boolean);
       const filtered = amount < 100000 ? raw.filter(isQrisMethod) : raw;
       setPaymentMethods(filtered);
-      setSelectedMethod(filtered[0]?.payment_method || '');
+      const defaultMethod = filtered[0]?.payment_method || '';
+      setSelectedMethod(defaultMethod);
+
+      if (filtered.length === 1 && defaultMethod) {
+        const tx = await authApi.createPaymentTransaction(inv.id, defaultMethod);
+        setPaymentTx(tx);
+      }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load payment methods.');
+      setError(err instanceof Error ? err.message : 'Failed to load payment details.');
       setPaymentMethods([]);
     } finally {
       setLoadingMethods(false);
@@ -356,9 +370,9 @@ export const InvoicesModal: React.FC = () => {
                   </div>
 
                   {loadingMethods ? (
-                    <div className="py-4 flex items-center gap-2 text-xs text-zinc-400">
+                    <div className="py-6 flex items-center justify-center gap-2 text-xs text-zinc-400">
                       <Loader2 className="h-4 w-4 animate-spin text-emerald-400" />
-                      <span>Loading payment methods...</span>
+                      <span>Loading payment details...</span>
                     </div>
                   ) : categorizedMethods.length === 0 ? (
                     <p className="text-xs text-zinc-400">No payment methods available.</p>

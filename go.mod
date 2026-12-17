@@ -3,8 +3,8 @@ module github.com/kodahq-cloud/db
 go 1.26.0
 
 ignore (
-	./frontend/node_modules
 	./frontend/dist
+	./frontend/node_modules
 )
 
 require (
@@ -15,7 +15,7 @@ require (
 	github.com/google/uuid v1.6.0
 	github.com/google/wire v0.7.0
 	github.com/jackc/pgx/v5 v5.13.0
-	github.com/kodahq-cloud/proto v0.0.1
+	github.com/kodahq-cloud/proto v0.1.0
 	github.com/microsoft/go-mssqldb v1.11.2
 	github.com/redis/go-redis/v9 v9.23.0
 	github.com/rs/zerolog v1.35.1

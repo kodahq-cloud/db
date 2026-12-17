@@ -2,6 +2,7 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App'
 import { ErrorBoundary } from './components/common/ErrorBoundary'
+import { I18nProvider } from './utils/i18n'
 import './styles/globals.css'
 
 // Disable native browser context menu (Back, Forward, Reload, Inspect Element) globally
@@ -17,7 +18,9 @@ if (typeof window !== 'undefined') {
 ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
   <React.StrictMode>
     <ErrorBoundary>
-      <App />
+      <I18nProvider>
+        <App />
+      </I18nProvider>
     </ErrorBoundary>
   </React.StrictMode>,
 )

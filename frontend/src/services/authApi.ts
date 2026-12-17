@@ -59,6 +59,8 @@ export interface PlanPricing {
 
 export interface SubscriptionPlan {
   id: string;
+  product?: string;
+  products?: string[];
   name: string;
   type: string;
   min_seats: number;
@@ -88,6 +90,7 @@ export interface Invoice {
   plan_pricing_id?: string;
   billing_period?: string;
   product?: string;
+  products?: string[];
   type: string;
   seats: number;
   price: number;
@@ -107,10 +110,16 @@ export interface InvoiceListResponse {
 }
 
 export interface PaymentFeeItem {
+  provider?: string;
   payment_method: string;
   payment_name: string;
   payment_image: string;
   total_fee: string;
+  group_id?: string;
+  group_name?: string;
+  group_sort_order?: number;
+  sort_order?: number;
+  min_amount?: number;
 }
 
 export interface PaymentTransactionResponse {
@@ -130,6 +139,28 @@ export interface PaymentStatusResponse {
   status_code: string;
   status_message: string;
   is_paid: boolean;
+}
+
+export interface UserSession {
+  id: string;
+  device_name: string;
+  ip_address: string;
+  user_agent: string;
+  is_current: boolean;
+  created_at: string;
+  last_active_at: string;
+}
+
+export interface OAuthIdentity {
+  provider: string;
+  provider_email?: string;
+  provider_username?: string;
+  created_at?: string;
+}
+
+export interface LinkedIdentitiesResult {
+  identities: OAuthIdentity[];
+  has_password: boolean;
 }
 
 const svc = 'github.com/kodahq-cloud/db/internal/services.AuthService';
@@ -200,4 +231,38 @@ export const authApi = {
     Call.ByName(`${svc}.SetSyncPasswords`, enabled),
   pushConfig: (): Promise<void> => Call.ByName(`${svc}.PushConfig`),
   pullConfig: (): Promise<void> => Call.ByName(`${svc}.PullConfig`),
+
+  // Server Status & Profile & Sessions (max 3 concurrent sessions per account)
+  checkServerStatus: (): Promise<boolean> =>
+    Call.ByName(`${svc}.CheckServerStatus`),
+  updateProfile: (name: string, timezone: string, language: string, theme: string): Promise<KodaUser> =>
+    Call.ByName(`${svc}.UpdateProfile`, name, timezone, language, theme),
+  listSessions: (): Promise<UserSession[]> =>
+    Call.ByName(`${svc}.ListSessions`),
+  revokeSession: (sessionId: string): Promise<void> =>
+    Call.ByName(`${svc}.RevokeSession`, sessionId),
+  revokeAllOtherSessions: (): Promise<void> =>
+    Call.ByName(`${svc}.RevokeAllOtherSessions`),
+
+  // Account Profile, Email, Password, OAuth Linking & Recovery Code
+  requestChangeEmail: (newEmail: string): Promise<void> =>
+    Call.ByName(`${svc}.RequestChangeEmail`, newEmail),
+  verifyChangeEmail: (newEmail: string, otp: string): Promise<KodaUser> =>
+    Call.ByName(`${svc}.VerifyChangeEmail`, newEmail, otp),
+  changePassword: (oldPassword: string, newPassword: string): Promise<void> =>
+    Call.ByName(`${svc}.ChangePassword`, oldPassword, newPassword),
+  setPassword: (newPassword: string): Promise<void> =>
+    Call.ByName(`${svc}.SetPassword`, newPassword),
+  listLinkedIdentities: (): Promise<LinkedIdentitiesResult> =>
+    Call.ByName(`${svc}.ListLinkedIdentities`),
+  linkOAuthIdentity: (provider: 'google' | 'github'): Promise<OAuthIdentity> =>
+    Call.ByName(`${svc}.LinkOAuthIdentity`, provider),
+  unlinkOAuthIdentity: (provider: 'google' | 'github'): Promise<void> =>
+    Call.ByName(`${svc}.UnlinkOAuthIdentity`, provider),
+  viewRecoveryCode: (password: string): Promise<string> =>
+    Call.ByName(`${svc}.ViewRecoveryCode`, password),
+  viewRecoveryCodeViaOAuth: (provider: 'google' | 'github'): Promise<string> =>
+    Call.ByName(`${svc}.ViewRecoveryCodeViaOAuth`, provider),
+  rotateRecoveryCode: (): Promise<string> =>
+    Call.ByName(`${svc}.RotateRecoveryCode`),
 };

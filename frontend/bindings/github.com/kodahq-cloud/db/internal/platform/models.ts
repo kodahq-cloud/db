@@ -54,6 +54,7 @@ export interface Invoice {
     "plan_pricing_id"?: string;
     "billing_period"?: string;
     "product"?: string;
+    "products"?: string[] | null;
     "type": string;
     "seats": number;
     "price": number;
@@ -70,13 +71,47 @@ export interface Invoice {
 }
 
 /**
- * PaymentFeeItem represents a payment method channel returned by Duitku.
+ * InvoiceListResponse represents paginated user invoices.
+ */
+export interface InvoiceListResponse {
+    "invoices": (Invoice | null)[] | null;
+    "total": number;
+    "page": number;
+    "limit": number;
+}
+
+/**
+ * LinkedIdentitiesResult holds the user's linked OAuth providers and whether a password is set.
+ */
+export interface LinkedIdentitiesResult {
+    "identities": OAuthIdentity[] | null;
+    "has_password": boolean;
+}
+
+/**
+ * OAuthIdentity represents a linked OAuth login provider (e.g., google, github).
+ */
+export interface OAuthIdentity {
+    "provider": string;
+    "provider_email"?: string;
+    "provider_username"?: string;
+    "created_at"?: string;
+}
+
+/**
+ * PaymentFeeItem represents a normalized payment method channel across any payment gateway.
  */
 export interface PaymentFeeItem {
+    "provider"?: string;
     "payment_method": string;
     "payment_name": string;
     "payment_image": string;
     "total_fee": string;
+    "group_id"?: string;
+    "group_name"?: string;
+    "group_sort_order"?: number;
+    "sort_order"?: number;
+    "min_amount"?: number;
 }
 
 /**
@@ -110,6 +145,7 @@ export interface PaymentTransactionResponse {
 export interface Plan {
     "id": string;
     "product"?: string;
+    "products"?: string[] | null;
     "name": string;
     "type": string;
     "min_seats": number;
@@ -155,6 +191,19 @@ export interface User {
     "db_subscription_end_at"?: string | null;
     "created_at"?: string;
     "has_password"?: boolean;
+}
+
+/**
+ * UserSession represents an active device session for the user (max 3 per account).
+ */
+export interface UserSession {
+    "id": string;
+    "device_name": string;
+    "ip_address": string;
+    "user_agent": string;
+    "is_current": boolean;
+    "created_at": string;
+    "last_active_at": string;
 }
 
 /**

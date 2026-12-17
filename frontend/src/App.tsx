@@ -4,6 +4,7 @@ import { useWorkbenchStore } from './stores/useWorkbenchStore';
 import { useConnectionStore } from './stores/useConnectionStore';
 import { useGridEditStore } from './stores/useGridEditStore';
 import { useAuthStore } from './stores/useAuthStore';
+import { useI18n, isSupportedLanguage } from './utils/i18n';
 import { authApi, DeviceApprovalInfo } from './services/authApi';
 import { AuthModal } from './components/modals/AuthModal';
 import { UnlockDeviceModal } from './components/modals/UnlockDeviceModal';
@@ -203,6 +204,7 @@ interface ResultSource {
 
 export function App() {
   const authUser = useAuthStore((s) => s.user);
+  const { setLanguage } = useI18n();
   const checkingSession = useAuthStore((s) => s.checkingSession);
   const keyStatus = useAuthStore((s) => s.keyStatus);
   const setupRecoveryCode = useAuthStore((s) => s.setupRecoveryCode);
@@ -212,6 +214,12 @@ export function App() {
   useEffect(() => {
     useAuthStore.getState().checkSession();
   }, []);
+
+  useEffect(() => {
+    if (authUser && !authUser.is_guest && isSupportedLanguage(authUser.language)) {
+      setLanguage(authUser.language);
+    }
+  }, [authUser?.id, authUser?.language]);
 
   useEffect(() => {
     if (!authUser || authUser.is_guest || keyStatus !== 'unlocked') {
@@ -5047,7 +5055,10 @@ export function App() {
         <UnlockDeviceModal
           isOpen={true}
           email={authUser.email}
-          onUnlocked={() => useAuthStore.getState().setKeyStatus('unlocked')}
+          onUnlocked={() => {
+            useAuthStore.getState().setKeyStatus('unlocked');
+            useAuthStore.getState().pullAndRefreshLocalState().catch(() => {});
+          }}
           onLogout={() => useAuthStore.getState().logout()}
         />
       )}
