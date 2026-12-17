@@ -358,6 +358,41 @@ jobs:
           path: dist-release
           merge-multiple: true
 
+      - name: Sign Windows Installers
+        env:
+          WINDOWS_PFX_BASE64: ${{ secrets.WINDOWS_PFX_BASE64 }}
+          WINDOWS_PFX_PASSWORD: ${{ secrets.WINDOWS_PFX_PASSWORD }}
+        run: |
+          if [ -z "$WINDOWS_PFX_BASE64" ]; then
+            echo "Skipping Windows code signing: WINDOWS_PFX_BASE64 secret is not set."
+            exit 0
+          fi
+          if [ -z "$WINDOWS_PFX_PASSWORD" ]; then
+            echo "Error: WINDOWS_PFX_PASSWORD secret is required when WINDOWS_PFX_BASE64 is set." >&2
+            exit 1
+          fi
+
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq osslsigncode
+
+          PFX_FILE=$(mktemp /tmp/win-cert-XXXXXX.pfx)
+          trap 'rm -f "$PFX_FILE"' EXIT
+          printf '%s' "$WINDOWS_PFX_BASE64" | base64 -d > "$PFX_FILE"
+
+          for exe in dist-release/*.exe; do
+            [ -f "$exe" ] || continue
+            echo "Signing $exe..."
+            osslsigncode sign \
+              -pkcs12 "$PFX_FILE" \
+              -pass "$WINDOWS_PFX_PASSWORD" \
+              -n "Koda DB" \
+              -h sha256 \
+              -ts http://timestamp.digicert.com \
+              -in "$exe" \
+              -out "${exe}.signed"
+            mv "${exe}.signed" "$exe"
+          done
+
       - name: Generate Checksums
         run: |
           cd dist-release

@@ -336,11 +336,13 @@ export const useWorkspaceSessionStore = create<WorkspaceSessionState>((set, get)
 
 // Auto-sync workbench tabs state into active workspace in SQLite
 if (typeof window !== 'undefined') {
-  useWorkbenchStore.subscribe((state) => {
-    const activeWsId = useWorkspaceSessionStore.getState().activeWorkspaceId;
-    if (activeWsId) {
-      useWorkspaceSessionStore.getState().saveCurrentWorkspace(state.tabs, state.activeTabId);
-    }
+  queueMicrotask(() => {
+    useWorkbenchStore.subscribe((state) => {
+      const activeWsId = useWorkspaceSessionStore.getState().activeWorkspaceId;
+      if (activeWsId) {
+        useWorkspaceSessionStore.getState().saveCurrentWorkspace(state.tabs, state.activeTabId);
+      }
+    });
   });
 }
 

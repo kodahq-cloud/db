@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
-	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -12,34 +11,16 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
-	"strconv"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/kodahq-cloud/db/internal/app"
+	"github.com/kodahq-cloud/db/internal/platform"
 	"github.com/kodahq-cloud/db/internal/version"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
-
-type ReleaseAsset struct {
-	Name               string `json:"name"`
-	BrowserDownloadURL string `json:"browser_download_url"`
-	Size               int64  `json:"size"`
-	ContentType        string `json:"content_type"`
-}
-
-type GitHubReleaseResponse struct {
-	TagName     string         `json:"tag_name"`
-	Name        string         `json:"name"`
-	Body        string         `json:"body"`
-	HTMLURL     string         `json:"html_url"`
-	PublishedAt string         `json:"published_at"`
-	Prerelease  bool           `json:"prerelease"`
-	Draft       bool           `json:"draft"`
-	Assets      []ReleaseAsset `json:"assets"`
-}
 
 type UpdateInfo struct {
 	HasUpdate      bool   `json:"hasUpdate"`
@@ -47,262 +28,111 @@ type UpdateInfo struct {
 	LatestVersion  string `json:"latestVersion"`
 	ReleaseTitle   string `json:"releaseTitle"`
 	ReleaseNotes   string `json:"releaseNotes"`
-	ReleaseURL     string `json:"releaseUrl"`
+	DownloadID     string `json:"downloadId"`
 	DownloadURL    string `json:"downloadUrl"`
 	AssetFileName  string `json:"assetFileName"`
 	AssetSize      int64  `json:"assetSize"`
+	ChecksumSHA256 string `json:"checksumSha256"`
 	PublishedAt    string `json:"publishedAt"`
 	PlatformOS     string `json:"platformOS"`
 	PlatformArch   string `json:"platformArch"`
 }
 
 type UpdateService struct {
-	appGetter func() *application.App
-	repoOwner string
-	repoName  string
+	appGetter      func() *application.App
+	platformClient *platform.Client
 
 	mu               sync.Mutex
 	isDownloading    bool
 	cancelDownload   context.CancelFunc
 	downloadedTarget string
+	lastDownloadID   string
 	assetChecksums   map[string]string
 }
 
-func NewUpdateService(appGetter func() *application.App) *UpdateService {
+func NewUpdateService(appGetter func() *application.App, platformClient *platform.Client) *UpdateService {
 	return &UpdateService{
-		appGetter: appGetter,
-		repoOwner: "tss182",
-		repoName:  "koda-db",
+		appGetter:      appGetter,
+		platformClient: platformClient,
+		assetChecksums: make(map[string]string),
 	}
 }
 
-func parseSemver(v string) []int {
-	v = strings.TrimPrefix(v, "v")
-	v = strings.TrimPrefix(v, "V")
-	if idx := strings.Index(v, "-"); idx != -1 {
-		v = v[:idx]
-	}
-	parts := strings.Split(v, ".")
-	nums := make([]int, len(parts))
-	for i, p := range parts {
-		n, _ := strconv.Atoi(p)
-		nums[i] = n
-	}
-	return nums
-}
-
-func isVersionNewer(latest, current string) bool {
-	lParts := parseSemver(latest)
-	cParts := parseSemver(current)
-	maxLen := len(lParts)
-	if len(cParts) > maxLen {
-		maxLen = len(cParts)
-	}
-	for i := 0; i < maxLen; i++ {
-		l := 0
-		if i < len(lParts) {
-			l = lParts[i]
-		}
-		c := 0
-		if i < len(cParts) {
-			c = cParts[i]
-		}
-		if l > c {
-			return true
-		}
-		if l < c {
-			return false
-		}
-	}
-	return false
-}
-
-func findBestAsset(assets []ReleaseAsset, goos, goarch string) (ReleaseAsset, bool) {
-	goos = strings.ToLower(goos)
-	goarch = strings.ToLower(goarch)
-
-	switch goos {
+func detectRuntimeTarget() (platformName, arch, pkgType string) {
+	switch runtime.GOOS {
 	case "windows":
-		// Best match: installer for matching architecture (user installer / installer)
-		for _, a := range assets {
-			name := strings.ToLower(a.Name)
-			if strings.HasSuffix(name, ".exe") && strings.Contains(name, "installer") && strings.Contains(name, goarch) {
-				return a, true
-			}
-		}
-		// Second match: any installer.exe
-		for _, a := range assets {
-			name := strings.ToLower(a.Name)
-			if strings.HasSuffix(name, ".exe") && strings.Contains(name, "installer") {
-				return a, true
-			}
-		}
-		// Third match: matching arch .exe
-		for _, a := range assets {
-			name := strings.ToLower(a.Name)
-			if strings.HasSuffix(name, ".exe") && strings.Contains(name, goarch) {
-				return a, true
-			}
-		}
-		// Fallback: any .exe
-		for _, a := range assets {
-			name := strings.ToLower(a.Name)
-			if strings.HasSuffix(name, ".exe") {
-				return a, true
-			}
-		}
-
+		platformName = "windows"
+		pkgType = "exe"
 	case "darwin":
-		for _, a := range assets {
-			name := strings.ToLower(a.Name)
-			if strings.HasSuffix(name, ".dmg") {
-				return a, true
-			}
-		}
-		for _, a := range assets {
-			name := strings.ToLower(a.Name)
-			if strings.HasSuffix(name, ".zip") && strings.Contains(name, "macos") {
-				return a, true
-			}
-		}
-
-	case "linux":
-		for _, a := range assets {
-			name := strings.ToLower(a.Name)
-			if strings.HasSuffix(name, ".deb") {
-				return a, true
-			}
-		}
-		for _, a := range assets {
-			name := strings.ToLower(a.Name)
-			if strings.HasSuffix(name, ".appimage") {
-				return a, true
-			}
-		}
-		for _, a := range assets {
-			name := strings.ToLower(a.Name)
-			if strings.HasSuffix(name, ".rpm") {
-				return a, true
-			}
+		platformName = "macos"
+		pkgType = "dmg"
+	default:
+		platformName = "linux"
+		if os.Getenv("APPIMAGE") != "" {
+			pkgType = "appimage"
+		} else if _, err := os.Stat("/etc/debian_version"); err == nil {
+			pkgType = "deb"
+		} else {
+			pkgType = "appimage"
 		}
 	}
 
-	return ReleaseAsset{}, false
+	switch runtime.GOARCH {
+	case "amd64":
+		arch = "x64"
+	case "arm64":
+		arch = "arm64"
+	default:
+		arch = runtime.GOARCH
+	}
+
+	return platformName, arch, pkgType
 }
 
 func (u *UpdateService) CheckForUpdate() (*UpdateInfo, error) {
-	url := fmt.Sprintf("https://api.github.com/repos/%s/%s/releases/latest", u.repoOwner, u.repoName)
+	if u.platformClient == nil {
+		return nil, fmt.Errorf("platform gRPC client is not initialized")
+	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	targetPlatform, targetArch, pkgType := detectRuntimeTarget()
+	res, err := u.platformClient.CheckUpdate(ctx, "db", version.CurrentVersion, targetPlatform, targetArch, pkgType)
 	if err != nil {
-		return nil, fmt.Errorf("failed to create update request: %w", err)
+		return nil, fmt.Errorf("failed to check for updates: %w", err)
 	}
-	req.Header.Set("User-Agent", "Koda-DB-Desktop/"+version.CurrentVersion)
-	req.Header.Set("Accept", "application/vnd.github.v3+json")
-
-	resp, err := http.DefaultClient.Do(req)
-	if err != nil {
-		return nil, fmt.Errorf("network error checking for updates: %w", err)
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode == http.StatusNotFound {
-		return &UpdateInfo{
-			HasUpdate:      false,
-			CurrentVersion: version.CurrentVersion,
-			LatestVersion:  version.CurrentVersion,
-			PlatformOS:     runtime.GOOS,
-			PlatformArch:   runtime.GOARCH,
-		}, nil
-	}
-
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("github api returned status %d", resp.StatusCode)
-	}
-
-	var rel GitHubReleaseResponse
-	if err := json.NewDecoder(resp.Body).Decode(&rel); err != nil {
-		return nil, fmt.Errorf("failed to parse release info: %w", err)
-	}
-
-	cleanLatest := strings.TrimPrefix(rel.TagName, "v")
-	cleanCurrent := strings.TrimPrefix(version.CurrentVersion, "v")
-	hasUpdate := isVersionNewer(cleanLatest, cleanCurrent)
 
 	info := &UpdateInfo{
-		HasUpdate:      hasUpdate,
+		HasUpdate:      res.GetUpdateAvailable(),
 		CurrentVersion: version.CurrentVersion,
-		LatestVersion:  rel.TagName,
-		ReleaseTitle:   rel.Name,
-		ReleaseNotes:   rel.Body,
-		ReleaseURL:     rel.HTMLURL,
-		PublishedAt:    rel.PublishedAt,
-		PlatformOS:     runtime.GOOS,
-		PlatformArch:   runtime.GOARCH,
+		LatestVersion:  res.GetLatestVersion(),
+		ReleaseTitle:   res.GetTitle(),
+		ReleaseNotes:   res.GetChangelog(),
+		PublishedAt:    res.GetReleasedAt(),
+		PlatformOS:     targetPlatform,
+		PlatformArch:   targetArch,
 	}
 
-	if asset, ok := findBestAsset(rel.Assets, runtime.GOOS, runtime.GOARCH); ok {
-		info.DownloadURL = asset.BrowserDownloadURL
-		info.AssetFileName = asset.Name
-		info.AssetSize = asset.Size
-	} else {
-		info.DownloadURL = rel.HTMLURL
-	}
+	if dl := res.GetDownload(); dl != nil {
+		info.DownloadID = dl.GetId()
+		info.DownloadURL = dl.GetDownloadUrl()
+		info.AssetFileName = dl.GetFileName()
+		info.AssetSize = dl.GetFileSizeBytes()
+		info.ChecksumSHA256 = dl.GetChecksumSha256()
 
-	u.cacheReleaseChecksums(ctx, rel.Assets)
-
-	return info, nil
-}
-
-func (u *UpdateService) cacheReleaseChecksums(ctx context.Context, assets []ReleaseAsset) {
-	var checksumURL string
-	for _, a := range assets {
-		if strings.EqualFold(a.Name, "checksums.txt") && a.BrowserDownloadURL != "" {
-			checksumURL = a.BrowserDownloadURL
-			break
-		}
-	}
-	if checksumURL == "" {
-		return
-	}
-
-	reqCtx, cancel := context.WithTimeout(ctx, 8*time.Second)
-	defer cancel()
-	req, err := http.NewRequestWithContext(reqCtx, http.MethodGet, checksumURL, nil)
-	if err != nil {
-		return
-	}
-	req.Header.Set("User-Agent", "Koda-DB-Desktop/"+version.CurrentVersion)
-	resp, err := http.DefaultClient.Do(req)
-	if err != nil || resp.StatusCode != http.StatusOK {
-		if resp != nil {
-			resp.Body.Close()
-		}
-		return
-	}
-	defer resp.Body.Close()
-
-	raw, err := io.ReadAll(io.LimitReader(resp.Body, 256*1024))
-	if err != nil {
-		return
-	}
-
-	parsed := make(map[string]string)
-	for _, line := range strings.Split(string(raw), "\n") {
-		fields := strings.Fields(strings.TrimSpace(line))
-		if len(fields) >= 2 && len(fields[0]) == 64 {
-			name := filepath.Base(strings.TrimPrefix(fields[1], "*"))
-			parsed[name] = strings.ToLower(fields[0])
-		}
-	}
-	if len(parsed) > 0 {
 		u.mu.Lock()
-		u.assetChecksums = parsed
+		u.lastDownloadID = dl.GetId()
+		if cleanName := filepath.Base(strings.TrimSpace(dl.GetFileName())); cleanName != "" && dl.GetChecksumSha256() != "" {
+			if u.assetChecksums == nil {
+				u.assetChecksums = make(map[string]string)
+			}
+			u.assetChecksums[cleanName] = strings.ToLower(strings.TrimSpace(dl.GetChecksumSha256()))
+		}
 		u.mu.Unlock()
 	}
+
+	return info, nil
 }
 
 func (u *UpdateService) OpenURL(targetURL string) error {
@@ -367,7 +197,17 @@ func (u *UpdateService) DownloadAndStage(downloadURL, assetFileName string) (str
 	u.cancelDownload = cancel
 	u.isDownloading = true
 	u.downloadedTarget = ""
+	downloadID := u.lastDownloadID
+	platformClient := u.platformClient
 	u.mu.Unlock()
+
+	if platformClient != nil && downloadID != "" {
+		go func(id string) {
+			trackCtx, trackCancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer trackCancel()
+			_ = platformClient.TrackReleaseDownload(trackCtx, id)
+		}(downloadID)
+	}
 
 	defer func() {
 		u.mu.Lock()

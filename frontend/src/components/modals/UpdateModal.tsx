@@ -27,7 +27,6 @@ export const UpdateModal: React.FC = () => {
     startInAppUpdate,
     applyUpdate,
     downloadUpdate,
-    openReleasePage,
   } = useUpdateStore();
 
   if (!isUpdateModalOpen || !updateInfo || !updateInfo.hasUpdate) {
@@ -217,16 +216,7 @@ export const UpdateModal: React.FC = () => {
         </div>
 
         {/* Footer */}
-        <div className="flex h-14 items-center justify-between border-t border-[#272932] px-6 bg-[#14151a]">
-          <button
-            type="button"
-            onClick={openReleasePage}
-            className="flex items-center gap-1.5 text-zinc-400 hover:text-zinc-200 text-xs transition-colors cursor-pointer"
-          >
-            <ExternalLink className="h-3.5 w-3.5" />
-            <span>GitHub Releases</span>
-          </button>
-
+        <div className="flex h-14 items-center justify-end border-t border-[#272932] px-6 bg-[#14151a]">
           <div className="flex items-center gap-2.5">
             {!isDownloading && !isInstalling && (
               <button

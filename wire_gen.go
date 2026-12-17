@@ -38,7 +38,7 @@ func InitializeApp(envCfg *config.EnvConfig) (*App, error) {
 	queryService := services.NewQueryService(localStore, sessionManager, v)
 	workspaceService := services.NewWorkspaceService(localStore)
 	exportService := services.NewExportService(localStore, sessionManager, v)
-	updateService := services.NewUpdateService(v)
+	updateService := services.NewUpdateService(v, platformClient)
 	authService := services.NewAuthService(platformClient, keyManager, sessionStore, localStore, v)
 	app := NewApp(appHolder, platformClient, localStore, sessionManager, connectionService, schemaService, queryService, workspaceService, exportService, updateService, authService)
 	return app, nil

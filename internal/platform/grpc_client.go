@@ -26,6 +26,7 @@ type Client struct {
 	conn          *grpc.ClientConn
 	authClient    platformpb.AuthServiceClient
 	invoiceClient platformpb.InvoiceServiceClient
+	releaseClient platformpb.ReleaseServiceClient
 	dbSyncClient  kodadbv1.KodaDBSyncServiceClient
 }
 
@@ -100,6 +101,7 @@ func NewClient(cfg *config.EnvConfig) (*Client, error) {
 		conn:          conn,
 		authClient:    platformpb.NewAuthServiceClient(conn),
 		invoiceClient: platformpb.NewInvoiceServiceClient(conn),
+		releaseClient: platformpb.NewReleaseServiceClient(conn),
 		dbSyncClient:  kodadbv1.NewKodaDBSyncServiceClient(conn),
 	}, nil
 }
@@ -762,6 +764,42 @@ func (c *Client) LinkOAuthIdentity(ctx context.Context, accessToken, provider, c
 func (c *Client) UnlinkOAuthIdentity(ctx context.Context, accessToken, provider string) error {
 	_, err := c.authClient.UnlinkOAuthIdentity(c.authCtx(ctx, accessToken), &platformpb.UnlinkOAuthIdentityRequest{
 		Provider: provider,
+	})
+	return cleanGRPCError(err)
+}
+
+func (c *Client) CheckUpdate(ctx context.Context, product, currentVersion, platformName, arch, packageType string) (*platformpb.CheckUpdateResponse, error) {
+	res, err := c.releaseClient.CheckUpdate(ctx, &platformpb.CheckUpdateRequest{
+		CurrentVersion: currentVersion,
+		Platform:       platformName,
+		Arch:           arch,
+		PackageType:    packageType,
+		Product:        product,
+	})
+	if err != nil {
+		return nil, cleanGRPCError(err)
+	}
+	return res, nil
+}
+
+func (c *Client) TrackReleaseDownload(ctx context.Context, downloadID string) error {
+	if strings.TrimSpace(downloadID) == "" {
+		return nil
+	}
+	_, err := c.releaseClient.TrackReleaseDownload(ctx, &platformpb.TrackReleaseDownloadRequest{
+		DownloadId: downloadID,
+	})
+	return cleanGRPCError(err)
+}
+
+func (c *Client) RecordDesktopHeartbeat(ctx context.Context, clientID, appVersion, platformName string) error {
+	if strings.TrimSpace(clientID) == "" {
+		return nil
+	}
+	_, err := c.releaseClient.RecordDesktopHeartbeat(ctx, &platformpb.RecordDesktopHeartbeatRequest{
+		ClientId:   clientID,
+		AppVersion: appVersion,
+		Platform:   platformName,
 	})
 	return cleanGRPCError(err)
 }

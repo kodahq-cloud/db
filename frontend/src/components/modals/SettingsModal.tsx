@@ -123,7 +123,6 @@ export const SettingsModal: React.FC = () => {
     startInAppUpdate,
     applyUpdate,
     downloadUpdate,
-    openReleasePage,
   } = useUpdateStore();
 
   const [customSizeInput, setCustomSizeInput] = useState<string>(String(defaultPageSize));
@@ -1947,16 +1946,7 @@ export const SettingsModal: React.FC = () => {
                     )}
 
                     {/* Action Buttons */}
-                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                      <button
-                        type="button"
-                        onClick={openReleasePage}
-                        className="flex items-center gap-1.5 text-zinc-400 hover:text-zinc-200 text-[11px] transition-colors cursor-pointer"
-                      >
-                        <ExternalLink className="h-3.5 w-3.5" />
-                        <span>GitHub Releases</span>
-                      </button>
-
+                    <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <button
                           type="button"
@@ -2015,14 +2005,6 @@ export const SettingsModal: React.FC = () => {
                       <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
                       <span>You are running the latest version of Koda DB ({updateInfo.latestVersion || `v${APP_VERSION}`}).</span>
                     </div>
-                    <button
-                      type="button"
-                      onClick={openReleasePage}
-                      className="flex items-center gap-1 text-blue-400 hover:text-blue-300 text-[11px] shrink-0 cursor-pointer"
-                    >
-                      <ExternalLink className="h-3 w-3" />
-                      <span>Releases</span>
-                    </button>
                   </div>
                 )}
 

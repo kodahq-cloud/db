@@ -212,10 +212,11 @@ export interface UpdateInfo {
     "latestVersion": string;
     "releaseTitle": string;
     "releaseNotes": string;
-    "releaseUrl": string;
+    "downloadId": string;
     "downloadUrl": string;
     "assetFileName": string;
     "assetSize": number;
+    "checksumSha256": string;
     "publishedAt": string;
     "platformOS": string;
     "platformArch": string;

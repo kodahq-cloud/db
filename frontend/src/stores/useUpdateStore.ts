@@ -33,7 +33,6 @@ interface UpdateStore {
   applyUpdate: () => Promise<void>;
   cancelUpdate: () => Promise<void>;
   downloadUpdate: () => Promise<void>; // Fallback to browser
-  openReleasePage: () => Promise<void>;
 }
 
 let progressUnsubscribe: (() => void) | null = null;
@@ -196,16 +195,10 @@ export const useUpdateStore = create<UpdateStore>((set, get) => ({
   downloadUpdate: async () => {
     const { updateInfo } = get();
     if (!updateInfo) return;
-    const url = updateInfo.downloadUrl || updateInfo.releaseUrl;
+    const url = updateInfo.downloadUrl;
     if (url) {
       await openUpdateURL(url);
     }
-  },
-
-  openReleasePage: async () => {
-    const { updateInfo } = get();
-    const url = updateInfo?.releaseUrl || 'https://github.com/tss182/github.com/kodahq-cloud/db/releases';
-    await openUpdateURL(url);
   },
 }));
 
