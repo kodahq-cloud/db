@@ -99,27 +99,33 @@ jobs:
           fetch-depth: 0
           token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
-
       - name: Setup Go
         uses: actions/setup-go@v7.1.0
         with:
           go-version-file: 'go.mod'
-          check-latest: true
+          check-latest: false
+
+      - name: Cache Wails v3 CLI
+        id: wails-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/go/bin/wails3
+          key: wails3-v3.1.0-${{ runner.os }}-${{ runner.arch }}
 
       - name: Install Wails v3 CLI
         run: |
-          for i in 1 2 3; do
-            if CGO_ENABLED=0 go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0; then
-              break
-            fi
-            if [ "$i" -eq 3 ]; then
-              exit 1
-            fi
-            echo "Attempt $i failed, retrying in 5s..."
-            sleep 5
-          done
+          if [ "${{ steps.wails-cache.outputs.cache-hit }}" != "true" ]; then
+            for i in 1 2 3; do
+              if CGO_ENABLED=0 go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0; then
+                break
+              fi
+              if [ "$i" -eq 3 ]; then
+                exit 1
+              fi
+              echo "Attempt $i failed, retrying in 5s..."
+              sleep 5
+            done
+          fi
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
 
       - name: Sync Version across Config, Code, README, and Tag
@@ -178,6 +184,34 @@ jobs:
       - name: Set up Bun
         uses: oven-sh/setup-bun@v2
 
+      - name: Resolve cache paths
+        id: cache-paths
+        shell: bash
+        run: |
+          echo "gomodcache=$(go env GOMODCACHE)" >> "$GITHUB_OUTPUT"
+          echo "gocache=$(go env GOCACHE)" >> "$GITHUB_OUTPUT"
+          echo "buncache=${HOME}/.bun/install/cache" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Go modules & build cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ steps.cache-paths.outputs.gomodcache }}
+            ${{ steps.cache-paths.outputs.gocache }}
+          key: go-linux-windows-${{ hashFiles('go.sum') }}
+          restore-keys: |
+            go-linux-windows-
+
+      - name: Cache Bun & frontend dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ steps.cache-paths.outputs.buncache }}
+            frontend/node_modules
+          key: bun-linux-windows-${{ hashFiles('frontend/bun.lock') }}
+          restore-keys: |
+            bun-linux-windows-
+
       - name: Configure Git for private Go modules
         shell: bash
         env:
@@ -233,6 +267,39 @@ jobs:
       - name: Set up Bun
         uses: oven-sh/setup-bun@v2
 
+      - name: Resolve cache paths
+        id: cache-paths
+        shell: bash
+        run: |
+          if command -v go >/dev/null 2>&1; then
+            echo "gomodcache=$(go env GOMODCACHE)" >> "$GITHUB_OUTPUT"
+            echo "gocache=$(go env GOCACHE)" >> "$GITHUB_OUTPUT"
+          else
+            echo "gomodcache=${HOME}/go/pkg/mod" >> "$GITHUB_OUTPUT"
+            echo "gocache=${HOME}/Library/Caches/go-build" >> "$GITHUB_OUTPUT"
+          fi
+          echo "buncache=${HOME}/.bun/install/cache" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Go modules & build cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ steps.cache-paths.outputs.gomodcache }}
+            ${{ steps.cache-paths.outputs.gocache }}
+          key: go-macos-${{ runner.arch }}-${{ hashFiles('go.sum') }}
+          restore-keys: |
+            go-macos-${{ runner.arch }}-
+
+      - name: Cache Bun & frontend dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ steps.cache-paths.outputs.buncache }}
+            frontend/node_modules
+          key: bun-macos-${{ runner.arch }}-${{ hashFiles('frontend/bun.lock') }}
+          restore-keys: |
+            bun-macos-${{ runner.arch }}-
+
       - name: Configure Git for private Go modules
         shell: bash
         env:
@@ -285,11 +352,8 @@ jobs:
     if: needs.prepare-version.outputs.is_master == 'true'
     runs-on: ubuntu-24.04
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7.0.1
-
       - name: Download All Artifacts
-        uses: actions/download-artifact@v8.0.1
+        uses: actions/download-artifact@v8.0.2
         with:
           path: dist-release
           merge-multiple: true
