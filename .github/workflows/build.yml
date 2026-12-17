@@ -164,14 +164,14 @@ jobs:
           COMMIT_SHA=$(git rev-parse HEAD)
           echo "commit_sha=$COMMIT_SHA" >> "$GITHUB_OUTPUT"
 
-  build-linux-windows:
+  build-linux:
     needs:
       - prepare-version
       - sync-version
     if: needs.prepare-version.outputs.is_master == 'true'
     runs-on: ubuntu-24.04
     container:
-      image: ghcr.io/tss182/wails3-linux-windows:latest
+      image: ghcr.io/tss182/wails3-linux:latest
     env:
       GIT_COMMITTER_NAME: "github-actions[bot]"
       GIT_COMMITTER_EMAIL: "github-actions[bot]@users.noreply.github.com"
@@ -198,9 +198,9 @@ jobs:
           path: |
             ${{ steps.cache-paths.outputs.gomodcache }}
             ${{ steps.cache-paths.outputs.gocache }}
-          key: go-linux-windows-${{ hashFiles('go.sum') }}
+          key: go-linux-${{ hashFiles('go.sum') }}
           restore-keys: |
-            go-linux-windows-
+            go-linux-
 
       - name: Cache Bun & frontend dependencies
         uses: actions/cache@v4
@@ -208,9 +208,9 @@ jobs:
           path: |
             ${{ steps.cache-paths.outputs.buncache }}
             frontend/node_modules
-          key: bun-linux-windows-${{ hashFiles('frontend/bun.lock') }}
+          key: bun-linux-${{ hashFiles('frontend/bun.lock') }}
           restore-keys: |
-            bun-linux-windows-
+            bun-linux-
 
       - name: Configure Git for private Go modules
         shell: bash
@@ -233,21 +233,105 @@ jobs:
             cp .env.example .env
           fi
 
-      - name: Build Linux & Windows
-        uses: tss182/action-wails3-linux-windows@v1.0.1
+      - name: Build Linux
+        uses: tss182/action-wails3-linux@v1.0.0
         with:
           skip-setup: "true"
           app-name: koda-db
           version: ${{ needs.prepare-version.outputs.version }}
           pre-build-command: make update-asset
 
-      - name: Upload Linux & Windows Artifacts
+      - name: Upload Linux Artifacts
         uses: actions/upload-artifact@v7.0.2
         with:
-          name: linux-windows-artifacts
+          name: linux-artifacts
           path: |
             bin/koda-db_${{ needs.prepare-version.outputs.version }}_linux_amd64.deb
             bin/koda-db-${{ needs.prepare-version.outputs.version }}-1.x86_64.rpm
+          if-no-files-found: error
+
+  build-windows:
+    needs:
+      - prepare-version
+      - sync-version
+    if: needs.prepare-version.outputs.is_master == 'true'
+    runs-on: ubuntu-24.04
+    container:
+      image: ghcr.io/tss182/wails3-windows:latest
+    env:
+      GIT_COMMITTER_NAME: "github-actions[bot]"
+      GIT_COMMITTER_EMAIL: "github-actions[bot]@users.noreply.github.com"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ needs.sync-version.outputs.commit_sha }}
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Resolve cache paths
+        id: cache-paths
+        shell: bash
+        run: |
+          echo "gomodcache=$(go env GOMODCACHE)" >> "$GITHUB_OUTPUT"
+          echo "gocache=$(go env GOCACHE)" >> "$GITHUB_OUTPUT"
+          echo "buncache=${HOME}/.bun/install/cache" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Go modules & build cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ steps.cache-paths.outputs.gomodcache }}
+            ${{ steps.cache-paths.outputs.gocache }}
+          key: go-windows-${{ hashFiles('go.sum') }}
+          restore-keys: |
+            go-windows-
+
+      - name: Cache Bun & frontend dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ steps.cache-paths.outputs.buncache }}
+            frontend/node_modules
+          key: bun-windows-${{ hashFiles('frontend/bun.lock') }}
+          restore-keys: |
+            bun-windows-
+
+      - name: Configure Git for private Go modules
+        shell: bash
+        env:
+          GH_PAT: ${{ secrets.GH_PAT }}
+        run: |
+          if [ -n "$GH_PAT" ]; then
+            git config --global url."https://x-access-token:${GH_PAT}@github.com/".insteadOf "https://github.com/"
+          fi
+
+      - name: Setup .env from ENV_FILE secret
+        shell: bash
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+        run: |
+          if [ -n "$ENV_FILE" ]; then
+            printf '%s\n' "$ENV_FILE" > .env
+            grep -E '^(VITE_SENTRY_DSN|APP_ENV)=' .env >> "$GITHUB_ENV" || true
+          elif [ -f .env.example ]; then
+            cp .env.example .env
+          fi
+
+      - name: Build Windows
+        uses: tss182/action-wails3-windows@v1.0.0
+        with:
+          skip-setup: "true"
+          app-name: koda-db
+          version: ${{ needs.prepare-version.outputs.version }}
+          pre-build-command: make update-asset
+
+      - name: Upload Windows Artifacts
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: windows-artifacts
+          path: |
             bin/koda-db-${{ needs.prepare-version.outputs.version }}-windows-amd64-installer.exe
             bin/koda-db-${{ needs.prepare-version.outputs.version }}-windows-arm64-installer.exe
           if-no-files-found: error
@@ -347,7 +431,8 @@ jobs:
   upload-r2:
     needs:
       - prepare-version
-      - build-linux-windows
+      - build-linux
+      - build-windows
       - build-macos
     if: needs.prepare-version.outputs.is_master == 'true'
     runs-on: ubuntu-24.04

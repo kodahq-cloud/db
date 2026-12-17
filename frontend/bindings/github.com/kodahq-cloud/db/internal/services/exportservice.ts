@@ -3,7 +3,7 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wailsio/runtime";
+import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Create } from "@wailsio/runtime";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -20,19 +20,33 @@ export function CancelExportImport(operationID: string): $CancellablePromise<boo
  * ExportToFile streams query or table rows directly into a file on disk.
  */
 export function ExportToFile(req: $models.ExportRequest): $CancellablePromise<$models.ExportResult | null> {
-    return $Call.ByID(759790340, req);
+    return $Call.ByID(759790340, req).then(($result: any) => {
+        return $$createType1($result);
+    });
 }
 
 /**
  * ImportFileToTable imports CSV rows into a database table using batch inserts.
  */
 export function ImportFileToTable(req: $models.ImportRequest): $CancellablePromise<$models.ImportResult | null> {
-    return $Call.ByID(538900949, req);
+    return $Call.ByID(538900949, req).then(($result: any) => {
+        return $$createType3($result);
+    });
 }
 
 /**
  * PreviewImportFile parses the first rows of a CSV, JSON, or JSONL file for column mapping preview.
  */
 export function PreviewImportFile(filePath: string, delimiter: string, hasHeader: boolean): $CancellablePromise<$models.FilePreview | null> {
-    return $Call.ByID(1680274052, filePath, delimiter, hasHeader);
+    return $Call.ByID(1680274052, filePath, delimiter, hasHeader).then(($result: any) => {
+        return $$createType5($result);
+    });
 }
+
+// Private type creation functions
+const $$createType0 = $models.ExportResult.createFrom;
+const $$createType1 = $Create.Nullable($$createType0);
+const $$createType2 = $models.ImportResult.createFrom;
+const $$createType3 = $Create.Nullable($$createType2);
+const $$createType4 = $models.FilePreview.createFrom;
+const $$createType5 = $Create.Nullable($$createType4);

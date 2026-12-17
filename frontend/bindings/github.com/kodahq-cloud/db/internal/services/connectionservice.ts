@@ -3,15 +3,11 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wailsio/runtime";
+import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Create } from "@wailsio/runtime";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
 import * as store$0 from "../store/models.js";
-
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
-// @ts-ignore: Unused imports
-import * as $models from "./models.js";
 
 export function Connect(id: string): $CancellablePromise<string> {
     return $Call.ByID(1920657147, id);
@@ -30,15 +26,21 @@ export function Disconnect(id: string): $CancellablePromise<void> {
 }
 
 export function GetConnection(id: string): $CancellablePromise<store$0.ConnectionConfig | null> {
-    return $Call.ByID(3297802973, id);
+    return $Call.ByID(3297802973, id).then(($result: any) => {
+        return $$createType1($result);
+    });
 }
 
-export function ListConnections(): $CancellablePromise<store$0.ConnectionConfig[] | null> {
-    return $Call.ByID(1280514284);
+export function ListConnections(): $CancellablePromise<store$0.ConnectionConfig[]> {
+    return $Call.ByID(1280514284).then(($result: any) => {
+        return $$createType2($result);
+    });
 }
 
-export function ListFolders(): $CancellablePromise<store$0.ConnectionFolder[] | null> {
-    return $Call.ByID(108660520);
+export function ListFolders(): $CancellablePromise<store$0.ConnectionFolder[]> {
+    return $Call.ByID(108660520).then(($result: any) => {
+        return $$createType4($result);
+    });
 }
 
 export function MoveConnectionToFolder(connectionID: string, folderID: string | null): $CancellablePromise<void> {
@@ -57,26 +59,21 @@ export function SaveFolder(folder: store$0.ConnectionFolder): $CancellablePromis
     return $Call.ByID(2991080714, folder);
 }
 
-export function SetOnChange(fn: any): $CancellablePromise<void> {
-    return $Call.ByID(854516528, fn);
-}
-
-export function SetOnDisconnect(fn: any): $CancellablePromise<void> {
-    return $Call.ByID(24471250, fn);
-}
-
-export function SetPlanChecker(pc: $models.PlanChecker): $CancellablePromise<void> {
-    return $Call.ByID(2196309245, pc);
-}
-
 export function TestConnection(cfg: store$0.ConnectionConfig): $CancellablePromise<string> {
     return $Call.ByID(1141848051, cfg);
 }
 
-export function UpdateConnectionsLayout(items: store$0.ConnectionLayoutUpdate[] | null): $CancellablePromise<void> {
+export function UpdateConnectionsLayout(items: store$0.ConnectionLayoutUpdate[]): $CancellablePromise<void> {
     return $Call.ByID(3313711945, items);
 }
 
-export function UpdateFoldersOrder(folderIDs: string[] | null): $CancellablePromise<void> {
+export function UpdateFoldersOrder(folderIDs: string[]): $CancellablePromise<void> {
     return $Call.ByID(3213021553, folderIDs);
 }
+
+// Private type creation functions
+const $$createType0 = store$0.ConnectionConfig.createFrom;
+const $$createType1 = $Create.Nullable($$createType0);
+const $$createType2 = $Create.Array($$createType0);
+const $$createType3 = store$0.ConnectionFolder.createFrom;
+const $$createType4 = $Create.Array($$createType3);

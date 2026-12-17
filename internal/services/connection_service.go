@@ -38,14 +38,17 @@ func NewConnectionService(s *store.LocalStore, sm *manager.SessionManager, appGe
 	}
 }
 
+//wails:ignore
 func (s *ConnectionService) SetOnDisconnect(fn func(connectionID string)) {
 	s.onDisconnect = fn
 }
 
+//wails:ignore
 func (s *ConnectionService) SetPlanChecker(pc PlanChecker) {
 	s.planChecker = pc
 }
 
+//wails:ignore
 func (s *ConnectionService) SetOnChange(fn func()) {
 	s.onChange = fn
 }

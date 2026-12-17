@@ -18,7 +18,7 @@ export {
     WorkspaceService
 };
 
-export type {
+export {
     BackupToolStatus,
     ColumnDiff,
     ColumnMapping,
@@ -34,7 +34,6 @@ export type {
     ImportRequest,
     ImportResult,
     PgVectorSearchRequest,
-    PlanChecker,
     SchemaDiffResult,
     TableDiff,
     TxStatus,

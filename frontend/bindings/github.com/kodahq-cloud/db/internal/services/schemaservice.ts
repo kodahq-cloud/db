@@ -3,7 +3,7 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wailsio/runtime";
+import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Create } from "@wailsio/runtime";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -35,7 +35,9 @@ export function CancelBackupRestore(connectionID: string, database: string): $Ca
  * in customPath, system PATH, or Koda DB's local downloaded tools directory.
  */
 export function CheckBackupToolStatus(driverName: string, mode: string, filePath: string, customPath: string): $CancellablePromise<$models.BackupToolStatus | null> {
-    return $Call.ByID(1956765946, driverName, mode, filePath, customPath);
+    return $Call.ByID(1956765946, driverName, mode, filePath, customPath).then(($result: any) => {
+        return $$createType1($result);
+    });
 }
 
 /**
@@ -47,7 +49,9 @@ export function CleanupConnectionStreams(connectionID: string): $CancellableProm
 }
 
 export function CompareSchemas(srcConnID: string, srcDB: string, srcSchema: string, dstConnID: string, dstDB: string, dstSchema: string): $CancellablePromise<$models.SchemaDiffResult | null> {
-    return $Call.ByID(77371905, srcConnID, srcDB, srcSchema, dstConnID, dstDB, dstSchema);
+    return $Call.ByID(77371905, srcConnID, srcDB, srcSchema, dstConnID, dstDB, dstSchema).then(($result: any) => {
+        return $$createType3($result);
+    });
 }
 
 /**
@@ -55,7 +59,9 @@ export function CompareSchemas(srcConnID: string, srcDB: string, srcSchema: stri
  * and generates dialect-accurate INSERT/UPDATE/DELETE sync statements for the target table.
  */
 export function CompareTableData(req: $models.DataDiffRequest): $CancellablePromise<$models.DataDiffResult | null> {
-    return $Call.ByID(3975346505, req);
+    return $Call.ByID(3975346505, req).then(($result: any) => {
+        return $$createType5($result);
+    });
 }
 
 /**
@@ -63,7 +69,9 @@ export function CompareTableData(req: $models.DataDiffRequest): $CancellableProm
  * into Koda DB's local tools folder (<configDir>/tools/<driver>/) and returns the updated status.
  */
 export function DownloadBackupTool(driverName: string, mode: string): $CancellablePromise<$models.BackupToolStatus | null> {
-    return $Call.ByID(46132704, driverName, mode);
+    return $Call.ByID(46132704, driverName, mode).then(($result: any) => {
+        return $$createType1($result);
+    });
 }
 
 /**
@@ -80,8 +88,10 @@ export function DropDatabase(connectionID: string, database: string, closeExisti
     return $Call.ByID(2095567480, connectionID, database, closeExistingConnections);
 }
 
-export function GetCachedSchema(connectionID: string, database: string, schema: string): $CancellablePromise<store$0.CachedObject[] | null> {
-    return $Call.ByID(2406668185, connectionID, database, schema);
+export function GetCachedSchema(connectionID: string, database: string, schema: string): $CancellablePromise<store$0.CachedObject[]> {
+    return $Call.ByID(2406668185, connectionID, database, schema).then(($result: any) => {
+        return $$createType7($result);
+    });
 }
 
 /**
@@ -91,8 +101,10 @@ export function GetDatabaseDDL(connectionID: string, database: string, schema: s
     return $Call.ByID(488160703, connectionID, database, schema);
 }
 
-export function GetDatabases(connectionID: string): $CancellablePromise<string[] | null> {
-    return $Call.ByID(249101678, connectionID);
+export function GetDatabases(connectionID: string): $CancellablePromise<string[]> {
+    return $Call.ByID(249101678, connectionID).then(($result: any) => {
+        return $$createType8($result);
+    });
 }
 
 /**
@@ -109,30 +121,40 @@ export function GetObjectDDL(connectionID: string, database: string, schema: str
     return $Call.ByID(2286514925, connectionID, database, schema, objectType, objectName);
 }
 
-export function GetObjects(connectionID: string, database: string, schema: string): $CancellablePromise<driver$0.ObjectSummary[] | null> {
-    return $Call.ByID(1151433072, connectionID, database, schema);
+export function GetObjects(connectionID: string, database: string, schema: string): $CancellablePromise<driver$0.ObjectSummary[]> {
+    return $Call.ByID(1151433072, connectionID, database, schema).then(($result: any) => {
+        return $$createType10($result);
+    });
 }
 
 /**
  * GetPgVectorStatus returns pgvector extension status and version capabilities for a PostgreSQL database.
  */
 export function GetPgVectorStatus(connectionID: string, database: string): $CancellablePromise<postgres$0.PgVectorStatus | null> {
-    return $Call.ByID(3288612016, connectionID, database);
+    return $Call.ByID(3288612016, connectionID, database).then(($result: any) => {
+        return $$createType12($result);
+    });
 }
 
-export function GetSchemas(connectionID: string, database: string): $CancellablePromise<string[] | null> {
-    return $Call.ByID(516462004, connectionID, database);
+export function GetSchemas(connectionID: string, database: string): $CancellablePromise<string[]> {
+    return $Call.ByID(516462004, connectionID, database).then(($result: any) => {
+        return $$createType8($result);
+    });
 }
 
 /**
  * GetServerInfo returns detected version, flavor, and runtime capabilities for supported drivers.
  */
 export function GetServerInfo(connectionID: string): $CancellablePromise<driver$0.ServerInfo | null> {
-    return $Call.ByID(3436498227, connectionID);
+    return $Call.ByID(3436498227, connectionID).then(($result: any) => {
+        return $$createType14($result);
+    });
 }
 
 export function GetTableStructure(connectionID: string, database: string, schema: string, table: string): $CancellablePromise<driver$0.TableStructure | null> {
-    return $Call.ByID(2172556605, connectionID, database, schema, table);
+    return $Call.ByID(2172556605, connectionID, database, schema, table).then(($result: any) => {
+        return $$createType16($result);
+    });
 }
 
 /**
@@ -140,14 +162,18 @@ export function GetTableStructure(connectionID: string, database: string, schema
  * and active index build progress for a PostgreSQL table.
  */
 export function GetTableVectorOverview(connectionID: string, database: string, schema: string, table: string): $CancellablePromise<postgres$0.TableVectorOverview | null> {
-    return $Call.ByID(1995506656, connectionID, database, schema, table);
+    return $Call.ByID(1995506656, connectionID, database, schema, table).then(($result: any) => {
+        return $$createType18($result);
+    });
 }
 
 /**
  * InstallOrUpgradePgVector installs or updates the pgvector extension on a PostgreSQL database.
  */
 export function InstallOrUpgradePgVector(connectionID: string, database: string, action: string): $CancellablePromise<postgres$0.PgVectorStatus | null> {
-    return $Call.ByID(2055237296, connectionID, database, action);
+    return $Call.ByID(2055237296, connectionID, database, action).then(($result: any) => {
+        return $$createType12($result);
+    });
 }
 
 /**
@@ -176,8 +202,10 @@ export function PublishRedisMessage(connectionID: string, channel: string, paylo
  * RebuildSqliteTable applies the SQLite 12-step table rebuild transactionally
  * (foreign_key_check + rollback). Returns indexes/triggers that could not be recreated.
  */
-export function RebuildSqliteTable(connectionID: string, database: string, table: string, newCreateSQL: string, columnMap: { [_ in string]?: string } | null): $CancellablePromise<string[] | null> {
-    return $Call.ByID(3693819485, connectionID, database, table, newCreateSQL, columnMap);
+export function RebuildSqliteTable(connectionID: string, database: string, table: string, newCreateSQL: string, columnMap: { [_ in string]?: string }): $CancellablePromise<string[]> {
+    return $Call.ByID(3693819485, connectionID, database, table, newCreateSQL, columnMap).then(($result: any) => {
+        return $$createType8($result);
+    });
 }
 
 export function RefreshSchema(connectionID: string, database: string, schema: string): $CancellablePromise<string> {
@@ -199,8 +227,10 @@ export function SaveDDLFile(filePath: string, content: string): $CancellableProm
     return $Call.ByID(1291085525, filePath, content);
 }
 
-export function SearchEverywhere(connectionID: string, query: string): $CancellablePromise<store$0.CachedObject[] | null> {
-    return $Call.ByID(2545373006, connectionID, query);
+export function SearchEverywhere(connectionID: string, query: string): $CancellablePromise<store$0.CachedObject[]> {
+    return $Call.ByID(2545373006, connectionID, query).then(($result: any) => {
+        return $$createType7($result);
+    });
 }
 
 /**
@@ -215,7 +245,7 @@ export function StartMongoChangeStream(connectionID: string, database: string, c
  * and/or glob patterns and emits "redis:pubsub:message" Wails events for each message.
  * Allowed on read-only connections because subscribing is passive.
  */
-export function StartRedisPubSub(connectionID: string, channels: string[] | null, patterns: string[] | null, streamID: string): $CancellablePromise<void> {
+export function StartRedisPubSub(connectionID: string, channels: string[], patterns: string[], streamID: string): $CancellablePromise<void> {
     return $Call.ByID(125472500, connectionID, channels, patterns, streamID);
 }
 
@@ -239,3 +269,24 @@ export function StopRedisPubSub(streamID: string): $CancellablePromise<void> {
 export function UploadQdrantSnapshot(connectionID: string, collectionName: string, filePath: string): $CancellablePromise<void> {
     return $Call.ByID(3852493187, connectionID, collectionName, filePath);
 }
+
+// Private type creation functions
+const $$createType0 = $models.BackupToolStatus.createFrom;
+const $$createType1 = $Create.Nullable($$createType0);
+const $$createType2 = $models.SchemaDiffResult.createFrom;
+const $$createType3 = $Create.Nullable($$createType2);
+const $$createType4 = $models.DataDiffResult.createFrom;
+const $$createType5 = $Create.Nullable($$createType4);
+const $$createType6 = store$0.CachedObject.createFrom;
+const $$createType7 = $Create.Array($$createType6);
+const $$createType8 = $Create.Array($Create.Any);
+const $$createType9 = driver$0.ObjectSummary.createFrom;
+const $$createType10 = $Create.Array($$createType9);
+const $$createType11 = postgres$0.PgVectorStatus.createFrom;
+const $$createType12 = $Create.Nullable($$createType11);
+const $$createType13 = driver$0.ServerInfo.createFrom;
+const $$createType14 = $Create.Nullable($$createType13);
+const $$createType15 = driver$0.TableStructure.createFrom;
+const $$createType16 = $Create.Nullable($$createType15);
+const $$createType17 = postgres$0.TableVectorOverview.createFrom;
+const $$createType18 = $Create.Nullable($$createType17);

@@ -8,7 +8,7 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wailsio/runtime";
+import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Create } from "@wailsio/runtime";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -19,7 +19,9 @@ export function ApproveDeviceRequest(requestID: string): $CancellablePromise<voi
 }
 
 export function CancelInvoice(invoiceID: string): $CancellablePromise<platform$0.Invoice | null> {
-    return $Call.ByID(2588351462, invoiceID);
+    return $Call.ByID(2588351462, invoiceID).then(($result: any) => {
+        return $$createType1($result);
+    });
 }
 
 /**
@@ -30,7 +32,9 @@ export function ChangePassword(oldPassword: string, newPassword: string): $Cance
 }
 
 export function CheckPaymentStatus(invoiceID: string): $CancellablePromise<platform$0.PaymentStatusResponse | null> {
-    return $Call.ByID(2148680809, invoiceID);
+    return $Call.ByID(2148680809, invoiceID).then(($result: any) => {
+        return $$createType3($result);
+    });
 }
 
 /**
@@ -41,11 +45,15 @@ export function CheckServerStatus(): $CancellablePromise<boolean> {
 }
 
 export function CreateInvoice(planID: string, planPricingID: string, seats: number, voucherCode: string): $CancellablePromise<platform$0.Invoice | null> {
-    return $Call.ByID(3280464332, planID, planPricingID, seats, voucherCode);
+    return $Call.ByID(3280464332, planID, planPricingID, seats, voucherCode).then(($result: any) => {
+        return $$createType1($result);
+    });
 }
 
 export function CreatePaymentTransaction(invoiceID: string, paymentMethod: string): $CancellablePromise<platform$0.PaymentTransactionResponse | null> {
-    return $Call.ByID(3378918443, invoiceID, paymentMethod);
+    return $Call.ByID(3378918443, invoiceID, paymentMethod).then(($result: any) => {
+        return $$createType5($result);
+    });
 }
 
 export function ExportPrivateKey(): $CancellablePromise<string> {
@@ -57,23 +65,29 @@ export function ForgotPassword(email: string): $CancellablePromise<void> {
 }
 
 export function GetCurrentUser(): $CancellablePromise<platform$0.User | null> {
-    return $Call.ByID(4277508487);
+    return $Call.ByID(4277508487).then(($result: any) => {
+        return $$createType7($result);
+    });
 }
 
 export function GetKeyStatus(): $CancellablePromise<string> {
     return $Call.ByID(3550977772);
 }
 
-export function GetPaymentMethods(amount: number): $CancellablePromise<(platform$0.PaymentFeeItem | null)[] | null> {
-    return $Call.ByID(310170127, amount);
+export function GetPaymentMethods(amount: number): $CancellablePromise<(platform$0.PaymentFeeItem | null)[]> {
+    return $Call.ByID(310170127, amount).then(($result: any) => {
+        return $$createType10($result);
+    });
 }
 
 export function GetRecoveryCode(): $CancellablePromise<string> {
     return $Call.ByID(759900789);
 }
 
-export function GetSubscriptionPlans(): $CancellablePromise<(platform$0.Plan | null)[] | null> {
-    return $Call.ByID(955559010);
+export function GetSubscriptionPlans(): $CancellablePromise<(platform$0.Plan | null)[]> {
+    return $Call.ByID(955559010).then(($result: any) => {
+        return $$createType13($result);
+    });
 }
 
 export function GetSyncPasswords(): $CancellablePromise<boolean> {
@@ -92,37 +106,51 @@ export function IsProActive(): $CancellablePromise<boolean> {
  * LinkOAuthIdentity links a Google or GitHub OAuth account to the current user.
  */
 export function LinkOAuthIdentity(provider: string): $CancellablePromise<platform$0.OAuthIdentity | null> {
-    return $Call.ByID(1208174534, provider);
+    return $Call.ByID(1208174534, provider).then(($result: any) => {
+        return $$createType15($result);
+    });
 }
 
-export function ListInvoices(page: number, limit: number, statuses: string[] | null, search: string): $CancellablePromise<platform$0.InvoiceListResponse | null> {
-    return $Call.ByID(1525047801, page, limit, statuses, search);
+export function ListInvoices(page: number, limit: number, statuses: string[], search: string): $CancellablePromise<platform$0.InvoiceListResponse | null> {
+    return $Call.ByID(1525047801, page, limit, statuses, search).then(($result: any) => {
+        return $$createType17($result);
+    });
 }
 
 /**
  * ListLinkedIdentities returns the linked OAuth providers (Google, GitHub) and password status.
  */
 export function ListLinkedIdentities(): $CancellablePromise<platform$0.LinkedIdentitiesResult | null> {
-    return $Call.ByID(2811855954);
+    return $Call.ByID(2811855954).then(($result: any) => {
+        return $$createType19($result);
+    });
 }
 
-export function ListPendingDeviceApprovals(): $CancellablePromise<(platform$0.DeviceApprovalInfo | null)[] | null> {
-    return $Call.ByID(2151624986);
+export function ListPendingDeviceApprovals(): $CancellablePromise<(platform$0.DeviceApprovalInfo | null)[]> {
+    return $Call.ByID(2151624986).then(($result: any) => {
+        return $$createType22($result);
+    });
 }
 
 /**
  * ListSessions lists all active sessions for the current user (max 3 per account).
  */
-export function ListSessions(): $CancellablePromise<(platform$0.UserSession | null)[] | null> {
-    return $Call.ByID(4146541804);
+export function ListSessions(): $CancellablePromise<(platform$0.UserSession | null)[]> {
+    return $Call.ByID(4146541804).then(($result: any) => {
+        return $$createType25($result);
+    });
 }
 
 export function Login(email: string, password: string): $CancellablePromise<platform$0.AuthResponse | null> {
-    return $Call.ByID(2874740638, email, password);
+    return $Call.ByID(2874740638, email, password).then(($result: any) => {
+        return $$createType27($result);
+    });
 }
 
 export function LoginGuest(): $CancellablePromise<platform$0.AuthResponse | null> {
-    return $Call.ByID(3020336314);
+    return $Call.ByID(3020336314).then(($result: any) => {
+        return $$createType27($result);
+    });
 }
 
 export function Logout(): $CancellablePromise<void> {
@@ -130,11 +158,15 @@ export function Logout(): $CancellablePromise<void> {
 }
 
 export function OAuthLogin(provider: string): $CancellablePromise<platform$0.AuthResponse | null> {
-    return $Call.ByID(1298132933, provider);
+    return $Call.ByID(1298132933, provider).then(($result: any) => {
+        return $$createType27($result);
+    });
 }
 
 export function PollDeviceApproval(requestID: string): $CancellablePromise<platform$0.DeviceApprovalInfo | null> {
-    return $Call.ByID(3592717957, requestID);
+    return $Call.ByID(3592717957, requestID).then(($result: any) => {
+        return $$createType21($result);
+    });
 }
 
 export function PullConfig(): $CancellablePromise<void> {
@@ -146,11 +178,15 @@ export function PushConfig(): $CancellablePromise<void> {
 }
 
 export function RefreshToken(): $CancellablePromise<platform$0.AuthTokens | null> {
-    return $Call.ByID(3558969373);
+    return $Call.ByID(3558969373).then(($result: any) => {
+        return $$createType29($result);
+    });
 }
 
 export function Register(name: string, email: string, password: string): $CancellablePromise<platform$0.AuthResponse | null> {
-    return $Call.ByID(161684596, name, email, password);
+    return $Call.ByID(161684596, name, email, password).then(($result: any) => {
+        return $$createType27($result);
+    });
 }
 
 export function RejectDeviceApproval(requestID: string): $CancellablePromise<void> {
@@ -165,7 +201,9 @@ export function RequestChangeEmail(newEmail: string): $CancellablePromise<void> 
 }
 
 export function RequestDeviceApproval(): $CancellablePromise<platform$0.DeviceApprovalInfo | null> {
-    return $Call.ByID(789459795);
+    return $Call.ByID(789459795).then(($result: any) => {
+        return $$createType21($result);
+    });
 }
 
 export function ResendOTP(email: string): $CancellablePromise<void> {
@@ -235,18 +273,24 @@ export function UnlockWithRecoveryCode(recoveryCode: string): $CancellablePromis
  * UpdateProfile updates the current user's profile (e.g. language, theme, name, timezone) on the platform server.
  */
 export function UpdateProfile(name: string, timezone: string, language: string, theme: string): $CancellablePromise<platform$0.User | null> {
-    return $Call.ByID(3463218141, name, timezone, language, theme);
+    return $Call.ByID(3463218141, name, timezone, language, theme).then(($result: any) => {
+        return $$createType7($result);
+    });
 }
 
 export function ValidateVoucher(code: string, planID: string, planPricingID: string, seats: number): $CancellablePromise<platform$0.VoucherValidation | null> {
-    return $Call.ByID(2998496719, code, planID, planPricingID, seats);
+    return $Call.ByID(2998496719, code, planID, planPricingID, seats).then(($result: any) => {
+        return $$createType31($result);
+    });
 }
 
 /**
  * VerifyChangeEmail verifies the OTP and updates the user's email address.
  */
 export function VerifyChangeEmail(newEmail: string, otp: string): $CancellablePromise<platform$0.User | null> {
-    return $Call.ByID(1208697024, newEmail, otp);
+    return $Call.ByID(1208697024, newEmail, otp).then(($result: any) => {
+        return $$createType7($result);
+    });
 }
 
 export function VerifyOTP(email: string, otp: string): $CancellablePromise<void> {
@@ -266,3 +310,37 @@ export function ViewRecoveryCode(password: string): $CancellablePromise<string> 
 export function ViewRecoveryCodeViaOAuth(provider: string): $CancellablePromise<string> {
     return $Call.ByID(3955863481, provider);
 }
+
+// Private type creation functions
+const $$createType0 = platform$0.Invoice.createFrom;
+const $$createType1 = $Create.Nullable($$createType0);
+const $$createType2 = platform$0.PaymentStatusResponse.createFrom;
+const $$createType3 = $Create.Nullable($$createType2);
+const $$createType4 = platform$0.PaymentTransactionResponse.createFrom;
+const $$createType5 = $Create.Nullable($$createType4);
+const $$createType6 = platform$0.User.createFrom;
+const $$createType7 = $Create.Nullable($$createType6);
+const $$createType8 = platform$0.PaymentFeeItem.createFrom;
+const $$createType9 = $Create.Nullable($$createType8);
+const $$createType10 = $Create.Array($$createType9);
+const $$createType11 = platform$0.Plan.createFrom;
+const $$createType12 = $Create.Nullable($$createType11);
+const $$createType13 = $Create.Array($$createType12);
+const $$createType14 = platform$0.OAuthIdentity.createFrom;
+const $$createType15 = $Create.Nullable($$createType14);
+const $$createType16 = platform$0.InvoiceListResponse.createFrom;
+const $$createType17 = $Create.Nullable($$createType16);
+const $$createType18 = platform$0.LinkedIdentitiesResult.createFrom;
+const $$createType19 = $Create.Nullable($$createType18);
+const $$createType20 = platform$0.DeviceApprovalInfo.createFrom;
+const $$createType21 = $Create.Nullable($$createType20);
+const $$createType22 = $Create.Array($$createType21);
+const $$createType23 = platform$0.UserSession.createFrom;
+const $$createType24 = $Create.Nullable($$createType23);
+const $$createType25 = $Create.Array($$createType24);
+const $$createType26 = platform$0.AuthResponse.createFrom;
+const $$createType27 = $Create.Nullable($$createType26);
+const $$createType28 = platform$0.AuthTokens.createFrom;
+const $$createType29 = $Create.Nullable($$createType28);
+const $$createType30 = platform$0.VoucherValidation.createFrom;
+const $$createType31 = $Create.Nullable($$createType30);
