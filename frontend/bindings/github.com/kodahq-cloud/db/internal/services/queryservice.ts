@@ -3,7 +3,7 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Create } from "@wailsio/runtime";
+import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wailsio/runtime";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -14,9 +14,7 @@ import * as driver$0 from "../driver/models.js";
 import * as $models from "./models.js";
 
 export function BeginTransaction(tabID: string, connectionID: string, database: string): $CancellablePromise<$models.TxStatus | null> {
-    return $Call.ByID(3545336828, tabID, connectionID, database).then(($result: any) => {
-        return $$createType1($result);
-    });
+    return $Call.ByID(3545336828, tabID, connectionID, database);
 }
 
 export function CancelQuery(executionID: string): $CancellablePromise<boolean> {
@@ -42,27 +40,19 @@ export function CommitTransaction(tabID: string): $CancellablePromise<void> {
 }
 
 export function ExecutePgVectorSearch(req: $models.PgVectorSearchRequest): $CancellablePromise<driver$0.QueryResult | null> {
-    return $Call.ByID(3960502416, req).then(($result: any) => {
-        return $$createType3($result);
-    });
+    return $Call.ByID(3960502416, req);
 }
 
 export function ExecuteQuery(req: driver$0.QueryRequest): $CancellablePromise<driver$0.QueryResult | null> {
-    return $Call.ByID(1246325594, req).then(($result: any) => {
-        return $$createType3($result);
-    });
+    return $Call.ByID(1246325594, req);
 }
 
 export function GetTransactionStatus(tabID: string): $CancellablePromise<$models.TxStatus | null> {
-    return $Call.ByID(1347934109, tabID).then(($result: any) => {
-        return $$createType1($result);
-    });
+    return $Call.ByID(1347934109, tabID);
 }
 
-export function PreviewChanges(connectionID: string, database: string, schema: string, table: string, changes: driver$0.RowChange[]): $CancellablePromise<string[]> {
-    return $Call.ByID(1530550250, connectionID, database, schema, table, changes).then(($result: any) => {
-        return $$createType4($result);
-    });
+export function PreviewChanges(connectionID: string, database: string, schema: string, table: string, changes: driver$0.RowChange[] | null): $CancellablePromise<string[] | null> {
+    return $Call.ByID(1530550250, connectionID, database, schema, table, changes);
 }
 
 export function RollbackToSavepoint(tabID: string, name: string): $CancellablePromise<void> {
@@ -77,13 +67,6 @@ export function Savepoint(tabID: string, name: string): $CancellablePromise<void
     return $Call.ByID(1353368704, tabID, name);
 }
 
-export function SubmitChanges(connectionID: string, database: string, schema: string, table: string, changes: driver$0.RowChange[]): $CancellablePromise<number> {
+export function SubmitChanges(connectionID: string, database: string, schema: string, table: string, changes: driver$0.RowChange[] | null): $CancellablePromise<number> {
     return $Call.ByID(958979548, connectionID, database, schema, table, changes);
 }
-
-// Private type creation functions
-const $$createType0 = $models.TxStatus.createFrom;
-const $$createType1 = $Create.Nullable($$createType0);
-const $$createType2 = driver$0.QueryResult.createFrom;
-const $$createType3 = $Create.Nullable($$createType2);
-const $$createType4 = $Create.Array($Create.Any);

@@ -84,12 +84,30 @@ export const PlanUpgradeModal: React.FC = () => {
       .finally(() => setLoading(false));
   }, [isOpen, user]);
 
+  const originalPrice = selectedPricing ? Number(selectedPricing.original_price_per_seat || 0) : 0;
+  const baseAmount = selectedPricing ? Number(selectedPricing.discounted_price_per_seat || 0) : 0;
+  const hasDirectDiscount = originalPrice > 0 && originalPrice > baseAmount;
+  const directDiscountAmount = hasDirectDiscount ? originalPrice - baseAmount : 0;
+  const directDiscountPct = hasDirectDiscount
+    ? Math.round(selectedPricing?.discount_percentage || (directDiscountAmount / originalPrice) * 100)
+    : 0;
+  const voucherDiscountAmount = voucherResult?.valid ? Number(voucherResult.discount_amount || 0) : 0;
+
   const selectedAmount = useMemo(() => {
     if (!selectedPricing) return 0;
     return Math.round(
       voucherResult?.valid ? voucherResult.final_amount : selectedPricing.discounted_price_per_seat
     );
   }, [selectedPricing, voucherResult]);
+
+  const selectedMethodItem =
+    selectedAmount > 0 ? paymentMethods.find((m) => m.payment_method === selectedMethod) : undefined;
+  const paymentFee = selectedMethodItem ? Number(selectedMethodItem.total_fee || 0) : 0;
+  const grandTotal = selectedAmount + paymentFee;
+
+  useEffect(() => {
+    setVoucherResult(null);
+  }, [selectedPricing?.id]);
 
   useEffect(() => {
     if (!isOpen || !selectedPricing || !user || user.is_guest) return;
@@ -258,7 +276,9 @@ export const PlanUpgradeModal: React.FC = () => {
       onClick={closePlanModal}
     >
       <div
-        className="w-full max-w-2xl rounded-2xl border border-[#242E42] bg-[#111827] shadow-2xl overflow-hidden text-zinc-100"
+        className={`w-full ${
+          !paymentTx && proPlan && user && !user.is_guest && !loading ? 'max-w-[1400px]' : 'max-w-2xl'
+        } rounded-2xl border border-[#242E42] bg-[#111827] shadow-2xl overflow-hidden text-zinc-100`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-[#242E42] bg-[#0A0F1D] px-5 py-3.5">
@@ -301,45 +321,47 @@ export const PlanUpgradeModal: React.FC = () => {
             </div>
           )}
 
-          {/* Free vs Pro Comparison */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="rounded-xl border border-[#242E42] bg-[#0A0F1D] p-4 space-y-2">
-              <div className="text-xs font-semibold text-zinc-300">Free</div>
-              <ul className="space-y-1.5 text-[11px] text-zinc-400">
-                <li className="flex items-center gap-2">
-                  <Check className="h-3.5 w-3.5 text-zinc-500 shrink-0" />
-                  <span>MySQL, MariaDB, SQLite connections</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <Check className="h-3.5 w-3.5 text-zinc-500 shrink-0" />
-                  <span>Up to 3 open tabs</span>
-                </li>
-              </ul>
-            </div>
-
-            <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/5 p-4 space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-emerald-400">Koda Pro</span>
-                <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
-                  ALL ACCESS
-                </span>
+          {/* Free vs Pro Comparison (shown for guests before sign-in) */}
+          {(!user || user.is_guest) && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="rounded-xl border border-[#242E42] bg-[#0A0F1D] p-4 space-y-2">
+                <div className="text-xs font-semibold text-zinc-300">Free</div>
+                <ul className="space-y-1.5 text-[11px] text-zinc-400">
+                  <li className="flex items-center gap-2">
+                    <Check className="h-3.5 w-3.5 text-zinc-500 shrink-0" />
+                    <span>MySQL, MariaDB, SQLite connections</span>
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <Check className="h-3.5 w-3.5 text-zinc-500 shrink-0" />
+                    <span>Up to 3 open tabs</span>
+                  </li>
+                </ul>
               </div>
-              <ul className="space-y-1.5 text-[11px] text-zinc-300">
-                <li className="flex items-center gap-2">
-                  <Check className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
-                  <span>All 11 DB engines (Postgres, Mongo, Redis, ClickHouse, MSSQL, Oracle, Qdrant, ES)</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <Check className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
-                  <span>Unlimited open tabs</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <Check className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
-                  <span>Shared Pro status with Koda API &amp; E2E Sync</span>
-                </li>
-              </ul>
+
+              <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/5 p-4 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold text-emerald-400">Koda Pro</span>
+                  <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
+                    ALL ACCESS
+                  </span>
+                </div>
+                <ul className="space-y-1.5 text-[11px] text-zinc-300">
+                  <li className="flex items-center gap-2">
+                    <Check className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+                    <span>All 11 DB engines (Postgres, Mongo, Redis, ClickHouse, MSSQL, Oracle, Qdrant, ES)</span>
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <Check className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+                    <span>Unlimited open tabs</span>
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <Check className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+                    <span>Shared Pro status with Koda API &amp; E2E Sync</span>
+                  </li>
+                </ul>
+              </div>
             </div>
-          </div>
+          )}
 
           {!user || user.is_guest ? (
             <div className="rounded-xl border border-[#242E42] bg-[#1A2234] p-4 flex items-center justify-between gap-4">
@@ -454,79 +476,137 @@ export const PlanUpgradeModal: React.FC = () => {
             </div>
           ) : (
             proPlan && (
-              <div className="space-y-3">
-                {paidPlans.map((plan) => {
-                  const planProducts =
-                    plan.products && plan.products.length > 0
-                      ? plan.products
-                      : [plan.product || 'db'];
-                  return (
-                    <div key={plan.id} className="space-y-2">
-                      {(paidPlans.length > 1 || planProducts.length > 1) && (
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-semibold text-zinc-200">{plan.name}</span>
-                          <div className="flex items-center gap-1">
-                            {planProducts.map((prod) => (
-                              <span
-                                key={prod}
-                                className="rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-semibold text-emerald-300"
-                              >
-                                {prod === 'api' ? 'Koda API' : 'Koda DB'}
-                              </span>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                        {plan.pricings.map((pr) => {
+              <div className="flex flex-col md:flex-row gap-5 items-start">
+                <div className="flex-1 min-w-0 w-full space-y-4">
+                  {(() => {
+                    const flattenedOptions = paidPlans.flatMap((plan) => {
+                      const planProducts =
+                        plan.products && plan.products.length > 0
+                          ? plan.products
+                          : [plan.product || 'db'];
+                      return (plan.pricings || []).map((pr) => ({ plan, planProducts, pr }));
+                    });
+                    return (
+                      <div
+                        className={`grid grid-cols-1 ${
+                          flattenedOptions.length >= 3 ? 'md:grid-cols-3' : 'md:grid-cols-2'
+                        } gap-3`}
+                      >
+                        {flattenedOptions.map(({ plan, planProducts, pr }) => {
                           const active = selectedPricing?.id === pr.id;
+                          const isYearly = pr.billing_period === 'yearly';
+                          const origPrice = Number(pr.original_price_per_seat || 0);
+                          const discPrice = Number(pr.discounted_price_per_seat || 0);
+                          const hasDiscount = origPrice > 0 && origPrice > discPrice;
+                          const discountPct = hasDiscount
+                            ? Math.round(pr.discount_percentage || ((origPrice - discPrice) / origPrice) * 100)
+                            : 0;
+                          const cardTitle =
+                            plan.type?.toLowerCase() === 'pro' && planProducts.length <= 1
+                              ? isYearly
+                                ? 'Pro (Yearly)'
+                                : 'Pro (Monthly)'
+                              : plan.name;
+
                           return (
                             <button
                               key={pr.id}
                               type="button"
                               onClick={() => setSelectedPricing(pr)}
-                              className={`rounded-lg border p-2.5 text-left cursor-pointer transition-colors ${
+                              className={`relative p-4 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between gap-3.5 ${
                                 active
-                                  ? 'border-emerald-500 bg-emerald-500/15'
+                                  ? 'border-emerald-500 bg-emerald-500/10 ring-1 ring-emerald-500/40 shadow-md'
                                   : 'border-[#242E42] bg-[#0A0F1D] hover:border-zinc-600'
                               }`}
                             >
-                              <div className="text-xs font-semibold text-white capitalize">
-                                {pr.billing_period}
+                              <div className="space-y-2.5">
+                                <div className="flex items-start justify-between gap-2">
+                                  <div>
+                                    <div className="text-sm font-bold text-white flex items-center gap-1.5 flex-wrap">
+                                      <span>{cardTitle}</span>
+                                      {planProducts.length > 1 && (
+                                        <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                                          {planProducts.map((p) => (p === 'api' ? 'Koda API' : 'Koda DB')).join(' + ')}
+                                        </span>
+                                      )}
+                                    </div>
+                                    <div className="text-[11px] text-zinc-400 capitalize">
+                                      {isYearly ? 'Yearly' : 'Monthly'}
+                                    </div>
+                                  </div>
+                                  {isYearly ? (
+                                    <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 shrink-0">
+                                      Best Value
+                                    </span>
+                                  ) : (
+                                    hasDiscount && (
+                                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 shrink-0">
+                                        -{discountPct}%
+                                      </span>
+                                    )
+                                  )}
+                                </div>
+
+                                <div className="pt-0.5">
+                                  {hasDiscount && (
+                                    <div className="text-[11px] text-zinc-400 line-through font-mono">
+                                      Rp {origPrice.toLocaleString('id-ID')}
+                                    </div>
+                                  )}
+                                  <div className="flex items-baseline gap-1">
+                                    <span className="text-xl font-extrabold text-emerald-400 font-mono">
+                                      Rp {discPrice.toLocaleString('id-ID')}
+                                    </span>
+                                    <span className="text-[11px] text-zinc-400">
+                                      /{isYearly ? 'year' : 'month'}
+                                    </span>
+                                  </div>
+                                </div>
+
+                                <p className="text-[11px] text-zinc-400 leading-relaxed">
+                                  {isYearly
+                                    ? 'Full Pro features billed yearly — save up to 2 months.'
+                                    : 'All DB engines, unlimited tabs & E2E cloud sync billed monthly.'}
+                                </p>
+
+                                <ul className="space-y-1.5 pt-2 border-t border-[#242E42] text-[11px] text-zinc-300">
+                                  <li className="flex items-start gap-2">
+                                    <Check className="h-3.5 w-3.5 text-emerald-400 shrink-0 mt-0.5" />
+                                    <span>All 11 DB engines (Postgres, Mongo, Redis, ClickHouse, MSSQL, Oracle, Qdrant, ES)</span>
+                                  </li>
+                                  <li className="flex items-start gap-2">
+                                    <Check className="h-3.5 w-3.5 text-emerald-400 shrink-0 mt-0.5" />
+                                    <span>Unlimited open tabs</span>
+                                  </li>
+                                  <li className="flex items-start gap-2">
+                                    <Check className="h-3.5 w-3.5 text-emerald-400 shrink-0 mt-0.5" />
+                                    <span>Shared Pro status with Koda API &amp; E2E Sync</span>
+                                  </li>
+                                </ul>
                               </div>
-                              <div className="text-[11px] text-emerald-400 font-mono mt-0.5">
-                                {pr.currency} {pr.discounted_price_per_seat.toLocaleString()}
+
+                              <div className="pt-1 flex items-center gap-2 text-[11px] font-semibold">
+                                <span
+                                  className={`h-4 w-4 rounded-full border flex items-center justify-center shrink-0 ${
+                                    active
+                                      ? 'border-emerald-400 bg-emerald-500/20'
+                                      : 'border-zinc-600'
+                                  }`}
+                                >
+                                  {active && <span className="h-2 w-2 rounded-full bg-emerald-400" />}
+                                </span>
+                                <span className={active ? 'text-emerald-400' : 'text-zinc-400'}>
+                                  {active ? 'Selected' : 'Choose This Plan'}
+                                </span>
                               </div>
                             </button>
                           );
                         })}
                       </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })()}
 
-                <div className="flex gap-2">
-                  <div className="relative flex-1">
-                    <Tag className="absolute left-3 top-2.5 h-3.5 w-3.5 text-zinc-500" />
-                    <input
-                      type="text"
-                      value={voucherCode}
-                      onChange={(e) => setVoucherCode(e.target.value)}
-                      placeholder="Voucher code (optional)"
-                      className="w-full rounded-lg border border-[#242E42] bg-[#0A0F1D] pl-8 pr-3 py-1.5 text-xs text-white focus:border-emerald-500 focus:outline-none"
-                    />
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleApplyVoucher}
-                    disabled={busy || !voucherCode.trim()}
-                    className="rounded-lg border border-[#242E42] bg-[#1A2234] px-3 py-1.5 text-xs text-zinc-200 hover:bg-[#222c42] cursor-pointer disabled:opacity-50"
-                  >
-                    Apply
-                  </button>
-                </div>
-
-                {/* Categorized Payment Methods List (QRIS only when amount < 100,000) */}
+                  {/* Categorized Payment Methods List (QRIS only when amount < 100,000) */}
                 {selectedAmount > 0 && (
                   <div className="space-y-3 pt-2 border-t border-[#242E42]">
                     <div className="flex items-center justify-between gap-2">
@@ -543,13 +623,13 @@ export const PlanUpgradeModal: React.FC = () => {
                     ) : categorizedMethods.length === 0 ? (
                       <p className="text-xs text-zinc-400">No payment methods available.</p>
                     ) : (
-                      <div className="space-y-3 max-h-56 overflow-y-auto pr-1">
+                      <div className="space-y-3">
                         {categorizedMethods.map((group) => (
                           <div key={group.key} className="space-y-1.5">
                             <div className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
                               {group.label}
                             </div>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2">
                               {group.items.map((pm) => {
                                 const active = selectedMethod === pm.payment_method;
                                 const feeNum = Number(pm.total_fee || 0);
@@ -558,7 +638,7 @@ export const PlanUpgradeModal: React.FC = () => {
                                     key={pm.payment_method}
                                     type="button"
                                     onClick={() => setSelectedMethod(pm.payment_method)}
-                                    className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-2 ${
+                                    className={`p-2 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-1.5 ${
                                       active
                                         ? 'border-emerald-500 bg-emerald-500/15 ring-1 ring-emerald-500/30'
                                         : 'border-[#242E42] bg-[#0A0F1D] hover:border-zinc-600'
@@ -579,7 +659,7 @@ export const PlanUpgradeModal: React.FC = () => {
                                         <Wallet className="h-4 w-4 text-emerald-400 shrink-0" />
                                       )}
                                       <div className="min-w-0">
-                                        <div className="text-xs font-semibold text-white truncate">
+                                        <div className="text-[11px] font-semibold text-white leading-tight">
                                           {pm.payment_name}
                                         </div>
                                         {feeNum > 0 && (
@@ -610,16 +690,154 @@ export const PlanUpgradeModal: React.FC = () => {
                     )}
                   </div>
                 )}
+                </div>
 
-                <button
-                  type="button"
-                  onClick={handleCheckout}
-                  disabled={busy || !selectedPricing}
-                  className="w-full flex items-center justify-center gap-2 rounded-lg bg-emerald-500 hover:bg-emerald-600 py-2.5 text-xs font-semibold text-[#0A0F1D] cursor-pointer disabled:opacity-50"
-                >
-                  {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                  Continue to Payment
-                </button>
+                {/* Right-hand Order Summary & Total */}
+                {selectedPricing && (
+                  <aside
+                    aria-label="Order Summary"
+                    className="w-full md:w-72 lg:w-80 shrink-0 md:sticky md:top-0 rounded-xl border border-[#242E42] bg-[#0A0F1D] p-4 space-y-3.5 shadow-xl"
+                  >
+                    <div className="space-y-3 pb-3 border-b border-[#242E42]">
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <h3 className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+                            Order Summary
+                          </h3>
+                          <p className="text-sm font-bold text-white mt-0.5">
+                            {proPlan.type?.toLowerCase() === 'pro'
+                              ? selectedPricing.billing_period === 'yearly'
+                                ? 'Pro (Yearly)'
+                                : 'Pro (Monthly)'
+                              : proPlan.name}
+                          </p>
+                        </div>
+                        <span className="rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-300 capitalize shrink-0">
+                          {selectedPricing.billing_period}
+                        </span>
+                      </div>
+
+                      {/* Voucher Input directly below Plan Title */}
+                      <div className="space-y-1.5">
+                        <div className="flex gap-1.5">
+                          <div className="relative flex-1">
+                            <Tag className="absolute left-2.5 top-2 h-3.5 w-3.5 text-zinc-500" />
+                            <input
+                              type="text"
+                              value={voucherCode}
+                              onChange={(e) => setVoucherCode(e.target.value.toUpperCase())}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') {
+                                  e.preventDefault();
+                                  void handleApplyVoucher();
+                                }
+                              }}
+                              disabled={busy || Boolean(voucherResult?.valid)}
+                              placeholder="Voucher code"
+                              className="w-full rounded-lg border border-[#242E42] bg-[#111827] pl-7 pr-2.5 py-1.5 text-xs font-mono uppercase text-white placeholder:text-zinc-500 focus:border-emerald-500 focus:outline-none disabled:opacity-60"
+                            />
+                          </div>
+                          {voucherResult?.valid ? (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setVoucherCode('');
+                                setVoucherResult(null);
+                                setError(null);
+                              }}
+                              className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1.5 text-xs font-medium text-rose-300 hover:bg-rose-500/20 cursor-pointer shrink-0"
+                            >
+                              Remove
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={handleApplyVoucher}
+                              disabled={busy || !voucherCode.trim()}
+                              className="rounded-lg border border-[#242E42] bg-[#1A2234] px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-[#222c42] cursor-pointer disabled:opacity-50 shrink-0"
+                            >
+                              Apply
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="space-y-2 text-xs">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-zinc-400">
+                          {hasDirectDiscount ? 'Original Price' : 'Plan Price'}
+                        </span>
+                        <span
+                          className={`font-mono ${
+                            hasDirectDiscount ? 'text-zinc-400 line-through' : 'font-semibold text-white'
+                          }`}
+                        >
+                          Rp {(hasDirectDiscount ? originalPrice : baseAmount).toLocaleString('id-ID')}
+                        </span>
+                      </div>
+
+                      {hasDirectDiscount && (
+                        <>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-zinc-400">
+                              Direct Discount (-{directDiscountPct}%)
+                            </span>
+                            <span className="font-mono font-semibold text-emerald-400">
+                              -Rp {directDiscountAmount.toLocaleString('id-ID')}
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-zinc-400">Subtotal</span>
+                            <span className="font-mono font-semibold text-white">
+                              Rp {baseAmount.toLocaleString('id-ID')}
+                            </span>
+                          </div>
+                        </>
+                      )}
+
+                      {voucherResult?.valid && (
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-zinc-400 truncate">
+                            Voucher ({voucherResult.code || voucherCode.trim().toUpperCase()})
+                          </span>
+                          <span className="font-mono font-semibold text-emerald-400 shrink-0">
+                            -Rp {voucherDiscountAmount.toLocaleString('id-ID')}
+                          </span>
+                        </div>
+                      )}
+
+                      {paymentFee > 0 && (
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-zinc-400 truncate">
+                            Payment Gateway Fee
+                            {selectedMethodItem?.payment_name ? ` (${selectedMethodItem.payment_name})` : ''}
+                          </span>
+                          <span className="font-mono font-semibold text-white shrink-0">
+                            +Rp {paymentFee.toLocaleString('id-ID')}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="pt-3 border-t border-[#242E42] flex items-baseline justify-between gap-2">
+                      <span className="text-xs font-bold uppercase tracking-wider text-white">Total</span>
+                      <span className="text-base font-extrabold font-mono text-emerald-400">
+                        Rp {grandTotal.toLocaleString('id-ID')}
+                      </span>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={handleCheckout}
+                      disabled={busy || !selectedPricing || (selectedAmount > 0 && !selectedMethod)}
+                      className="w-full flex items-center justify-center gap-2 rounded-lg bg-emerald-500 hover:bg-emerald-600 py-2.5 text-xs font-semibold text-[#0A0F1D] cursor-pointer disabled:opacity-50"
+                    >
+                      {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                      Continue to Payment
+                    </button>
+                  </aside>
+                )}
               </div>
             )
           )}

@@ -164,14 +164,43 @@ jobs:
           COMMIT_SHA=$(git rev-parse HEAD)
           echo "commit_sha=$COMMIT_SHA" >> "$GITHUB_OUTPUT"
 
+  typecheck:
+    needs:
+      - prepare-version
+      - sync-version
+    if: needs.prepare-version.outputs.is_master == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ needs.sync-version.outputs.commit_sha }}
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Cache Bun & frontend dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ env.HOME }}/.bun/install/cache
+            frontend/node_modules
+          key: bun-linux-${{ hashFiles('frontend/bun.lock') }}
+          restore-keys: |
+            bun-linux-
+
+      - name: Install & Typecheck Frontend
+        working-directory: frontend
+        run: |
+          bun install --frozen-lockfile
+          bun run typecheck
+
   build-linux:
     needs:
       - prepare-version
       - sync-version
     if: needs.prepare-version.outputs.is_master == 'true'
     runs-on: ubuntu-24.04
-    container:
-      image: ghcr.io/tss182/wails3-linux:latest
     env:
       GIT_COMMITTER_NAME: "github-actions[bot]"
       GIT_COMMITTER_EMAIL: "github-actions[bot]@users.noreply.github.com"
@@ -180,6 +209,31 @@ jobs:
         uses: actions/checkout@v7.0.1
         with:
           ref: ${{ needs.sync-version.outputs.commit_sha }}
+
+      - name: Setup Go
+        uses: actions/setup-go@v7.1.0
+        with:
+          go-version-file: 'go.mod'
+          check-latest: false
+
+      - name: Cache Wails v3 CLI
+        id: wails-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/go/bin/wails3
+          key: wails3-v3.1.0-${{ runner.os }}-${{ runner.arch }}
+
+      - name: Install Wails v3 CLI
+        run: |
+          if [ "${{ steps.wails-cache.outputs.cache-hit }}" != "true" ]; then
+            CGO_ENABLED=0 go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0
+          fi
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
+      - name: Install Linux GTK4 / WebKitGTK build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends libgtk-4-dev libwebkitgtk-6.0-dev pkg-config
 
       - name: Set up Bun
         uses: oven-sh/setup-bun@v2
@@ -233,13 +287,13 @@ jobs:
             cp .env.example .env
           fi
 
-      - name: Build Linux
-        uses: tss182/action-wails3-linux@v1.0.0
-        with:
-          skip-setup: "true"
-          app-name: koda-db
-          version: ${{ needs.prepare-version.outputs.version }}
-          pre-build-command: make update-asset
+      - name: Build Linux & Package (.deb / .rpm)
+        env:
+          GOARCH: amd64
+        run: |
+          wails3 task linux:build
+          wails3 task linux:generate:deb
+          wails3 task linux:generate:rpm
 
       - name: Upload Linux Artifacts
         uses: actions/upload-artifact@v7.0.2
@@ -256,8 +310,6 @@ jobs:
       - sync-version
     if: needs.prepare-version.outputs.is_master == 'true'
     runs-on: ubuntu-24.04
-    container:
-      image: ghcr.io/tss182/wails3-windows:latest
     env:
       GIT_COMMITTER_NAME: "github-actions[bot]"
       GIT_COMMITTER_EMAIL: "github-actions[bot]@users.noreply.github.com"
@@ -266,6 +318,31 @@ jobs:
         uses: actions/checkout@v7.0.1
         with:
           ref: ${{ needs.sync-version.outputs.commit_sha }}
+
+      - name: Setup Go
+        uses: actions/setup-go@v7.1.0
+        with:
+          go-version-file: 'go.mod'
+          check-latest: false
+
+      - name: Cache Wails v3 CLI
+        id: wails-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/go/bin/wails3
+          key: wails3-v3.1.0-${{ runner.os }}-${{ runner.arch }}
+
+      - name: Install Wails v3 CLI
+        run: |
+          if [ "${{ steps.wails-cache.outputs.cache-hit }}" != "true" ]; then
+            CGO_ENABLED=0 go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0
+          fi
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
+      - name: Install NSIS
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends nsis
 
       - name: Set up Bun
         uses: oven-sh/setup-bun@v2
@@ -319,13 +396,14 @@ jobs:
             cp .env.example .env
           fi
 
-      - name: Build Windows
-        uses: tss182/action-wails3-windows@v1.0.0
-        with:
-          skip-setup: "true"
-          app-name: koda-db
-          version: ${{ needs.prepare-version.outputs.version }}
-          pre-build-command: make update-asset
+      - name: Build Windows Installers (amd64 & arm64)
+        env:
+          VERSION: ${{ needs.prepare-version.outputs.version }}
+        run: |
+          for arch in amd64 arm64; do
+            wails3 task windows:package ARCH="$arch"
+            mv "bin/koda-db-${arch}-installer.exe" "bin/koda-db-${VERSION}-windows-${arch}-installer.exe"
+          done
 
       - name: Upload Windows Artifacts
         uses: actions/upload-artifact@v7.0.2
@@ -415,7 +493,6 @@ jobs:
           version: ${{ needs.prepare-version.outputs.version }}
           package-manager: bun
           wails-version: v3.1.0
-          pre-build-command: make update-asset
           universal: "true"
           zip-app: "false"
           dmg-fail-on-error: "true"
@@ -431,6 +508,7 @@ jobs:
   upload-r2:
     needs:
       - prepare-version
+      - typecheck
       - build-linux
       - build-windows
       - build-macos

@@ -18,7 +18,7 @@ export {
     WorkspaceService
 };
 
-export {
+export type {
     BackupToolStatus,
     ColumnDiff,
     ColumnMapping,

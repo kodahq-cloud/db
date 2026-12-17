@@ -3,13 +3,9 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import { Create as $Create } from "@wailsio/runtime";
-
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
-// @ts-ignore: Unused imports
 import * as driver$0 from "../driver/models.js";
 
-export class BackupToolStatus {
+export interface BackupToolStatus {
     "driver": string;
     "toolName": string;
     "installed": boolean;
@@ -23,50 +19,9 @@ export class BackupToolStatus {
     "canDownload": boolean;
     "downloadLabel": string;
     "description": string;
-
-    /** Creates a new BackupToolStatus instance. */
-    constructor($$source: Partial<BackupToolStatus> = {}) {
-        if (!("driver" in $$source)) {
-            this["driver"] = "";
-        }
-        if (!("toolName" in $$source)) {
-            this["toolName"] = "";
-        }
-        if (!("installed" in $$source)) {
-            this["installed"] = false;
-        }
-        if (!("resolvedPath" in $$source)) {
-            this["resolvedPath"] = "";
-        }
-        if (!("source" in $$source)) {
-            this["source"] = "";
-        }
-        if (!("isPortable" in $$source)) {
-            this["isPortable"] = false;
-        }
-        if (!("canDownload" in $$source)) {
-            this["canDownload"] = false;
-        }
-        if (!("downloadLabel" in $$source)) {
-            this["downloadLabel"] = "";
-        }
-        if (!("description" in $$source)) {
-            this["description"] = "";
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new BackupToolStatus instance from a string or object.
-     */
-    static createFrom($$source: any = {}): BackupToolStatus {
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        return new BackupToolStatus($$parsedSource as Partial<BackupToolStatus>);
-    }
 }
 
-export class ColumnDiff {
+export interface ColumnDiff {
     "columnName": string;
 
     /**
@@ -76,63 +31,14 @@ export class ColumnDiff {
     "sourceType": string;
     "targetType": string;
     "detail": string;
-
-    /** Creates a new ColumnDiff instance. */
-    constructor($$source: Partial<ColumnDiff> = {}) {
-        if (!("columnName" in $$source)) {
-            this["columnName"] = "";
-        }
-        if (!("status" in $$source)) {
-            this["status"] = "";
-        }
-        if (!("sourceType" in $$source)) {
-            this["sourceType"] = "";
-        }
-        if (!("targetType" in $$source)) {
-            this["targetType"] = "";
-        }
-        if (!("detail" in $$source)) {
-            this["detail"] = "";
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new ColumnDiff instance from a string or object.
-     */
-    static createFrom($$source: any = {}): ColumnDiff {
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        return new ColumnDiff($$parsedSource as Partial<ColumnDiff>);
-    }
 }
 
-export class ColumnMapping {
+export interface ColumnMapping {
     "fileColumn": string;
     "tableColumn": string;
-
-    /** Creates a new ColumnMapping instance. */
-    constructor($$source: Partial<ColumnMapping> = {}) {
-        if (!("fileColumn" in $$source)) {
-            this["fileColumn"] = "";
-        }
-        if (!("tableColumn" in $$source)) {
-            this["tableColumn"] = "";
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new ColumnMapping instance from a string or object.
-     */
-    static createFrom($$source: any = {}): ColumnMapping {
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        return new ColumnMapping($$parsedSource as Partial<ColumnMapping>);
-    }
 }
 
-export class ConfigImportOptions {
+export interface ConfigImportOptions {
     "importSettings": boolean;
     "importConnections": boolean;
 
@@ -140,107 +46,24 @@ export class ConfigImportOptions {
      * "skip" | "overwrite" | "duplicate"
      */
     "conflictStrategy": string;
-
-    /** Creates a new ConfigImportOptions instance. */
-    constructor($$source: Partial<ConfigImportOptions> = {}) {
-        if (!("importSettings" in $$source)) {
-            this["importSettings"] = false;
-        }
-        if (!("importConnections" in $$source)) {
-            this["importConnections"] = false;
-        }
-        if (!("conflictStrategy" in $$source)) {
-            this["conflictStrategy"] = "";
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new ConfigImportOptions instance from a string or object.
-     */
-    static createFrom($$source: any = {}): ConfigImportOptions {
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        return new ConfigImportOptions($$parsedSource as Partial<ConfigImportOptions>);
-    }
 }
 
-export class ConfigImportResult {
+export interface ConfigImportResult {
     "success": boolean;
     "settingsImported": number;
     "connectionsImported": number;
     "foldersImported": number;
-    "errors"?: string[];
-
-    /** Creates a new ConfigImportResult instance. */
-    constructor($$source: Partial<ConfigImportResult> = {}) {
-        if (!("success" in $$source)) {
-            this["success"] = false;
-        }
-        if (!("settingsImported" in $$source)) {
-            this["settingsImported"] = 0;
-        }
-        if (!("connectionsImported" in $$source)) {
-            this["connectionsImported"] = 0;
-        }
-        if (!("foldersImported" in $$source)) {
-            this["foldersImported"] = 0;
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new ConfigImportResult instance from a string or object.
-     */
-    static createFrom($$source: any = {}): ConfigImportResult {
-        const $$createField4_0 = $$createType0;
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        if ("errors" in $$parsedSource) {
-            $$parsedSource["errors"] = $$createField4_0($$parsedSource["errors"]);
-        }
-        return new ConfigImportResult($$parsedSource as Partial<ConfigImportResult>);
-    }
+    "errors"?: string[] | null;
 }
 
-export class ConfigImportSummary {
+export interface ConfigImportSummary {
     "settingsCount": number;
     "connectionsCount": number;
     "foldersCount": number;
-    "connectionNames": string[];
-
-    /** Creates a new ConfigImportSummary instance. */
-    constructor($$source: Partial<ConfigImportSummary> = {}) {
-        if (!("settingsCount" in $$source)) {
-            this["settingsCount"] = 0;
-        }
-        if (!("connectionsCount" in $$source)) {
-            this["connectionsCount"] = 0;
-        }
-        if (!("foldersCount" in $$source)) {
-            this["foldersCount"] = 0;
-        }
-        if (!("connectionNames" in $$source)) {
-            this["connectionNames"] = [];
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new ConfigImportSummary instance from a string or object.
-     */
-    static createFrom($$source: any = {}): ConfigImportSummary {
-        const $$createField3_0 = $$createType0;
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        if ("connectionNames" in $$parsedSource) {
-            $$parsedSource["connectionNames"] = $$createField3_0($$parsedSource["connectionNames"]);
-        }
-        return new ConfigImportSummary($$parsedSource as Partial<ConfigImportSummary>);
-    }
+    "connectionNames": string[] | null;
 }
 
-export class DataDiffRequest {
+export interface DataDiffRequest {
     "srcConnId": string;
     "srcDb": string;
     "srcSchema": string;
@@ -249,171 +72,37 @@ export class DataDiffRequest {
     "dstDb": string;
     "dstSchema": string;
     "dstTable": string;
-    "keyCols"?: string[];
+    "keyCols"?: string[] | null;
     "limit"?: number;
     "overridingSystemValue"?: boolean;
-
-    /** Creates a new DataDiffRequest instance. */
-    constructor($$source: Partial<DataDiffRequest> = {}) {
-        if (!("srcConnId" in $$source)) {
-            this["srcConnId"] = "";
-        }
-        if (!("srcDb" in $$source)) {
-            this["srcDb"] = "";
-        }
-        if (!("srcSchema" in $$source)) {
-            this["srcSchema"] = "";
-        }
-        if (!("srcTable" in $$source)) {
-            this["srcTable"] = "";
-        }
-        if (!("dstConnId" in $$source)) {
-            this["dstConnId"] = "";
-        }
-        if (!("dstDb" in $$source)) {
-            this["dstDb"] = "";
-        }
-        if (!("dstSchema" in $$source)) {
-            this["dstSchema"] = "";
-        }
-        if (!("dstTable" in $$source)) {
-            this["dstTable"] = "";
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new DataDiffRequest instance from a string or object.
-     */
-    static createFrom($$source: any = {}): DataDiffRequest {
-        const $$createField8_0 = $$createType0;
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        if ("keyCols" in $$parsedSource) {
-            $$parsedSource["keyCols"] = $$createField8_0($$parsedSource["keyCols"]);
-        }
-        return new DataDiffRequest($$parsedSource as Partial<DataDiffRequest>);
-    }
 }
 
-export class DataDiffResult {
-    "columns": string[];
-    "keyColumns": string[];
+export interface DataDiffResult {
+    "columns": string[] | null;
+    "keyColumns": string[] | null;
     "identical": number;
     "added": number;
     "removed": number;
     "modified": number;
     "truncated": boolean;
-    "rowDiffs": DataRowDiff[];
+    "rowDiffs": DataRowDiff[] | null;
     "syncSql": string;
-    "syncChanges": driver$0.RowChange[];
-
-    /** Creates a new DataDiffResult instance. */
-    constructor($$source: Partial<DataDiffResult> = {}) {
-        if (!("columns" in $$source)) {
-            this["columns"] = [];
-        }
-        if (!("keyColumns" in $$source)) {
-            this["keyColumns"] = [];
-        }
-        if (!("identical" in $$source)) {
-            this["identical"] = 0;
-        }
-        if (!("added" in $$source)) {
-            this["added"] = 0;
-        }
-        if (!("removed" in $$source)) {
-            this["removed"] = 0;
-        }
-        if (!("modified" in $$source)) {
-            this["modified"] = 0;
-        }
-        if (!("truncated" in $$source)) {
-            this["truncated"] = false;
-        }
-        if (!("rowDiffs" in $$source)) {
-            this["rowDiffs"] = [];
-        }
-        if (!("syncSql" in $$source)) {
-            this["syncSql"] = "";
-        }
-        if (!("syncChanges" in $$source)) {
-            this["syncChanges"] = [];
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new DataDiffResult instance from a string or object.
-     */
-    static createFrom($$source: any = {}): DataDiffResult {
-        const $$createField0_0 = $$createType0;
-        const $$createField1_0 = $$createType0;
-        const $$createField7_0 = $$createType2;
-        const $$createField9_0 = $$createType4;
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        if ("columns" in $$parsedSource) {
-            $$parsedSource["columns"] = $$createField0_0($$parsedSource["columns"]);
-        }
-        if ("keyColumns" in $$parsedSource) {
-            $$parsedSource["keyColumns"] = $$createField1_0($$parsedSource["keyColumns"]);
-        }
-        if ("rowDiffs" in $$parsedSource) {
-            $$parsedSource["rowDiffs"] = $$createField7_0($$parsedSource["rowDiffs"]);
-        }
-        if ("syncChanges" in $$parsedSource) {
-            $$parsedSource["syncChanges"] = $$createField9_0($$parsedSource["syncChanges"]);
-        }
-        return new DataDiffResult($$parsedSource as Partial<DataDiffResult>);
-    }
+    "syncChanges": driver$0.RowChange[] | null;
 }
 
-export class DataRowDiff {
+export interface DataRowDiff {
     "key": string;
 
     /**
      * "added" | "removed" | "modified"
      */
     "status": string;
-    "srcRow"?: { [_ in string]?: any };
-    "dstRow"?: { [_ in string]?: any };
-    "diffFields"?: string[];
-
-    /** Creates a new DataRowDiff instance. */
-    constructor($$source: Partial<DataRowDiff> = {}) {
-        if (!("key" in $$source)) {
-            this["key"] = "";
-        }
-        if (!("status" in $$source)) {
-            this["status"] = "";
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new DataRowDiff instance from a string or object.
-     */
-    static createFrom($$source: any = {}): DataRowDiff {
-        const $$createField2_0 = $$createType5;
-        const $$createField3_0 = $$createType5;
-        const $$createField4_0 = $$createType0;
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        if ("srcRow" in $$parsedSource) {
-            $$parsedSource["srcRow"] = $$createField2_0($$parsedSource["srcRow"]);
-        }
-        if ("dstRow" in $$parsedSource) {
-            $$parsedSource["dstRow"] = $$createField3_0($$parsedSource["dstRow"]);
-        }
-        if ("diffFields" in $$parsedSource) {
-            $$parsedSource["diffFields"] = $$createField4_0($$parsedSource["diffFields"]);
-        }
-        return new DataRowDiff($$parsedSource as Partial<DataRowDiff>);
-    }
+    "srcRow"?: { [_ in string]?: any } | null;
+    "dstRow"?: { [_ in string]?: any } | null;
+    "diffFields"?: string[] | null;
 }
 
-export class ExportRequest {
+export interface ExportRequest {
     "connectionId": string;
     "database": string;
     "schema": string;
@@ -432,116 +121,21 @@ export class ExportRequest {
     "delimiter": string;
     "includeHeader": boolean;
     "useNativeCopy"?: boolean;
-
-    /** Creates a new ExportRequest instance. */
-    constructor($$source: Partial<ExportRequest> = {}) {
-        if (!("connectionId" in $$source)) {
-            this["connectionId"] = "";
-        }
-        if (!("database" in $$source)) {
-            this["database"] = "";
-        }
-        if (!("schema" in $$source)) {
-            this["schema"] = "";
-        }
-        if (!("table" in $$source)) {
-            this["table"] = "";
-        }
-        if (!("sql" in $$source)) {
-            this["sql"] = "";
-        }
-        if (!("format" in $$source)) {
-            this["format"] = "";
-        }
-        if (!("filePath" in $$source)) {
-            this["filePath"] = "";
-        }
-        if (!("delimiter" in $$source)) {
-            this["delimiter"] = "";
-        }
-        if (!("includeHeader" in $$source)) {
-            this["includeHeader"] = false;
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new ExportRequest instance from a string or object.
-     */
-    static createFrom($$source: any = {}): ExportRequest {
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        return new ExportRequest($$parsedSource as Partial<ExportRequest>);
-    }
 }
 
-export class ExportResult {
+export interface ExportResult {
     "rowsExported": number;
     "fileSize": number;
     "elapsedMs": number;
     "filePath": string;
-
-    /** Creates a new ExportResult instance. */
-    constructor($$source: Partial<ExportResult> = {}) {
-        if (!("rowsExported" in $$source)) {
-            this["rowsExported"] = 0;
-        }
-        if (!("fileSize" in $$source)) {
-            this["fileSize"] = 0;
-        }
-        if (!("elapsedMs" in $$source)) {
-            this["elapsedMs"] = 0;
-        }
-        if (!("filePath" in $$source)) {
-            this["filePath"] = "";
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new ExportResult instance from a string or object.
-     */
-    static createFrom($$source: any = {}): ExportResult {
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        return new ExportResult($$parsedSource as Partial<ExportResult>);
-    }
 }
 
-export class FilePreview {
-    "columns": string[];
-    "rows": string[][];
-
-    /** Creates a new FilePreview instance. */
-    constructor($$source: Partial<FilePreview> = {}) {
-        if (!("columns" in $$source)) {
-            this["columns"] = [];
-        }
-        if (!("rows" in $$source)) {
-            this["rows"] = [];
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new FilePreview instance from a string or object.
-     */
-    static createFrom($$source: any = {}): FilePreview {
-        const $$createField0_0 = $$createType0;
-        const $$createField1_0 = $$createType6;
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        if ("columns" in $$parsedSource) {
-            $$parsedSource["columns"] = $$createField0_0($$parsedSource["columns"]);
-        }
-        if ("rows" in $$parsedSource) {
-            $$parsedSource["rows"] = $$createField1_0($$parsedSource["rows"]);
-        }
-        return new FilePreview($$parsedSource as Partial<FilePreview>);
-    }
+export interface FilePreview {
+    "columns": string[] | null;
+    "rows": (string[] | null)[] | null;
 }
 
-export class ImportRequest {
+export interface ImportRequest {
     "connectionId": string;
     "database": string;
     "schema": string;
@@ -554,7 +148,7 @@ export class ImportRequest {
     "format": string;
     "delimiter": string;
     "hasHeader": boolean;
-    "mappings": ColumnMapping[];
+    "mappings": ColumnMapping[] | null;
     "useNativeCopy"?: boolean;
 
     /**
@@ -562,254 +156,55 @@ export class ImportRequest {
      */
     "onConflict"?: string;
     "overridingSystemValue"?: boolean;
-
-    /** Creates a new ImportRequest instance. */
-    constructor($$source: Partial<ImportRequest> = {}) {
-        if (!("connectionId" in $$source)) {
-            this["connectionId"] = "";
-        }
-        if (!("database" in $$source)) {
-            this["database"] = "";
-        }
-        if (!("schema" in $$source)) {
-            this["schema"] = "";
-        }
-        if (!("table" in $$source)) {
-            this["table"] = "";
-        }
-        if (!("filePath" in $$source)) {
-            this["filePath"] = "";
-        }
-        if (!("format" in $$source)) {
-            this["format"] = "";
-        }
-        if (!("delimiter" in $$source)) {
-            this["delimiter"] = "";
-        }
-        if (!("hasHeader" in $$source)) {
-            this["hasHeader"] = false;
-        }
-        if (!("mappings" in $$source)) {
-            this["mappings"] = [];
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new ImportRequest instance from a string or object.
-     */
-    static createFrom($$source: any = {}): ImportRequest {
-        const $$createField8_0 = $$createType8;
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        if ("mappings" in $$parsedSource) {
-            $$parsedSource["mappings"] = $$createField8_0($$parsedSource["mappings"]);
-        }
-        return new ImportRequest($$parsedSource as Partial<ImportRequest>);
-    }
 }
 
-export class ImportResult {
+export interface ImportResult {
     "rowsImported": number;
     "elapsedMs": number;
-
-    /** Creates a new ImportResult instance. */
-    constructor($$source: Partial<ImportResult> = {}) {
-        if (!("rowsImported" in $$source)) {
-            this["rowsImported"] = 0;
-        }
-        if (!("elapsedMs" in $$source)) {
-            this["elapsedMs"] = 0;
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new ImportResult instance from a string or object.
-     */
-    static createFrom($$source: any = {}): ImportResult {
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        return new ImportResult($$parsedSource as Partial<ImportResult>);
-    }
 }
 
-export class PgVectorSearchRequest {
+export interface PgVectorSearchRequest {
     "executionId": string;
     "connectionId": string;
     "database": string;
     "schema": string;
     "sql": string;
     "limit": number;
-    "sessionParams"?: { [_ in string]?: string };
-
-    /** Creates a new PgVectorSearchRequest instance. */
-    constructor($$source: Partial<PgVectorSearchRequest> = {}) {
-        if (!("executionId" in $$source)) {
-            this["executionId"] = "";
-        }
-        if (!("connectionId" in $$source)) {
-            this["connectionId"] = "";
-        }
-        if (!("database" in $$source)) {
-            this["database"] = "";
-        }
-        if (!("schema" in $$source)) {
-            this["schema"] = "";
-        }
-        if (!("sql" in $$source)) {
-            this["sql"] = "";
-        }
-        if (!("limit" in $$source)) {
-            this["limit"] = 0;
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new PgVectorSearchRequest instance from a string or object.
-     */
-    static createFrom($$source: any = {}): PgVectorSearchRequest {
-        const $$createField6_0 = $$createType9;
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        if ("sessionParams" in $$parsedSource) {
-            $$parsedSource["sessionParams"] = $$createField6_0($$parsedSource["sessionParams"]);
-        }
-        return new PgVectorSearchRequest($$parsedSource as Partial<PgVectorSearchRequest>);
-    }
+    "sessionParams"?: { [_ in string]?: string } | null;
 }
 
-export class SchemaDiffResult {
+export interface SchemaDiffResult {
     "sourceLabel": string;
     "targetLabel": string;
     "identical": number;
     "modified": number;
     "missingTarget": number;
     "extraTarget": number;
-    "tableDiffs": TableDiff[];
+    "tableDiffs": TableDiff[] | null;
     "migrationSql": string;
-
-    /** Creates a new SchemaDiffResult instance. */
-    constructor($$source: Partial<SchemaDiffResult> = {}) {
-        if (!("sourceLabel" in $$source)) {
-            this["sourceLabel"] = "";
-        }
-        if (!("targetLabel" in $$source)) {
-            this["targetLabel"] = "";
-        }
-        if (!("identical" in $$source)) {
-            this["identical"] = 0;
-        }
-        if (!("modified" in $$source)) {
-            this["modified"] = 0;
-        }
-        if (!("missingTarget" in $$source)) {
-            this["missingTarget"] = 0;
-        }
-        if (!("extraTarget" in $$source)) {
-            this["extraTarget"] = 0;
-        }
-        if (!("tableDiffs" in $$source)) {
-            this["tableDiffs"] = [];
-        }
-        if (!("migrationSql" in $$source)) {
-            this["migrationSql"] = "";
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new SchemaDiffResult instance from a string or object.
-     */
-    static createFrom($$source: any = {}): SchemaDiffResult {
-        const $$createField6_0 = $$createType11;
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        if ("tableDiffs" in $$parsedSource) {
-            $$parsedSource["tableDiffs"] = $$createField6_0($$parsedSource["tableDiffs"]);
-        }
-        return new SchemaDiffResult($$parsedSource as Partial<SchemaDiffResult>);
-    }
 }
 
-export class TableDiff {
+export interface TableDiff {
     "tableName": string;
 
     /**
      * "missing_in_target" | "extra_in_target" | "modified" | "identical"
      */
     "status": string;
-    "columnDiffs"?: ColumnDiff[];
+    "columnDiffs"?: ColumnDiff[] | null;
     "migration"?: string;
-
-    /** Creates a new TableDiff instance. */
-    constructor($$source: Partial<TableDiff> = {}) {
-        if (!("tableName" in $$source)) {
-            this["tableName"] = "";
-        }
-        if (!("status" in $$source)) {
-            this["status"] = "";
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new TableDiff instance from a string or object.
-     */
-    static createFrom($$source: any = {}): TableDiff {
-        const $$createField2_0 = $$createType13;
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        if ("columnDiffs" in $$parsedSource) {
-            $$parsedSource["columnDiffs"] = $$createField2_0($$parsedSource["columnDiffs"]);
-        }
-        return new TableDiff($$parsedSource as Partial<TableDiff>);
-    }
 }
 
-export class TxStatus {
+export interface TxStatus {
     "isOpen": boolean;
     "isAborted": boolean;
     "connectionId": string;
     "database": string;
     "startedAt": number;
     "statementsCount": number;
-
-    /** Creates a new TxStatus instance. */
-    constructor($$source: Partial<TxStatus> = {}) {
-        if (!("isOpen" in $$source)) {
-            this["isOpen"] = false;
-        }
-        if (!("isAborted" in $$source)) {
-            this["isAborted"] = false;
-        }
-        if (!("connectionId" in $$source)) {
-            this["connectionId"] = "";
-        }
-        if (!("database" in $$source)) {
-            this["database"] = "";
-        }
-        if (!("startedAt" in $$source)) {
-            this["startedAt"] = 0;
-        }
-        if (!("statementsCount" in $$source)) {
-            this["statementsCount"] = 0;
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new TxStatus instance from a string or object.
-     */
-    static createFrom($$source: any = {}): TxStatus {
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        return new TxStatus($$parsedSource as Partial<TxStatus>);
-    }
 }
 
-export class UpdateInfo {
+export interface UpdateInfo {
     "hasUpdate": boolean;
     "currentVersion": string;
     "latestVersion": string;
@@ -823,73 +218,4 @@ export class UpdateInfo {
     "publishedAt": string;
     "platformOS": string;
     "platformArch": string;
-
-    /** Creates a new UpdateInfo instance. */
-    constructor($$source: Partial<UpdateInfo> = {}) {
-        if (!("hasUpdate" in $$source)) {
-            this["hasUpdate"] = false;
-        }
-        if (!("currentVersion" in $$source)) {
-            this["currentVersion"] = "";
-        }
-        if (!("latestVersion" in $$source)) {
-            this["latestVersion"] = "";
-        }
-        if (!("releaseTitle" in $$source)) {
-            this["releaseTitle"] = "";
-        }
-        if (!("releaseNotes" in $$source)) {
-            this["releaseNotes"] = "";
-        }
-        if (!("downloadId" in $$source)) {
-            this["downloadId"] = "";
-        }
-        if (!("downloadUrl" in $$source)) {
-            this["downloadUrl"] = "";
-        }
-        if (!("assetFileName" in $$source)) {
-            this["assetFileName"] = "";
-        }
-        if (!("assetSize" in $$source)) {
-            this["assetSize"] = 0;
-        }
-        if (!("checksumSha256" in $$source)) {
-            this["checksumSha256"] = "";
-        }
-        if (!("publishedAt" in $$source)) {
-            this["publishedAt"] = "";
-        }
-        if (!("platformOS" in $$source)) {
-            this["platformOS"] = "";
-        }
-        if (!("platformArch" in $$source)) {
-            this["platformArch"] = "";
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new UpdateInfo instance from a string or object.
-     */
-    static createFrom($$source: any = {}): UpdateInfo {
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        return new UpdateInfo($$parsedSource as Partial<UpdateInfo>);
-    }
 }
-
-// Private type creation functions
-const $$createType0 = $Create.Array($Create.Any);
-const $$createType1 = DataRowDiff.createFrom;
-const $$createType2 = $Create.Array($$createType1);
-const $$createType3 = driver$0.RowChange.createFrom;
-const $$createType4 = $Create.Array($$createType3);
-const $$createType5 = $Create.Map($Create.Any, $Create.Any);
-const $$createType6 = $Create.Array($$createType0);
-const $$createType7 = ColumnMapping.createFrom;
-const $$createType8 = $Create.Array($$createType7);
-const $$createType9 = $Create.Map($Create.Any, $Create.Any);
-const $$createType10 = TableDiff.createFrom;
-const $$createType11 = $Create.Array($$createType10);
-const $$createType12 = ColumnDiff.createFrom;
-const $$createType13 = $Create.Array($$createType12);
