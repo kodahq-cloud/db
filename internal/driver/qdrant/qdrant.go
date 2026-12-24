@@ -3,7 +3,6 @@ package qdrant
 import (
 	"bytes"
 	"context"
-	"crypto/rand"
 	"crypto/tls"
 	"encoding/json"
 	"fmt"
@@ -21,6 +20,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/kodahq-cloud/db/internal/driver"
 )
 
@@ -678,14 +678,12 @@ func decodeJSONUseNumber(data []byte, target any) error {
 	return dec.Decode(target)
 }
 
-func generateUUIDv4() string {
-	var b [16]byte
-	if _, err := rand.Read(b[:]); err != nil {
-		return fmt.Sprintf("%d", time.Now().UnixNano())
+func generateUUIDv7() string {
+	id, err := uuid.NewV7()
+	if err != nil {
+		return uuid.NewString()
 	}
-	b[6] = (b[6] & 0x0f) | 0x40
-	b[8] = (b[8] & 0x3f) | 0x80
-	return fmt.Sprintf("%08x-%04x-%04x-%04x-%012x", b[0:4], b[4:6], b[6:8], b[8:10], b[10:16])
+	return id.String()
 }
 
 func pointsToQueryResult(execID, collection string, points []qdrantPoint, elapsedMs int64, isEditable bool) *driver.QueryResult {
@@ -2302,7 +2300,7 @@ func (q *QdrantDriver) GenerateDMLPreview(database, schema, table string, change
 		case "insert":
 			pt := buildPointForInsert(c.Changes)
 			if _, ok := pt["id"]; !ok {
-				pt["id"] = generateUUIDv4()
+				pt["id"] = generateUUIDv7()
 			}
 			b, _ := json.Marshal(map[string]any{"points": []any{pt}})
 			statements = append(statements, fmt.Sprintf("PUT /collections/%s/points?wait=true\n%s", escapedTable, string(b)))
@@ -2419,7 +2417,7 @@ func (q *QdrantDriver) ApplyChanges(ctx context.Context, database, schema, table
 			}
 			pt := buildPointForInsert(c.Changes)
 			if _, ok := pt["id"]; !ok {
-				pt["id"] = generateUUIDv4()
+				pt["id"] = generateUUIDv7()
 			}
 			insertBatch = append(insertBatch, pt)
 			if len(insertBatch) >= 250 {

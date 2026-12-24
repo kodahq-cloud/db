@@ -5,8 +5,6 @@ import (
 	"database/sql"
 	"errors"
 	"time"
-
-	"github.com/google/uuid"
 )
 
 type WorkspaceSnapshot struct {
@@ -89,7 +87,7 @@ func (s *LocalStore) GetWorkspace(ctx context.Context, id string) (*WorkspaceSna
 
 func (s *LocalStore) SaveWorkspace(ctx context.Context, ws WorkspaceSnapshot) (string, error) {
 	if ws.ID == "" {
-		ws.ID = uuid.NewString()
+		ws.ID = newUUIDv7()
 	}
 	if ws.Name == "" {
 		ws.Name = "Workspace"

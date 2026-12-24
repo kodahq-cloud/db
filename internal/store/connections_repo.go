@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/kodahq-cloud/db/internal/crypto"
-	"github.com/google/uuid"
 )
 
 type ConnectionConfig struct {
@@ -90,7 +89,7 @@ func (s *LocalStore) ListFolders(ctx context.Context) ([]ConnectionFolder, error
 
 func (s *LocalStore) SaveFolder(ctx context.Context, f ConnectionFolder) (string, error) {
 	if f.ID == "" {
-		f.ID = uuid.NewString()
+		f.ID = newUUIDv7()
 	}
 	if f.Color == "" {
 		f.Color = "#3b82f6"
@@ -257,7 +256,7 @@ func (s *LocalStore) GetConnection(ctx context.Context, id string) (*ConnectionC
 
 func (s *LocalStore) SaveConnection(ctx context.Context, c ConnectionConfig) (string, error) {
 	if c.ID == "" {
-		c.ID = uuid.NewString()
+		c.ID = newUUIDv7()
 	}
 	c.FolderID = s.normalizeFolderID(ctx, c.FolderID)
 	if c.EnvType != "dev" && c.EnvType != "prod" {

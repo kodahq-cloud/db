@@ -86,9 +86,17 @@ func (s *LocalStore) ListWorksheets(ctx context.Context, connectionID string) ([
 	return sheets, nil
 }
 
+func newUUIDv7() string {
+	id, err := uuid.NewV7()
+	if err != nil {
+		return uuid.NewString()
+	}
+	return id.String()
+}
+
 func (s *LocalStore) SaveWorksheet(ctx context.Context, w Worksheet) (string, error) {
 	if w.ID == "" {
-		w.ID = uuid.NewString()
+		w.ID = newUUIDv7()
 	}
 
 	query := `INSERT INTO worksheets (id, connection_id, title, content, target_database, target_schema, is_pinned, cursor_line, cursor_col, sort_order, updated_at)

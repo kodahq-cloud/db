@@ -318,10 +318,10 @@ func (w *WorkspaceService) ImportConfig(jsonContent string, opts ConfigImportOpt
 						continue
 					}
 					if _, exists := existingByID[f.ID]; exists {
-						f.ID = uuid.NewString()
+						f.ID = newUUIDv7()
 					}
 					if f.ID == "" {
-						f.ID = uuid.NewString()
+						f.ID = newUUIDv7()
 					}
 					savedID, err := w.store.SaveFolder(ctx, f)
 					if err != nil {
@@ -374,14 +374,14 @@ func (w *WorkspaceService) ImportConfig(jsonContent string, opts ConfigImportOpt
 							}
 						}
 					} else if opts.ConflictStrategy == "duplicate" || idExists {
-						c.ID = uuid.NewString()
+						c.ID = newUUIDv7()
 						if nameExists {
 							c.Name = c.Name + " (imported)"
 						}
 					}
 
 					if c.ID == "" {
-						c.ID = uuid.NewString()
+						c.ID = newUUIDv7()
 					}
 
 					_, err := w.store.SaveConnection(ctx, c)
@@ -424,4 +424,12 @@ func (w *WorkspaceService) SetActiveWorkspace(id string) error {
 
 func (w *WorkspaceService) DeleteWorkspace(id string) error {
 	return w.store.DeleteWorkspace(context.Background(), id)
+}
+
+func newUUIDv7() string {
+	id, err := uuid.NewV7()
+	if err != nil {
+		return uuid.NewString()
+	}
+	return id.String()
 }

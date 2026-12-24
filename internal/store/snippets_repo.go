@@ -3,8 +3,6 @@ package store
 import (
 	"context"
 	"time"
-
-	"github.com/google/uuid"
 )
 
 type QuerySnippet struct {
@@ -44,7 +42,7 @@ func (s *LocalStore) ListSnippets(ctx context.Context) ([]QuerySnippet, error) {
 
 func (s *LocalStore) SaveSnippet(ctx context.Context, sn QuerySnippet) (string, error) {
 	if sn.ID == "" {
-		sn.ID = uuid.NewString()
+		sn.ID = newUUIDv7()
 	}
 	now := time.Now().UTC().Format(time.RFC3339)
 	_, err := s.db.ExecContext(ctx, `
