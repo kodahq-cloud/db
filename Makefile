@@ -1,5 +1,5 @@
 .PHONY: help dev dev-app app desktop build build-app \
-	build\:all build-all build\:windows build-windows build\:macos build-macos build\:mac build-mac build\:mac\:dmg build-mac-dmg build\:deb build-deb build\:rpm build-rpm build\:appimage build-appimage \
+	build\:all build-all build\:windows build-windows build\:macos build-macos build\:mac build-mac build\:mac\:dmg build-mac-dmg build\:deb build-deb build\:rpm build-rpm build\:appimage build-appimage build\:android build-android build\:ios build-ios \
 	migrate\:up migrate\:down migrate\:reset migrate\:force \
 	migrate-up migrate-down migrate-reset migrate-force \
 	app\:migrate\:up app\:migrate\:down app\:migrate\:reset app\:migrate\:force \
@@ -27,6 +27,8 @@ help:
 	@echo "  make build:deb           - Build desktop app for Linux (.deb package)"
 	@echo "  make build:rpm           - Build desktop app for Linux (.rpm package)"
 	@echo "  make build:appimage      - Build desktop app for Linux (AppImage)"
+	@echo "  make build:android       - Build mobile app for Android (APK)"
+	@echo "  make build:ios           - Build mobile app for iOS (.app bundle)"
 	@echo "  make wire                - Generate dependency injection (Google Wire)"
 	@echo "  make tidy                - Run go mod tidy"
 	@echo "  make bindings            - Generate Go-TypeScript bindings (wails3 task common:generate:bindings)"
@@ -123,6 +125,34 @@ build\:appimage:
 		echo "Linux AppImage created in builds/linux/"; \
 	else \
 		echo "ℹ️  Catatan: Wails memerlukan OS Linux / CGO Linux untuk meng-compile binary Linux."; \
+	fi
+
+build-android: build\:android
+build\:android:
+	@echo "Building mobile app for Android (APK)..."
+	@mkdir -p builds/android
+	@if [ -f build/android/Taskfile.yml ]; then \
+		$(WAILS) task android:package && \
+		cp -f $(BIN_DIR)/*.apk $(BIN_DIR)/*.aab builds/android/ 2>/dev/null || true; \
+		echo "Android build saved to builds/android/"; \
+	else \
+		echo "ℹ️  Catatan: Android build scaffolding (build/android/Taskfile.yml) belum tersedia."; \
+		exit 1; \
+	fi
+
+build-ios: build\:ios
+build\:ios:
+	@echo "Building mobile app for iOS (.app bundle)..."
+	@mkdir -p builds/ios
+	@if [ "$$(uname -s)" != "Darwin" ]; then \
+		echo "ℹ️  Catatan: Wails memerlukan OS macOS dengan Xcode untuk build iOS."; \
+	elif [ -f build/ios/Taskfile.yml ]; then \
+		$(WAILS) task ios:package && \
+		cp -r $(BIN_DIR)/*.app $(BIN_DIR)/*.ipa builds/ios/ 2>/dev/null || true; \
+		echo "iOS build saved to builds/ios/"; \
+	else \
+		echo "ℹ️  Catatan: iOS build scaffolding (build/ios/Taskfile.yml) belum tersedia."; \
+		exit 1; \
 	fi
 
 ## Database Migrations
