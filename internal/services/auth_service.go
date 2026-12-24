@@ -122,6 +122,37 @@ func (s *AuthService) computeKeyStatus(email, serverPubKey string) string {
 	return "unlocked"
 }
 
+func (s *AuthService) emitAuthExpired(reason string) {
+	if s.appGetter == nil {
+		return
+	}
+	if a := s.appGetter(); a != nil && a.Event != nil {
+		a.Event.Emit("auth:expired", map[string]string{"reason": reason})
+	}
+}
+
+func (s *AuthService) forceLogoutExpired(reason string) {
+	_ = s.Logout()
+	s.emitAuthExpired(reason)
+}
+
+func isNetworkErr(err error) bool {
+	if err == nil {
+		return false
+	}
+	lower := strings.ToLower(err.Error())
+	return strings.Contains(lower, "unable to connect") ||
+		strings.Contains(lower, "connection refused") ||
+		strings.Contains(lower, "actively refused") ||
+		strings.Contains(lower, "dial tcp") ||
+		strings.Contains(lower, "no such host") ||
+		strings.Contains(lower, "error while dialing") ||
+		strings.Contains(lower, "deadline exceeded") ||
+		strings.Contains(lower, "context canceled") ||
+		strings.Contains(lower, "unavailable") ||
+		strings.Contains(lower, "timeout")
+}
+
 func (s *AuthService) GetCurrentUser() (*platform.User, error) {
 	s.mu.RLock()
 	u := s.currentUser
@@ -135,7 +166,8 @@ func (s *AuthService) GetCurrentUser() (*platform.User, error) {
 	if !u.IsGuest && token != "" && s.client != nil {
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
-		if fresh, err := s.client.GetCurrentUser(ctx, token); err == nil && fresh != nil {
+		fresh, err := s.client.GetCurrentUser(ctx, token)
+		if err == nil && fresh != nil {
 			s.mu.Lock()
 			s.currentUser = fresh
 			rt := s.refreshToken
@@ -145,6 +177,33 @@ func (s *AuthService) GetCurrentUser() (*platform.User, error) {
 			}
 			copyUser := *fresh
 			return &copyUser, nil
+		}
+		if err != nil && isAuthExpiredErr(err) {
+			tokens, rErr := s.RefreshToken()
+			if rErr != nil {
+				if !isNetworkErr(rErr) {
+					return nil, errors.New("session expired")
+				}
+			} else if tokens != nil && tokens.AccessToken != "" {
+				retryCtx, retryCancel := context.WithTimeout(context.Background(), 5*time.Second)
+				defer retryCancel()
+				fresh2, err2 := s.client.GetCurrentUser(retryCtx, tokens.AccessToken)
+				if err2 == nil && fresh2 != nil {
+					s.mu.Lock()
+					s.currentUser = fresh2
+					rt := s.refreshToken
+					s.mu.Unlock()
+					if s.sessionStore != nil {
+						_ = s.sessionStore.SaveSession(fresh2, tokens.AccessToken, rt)
+					}
+					copyUser := *fresh2
+					return &copyUser, nil
+				}
+				if err2 != nil && isAuthExpiredErr(err2) {
+					s.forceLogoutExpired(err2.Error())
+					return nil, errors.New("session expired")
+				}
+			}
 		}
 	}
 
@@ -313,7 +372,13 @@ func (s *AuthService) RefreshToken() (*platform.AuthTokens, error) {
 	u := s.currentUser
 	s.mu.RUnlock()
 
-	if rt == "" || s.client == nil {
+	if s.client == nil {
+		return nil, errors.New("server client unavailable")
+	}
+	if rt == "" {
+		if u != nil && !u.IsGuest {
+			s.forceLogoutExpired("missing refresh token")
+		}
 		return nil, errors.New("no refresh token available")
 	}
 
@@ -321,7 +386,14 @@ func (s *AuthService) RefreshToken() (*platform.AuthTokens, error) {
 	defer cancel()
 	tokens, err := s.client.RefreshToken(ctx, rt)
 	if err != nil {
+		if !isNetworkErr(err) {
+			s.forceLogoutExpired(err.Error())
+		}
 		return nil, err
+	}
+	if tokens == nil || tokens.AccessToken == "" {
+		s.forceLogoutExpired("empty access token")
+		return nil, errors.New("invalid refresh token response")
 	}
 
 	s.mu.Lock()
@@ -336,7 +408,6 @@ func (s *AuthService) RefreshToken() (*platform.AuthTokens, error) {
 	if s.sessionStore != nil && curUser != nil {
 		_ = s.sessionStore.SaveSession(curUser, tokens.AccessToken, curRT)
 	}
-	_ = u
 	return tokens, nil
 }
 

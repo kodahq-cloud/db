@@ -13,24 +13,23 @@ import (
 	"unicode/utf16"
 
 	"github.com/kodahq-cloud/db/internal/driver"
-	"go.mongodb.org/mongo-driver/bson"
-	"go.mongodb.org/mongo-driver/bson/primitive"
-)
+	"go.mongodb.org/mongo-driver/v2/bson"
+	)
 
 // bsonValueToCleanValue converts any BSON/primitive value into a JSON-safe Go value,
-// recursively normalizing primitive.D (which encoding/json otherwise marshals as Key/Value pairs).
+// recursively normalizing bson.D (which encoding/json otherwise marshals as Key/Value pairs).
 func bsonValueToCleanValue(v any) any {
 	if v == nil {
 		return nil
 	}
 	switch val := v.(type) {
-	case primitive.D:
+	case bson.D:
 		m := make(map[string]any, len(val))
 		for _, elem := range val {
 			m[elem.Key] = bsonValueToCleanValue(elem.Value)
 		}
 		return m
-	case primitive.M:
+	case bson.M:
 		m := make(map[string]any, len(val))
 		for k, item := range val {
 			m[k] = bsonValueToCleanValue(item)
@@ -42,7 +41,7 @@ func bsonValueToCleanValue(v any) any {
 			m[k] = bsonValueToCleanValue(item)
 		}
 		return m
-	case primitive.A:
+	case bson.A:
 		arr := make([]any, len(val))
 		for i, item := range val {
 			arr[i] = bsonValueToCleanValue(item)
@@ -54,40 +53,40 @@ func bsonValueToCleanValue(v any) any {
 			arr[i] = bsonValueToCleanValue(item)
 		}
 		return arr
-	case primitive.ObjectID:
+	case bson.ObjectID:
 		return val.Hex()
-	case primitive.DateTime:
+	case bson.DateTime:
 		return val.Time().UTC().Format(time.RFC3339Nano)
 	case time.Time:
 		return val.UTC().Format(time.RFC3339Nano)
-	case primitive.Decimal128:
+	case bson.Decimal128:
 		return val.String()
-	case primitive.Binary:
+	case bson.Binary:
 		if (val.Subtype == 3 || val.Subtype == 4) && len(val.Data) == 16 {
 			return formatUUIDBytes(val.Data)
 		}
 		return fmt.Sprintf("BinData(%d, %s)", val.Subtype, base64.StdEncoding.EncodeToString(val.Data))
-	case primitive.Regex:
+	case bson.Regex:
 		return fmt.Sprintf("/%s/%s", val.Pattern, val.Options)
-	case primitive.Timestamp:
+	case bson.Timestamp:
 		return fmt.Sprintf("Timestamp(%d, %d)", val.T, val.I)
-	case primitive.Symbol:
+	case bson.Symbol:
 		return string(val)
-	case primitive.JavaScript:
+	case bson.JavaScript:
 		return string(val)
-	case primitive.CodeWithScope:
+	case bson.CodeWithScope:
 		return map[string]any{
 			"$code":  string(val.Code),
 			"$scope": bsonValueToCleanValue(val.Scope),
 		}
-	case primitive.DBPointer:
+	case bson.DBPointer:
 		return map[string]any{
 			"$ref": val.DB,
 			"$id":  val.Pointer.Hex(),
 		}
-	case primitive.MinKey:
+	case bson.MinKey:
 		return "$minKey"
-	case primitive.MaxKey:
+	case bson.MaxKey:
 		return "$maxKey"
 	case int64:
 		const maxSafeJSInt = int64(9007199254740991)
@@ -95,7 +94,7 @@ func bsonValueToCleanValue(v any) any {
 			return fmt.Sprintf("%d", val)
 		}
 		return val
-	case primitive.Undefined, primitive.Null:
+	case bson.Undefined, bson.Null:
 		return nil
 	case float64:
 		if math.IsNaN(val) {
@@ -138,9 +137,9 @@ func inferBsonType(v any) string {
 		return "null"
 	}
 	switch v.(type) {
-	case primitive.ObjectID:
+	case bson.ObjectID:
 		return "objectId"
-	case string, primitive.Symbol, primitive.JavaScript:
+	case string, bson.Symbol, bson.JavaScript:
 		return "string"
 	case int, int8, int16, int32, uint, uint8, uint16, uint32:
 		return "int"
@@ -148,23 +147,23 @@ func inferBsonType(v any) string {
 		return "long"
 	case float32, float64:
 		return "double"
-	case primitive.Decimal128:
+	case bson.Decimal128:
 		return "decimal"
 	case bool:
 		return "bool"
-	case primitive.DateTime, time.Time:
+	case bson.DateTime, time.Time:
 		return "date"
-	case primitive.Timestamp:
+	case bson.Timestamp:
 		return "timestamp"
-	case primitive.A, []any:
+	case bson.A, []any:
 		return "array"
-	case primitive.D, primitive.M, map[string]any:
+	case bson.D, bson.M, map[string]any:
 		return "object"
-	case primitive.Binary:
+	case bson.Binary:
 		return "binData"
-	case primitive.Regex:
+	case bson.Regex:
 		return "regex"
-	case primitive.Null, primitive.Undefined:
+	case bson.Null, bson.Undefined:
 		return "null"
 	default:
 		return "string"
@@ -215,26 +214,26 @@ func parseID(raw any) any {
 		return nil
 	}
 	switch v := raw.(type) {
-	case primitive.ObjectID:
+	case bson.ObjectID:
 		return v
 	case string:
 		trimmed := strings.TrimSpace(v)
 		if strings.HasPrefix(trimmed, "ObjectId(") && strings.HasSuffix(trimmed, ")") {
 			inner := strings.TrimSpace(trimmed[len("ObjectId(") : len(trimmed)-1])
 			inner = strings.Trim(inner, `"'`)
-			if oid, err := primitive.ObjectIDFromHex(inner); err == nil {
+			if oid, err := bson.ObjectIDFromHex(inner); err == nil {
 				return oid
 			}
 		}
 		if len(trimmed) == 24 {
-			if oid, err := primitive.ObjectIDFromHex(trimmed); err == nil {
+			if oid, err := bson.ObjectIDFromHex(trimmed); err == nil {
 				return oid
 			}
 		}
 		return v
 	case map[string]any:
 		if oidStr, ok := v["$oid"].(string); ok {
-			if oid, err := primitive.ObjectIDFromHex(oidStr); err == nil {
+			if oid, err := bson.ObjectIDFromHex(oidStr); err == nil {
 				return oid
 			}
 		}
@@ -254,12 +253,12 @@ func coerceValueForBson(val any, dataTypeHint string) any {
 
 	// If already a structured Go/BSON value, preserve or normalize it.
 	switch v := val.(type) {
-	case primitive.ObjectID, primitive.DateTime, primitive.Decimal128, primitive.Binary, primitive.Regex, primitive.Timestamp:
+	case bson.ObjectID, bson.DateTime, bson.Decimal128, bson.Binary, bson.Regex, bson.Timestamp:
 		return v
 	case map[string]any:
 		return coerceMapForBson(v)
 	case []any:
-		arr := make(primitive.A, len(v))
+		arr := make(bson.A, len(v))
 		for i, item := range v {
 			arr[i] = coerceValueForBson(item, "")
 		}
@@ -276,7 +275,7 @@ func coerceValueForBson(val any, dataTypeHint string) any {
 			case "long", "int64":
 				return int64(f)
 			case "decimal", "decimal128":
-				if dec, err := primitive.ParseDecimal128(strconv.FormatFloat(f, 'f', -1, 64)); err == nil {
+				if dec, err := bson.ParseDecimal128(strconv.FormatFloat(f, 'f', -1, 64)); err == nil {
 					return dec
 				}
 			}
@@ -298,7 +297,7 @@ func coerceValueForBson(val any, dataTypeHint string) any {
 		}
 		return s
 	case "decimal", "decimal128":
-		if dec, err := primitive.ParseDecimal128(trimmed); err == nil {
+		if dec, err := bson.ParseDecimal128(trimmed); err == nil {
 			return dec
 		}
 		return s
@@ -369,7 +368,7 @@ func coerceMapForBson(m map[string]any) any {
 	// Check for Extended JSON single-key wrappers first
 	if len(m) == 1 {
 		if oidStr, ok := m["$oid"].(string); ok {
-			if oid, err := primitive.ObjectIDFromHex(oidStr); err == nil {
+			if oid, err := bson.ObjectIDFromHex(oidStr); err == nil {
 				return oid
 			}
 		}
@@ -380,11 +379,11 @@ func coerceMapForBson(m map[string]any) any {
 					return dt
 				}
 			case float64:
-				return primitive.NewDateTimeFromTime(time.UnixMilli(int64(dv)).UTC())
+				return bson.NewDateTimeFromTime(time.UnixMilli(int64(dv)).UTC())
 			}
 		}
 		if decStr, ok := m["$numberDecimal"].(string); ok {
-			if dec, err := primitive.ParseDecimal128(decStr); err == nil {
+			if dec, err := bson.ParseDecimal128(decStr); err == nil {
 				return dec
 			}
 		}
@@ -401,23 +400,23 @@ func coerceMapForBson(m map[string]any) any {
 	return out
 }
 
-func tryParseObjectID(s string) (primitive.ObjectID, bool) {
+func tryParseObjectID(s string) (bson.ObjectID, bool) {
 	if strings.HasPrefix(s, "ObjectId(") && strings.HasSuffix(s, ")") {
 		inner := strings.TrimSpace(s[len("ObjectId(") : len(s)-1])
 		inner = strings.Trim(inner, `"'`)
-		if oid, err := primitive.ObjectIDFromHex(inner); err == nil {
+		if oid, err := bson.ObjectIDFromHex(inner); err == nil {
 			return oid, true
 		}
 	}
 	if len(s) == 24 {
-		if oid, err := primitive.ObjectIDFromHex(s); err == nil {
+		if oid, err := bson.ObjectIDFromHex(s); err == nil {
 			return oid, true
 		}
 	}
-	return primitive.NilObjectID, false
+	return bson.NilObjectID, false
 }
 
-func tryParseDateTime(s string) (primitive.DateTime, bool) {
+func tryParseDateTime(s string) (bson.DateTime, bool) {
 	inner := strings.TrimSpace(s)
 	if strings.HasPrefix(inner, "ISODate(") && strings.HasSuffix(inner, ")") {
 		inner = strings.TrimSpace(inner[len("ISODate(") : len(inner)-1])
@@ -427,7 +426,7 @@ func tryParseDateTime(s string) (primitive.DateTime, bool) {
 		inner = strings.Trim(inner, `"'`)
 	}
 	if inner == "" {
-		return primitive.NewDateTimeFromTime(time.Now().UTC()), true
+		return bson.NewDateTimeFromTime(time.Now().UTC()), true
 	}
 	for _, layout := range []string{
 		time.RFC3339Nano,
@@ -437,7 +436,7 @@ func tryParseDateTime(s string) (primitive.DateTime, bool) {
 		"2006-01-02",
 	} {
 		if t, err := time.Parse(layout, inner); err == nil {
-			return primitive.NewDateTimeFromTime(t.UTC()), true
+			return bson.NewDateTimeFromTime(t.UTC()), true
 		}
 	}
 	return 0, false
@@ -486,17 +485,17 @@ func formatMongoShellValue(v any) string {
 		return "null"
 	}
 	switch val := v.(type) {
-	case primitive.ObjectID:
+	case bson.ObjectID:
 		return fmt.Sprintf("ObjectId(%q)", val.Hex())
-	case primitive.DateTime:
+	case bson.DateTime:
 		return fmt.Sprintf("ISODate(%q)", val.Time().UTC().Format(time.RFC3339Nano))
 	case time.Time:
 		return fmt.Sprintf("ISODate(%q)", val.UTC().Format(time.RFC3339Nano))
-	case primitive.Decimal128:
+	case bson.Decimal128:
 		return fmt.Sprintf("NumberDecimal(%q)", val.String())
 	case int64:
 		return fmt.Sprintf("NumberLong(%d)", val)
-	case primitive.D:
+	case bson.D:
 		parts := make([]string, 0, len(val))
 		for _, elem := range val {
 			parts = append(parts, fmt.Sprintf("%s: %s", formatShellKey(elem.Key), formatMongoShellValue(elem.Value)))
@@ -805,7 +804,7 @@ func convertShellHelperCall(name, input string, openParenIdx int) (string, int, 
 	switch name {
 	case "ObjectId":
 		if argUnquoted == "" {
-			argUnquoted = primitive.NewObjectID().Hex()
+			argUnquoted = bson.NewObjectID().Hex()
 		}
 		b, _ := json.Marshal(argUnquoted)
 		return fmt.Sprintf(`{"$oid":%s}`, string(b)), closeIdx + 1, true

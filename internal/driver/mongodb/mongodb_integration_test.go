@@ -13,11 +13,9 @@ import (
 
 	"github.com/kodahq-cloud/db/internal/driver"
 
-	"go.mongodb.org/mongo-driver/bson"
-	"go.mongodb.org/mongo-driver/bson/primitive"
-	"go.mongodb.org/mongo-driver/mongo"
-	"go.mongodb.org/mongo-driver/mongo/gridfs"
-	"go.mongodb.org/mongo-driver/mongo/options"
+	"go.mongodb.org/mongo-driver/v2/bson"
+		"go.mongodb.org/mongo-driver/v2/mongo"
+	"go.mongodb.org/mongo-driver/v2/mongo/options"
 )
 
 func setupIntegrationDriver(t *testing.T) (*MongoDBDriver, string) {
@@ -54,9 +52,9 @@ func TestMongoIntegration_BSONTypesRoundTrip(t *testing.T) {
 	ctx := context.Background()
 	coll := drv.Client().Database(dbName).Collection("bson_types")
 
-	oid := primitive.NewObjectID()
-	dec, _ := primitive.ParseDecimal128("12345678901234567890.123456789")
-	pre1970 := primitive.NewDateTimeFromTime(time.Date(1965, 3, 15, 10, 20, 30, 456000000, time.UTC))
+	oid := bson.NewObjectID()
+	dec, _ := bson.ParseDecimal128("12345678901234567890.123456789")
+	pre1970 := bson.NewDateTimeFromTime(time.Date(1965, 3, 15, 10, 20, 30, 456000000, time.UTC))
 	uuidBytes := []byte{0x01, 0x23, 0x45, 0x67, 0x89, 0xab, 0x4c, 0xde, 0x8f, 0x01, 0x23, 0x45, 0x67, 0x89, 0xab, 0xcd}
 
 	doc := bson.D{
@@ -65,18 +63,18 @@ func TestMongoIntegration_BSONTypesRoundTrip(t *testing.T) {
 		{Key: "string", Value: "hello-bson"},
 		{Key: "object", Value: bson.D{{Key: "b", Value: 2}, {Key: "a", Value: 1}}},
 		{Key: "array", Value: bson.A{"x", int32(42), true}},
-		{Key: "bin_generic", Value: primitive.Binary{Subtype: 0, Data: []byte("abc")}},
-		{Key: "bin_uuid", Value: primitive.Binary{Subtype: 4, Data: uuidBytes}},
+		{Key: "bin_generic", Value: bson.Binary{Subtype: 0, Data: []byte("abc")}},
+		{Key: "bin_uuid", Value: bson.Binary{Subtype: 4, Data: uuidBytes}},
 		{Key: "boolean", Value: true},
 		{Key: "date_pre1970", Value: pre1970},
 		{Key: "null_val", Value: nil},
-		{Key: "regex", Value: primitive.Regex{Pattern: "^foo.*bar$", Options: "i"}},
+		{Key: "regex", Value: bson.Regex{Pattern: "^foo.*bar$", Options: "i"}},
 		{Key: "int32", Value: int32(42)},
-		{Key: "timestamp", Value: primitive.Timestamp{T: 1700000000, I: 7}},
+		{Key: "timestamp", Value: bson.Timestamp{T: 1700000000, I: 7}},
 		{Key: "int64_large", Value: int64(9007199254740993)}, // > 2^53 - 1
 		{Key: "decimal128", Value: dec},
-		{Key: "min_key", Value: primitive.MinKey{}},
-		{Key: "max_key", Value: primitive.MaxKey{}},
+		{Key: "min_key", Value: bson.MinKey{}},
+		{Key: "max_key", Value: bson.MaxKey{}},
 	}
 
 	if _, err := coll.InsertOne(ctx, doc); err != nil {
@@ -121,8 +119,8 @@ func TestMongoIntegration_NonStandardIDsAndApplyChanges(t *testing.T) {
 	ctx := context.Background()
 	coll := drv.Client().Database(dbName).Collection("id_variants")
 
-	oid := primitive.NewObjectID()
-	uuidBin := primitive.Binary{Subtype: 4, Data: []byte{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16}}
+	oid := bson.NewObjectID()
+	uuidBin := bson.Binary{Subtype: 4, Data: []byte{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16}}
 	compositeID := bson.D{{Key: "tenant", Value: "t1"}, {Key: "seq", Value: int32(99)}}
 
 	docs := []any{
@@ -247,17 +245,14 @@ func TestMongoIntegration_GridFSChangeStreamAndTransactions(t *testing.T) {
 	db := drv.Client().Database(dbName)
 
 	// 1. GridFS upload + download
-	bucket, err := gridfs.NewBucket(db)
-	if err != nil {
-		t.Fatalf("gridfs.NewBucket failed: %v", err)
-	}
+	bucket := db.GridFSBucket()
 	payload := []byte("hello-gridfs-integration")
-	fileID, err := bucket.UploadFromStream("test.txt", bytes.NewReader(payload))
+	fileID, err := bucket.UploadFromStream(ctx, "test.txt", bytes.NewReader(payload))
 	if err != nil {
 		t.Fatalf("UploadFromStream failed: %v", err)
 	}
 	var dl bytes.Buffer
-	if _, err := bucket.DownloadToStream(fileID, &dl); err != nil {
+	if _, err := bucket.DownloadToStream(ctx, fileID, &dl); err != nil {
 		t.Fatalf("DownloadToStream failed: %v", err)
 	}
 	if !bytes.Equal(dl.Bytes(), payload) {

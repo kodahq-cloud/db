@@ -12,7 +12,7 @@ import { RecoveryCodeModal } from './components/modals/RecoveryCodeModal';
 import { PlanUpgradeModal } from './components/modals/PlanUpgradeModal';
 import { InvoicesModal } from './components/modals/InvoicesModal';
 import { QueryService, SchemaService, ConnectionService, WorkspaceService } from '../bindings/github.com/kodahq-cloud/db/internal/services';
-import { Call } from '@wailsio/runtime';
+import { Call, Events } from '@wailsio/runtime';
 import { LeftSidebar, LeftSidebarTab } from './components/layout/LeftSidebar';
 import { DatabaseExplorer } from './components/layout/DatabaseExplorer';
 import { RightSidebar } from './components/layout/RightSidebar';
@@ -213,6 +213,12 @@ export function App() {
 
   useEffect(() => {
     useAuthStore.getState().checkSession();
+    const unsub = Events.On('auth:expired', () => {
+      useAuthStore.getState().handleSessionExpired();
+    });
+    return () => {
+      unsub();
+    };
   }, []);
 
   useEffect(() => {

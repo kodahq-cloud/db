@@ -9,9 +9,9 @@ import (
 	"time"
 
 	"github.com/kodahq-cloud/db/internal/driver"
-	"go.mongodb.org/mongo-driver/bson"
-	"go.mongodb.org/mongo-driver/mongo"
-	"go.mongodb.org/mongo-driver/mongo/options"
+	"go.mongodb.org/mongo-driver/v2/bson"
+	"go.mongodb.org/mongo-driver/v2/mongo"
+	"go.mongodb.org/mongo-driver/v2/mongo/options"
 )
 
 const streamBatchSize = int32(1000)
@@ -20,7 +20,10 @@ const streamBatchSize = int32(1000)
 // from a cursor in batches of 1000 without loading the entire collection into RAM.
 func (m *MongoDBDriver) StreamQuery(ctx context.Context, req driver.QueryRequest, onRow func(cols []driver.ColumnMeta, row []any) error) error {
 	dbName := m.targetDatabase(req.Database)
-	cur, ok, err := m.openStreamCursor(ctx, dbName, req)
+	cur, cancel, ok, err := m.openStreamCursor(ctx, dbName, req)
+	if cancel != nil {
+		defer cancel()
+	}
 	if err != nil {
 		return err
 	}
@@ -45,7 +48,10 @@ func (m *MongoDBDriver) StreamQuery(ctx context.Context, req driver.QueryRequest
 // documents directly from bson.Raw without flattening through bsonValueToCleanValue.
 func (m *MongoDBDriver) StreamExtJSON(ctx context.Context, req driver.QueryRequest, canonical bool, onDoc func(rawExtJSON []byte) error) error {
 	dbName := m.targetDatabase(req.Database)
-	cur, ok, err := m.openStreamCursor(ctx, dbName, req)
+	cur, cancel, ok, err := m.openStreamCursor(ctx, dbName, req)
+	if cancel != nil {
+		defer cancel()
+	}
 	if err != nil {
 		return err
 	}
@@ -196,14 +202,14 @@ func docToRow(doc bson.M, cols []driver.ColumnMeta) []any {
 	return row
 }
 
-func (m *MongoDBDriver) openStreamCursor(ctx context.Context, dbName string, req driver.QueryRequest) (*mongo.Cursor, bool, error) {
+func (m *MongoDBDriver) openStreamCursor(ctx context.Context, dbName string, req driver.QueryRequest) (*mongo.Cursor, context.CancelFunc, bool, error) {
 	stmts := splitMongoShellStatements(req.SQL)
 	if len(stmts) != 1 {
-		return nil, false, nil
+		return nil, nil, false, nil
 	}
 	parsed, err := parseMongoStatement(stmts[0])
 	if err != nil || parsed.kind != stmtCollMethod || len(parsed.calls) == 0 {
-		return nil, false, nil
+		return nil, nil, false, nil
 	}
 
 	coll := m.client.Database(dbName).Collection(parsed.target)
@@ -217,7 +223,7 @@ func (m *MongoDBDriver) openStreamCursor(ctx context.Context, dbName string, req
 		if len(args) >= 1 && strings.TrimSpace(args[0]) != "" {
 			doc, err := unmarshalExtJSONDoc(args[0])
 			if err != nil {
-				return nil, false, fmt.Errorf("invalid filter in find: %w", err)
+				return nil, nil, false, fmt.Errorf("invalid filter in find: %w", err)
 			}
 			filter = doc
 		}
@@ -225,12 +231,13 @@ func (m *MongoDBDriver) openStreamCursor(ctx context.Context, dbName string, req
 		if len(args) >= 2 && strings.TrimSpace(args[1]) != "" {
 			proj, err := unmarshalExtJSONDoc(args[1])
 			if err != nil {
-				return nil, false, fmt.Errorf("invalid projection in find: %w", err)
+				return nil, nil, false, fmt.Errorf("invalid projection in find: %w", err)
 			}
 			projection = proj
 		}
 
 		findOpts := options.Find().SetBatchSize(streamBatchSize)
+		var cancelFn context.CancelFunc
 		if req.Limit > 0 {
 			findOpts.SetLimit(int64(req.Limit))
 		}
@@ -249,7 +256,7 @@ func (m *MongoDBDriver) openStreamCursor(ctx context.Context, dbName string, req
 				if len(cArgs) >= 1 {
 					d, err := unmarshalExtJSONDoc(cArgs[0])
 					if err != nil {
-						return nil, false, fmt.Errorf("invalid sort document: %w", err)
+						return nil, cancelFn, false, fmt.Errorf("invalid sort document: %w", err)
 					}
 					findOpts.SetSort(d)
 				}
@@ -269,7 +276,7 @@ func (m *MongoDBDriver) openStreamCursor(ctx context.Context, dbName string, req
 				if len(cArgs) >= 1 {
 					d, err := unmarshalExtJSONDoc(cArgs[0])
 					if err != nil {
-						return nil, false, fmt.Errorf("invalid projection document: %w", err)
+						return nil, cancelFn, false, fmt.Errorf("invalid projection document: %w", err)
 					}
 					findOpts.SetProjection(d)
 				}
@@ -297,41 +304,44 @@ func (m *MongoDBDriver) openStreamCursor(ctx context.Context, dbName string, req
 			case "maxtimems":
 				if len(cArgs) >= 1 {
 					if v, err := strconv.ParseInt(strings.TrimSpace(cArgs[0]), 10, 64); err == nil && v > 0 {
-						findOpts.SetMaxTime(time.Duration(v) * time.Millisecond)
+						if cancelFn != nil {
+							cancelFn()
+						}
+						ctx, cancelFn = context.WithTimeout(ctx, time.Duration(v)*time.Millisecond)
 					}
 				}
 			case "count", "size", "explain":
-				return nil, false, nil
+				return nil, cancelFn, false, nil
 			}
 		}
 
 		cur, err := coll.Find(ctx, filter, findOpts)
 		if err != nil {
-			return nil, false, err
+			return nil, cancelFn, false, err
 		}
-		return cur, true, nil
+		return cur, cancelFn, true, nil
 
 	case "aggregate":
 		if len(args) < 1 {
-			return nil, false, fmt.Errorf("aggregate requires a pipeline array")
+			return nil, nil, false, fmt.Errorf("aggregate requires a pipeline array")
 		}
 		pipeline, err := unmarshalExtJSONArray(args[0])
 		if err != nil {
-			return nil, false, fmt.Errorf("invalid pipeline in aggregate: %w", err)
+			return nil, nil, false, fmt.Errorf("invalid pipeline in aggregate: %w", err)
 		}
 		for _, ch := range parsed.calls[1:] {
 			if strings.ToLower(ch.name) == "explain" {
-				return nil, false, nil
+				return nil, nil, false, nil
 			}
 		}
 		aggOpts := options.Aggregate().SetAllowDiskUse(true).SetBatchSize(streamBatchSize)
 		cur, err := coll.Aggregate(ctx, pipeline, aggOpts)
 		if err != nil {
-			return nil, false, err
+			return nil, nil, false, err
 		}
-		return cur, true, nil
+		return cur, nil, true, nil
 
 	default:
-		return nil, false, nil
+		return nil, nil, false, nil
 	}
 }

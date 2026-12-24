@@ -25,9 +25,8 @@ import (
 	"github.com/kodahq-cloud/db/internal/store"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
-	"go.mongodb.org/mongo-driver/bson"
-	"go.mongodb.org/mongo-driver/bson/primitive"
-)
+	"go.mongodb.org/mongo-driver/v2/bson"
+	)
 
 type ExportRequest struct {
 	ConnectionID  string `json:"connectionId"`
@@ -1722,10 +1721,10 @@ func toMongoExtJSONValue(colName, colType string, val any) any {
 		return nil
 	}
 	switch v := val.(type) {
-	case primitive.ObjectID, primitive.DateTime, primitive.Decimal128, primitive.Binary, primitive.Timestamp, primitive.Regex, int64, int32:
+	case bson.ObjectID, bson.DateTime, bson.Decimal128, bson.Binary, bson.Timestamp, bson.Regex, int64, int32:
 		return v
 	case time.Time:
-		return primitive.NewDateTimeFromTime(v)
+		return bson.NewDateTimeFromTime(v)
 	case json.Number:
 		switch colType {
 		case "long", "int64":
@@ -1737,7 +1736,7 @@ func toMongoExtJSONValue(colName, colType string, val any) any {
 				return int32(n)
 			}
 		case "decimal", "decimal128":
-			if dec, err := primitive.ParseDecimal128(v.String()); err == nil {
+			if dec, err := bson.ParseDecimal128(v.String()); err == nil {
 				return dec
 			}
 		}
@@ -1757,7 +1756,7 @@ func toMongoExtJSONValue(colName, colType string, val any) any {
 		case "int", "int32":
 			return int32(v)
 		case "decimal", "decimal128":
-			if dec, err := primitive.ParseDecimal128(strconv.FormatFloat(v, 'f', -1, 64)); err == nil {
+			if dec, err := bson.ParseDecimal128(strconv.FormatFloat(v, 'f', -1, 64)); err == nil {
 				return dec
 			}
 		}
@@ -1766,7 +1765,7 @@ func toMongoExtJSONValue(colName, colType string, val any) any {
 		trimmed := strings.TrimSpace(v)
 		switch colType {
 		case "objectid":
-			if oid, err := primitive.ObjectIDFromHex(trimmed); err == nil {
+			if oid, err := bson.ObjectIDFromHex(trimmed); err == nil {
 				return oid
 			}
 		case "date", "datetime":
@@ -1774,7 +1773,7 @@ func toMongoExtJSONValue(colName, colType string, val any) any {
 				return dt
 			}
 		case "decimal", "decimal128":
-			if dec, err := primitive.ParseDecimal128(trimmed); err == nil {
+			if dec, err := bson.ParseDecimal128(trimmed); err == nil {
 				return dec
 			}
 		case "long", "int64":
@@ -1799,7 +1798,7 @@ func toMongoExtJSONValue(colName, colType string, val any) any {
 		case "regex":
 			if strings.HasPrefix(trimmed, "/") {
 				if lastSlash := strings.LastIndex(trimmed, "/"); lastSlash > 0 {
-					return primitive.Regex{
+					return bson.Regex{
 						Pattern: trimmed[1:lastSlash],
 						Options: trimmed[lastSlash+1:],
 					}
@@ -1807,7 +1806,7 @@ func toMongoExtJSONValue(colName, colType string, val any) any {
 			}
 		case "mixed", "":
 			if colName == "_id" && len(trimmed) == 24 {
-				if oid, err := primitive.ObjectIDFromHex(trimmed); err == nil {
+				if oid, err := bson.ObjectIDFromHex(trimmed); err == nil {
 					return oid
 				}
 			}
@@ -1861,7 +1860,7 @@ func normalizeJSONNumbersForBSON(val any) any {
 	}
 }
 
-func parseMongoDateString(s string) (primitive.DateTime, bool) {
+func parseMongoDateString(s string) (bson.DateTime, bool) {
 	for _, layout := range []string{
 		time.RFC3339Nano,
 		time.RFC3339,
@@ -1870,62 +1869,62 @@ func parseMongoDateString(s string) (primitive.DateTime, bool) {
 		"2006-01-02",
 	} {
 		if t, err := time.Parse(layout, s); err == nil {
-			return primitive.NewDateTimeFromTime(t.UTC()), true
+			return bson.NewDateTimeFromTime(t.UTC()), true
 		}
 	}
 	return 0, false
 }
 
-func parseUUIDStringToBinary(s string) (primitive.Binary, bool) {
+func parseUUIDStringToBinary(s string) (bson.Binary, bool) {
 	if len(s) != 36 || s[8] != '-' || s[13] != '-' || s[18] != '-' || s[23] != '-' {
-		return primitive.Binary{}, false
+		return bson.Binary{}, false
 	}
 	clean := strings.ReplaceAll(s, "-", "")
 	if len(clean) != 32 {
-		return primitive.Binary{}, false
+		return bson.Binary{}, false
 	}
 	b, err := hex.DecodeString(clean)
 	if err != nil || len(b) != 16 {
-		return primitive.Binary{}, false
+		return bson.Binary{}, false
 	}
-	return primitive.Binary{Subtype: 4, Data: b}, true
+	return bson.Binary{Subtype: 4, Data: b}, true
 }
 
-func parseBinDataString(s string) (primitive.Binary, bool) {
+func parseBinDataString(s string) (bson.Binary, bool) {
 	if !strings.HasPrefix(s, "BinData(") || !strings.HasSuffix(s, ")") {
-		return primitive.Binary{}, false
+		return bson.Binary{}, false
 	}
 	inner := s[len("BinData(") : len(s)-1]
 	parts := strings.SplitN(inner, ",", 2)
 	if len(parts) != 2 {
-		return primitive.Binary{}, false
+		return bson.Binary{}, false
 	}
 	subType, err := strconv.ParseUint(strings.TrimSpace(parts[0]), 10, 8)
 	if err != nil {
-		return primitive.Binary{}, false
+		return bson.Binary{}, false
 	}
 	b64 := strings.TrimSpace(parts[1])
 	b64 = strings.Trim(b64, `"'`)
 	data, err := base64.StdEncoding.DecodeString(b64)
 	if err != nil {
-		return primitive.Binary{}, false
+		return bson.Binary{}, false
 	}
-	return primitive.Binary{Subtype: byte(subType), Data: data}, true
+	return bson.Binary{Subtype: byte(subType), Data: data}, true
 }
 
-func parseTimestampString(s string) (primitive.Timestamp, bool) {
+func parseTimestampString(s string) (bson.Timestamp, bool) {
 	if !strings.HasPrefix(s, "Timestamp(") || !strings.HasSuffix(s, ")") {
-		return primitive.Timestamp{}, false
+		return bson.Timestamp{}, false
 	}
 	inner := s[len("Timestamp(") : len(s)-1]
 	parts := strings.SplitN(inner, ",", 2)
 	if len(parts) != 2 {
-		return primitive.Timestamp{}, false
+		return bson.Timestamp{}, false
 	}
 	tVal, err1 := strconv.ParseUint(strings.TrimSpace(parts[0]), 10, 32)
 	iVal, err2 := strconv.ParseUint(strings.TrimSpace(parts[1]), 10, 32)
 	if err1 != nil || err2 != nil {
-		return primitive.Timestamp{}, false
+		return bson.Timestamp{}, false
 	}
-	return primitive.Timestamp{T: uint32(tVal), I: uint32(iVal)}, true
+	return bson.Timestamp{T: uint32(tVal), I: uint32(iVal)}, true
 }

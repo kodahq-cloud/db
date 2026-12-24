@@ -11,8 +11,8 @@ import (
 	"unicode"
 
 	"github.com/kodahq-cloud/db/internal/driver"
-	"go.mongodb.org/mongo-driver/bson"
-	"go.mongodb.org/mongo-driver/mongo/options"
+	"go.mongodb.org/mongo-driver/v2/bson"
+	"go.mongodb.org/mongo-driver/v2/mongo/options"
 )
 
 var (
@@ -158,8 +158,8 @@ func (m *MongoDBDriver) executePseudoSQL(ctx context.Context, dbName string, req
 	// Handle SELECT DISTINCT field FROM coll
 	if isDistinct && selectFields != "*" && !strings.Contains(selectFields, ",") {
 		fieldName := stripFieldPath(selectFields)
-		vals, err := coll.Distinct(ctx, fieldName, filter)
-		if err != nil {
+		var vals []any
+		if err := coll.Distinct(ctx, fieldName, filter).Decode(&vals); err != nil {
 			return nil, err
 		}
 		rows := make([][]any, 0, len(vals))

@@ -36,9 +36,9 @@ interface GridToolbarProps {
   showFinalToggle?: boolean;
   useFinal?: boolean;
   onToggleFinal?: () => void;
-  whereContainerRef: React.RefObject<HTMLDivElement>;
-  whereInputRef: React.RefObject<HTMLInputElement>;
-  suggestionListRef: React.RefObject<HTMLDivElement>;
+  whereContainerRef: React.RefObject<HTMLDivElement | null>;
+  whereInputRef: React.RefObject<HTMLInputElement | null>;
+  suggestionListRef: React.RefObject<HTMLDivElement | null>;
   whereInput: string;
   showWhereSuggestions: boolean;
   whereSuggestions: WhereSuggestionItem[];

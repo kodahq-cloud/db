@@ -10,11 +10,9 @@ import (
 	"strings"
 	"time"
 
-	"go.mongodb.org/mongo-driver/bson"
-	"go.mongodb.org/mongo-driver/bson/primitive"
-	"go.mongodb.org/mongo-driver/mongo"
-	"go.mongodb.org/mongo-driver/mongo/gridfs"
-	"go.mongodb.org/mongo-driver/mongo/options"
+	"go.mongodb.org/mongo-driver/v2/bson"
+		"go.mongodb.org/mongo-driver/v2/mongo"
+	"go.mongodb.org/mongo-driver/v2/mongo/options"
 	"github.com/kodahq-cloud/db/internal/driver/mongodb"
 )
 
@@ -58,13 +56,10 @@ func (s *SchemaService) MongoGridFSUpload(ctx context.Context, connectionID, dat
 	}
 	defer f.Close()
 
-	bucket, err := gridfs.NewBucket(mDrv.Client().Database(dbName), options.GridFSBucket().SetName(bucketName))
-	if err != nil {
-		return "", fmt.Errorf("failed to open GridFS bucket: %w", err)
-	}
+	bucket := mDrv.Client().Database(dbName).GridFSBucket(options.GridFSBucket().SetName(bucketName))
 
 	filename := filepath.Base(localFilePath)
-	uploadStream, err := bucket.OpenUploadStream(filename)
+	uploadStream, err := bucket.OpenUploadStream(ctx, filename)
 	if err != nil {
 		return "", fmt.Errorf("failed to open GridFS upload stream: %w", err)
 	}
@@ -78,7 +73,7 @@ func (s *SchemaService) MongoGridFSUpload(ctx context.Context, connectionID, dat
 		return "", fmt.Errorf("failed to finalize GridFS upload: %w", err)
 	}
 
-	if oid, ok := uploadStream.FileID.(primitive.ObjectID); ok {
+	if oid, ok := uploadStream.FileID.(bson.ObjectID); ok {
 		return oid.Hex(), nil
 	}
 	return fmt.Sprintf("%v", uploadStream.FileID), nil
@@ -99,13 +94,10 @@ func (s *SchemaService) MongoGridFSDownload(ctx context.Context, connectionID, d
 		bucketName = "fs"
 	}
 
-	bucket, err := gridfs.NewBucket(mDrv.Client().Database(dbName), options.GridFSBucket().SetName(bucketName))
-	if err != nil {
-		return fmt.Errorf("failed to open GridFS bucket: %w", err)
-	}
+	bucket := mDrv.Client().Database(dbName).GridFSBucket(options.GridFSBucket().SetName(bucketName))
 
 	var idVal any = fileID
-	if oid, hexErr := primitive.ObjectIDFromHex(strings.TrimSpace(fileID)); hexErr == nil {
+	if oid, hexErr := bson.ObjectIDFromHex(strings.TrimSpace(fileID)); hexErr == nil {
 		idVal = oid
 	}
 
@@ -115,7 +107,7 @@ func (s *SchemaService) MongoGridFSDownload(ctx context.Context, connectionID, d
 	}
 	defer outFile.Close()
 
-	if _, err := bucket.DownloadToStream(idVal, outFile); err != nil {
+	if _, err := bucket.DownloadToStream(ctx, idVal, outFile); err != nil {
 		_ = os.Remove(destPath)
 		return fmt.Errorf("failed to download GridFS file: %w", err)
 	}

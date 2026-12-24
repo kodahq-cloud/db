@@ -13,11 +13,10 @@ import (
 	"time"
 
 	"github.com/kodahq-cloud/db/internal/driver"
-	"go.mongodb.org/mongo-driver/bson"
-	"go.mongodb.org/mongo-driver/bson/primitive"
-	"go.mongodb.org/mongo-driver/mongo"
-	"go.mongodb.org/mongo-driver/mongo/options"
-	"go.mongodb.org/mongo-driver/mongo/readpref"
+	"go.mongodb.org/mongo-driver/v2/bson"
+	"go.mongodb.org/mongo-driver/v2/mongo"
+	"go.mongodb.org/mongo-driver/v2/mongo/options"
+	"go.mongodb.org/mongo-driver/v2/mongo/readpref"
 )
 
 const defaultTransactionTimeout = 60 * time.Second
@@ -30,7 +29,7 @@ type MongoDBDriver struct {
 	readOnly  bool
 
 	sessionMu     sync.Mutex
-	activeSession mongo.Session
+	activeSession *mongo.Session
 	inTransaction bool
 	sessionTimer  *time.Timer
 }
@@ -71,7 +70,7 @@ func NewMongoDBDriverWithOptions(uri string, extraOpts *options.ClientOptions) (
 		opts = append(opts, extraOpts)
 	}
 
-	client, err := mongo.Connect(context.Background(), opts...)
+	client, err := mongo.Connect(opts...)
 	if err != nil {
 		return nil, fmt.Errorf("failed to connect to mongodb: %w", err)
 	}
@@ -891,16 +890,16 @@ func (m *MongoDBDriver) GenerateDMLPreview(database, schema, table string, chang
 	return statements, nil
 }
 
-func parseUUIDToBinary(s string) (primitive.Binary, bool) {
+func parseUUIDToBinary(s string) (bson.Binary, bool) {
 	cleaned := strings.ReplaceAll(strings.TrimSpace(s), "-", "")
 	if len(cleaned) != 32 {
-		return primitive.Binary{}, false
+		return bson.Binary{}, false
 	}
 	b, err := hex.DecodeString(cleaned)
 	if err != nil || len(b) != 16 {
-		return primitive.Binary{}, false
+		return bson.Binary{}, false
 	}
-	return primitive.Binary{Subtype: 4, Data: b}, true
+	return bson.Binary{Subtype: 4, Data: b}, true
 }
 
 // resolveIDFilterValue preserves lossless BSON _id types (ObjectId, UUID, Int64, Decimal128, string)
@@ -910,7 +909,7 @@ func resolveIDFilterValue(raw any, typeHint string) any {
 		return nil
 	}
 	switch v := raw.(type) {
-	case primitive.ObjectID, primitive.Decimal128, primitive.Binary, int64, int32:
+	case bson.ObjectID, bson.Decimal128, bson.Binary, int64, int32:
 		return v
 	case float64:
 		switch strings.ToLower(strings.TrimSpace(typeHint)) {
@@ -919,7 +918,7 @@ func resolveIDFilterValue(raw any, typeHint string) any {
 		case "int", "int32":
 			return int32(v)
 		case "decimal", "decimal128":
-			if dec, err := primitive.ParseDecimal128(strconv.FormatFloat(v, 'f', -1, 64)); err == nil {
+			if dec, err := bson.ParseDecimal128(strconv.FormatFloat(v, 'f', -1, 64)); err == nil {
 				return dec
 			}
 		}
@@ -947,7 +946,7 @@ func resolveIDFilterValue(raw any, typeHint string) any {
 		}
 		if strings.HasPrefix(trimmed, "NumberDecimal(") && strings.HasSuffix(trimmed, ")") {
 			inner := strings.Trim(strings.TrimSpace(trimmed[len("NumberDecimal("):len(trimmed)-1]), `"'`)
-			if dec, err := primitive.ParseDecimal128(inner); err == nil {
+			if dec, err := bson.ParseDecimal128(inner); err == nil {
 				return dec
 			}
 		}
@@ -971,7 +970,7 @@ func resolveIDFilterValue(raw any, typeHint string) any {
 			}
 			return v
 		case "decimal", "decimal128":
-			if dec, err := primitive.ParseDecimal128(trimmed); err == nil {
+			if dec, err := bson.ParseDecimal128(trimmed); err == nil {
 				return dec
 			}
 			return v

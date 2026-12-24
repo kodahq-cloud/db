@@ -9,10 +9,9 @@ import (
 	"time"
 
 	"github.com/kodahq-cloud/db/internal/driver"
-	"go.mongodb.org/mongo-driver/bson"
-	"go.mongodb.org/mongo-driver/bson/primitive"
-	"go.mongodb.org/mongo-driver/mongo"
-	"go.mongodb.org/mongo-driver/mongo/options"
+	"go.mongodb.org/mongo-driver/v2/bson"
+		"go.mongodb.org/mongo-driver/v2/mongo"
+	"go.mongodb.org/mongo-driver/v2/mongo/options"
 )
 
 func TestStripCollectionAndFieldQuotes(t *testing.T) {
@@ -106,14 +105,14 @@ func TestParseOrderByClause(t *testing.T) {
 func TestParseID(t *testing.T) {
 	hex := "507f1f77bcf86cd799439011"
 	oid := parseID(hex)
-	if _, ok := oid.(primitive.ObjectID); !ok {
-		t.Errorf("expected primitive.ObjectID, got %T", oid)
+	if _, ok := oid.(bson.ObjectID); !ok {
+		t.Errorf("expected bson.ObjectID, got %T", oid)
 	}
 
 	withWrapper := `ObjectId("507f1f77bcf86cd799439011")`
 	oid2 := parseID(withWrapper)
-	if _, ok := oid2.(primitive.ObjectID); !ok {
-		t.Errorf("expected primitive.ObjectID, got %T", oid2)
+	if _, ok := oid2.(bson.ObjectID); !ok {
+		t.Errorf("expected bson.ObjectID, got %T", oid2)
 	}
 
 	normalStr := "user_123"
@@ -122,7 +121,7 @@ func TestParseID(t *testing.T) {
 		t.Errorf("expected user_123, got %v", s)
 	}
 
-	dec, _ := primitive.ParseDecimal128("123.45")
+	dec, _ := bson.ParseDecimal128("123.45")
 	if got := parseID(dec); got != dec {
 		t.Errorf("expected Decimal128 preserved, got %T", got)
 	}
@@ -134,19 +133,19 @@ func TestParseID(t *testing.T) {
 func TestResolveIDFilterValueLosslessTypes(t *testing.T) {
 	// ObjectId
 	oidVal := resolveIDFilterValue("507f1f77bcf86cd799439011", "objectId")
-	if _, ok := oidVal.(primitive.ObjectID); !ok {
-		t.Errorf("expected primitive.ObjectID, got %T", oidVal)
+	if _, ok := oidVal.(bson.ObjectID); !ok {
+		t.Errorf("expected bson.ObjectID, got %T", oidVal)
 	}
 
 	// UUID via typeHint and via wrapper
 	uuidStr := "550e8400-e29b-41d4-a716-446655440000"
 	uuidVal := resolveIDFilterValue(uuidStr, "uuid")
-	if bin, ok := uuidVal.(primitive.Binary); !ok || bin.Subtype != 4 || len(bin.Data) != 16 {
-		t.Errorf("expected UUID primitive.Binary(subtype=4, len=16), got %T(%+v)", uuidVal, uuidVal)
+	if bin, ok := uuidVal.(bson.Binary); !ok || bin.Subtype != 4 || len(bin.Data) != 16 {
+		t.Errorf("expected UUID bson.Binary(subtype=4, len=16), got %T(%+v)", uuidVal, uuidVal)
 	}
 	uuidWrapped := resolveIDFilterValue(`UUID("550e8400-e29b-41d4-a716-446655440000")`, "")
-	if bin, ok := uuidWrapped.(primitive.Binary); !ok || bin.Subtype != 4 || len(bin.Data) != 16 {
-		t.Errorf("expected wrapped UUID primitive.Binary, got %T(%+v)", uuidWrapped, uuidWrapped)
+	if bin, ok := uuidWrapped.(bson.Binary); !ok || bin.Subtype != 4 || len(bin.Data) != 16 {
+		t.Errorf("expected wrapped UUID bson.Binary, got %T(%+v)", uuidWrapped, uuidWrapped)
 	}
 
 	// Int64 (beyond JS safe integer)
@@ -161,8 +160,8 @@ func TestResolveIDFilterValueLosslessTypes(t *testing.T) {
 
 	// Decimal128
 	decVal := resolveIDFilterValue("99.95", "decimal")
-	if _, ok := decVal.(primitive.Decimal128); !ok {
-		t.Errorf("expected primitive.Decimal128, got %T", decVal)
+	if _, ok := decVal.(bson.Decimal128); !ok {
+		t.Errorf("expected bson.Decimal128, got %T", decVal)
 	}
 
 	// String (even 24-hex when typeHint is explicitly string)
@@ -173,7 +172,7 @@ func TestResolveIDFilterValueLosslessTypes(t *testing.T) {
 }
 
 func TestBsonValueToCleanValue(t *testing.T) {
-	nestedD := primitive.D{
+	nestedD := bson.D{
 		{Key: "city", Value: "Jakarta"},
 		{Key: "zip", Value: int32(10110)},
 	}
@@ -183,7 +182,7 @@ func TestBsonValueToCleanValue(t *testing.T) {
 		t.Fatalf("expected map[string]any, got %T", cleaned)
 	}
 	if m["city"] != "Jakarta" || m["zip"] != int32(10110) {
-		t.Errorf("unexpected cleaned primitive.D: %v", m)
+		t.Errorf("unexpected cleaned bson.D: %v", m)
 	}
 
 	if bsonValueToCleanValue(math.NaN()) != "NaN" {
@@ -196,12 +195,12 @@ func TestBsonValueToCleanValue(t *testing.T) {
 
 func TestCoerceValueForBson(t *testing.T) {
 	dt := coerceValueForBson("2026-01-15T10:00:00Z", "date")
-	if _, ok := dt.(primitive.DateTime); !ok {
-		t.Errorf("expected primitive.DateTime, got %T", dt)
+	if _, ok := dt.(bson.DateTime); !ok {
+		t.Errorf("expected bson.DateTime, got %T", dt)
 	}
 	dec := coerceValueForBson("123.45", "decimal")
-	if _, ok := dec.(primitive.Decimal128); !ok {
-		t.Errorf("expected primitive.Decimal128, got %T", dec)
+	if _, ok := dec.(bson.Decimal128); !ok {
+		t.Errorf("expected bson.Decimal128, got %T", dec)
 	}
 	num := coerceValueForBson("42", "int")
 	if n32, ok := num.(int32); !ok || n32 != 42 {
@@ -219,10 +218,10 @@ func TestNormalizeMongoShellJSON(t *testing.T) {
 	if doc["name"] != "Alice" {
 		t.Errorf("expected name Alice, got %v", doc["name"])
 	}
-	if _, ok := doc["_id"].(primitive.ObjectID); !ok {
+	if _, ok := doc["_id"].(bson.ObjectID); !ok {
 		t.Errorf("expected ObjectID, got %T", doc["_id"])
 	}
-	if _, ok := doc["createdAt"].(primitive.DateTime); !ok {
+	if _, ok := doc["createdAt"].(bson.DateTime); !ok {
 		t.Errorf("expected DateTime, got %T", doc["createdAt"])
 	}
 }
@@ -255,12 +254,12 @@ db.getCollection("user.events").find({ active: true }).sort({ ts: -1 }).limit(10
 }
 
 func TestDocsToQueryResult(t *testing.T) {
-	oid, _ := primitive.ObjectIDFromHex("507f1f77bcf86cd799439011")
+	oid, _ := bson.ObjectIDFromHex("507f1f77bcf86cd799439011")
 	doc1 := bson.M{
 		"_id":     oid,
 		"name":    "Alice",
 		"age":     int32(28),
-		"profile": primitive.D{{Key: "tier", Value: "pro"}},
+		"profile": bson.D{{Key: "tier", Value: "pro"}},
 	}
 	doc2 := bson.M{
 		"_id":   "custom_id",
@@ -523,13 +522,19 @@ func TestApplyIndexOption(t *testing.T) {
 	} {
 		applyIndexOption(opts, e)
 	}
-	if opts.Collation == nil || opts.Collation.Locale != "en" || opts.Collation.Strength != 2 {
-		t.Fatalf("collation not applied: %+v", opts.Collation)
+	var resolved options.IndexOptions
+	for _, fn := range opts.List() {
+		if err := fn(&resolved); err != nil {
+			t.Fatalf("failed to apply index option: %v", err)
+		}
 	}
-	if opts.Weights == nil || opts.DefaultLanguage == nil || *opts.DefaultLanguage != "english" ||
-		opts.LanguageOverride == nil || opts.WildcardProjection == nil ||
-		opts.SphereVersion == nil || *opts.SphereVersion != 3 || opts.PartialFilterExpression == nil {
-		t.Fatalf("options not applied: %+v", opts)
+	if resolved.Collation == nil || resolved.Collation.Locale != "en" || resolved.Collation.Strength != 2 {
+		t.Fatalf("collation not applied: %+v", resolved.Collation)
+	}
+	if resolved.Weights == nil || resolved.DefaultLanguage == nil || *resolved.DefaultLanguage != "english" ||
+		resolved.LanguageOverride == nil || resolved.WildcardProjection == nil ||
+		resolved.SphereVersion == nil || *resolved.SphereVersion != 3 || resolved.PartialFilterExpression == nil {
+		t.Fatalf("options not applied: %+v", resolved)
 	}
 }
 
@@ -553,11 +558,19 @@ func TestParseSearchIndexArgs(t *testing.T) {
 	if err != nil {
 		t.Fatalf("1-arg failed: %v", err)
 	}
-	if m1.Options == nil || m1.Options.Name == nil || *m1.Options.Name != "vec_idx" {
-		t.Fatalf("expected name vec_idx, got %+v", m1.Options)
+	var o1 options.SearchIndexesOptions
+	if m1.Options != nil {
+		for _, fn := range m1.Options.List() {
+			if err := fn(&o1); err != nil {
+				t.Fatalf("failed to apply m1 search index option: %v", err)
+			}
+		}
 	}
-	if m1.Options.Type == nil || *m1.Options.Type != "vectorSearch" {
-		t.Fatalf("expected type vectorSearch, got %+v", m1.Options)
+	if o1.Name == nil || *o1.Name != "vec_idx" {
+		t.Fatalf("expected name vec_idx, got %+v", o1)
+	}
+	if o1.Type == nil || *o1.Type != "vectorSearch" {
+		t.Fatalf("expected type vectorSearch, got %+v", o1)
 	}
 
 	// 3-arg (name, type, definition) format
@@ -565,11 +578,19 @@ func TestParseSearchIndexArgs(t *testing.T) {
 	if err != nil {
 		t.Fatalf("3-arg failed: %v", err)
 	}
-	if m3.Options == nil || m3.Options.Name == nil || *m3.Options.Name != "fts_idx" {
-		t.Fatalf("expected name fts_idx, got %+v", m3.Options)
+	var o3 options.SearchIndexesOptions
+	if m3.Options != nil {
+		for _, fn := range m3.Options.List() {
+			if err := fn(&o3); err != nil {
+				t.Fatalf("failed to apply m3 search index option: %v", err)
+			}
+		}
 	}
-	if m3.Options.Type == nil || *m3.Options.Type != "search" {
-		t.Fatalf("expected type search, got %+v", m3.Options)
+	if o3.Name == nil || *o3.Name != "fts_idx" {
+		t.Fatalf("expected name fts_idx, got %+v", o3)
+	}
+	if o3.Type == nil || *o3.Type != "search" {
+		t.Fatalf("expected type search, got %+v", o3)
 	}
 
 	// Array format
@@ -584,8 +605,8 @@ func TestMongoRowStreamerAndExtJSONHelpers(t *testing.T) {
 	var _ driver.ExtJSONStreamer = (*MongoDBDriver)(nil)
 
 	docs := []bson.M{
-		{"_id": primitive.NewObjectID(), "count": int32(42), "name": "alpha"},
-		{"_id": primitive.NewObjectID(), "count": int32(7), "extra": true},
+		{"_id": bson.NewObjectID(), "count": int32(42), "name": "alpha"},
+		{"_id": bson.NewObjectID(), "count": int32(7), "extra": true},
 	}
 	cols := buildColumnsFromDocs(docs)
 	if len(cols) != 4 || cols[0].Name != "_id" {

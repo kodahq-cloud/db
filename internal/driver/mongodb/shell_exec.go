@@ -9,10 +9,9 @@ import (
 	"time"
 
 	"github.com/kodahq-cloud/db/internal/driver"
-	"go.mongodb.org/mongo-driver/bson"
-	"go.mongodb.org/mongo-driver/bson/primitive"
-	"go.mongodb.org/mongo-driver/mongo"
-	"go.mongodb.org/mongo-driver/mongo/options"
+	"go.mongodb.org/mongo-driver/v2/bson"
+		"go.mongodb.org/mongo-driver/v2/mongo"
+	"go.mongodb.org/mongo-driver/v2/mongo/options"
 )
 
 func (m *MongoDBDriver) executeShellScript(ctx context.Context, initialDB string, req driver.QueryRequest, start time.Time) (*driver.QueryResult, error) {
@@ -695,7 +694,9 @@ func (m *MongoDBDriver) executeCollMethod(ctx context.Context, dbName, collName 
 			findOpts.SetCollation(collationVal)
 		}
 		if maxTimeMS > 0 {
-			findOpts.SetMaxTime(time.Duration(maxTimeMS) * time.Millisecond)
+			var cancel context.CancelFunc
+			ctx, cancel = context.WithTimeout(ctx, time.Duration(maxTimeMS)*time.Millisecond)
+			defer cancel()
 		}
 
 		cur, err := coll.Find(ctx, filter, findOpts)
@@ -840,8 +841,8 @@ func (m *MongoDBDriver) executeCollMethod(ctx context.Context, dbName, collName 
 			}
 			filter = doc
 		}
-		vals, err := coll.Distinct(ctx, field, filter)
-		if err != nil {
+		var vals []any
+		if err := coll.Distinct(ctx, field, filter).Decode(&vals); err != nil {
 			return nil, err
 		}
 		rows := make([][]any, 0, len(vals))
@@ -942,9 +943,9 @@ func (m *MongoDBDriver) executeCollMethod(ctx context.Context, dbName, collName 
 		}
 		var res *mongo.UpdateResult
 		if method == "updateone" {
-			res, err = coll.UpdateOne(ctx, filter, update, options.Update().SetUpsert(upsert))
+			res, err = coll.UpdateOne(ctx, filter, update, options.UpdateOne().SetUpsert(upsert))
 		} else {
-			res, err = coll.UpdateMany(ctx, filter, update, options.Update().SetUpsert(upsert))
+			res, err = coll.UpdateMany(ctx, filter, update, options.UpdateMany().SetUpsert(upsert))
 		}
 		if err != nil {
 			return nil, err
@@ -983,7 +984,7 @@ func (m *MongoDBDriver) executeCollMethod(ctx context.Context, dbName, collName 
 				break
 			}
 		}
-		if oid, isOID := filterID.(primitive.ObjectID); isOID {
+		if oid, isOID := filterID.(bson.ObjectID); isOID {
 			for idx, elem := range replacement {
 				if elem.Key == "_id" {
 					if s, ok := elem.Value.(string); ok && strings.EqualFold(s, oid.Hex()) {
@@ -1283,7 +1284,7 @@ func (m *MongoDBDriver) executeCollMethod(ctx context.Context, dbName, collName 
 			return nil, fmt.Errorf("dropIndex requires an index name")
 		}
 		idxName := stripSingleOrDoubleQuotes(args[0])
-		if _, err := coll.Indexes().DropOne(ctx, idxName); err != nil {
+		if err := coll.Indexes().DropOne(ctx, idxName); err != nil {
 			return nil, err
 		}
 		qr := singleValueResult(req.ExecutionID, dbName, "droppedIndex", idxName, "string", start)
@@ -1291,7 +1292,7 @@ func (m *MongoDBDriver) executeCollMethod(ctx context.Context, dbName, collName 
 		return qr, nil
 
 	case "dropindexes":
-		if _, err := coll.Indexes().DropAll(ctx); err != nil {
+		if err := coll.Indexes().DropAll(ctx); err != nil {
 			return nil, err
 		}
 		qr := singleValueResult(req.ExecutionID, dbName, "result", "dropped all non-_id indexes", "string", start)
@@ -1316,9 +1317,9 @@ func (m *MongoDBDriver) executeCollMethod(ctx context.Context, dbName, collName 
 		return m.runCommandDoc(ctx, dbName, cmd, req.ExecutionID, start)
 
 	case "getsearchindexes":
-		var searchOpts *options.SearchIndexesOptions
+		searchOpts := options.SearchIndexes()
 		if len(args) >= 1 && strings.TrimSpace(args[0]) != "" {
-			searchOpts = options.SearchIndexes().SetName(stripSingleOrDoubleQuotes(args[0]))
+			searchOpts.SetName(stripSingleOrDoubleQuotes(args[0]))
 		}
 		cur, err := coll.SearchIndexes().List(ctx, searchOpts)
 		if err != nil {
@@ -1524,7 +1525,7 @@ func parseKillOpID(arg string) (any, error) {
 }
 
 // applyIndexOption maps additional createIndex option keys onto idxOpts.
-func applyIndexOption(idxOpts *options.IndexOptions, e bson.E) {
+func applyIndexOption(idxOpts *options.IndexOptionsBuilder, e bson.E) {
 	switch e.Key {
 	case "partialFilterExpression":
 		idxOpts.SetPartialFilterExpression(e.Value)

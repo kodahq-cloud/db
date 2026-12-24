@@ -6,9 +6,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"go.mongodb.org/mongo-driver/bson"
-	"go.mongodb.org/mongo-driver/bson/primitive"
-	"github.com/kodahq-cloud/db/internal/store"
+	"go.mongodb.org/mongo-driver/v2/bson"
+		"github.com/kodahq-cloud/db/internal/store"
 )
 
 func TestBuildMongoIndexKeysJSON(t *testing.T) {
@@ -101,7 +100,7 @@ func TestMongoPortableToolStubRejected(t *testing.T) {
 }
 
 func TestMongoChangeStreamEventSerialization(t *testing.T) {
-	oid := primitive.NewObjectID()
+	oid := bson.NewObjectID()
 	doc := bson.D{
 		{Key: "operationType", Value: "insert"},
 		{Key: "documentKey", Value: bson.D{{Key: "_id", Value: oid}}},

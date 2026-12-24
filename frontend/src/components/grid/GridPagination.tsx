@@ -25,7 +25,7 @@ interface GridPaginationProps {
   localPageSize: number;
   globalDefaultPageSize: number;
   isPageSizeOpen: boolean;
-  pageSizeMenuRef: React.RefObject<HTMLDivElement>;
+  pageSizeMenuRef: React.RefObject<HTMLDivElement | null>;
   onTogglePageSizeMenu: () => void;
   onClosePageSizeMenu: () => void;
   onNavigatePage: (page: number) => void;

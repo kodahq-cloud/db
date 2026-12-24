@@ -29,6 +29,7 @@ interface AuthState {
   pullAndRefreshLocalState: () => Promise<void>;
   loginGuest: () => Promise<KodaUser | null>;
   logout: () => Promise<void>;
+  handleSessionExpired: () => void;
 
   openAuthModal: (view?: AuthModalView, notice?: string | null) => void;
   closeAuthModal: () => void;
@@ -135,6 +136,17 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       keyStatus: 'unlocked',
       setupRecoveryCode: null,
       authNotice: null,
+    });
+  },
+
+  handleSessionExpired: () => {
+    set({
+      user: null,
+      keyStatus: 'unlocked',
+      setupRecoveryCode: null,
+      isAuthModalOpen: true,
+      authModalView: 'login',
+      authNotice: 'Session has expired or is invalid. Please log in again.',
     });
   },
 

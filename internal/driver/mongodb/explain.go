@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/kodahq-cloud/db/internal/driver"
-	"go.mongodb.org/mongo-driver/bson"
+	"go.mongodb.org/mongo-driver/v2/bson"
 )
 
 func (m *MongoDBDriver) executeExplain(ctx context.Context, dbName, collName string, explainTarget bson.D, verbosity, execID string, start time.Time) (*driver.QueryResult, error) {
