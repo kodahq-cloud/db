@@ -671,3 +671,56 @@ jobs:
             -H "Content-Type: application/json" \
             -H "X-Release-Secret: ${RELEASE_PUBLISH_SECRET}" \
             --data-binary @release_payload.json
+
+      - name: Update Homebrew Tap
+        env:
+          GH_PAT: ${{ secrets.GH_PAT }}
+          VERSION: ${{ needs.prepare-version.outputs.version }}
+          TAP_REPO: kodahq-cloud/homebrew-tap
+          TAP_BRANCH: master
+          CASK_PATH: Casks/koda-db.rb
+          DMG_NAME: koda-db-${{ needs.prepare-version.outputs.version }}-macos.dmg
+        run: |
+          if [ -z "$GH_PAT" ]; then
+            echo "Skipping Homebrew tap update: GH_PAT secret is not configured."
+            exit 0
+          fi
+
+          DMG_SHA256="$(awk -v target="$DMG_NAME" '{ f = $NF; sub(/^\.\//, "", f); if (f == target) { print $1; exit } }' dist-release/checksums.txt)"
+          if [ -z "$DMG_SHA256" ]; then
+            echo "Error: SHA-256 for ${DMG_NAME} not found in dist-release/checksums.txt" >&2
+            exit 1
+          fi
+
+          rm -rf /tmp/homebrew-tap
+          AUTH_HEADER="$(printf 'x-access-token:%s' "$GH_PAT" | base64 -w0)"
+          git -c http.extraheader="AUTHORIZATION: basic ${AUTH_HEADER}" clone --depth 1 --branch "$TAP_BRANCH" "https://github.com/${TAP_REPO}.git" /tmp/homebrew-tap
+
+          python3 - "$DMG_SHA256" <<'PY'
+          import os, pathlib, re, sys
+
+          sha = sys.argv[1]
+          version = os.environ["VERSION"]
+          cask_file = pathlib.Path("/tmp/homebrew-tap") / os.environ["CASK_PATH"]
+          content = cask_file.read_text()
+
+          content, n_ver = re.subn(r'(^\s*version\s+)"[^"]+"', rf'\1"{version}"', content, count=1, flags=re.MULTILINE)
+          content, n_sha = re.subn(r'(^\s*sha256\s+)(?::no_check|"[^"]+")(?:\s*#.*)?', rf'\1"{sha}"', content, count=1, flags=re.MULTILINE)
+
+          if n_ver != 1 or n_sha != 1:
+              raise SystemExit(f"Failed to update cask {cask_file}: matched version={n_ver}, sha256={n_sha}")
+
+          cask_file.write_text(content)
+          PY
+
+          cd /tmp/homebrew-tap
+          if git diff --quiet -- "$CASK_PATH"; then
+            echo "Homebrew cask ${CASK_PATH} is already up to date (v${VERSION})."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$CASK_PATH"
+          git commit -m "chore: update koda-db to v${VERSION}"
+          git -c http.extraheader="AUTHORIZATION: basic ${AUTH_HEADER}" push origin "$TAP_BRANCH"
