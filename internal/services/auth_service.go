@@ -15,6 +15,7 @@ import (
 	"os"
 	"os/exec"
 	"runtime"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -23,6 +24,7 @@ import (
 	"github.com/kodahq-cloud/db/internal/security"
 	"github.com/kodahq-cloud/db/internal/store"
 
+	kodadbv1 "github.com/kodahq-cloud/proto/gen/go/koda-db/v1"
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
@@ -898,14 +900,60 @@ func (s *AuthService) CheckPaymentStatus(invoiceID string) (*platform.PaymentSta
 
 const syncPasswordsSettingKey = "sync_passwords"
 
-type dbSyncPayload struct {
-	Folders     []store.ConnectionFolder  `json:"folders"`
-	Connections []store.ConnectionConfig  `json:"connections"`
-	Worksheets  []store.Worksheet         `json:"worksheets"`
-	Snippets    []store.QuerySnippet      `json:"snippets"`
-	Workspaces  []store.WorkspaceSnapshot `json:"workspaces"`
-	Settings    map[string]string         `json:"settings"`
-	SyncAt      string                    `json:"sync_at"`
+const syncRevisionSettingKey = "koda_db_sync_revision"
+
+type syncSettingPayload struct {
+	Key   string `json:"key"`
+	Value string `json:"value"`
+}
+
+func formatTimeRFC3339(t time.Time) string {
+	if t.IsZero() {
+		return ""
+	}
+	return t.UTC().Format(time.RFC3339)
+}
+
+func encryptSyncJSON(v any, pubKey string) (string, error) {
+	raw, err := json.Marshal(v)
+	if err != nil {
+		return "", err
+	}
+	return security.EncryptHybridPayload(raw, pubKey)
+}
+
+func (s *AuthService) loadSyncRevision() int64 {
+	s.mu.RLock()
+	rev := s.syncRevision
+	s.mu.RUnlock()
+	if rev > 0 {
+		return rev
+	}
+	if s.store == nil {
+		return 0
+	}
+	settings, err := s.store.GetSettings()
+	if err != nil {
+		return 0
+	}
+	if raw := strings.TrimSpace(settings[syncRevisionSettingKey]); raw != "" {
+		if parsed, err := strconv.ParseInt(raw, 10, 64); err == nil && parsed > 0 {
+			s.mu.Lock()
+			s.syncRevision = parsed
+			s.mu.Unlock()
+			return parsed
+		}
+	}
+	return 0
+}
+
+func (s *AuthService) saveSyncRevision(rev int64) {
+	s.mu.Lock()
+	s.syncRevision = rev
+	s.mu.Unlock()
+	if s.store != nil && rev > 0 {
+		_ = s.store.SaveSetting(syncRevisionSettingKey, strconv.FormatInt(rev, 10))
+	}
 }
 
 func (s *AuthService) GetSyncPasswords() bool {
@@ -957,7 +1005,6 @@ func (s *AuthService) PushConfig() error {
 	s.mu.RLock()
 	u := s.currentUser
 	token := s.accessToken
-	rev := s.syncRevision
 	s.mu.RUnlock()
 
 	if u == nil || u.IsGuest || token == "" || s.client == nil || s.store == nil {
@@ -983,42 +1030,115 @@ func (s *AuthService) PushConfig() error {
 	settings, _ := s.store.GetSettings()
 
 	syncPasswords := s.GetSyncPasswords()
-	if !syncPasswords {
-		for i := range conns {
-			conns[i].Password = ""
-			conns[i].SSHPassword = ""
+	req := &kodadbv1.PushSyncRequest{
+		BaseRevision: s.loadSyncRevision(),
+	}
+
+	for _, f := range folders {
+		enc, err := encryptSyncJSON(f, pubKey)
+		if err != nil {
+			return err
 		}
+		parentID := ""
+		if f.ParentID != nil {
+			parentID = *f.ParentID
+		}
+		req.ConnectionFolders = append(req.ConnectionFolders, &kodadbv1.SyncConnectionFolder{
+			Id:               f.ID,
+			ParentId:         parentID,
+			EncryptedPayload: enc,
+			CreatedAt:        formatTimeRFC3339(f.CreatedAt),
+		})
 	}
 
-	payload := dbSyncPayload{
-		Folders:     folders,
-		Connections: conns,
-		Worksheets:  worksheets,
-		Snippets:    snippets,
-		Workspaces:  workspaces,
-		Settings:    settings,
-		SyncAt:      time.Now().UTC().Format(time.RFC3339),
-	}
-	raw, err := json.Marshal(payload)
-	if err != nil {
-		return err
+	for _, c := range conns {
+		if !syncPasswords {
+			c.Password = ""
+			c.SSHPassword = ""
+		}
+		enc, err := encryptSyncJSON(c, pubKey)
+		if err != nil {
+			return err
+		}
+		folderID := ""
+		if c.FolderID != nil {
+			folderID = *c.FolderID
+		}
+		req.Connections = append(req.Connections, &kodadbv1.SyncConnection{
+			Id:               c.ID,
+			FolderId:         folderID,
+			EncryptedPayload: enc,
+			CreatedAt:        formatTimeRFC3339(c.CreatedAt),
+			UpdatedAt:        formatTimeRFC3339(c.UpdatedAt),
+		})
 	}
 
-	enc, err := security.EncryptHybridPayload(raw, pubKey)
-	if err != nil {
-		return err
+	for _, w := range worksheets {
+		enc, err := encryptSyncJSON(w, pubKey)
+		if err != nil {
+			return err
+		}
+		req.Worksheets = append(req.Worksheets, &kodadbv1.SyncWorksheet{
+			Id:               w.ID,
+			ConnectionId:     w.ConnectionID,
+			EncryptedPayload: enc,
+			UpdatedAt:        formatTimeRFC3339(w.UpdatedAt),
+		})
+	}
+
+	for _, ws := range workspaces {
+		enc, err := encryptSyncJSON(ws, pubKey)
+		if err != nil {
+			return err
+		}
+		req.Workspaces = append(req.Workspaces, &kodadbv1.SyncWorkspace{
+			Id:               ws.ID,
+			EncryptedPayload: enc,
+			CreatedAt:        formatTimeRFC3339(ws.CreatedAt),
+			UpdatedAt:        formatTimeRFC3339(ws.UpdatedAt),
+		})
+	}
+
+	for _, sn := range snippets {
+		enc, err := encryptSyncJSON(sn, pubKey)
+		if err != nil {
+			return err
+		}
+		req.QuerySnippets = append(req.QuerySnippets, &kodadbv1.SyncQuerySnippet{
+			Id:               sn.ID,
+			EncryptedPayload: enc,
+			CreatedAt:        sn.CreatedAt,
+			UpdatedAt:        sn.UpdatedAt,
+		})
+	}
+
+	for k, v := range settings {
+		if k == syncPasswordsSettingKey || k == syncRevisionSettingKey {
+			continue // keep local device preferences and sync cursor local-only
+		}
+		enc, err := encryptSyncJSON(syncSettingPayload{Key: k, Value: v}, pubKey)
+		if err != nil {
+			return err
+		}
+		req.Settings = append(req.Settings, &kodadbv1.SyncSetting{
+			Key:              k,
+			EncryptedPayload: enc,
+		})
 	}
 
 	rpcCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
-	newRev, _, err := s.client.PushDBConfig(rpcCtx, token, enc, rev)
+	res, err := s.client.PushDBSync(rpcCtx, token, req)
+	if err != nil && isAuthExpiredErr(err) {
+		if tokens, rErr := s.RefreshToken(); rErr == nil && tokens != nil && tokens.AccessToken != "" {
+			res, err = s.client.PushDBSync(rpcCtx, tokens.AccessToken, req)
+		}
+	}
 	if err != nil {
 		return err
 	}
 
-	s.mu.Lock()
-	s.syncRevision = newRev
-	s.mu.Unlock()
+	s.saveSyncRevision(res.GetRevision())
 	return nil
 }
 
@@ -1037,67 +1157,163 @@ func (s *AuthService) PullConfig() error {
 		return errors.New("E2E private key is locked")
 	}
 
+	sinceRev := s.loadSyncRevision()
 	ctx := context.Background()
 	rpcCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
-	enc, rev, _, err := s.client.PullDBConfig(rpcCtx, token)
+	res, err := s.client.PullDBSync(rpcCtx, token, sinceRev)
 	if err != nil && isAuthExpiredErr(err) {
 		if tokens, rErr := s.RefreshToken(); rErr == nil && tokens != nil && tokens.AccessToken != "" {
-			enc, rev, _, err = s.client.PullDBConfig(rpcCtx, tokens.AccessToken)
+			res, err = s.client.PullDBSync(rpcCtx, tokens.AccessToken, sinceRev)
 		}
 	}
 	if err != nil {
 		return err
 	}
-	if strings.TrimSpace(enc) == "" {
+	if res == nil {
 		return nil
 	}
 
-	plain, err := security.DecryptHybridPayload(enc, privKey)
-	if err != nil {
-		return err
+	for _, item := range res.GetConnectionFolders() {
+		if item.GetDeletedAt() != "" {
+			_ = s.store.DeleteFolder(ctx, item.GetId())
+			continue
+		}
+		if strings.TrimSpace(item.GetEncryptedPayload()) == "" {
+			continue
+		}
+		plain, decErr := security.DecryptHybridPayload(item.GetEncryptedPayload(), privKey)
+		if decErr != nil {
+			continue
+		}
+		var f store.ConnectionFolder
+		if json.Unmarshal(plain, &f) == nil {
+			if f.ID == "" {
+				f.ID = item.GetId()
+			}
+			_, _ = s.store.SaveFolder(ctx, f)
+		}
 	}
 
-	var payload dbSyncPayload
-	if err := json.Unmarshal(plain, &payload); err != nil {
-		return err
-	}
-
-	for _, f := range payload.Folders {
-		_, _ = s.store.SaveFolder(ctx, f)
-	}
-	for _, c := range payload.Connections {
-		if c.Password == "" || c.SSHPassword == "" {
-			if existing, getErr := s.store.GetConnection(ctx, c.ID); getErr == nil && existing != nil {
-				if c.Password == "" {
-					c.Password = existing.Password
-				}
-				if c.SSHPassword == "" {
-					c.SSHPassword = existing.SSHPassword
+	for _, item := range res.GetConnections() {
+		if item.GetDeletedAt() != "" {
+			_ = s.store.DeleteConnection(ctx, item.GetId())
+			continue
+		}
+		if strings.TrimSpace(item.GetEncryptedPayload()) == "" {
+			continue
+		}
+		plain, decErr := security.DecryptHybridPayload(item.GetEncryptedPayload(), privKey)
+		if decErr != nil {
+			continue
+		}
+		var c store.ConnectionConfig
+		if json.Unmarshal(plain, &c) == nil {
+			if c.ID == "" {
+				c.ID = item.GetId()
+			}
+			if c.Password == "" || c.SSHPassword == "" {
+				if existing, getErr := s.store.GetConnection(ctx, c.ID); getErr == nil && existing != nil {
+					if c.Password == "" {
+						c.Password = existing.Password
+					}
+					if c.SSHPassword == "" {
+						c.SSHPassword = existing.SSHPassword
+					}
 				}
 			}
+			_, _ = s.store.SaveConnection(ctx, c)
 		}
-		_, _ = s.store.SaveConnection(ctx, c)
-	}
-	for _, w := range payload.Worksheets {
-		_, _ = s.store.SaveWorksheet(ctx, w)
-	}
-	for _, sn := range payload.Snippets {
-		_, _ = s.store.SaveSnippet(ctx, sn)
-	}
-	for _, ws := range payload.Workspaces {
-		_, _ = s.store.SaveWorkspace(ctx, ws)
-	}
-	for k, v := range payload.Settings {
-		if k == syncPasswordsSettingKey {
-			continue // keep local device preference for password sync
-		}
-		_ = s.store.SaveSetting(k, v)
 	}
 
-	s.mu.Lock()
-	s.syncRevision = rev
-	s.mu.Unlock()
+	for _, item := range res.GetWorksheets() {
+		if item.GetDeletedAt() != "" {
+			_ = s.store.DeleteWorksheet(ctx, item.GetId())
+			continue
+		}
+		if strings.TrimSpace(item.GetEncryptedPayload()) == "" {
+			continue
+		}
+		plain, decErr := security.DecryptHybridPayload(item.GetEncryptedPayload(), privKey)
+		if decErr != nil {
+			continue
+		}
+		var w store.Worksheet
+		if json.Unmarshal(plain, &w) == nil {
+			if w.ID == "" {
+				w.ID = item.GetId()
+			}
+			_, _ = s.store.SaveWorksheet(ctx, w)
+		}
+	}
+
+	for _, item := range res.GetQuerySnippets() {
+		if item.GetDeletedAt() != "" {
+			_ = s.store.DeleteSnippet(ctx, item.GetId())
+			continue
+		}
+		if strings.TrimSpace(item.GetEncryptedPayload()) == "" {
+			continue
+		}
+		plain, decErr := security.DecryptHybridPayload(item.GetEncryptedPayload(), privKey)
+		if decErr != nil {
+			continue
+		}
+		var sn store.QuerySnippet
+		if json.Unmarshal(plain, &sn) == nil {
+			if sn.ID == "" {
+				sn.ID = item.GetId()
+			}
+			_, _ = s.store.SaveSnippet(ctx, sn)
+		}
+	}
+
+	for _, item := range res.GetWorkspaces() {
+		if item.GetDeletedAt() != "" {
+			_ = s.store.DeleteWorkspace(ctx, item.GetId())
+			continue
+		}
+		if strings.TrimSpace(item.GetEncryptedPayload()) == "" {
+			continue
+		}
+		plain, decErr := security.DecryptHybridPayload(item.GetEncryptedPayload(), privKey)
+		if decErr != nil {
+			continue
+		}
+		var ws store.WorkspaceSnapshot
+		if json.Unmarshal(plain, &ws) == nil {
+			if ws.ID == "" {
+				ws.ID = item.GetId()
+			}
+			_, _ = s.store.SaveWorkspace(ctx, ws)
+		}
+	}
+
+	for _, item := range res.GetSettings() {
+		key := item.GetKey()
+		if key == syncPasswordsSettingKey || key == syncRevisionSettingKey {
+			continue // keep local device preferences and sync cursor local-only
+		}
+		if item.GetDeletedAt() != "" || strings.TrimSpace(item.GetEncryptedPayload()) == "" {
+			continue
+		}
+		plain, decErr := security.DecryptHybridPayload(item.GetEncryptedPayload(), privKey)
+		if decErr != nil {
+			continue
+		}
+		var st syncSettingPayload
+		if json.Unmarshal(plain, &st) == nil {
+			if st.Key != "" {
+				key = st.Key
+			}
+			if key == syncPasswordsSettingKey || key == syncRevisionSettingKey {
+				continue
+			}
+			_ = s.store.SaveSetting(key, st.Value)
+		}
+	}
+
+	s.saveSyncRevision(res.GetRevision())
 	return nil
 }
 

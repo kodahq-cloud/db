@@ -607,6 +607,24 @@ func (c *Client) PullDBConfig(ctx context.Context, accessToken string) (string, 
 	return res.GetEncryptedPayload(), res.GetRevision(), res.GetUpdatedAt(), nil
 }
 
+func (c *Client) PushDBSync(ctx context.Context, accessToken string, req *kodadbv1.PushSyncRequest) (*kodadbv1.PushSyncResponse, error) {
+	res, err := c.dbSyncClient.PushSync(c.authCtx(ctx, accessToken), req)
+	if err != nil {
+		return nil, cleanGRPCError(err)
+	}
+	return res, nil
+}
+
+func (c *Client) PullDBSync(ctx context.Context, accessToken string, sinceRevision int64) (*kodadbv1.PullSyncResponse, error) {
+	res, err := c.dbSyncClient.PullSync(c.authCtx(ctx, accessToken), &kodadbv1.PullSyncRequest{
+		SinceRevision: sinceRevision,
+	})
+	if err != nil {
+		return nil, cleanGRPCError(err)
+	}
+	return res, nil
+}
+
 // UpdateProfile updates the authenticated user's profile fields (name, timezone, language, theme).
 func (c *Client) UpdateProfile(ctx context.Context, accessToken, name, timezone, language, theme string) (*User, error) {
 	res, err := c.authClient.UpdateProfile(c.authCtx(ctx, accessToken), &platformpb.UpdateProfileRequest{
