@@ -175,6 +175,7 @@ export type RightSidebarTab = 'consoles' | 'views';
 export type HelpTab =
   | 'quickstart'
   | 'databases'
+  | 'vault'
   | 'editor'
   | 'datagrid'
   | 'tools'

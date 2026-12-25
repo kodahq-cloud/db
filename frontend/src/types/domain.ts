@@ -20,7 +20,7 @@ export interface ConnectionConfig {
   folderId?: string | null;
   sortOrder?: number;
   name: string;
-  driver: 'postgres' | 'mysql' | 'sqlite' | 'mariadb' | 'redis' | 'mssql' | 'mongodb' | 'clickhouse' | 'oracle' | 'qdrant' | 'elasticsearch';
+  driver: 'postgres' | 'mysql' | 'sqlite' | 'mariadb' | 'redis' | 'vault' | 'mssql' | 'mongodb' | 'clickhouse' | 'oracle' | 'qdrant' | 'elasticsearch';
   envType?: ConnectionEnvType;
   colorTag: string;
   isReadOnly: boolean;
@@ -103,6 +103,9 @@ export function formatConnectionLocation(
   if (!conn) return '';
   if (conn.driver === 'sqlite') {
     return conn.filePath || conn.databaseName || 'Local SQLite File';
+  }
+  if (conn.driver === 'vault') {
+    return 'Internal Encrypted Vault';
   }
   const hostPort = `${conn.host || 'localhost'}${conn.port ? `:${conn.port}` : ''}`;
   if (conn.sshEnabled && conn.sshHost) {

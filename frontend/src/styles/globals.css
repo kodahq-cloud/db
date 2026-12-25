@@ -1,18 +1,23 @@
 @import "tailwindcss";
 @source "../..";
 
+@theme inline {
+  --font-sans: "Inter", "Inter Local", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
 @font-face {
-  font-family: "Inter";
+  font-family: "Inter Local";
   src: url("/Inter-Medium.ttf") format("truetype");
-  font-weight: 400 700;
+  font-weight: 500;
   font-style: normal;
   font-display: swap;
 }
 
 @layer base {
   :root {
-    --font-ui: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    --font-mono: "JetBrains Mono", "Fira Code", monospace;
+    --font-ui: "Inter", "Inter Local", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
     --bg-canvas: #0A0F1D;
     --bg-island: #111827;

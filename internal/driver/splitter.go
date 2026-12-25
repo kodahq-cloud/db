@@ -1954,6 +1954,14 @@ func ValidateReadOnlyScript(script, dialect string) (string, bool) {
 		} else {
 			statements = SplitRedisStatements(script)
 		}
+	case "vault":
+		trimmed := strings.TrimSpace(script)
+		upper := strings.ToUpper(trimmed)
+		if (hasLeadingKeyword(upper, "SELECT") && strings.Contains(upper, " FROM ")) && !strings.ContainsAny(trimmed, "\n\r;") {
+			statements = []string{trimmed}
+		} else {
+			statements = SplitRedisStatements(script)
+		}
 	default:
 		statements = SplitStatementsForDialect(script, d)
 	}
@@ -1962,7 +1970,7 @@ func ValidateReadOnlyScript(script, dialect string) (string, bool) {
 		switch d {
 		case "mongodb", "mongo":
 			isSafe = IsReadOnlySafeMongoQuery(stmt)
-		case "redis":
+		case "redis", "vault":
 			isSafe = IsReadOnlySafeRedisQuery(stmt)
 		default:
 			isSafe = IsReadOnlySafeQueryForDialect(stmt, d)

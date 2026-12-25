@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Eye, EyeOff, Lock, Mail, User, X, ArrowLeft, Loader2 } from 'lucide-react';
+import { Eye, EyeOff, Lock, Mail, X, ArrowLeft, Loader2, LogIn, AlertCircle } from 'lucide-react';
 import { authApi } from '../../services/authApi';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { KodaDBLogo } from '../common/KodaDBLogo';
@@ -8,6 +8,37 @@ interface AuthModalProps {
   /** When true, renders as full-screen startup gate (no close button unless guest). */
   fullScreen?: boolean;
 }
+
+const GoogleLogo: React.FC<{ className?: string }> = ({ className = 'w-5 h-5 shrink-0' }) => (
+  <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
+    <path
+      fill="#4285F4"
+      d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"
+    />
+    <path
+      fill="#34A853"
+      d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"
+    />
+    <path
+      fill="#FBBC05"
+      d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"
+    />
+    <path
+      fill="#EA4335"
+      d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"
+    />
+  </svg>
+);
+
+const GitHubLogo: React.FC<{ className?: string }> = ({ className = 'w-5 h-5 shrink-0' }) => (
+  <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path
+      fillRule="evenodd"
+      clipRule="evenodd"
+      d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"
+    />
+  </svg>
+);
 
 export const AuthModal: React.FC<AuthModalProps> = ({ fullScreen = false }) => {
   const isAuthModalOpen = useAuthStore((s) => s.isAuthModalOpen);
@@ -80,6 +111,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({ fullScreen = false }) => {
     e.preventDefault();
     if (!name.trim() || !email.trim() || !password) {
       setError('Please fill in all fields.');
+      return;
+    }
+    if (password.length < 6) {
+      setError('Password must be at least 6 characters.');
       return;
     }
     setLoading(true);
@@ -176,328 +211,516 @@ export const AuthModal: React.FC<AuthModalProps> = ({ fullScreen = false }) => {
   };
 
   const wrapperClass = fullScreen
-    ? 'fixed inset-0 z-50 flex items-center justify-center bg-[#0A0F1D] p-4'
-    : 'fixed inset-0 z-60 flex items-center justify-center bg-black/75 backdrop-blur-xs p-4';
+    ? 'fixed inset-0 z-50 flex items-center justify-center bg-[#0A0F1D] text-[#F9FAFB] p-4'
+    : 'fixed inset-0 z-60 flex items-center justify-center bg-black/75 backdrop-blur-xs text-[#F9FAFB] p-4';
+
+  const subtitleText =
+    otpStep === 'verify-account'
+      ? `Verify OTP sent to ${email}`
+      : otpStep === 'reset-password'
+      ? 'Set a new password for your account'
+      : authModalView === 'forgot-password'
+      ? 'Reset your account password'
+      : 'Unified Database Management, Query & Studio Suite';
+
+  const inputClass =
+    'block w-full pl-9 pr-3 py-2 bg-[#111827] border border-[#242E42] rounded text-[#F9FAFB] font-mono text-[13px] leading-[20px] placeholder:text-[#9CA3AF]/50 focus:ring-1 focus:ring-[#10B981] focus:border-[#10B981] focus:outline-none transition-colors';
+
+  const regInputClass =
+    'bg-[#111827] border border-[#242E42] rounded px-3 py-2 text-[13px] leading-[20px] text-[#F9FAFB] focus:outline-none focus:border-[#10B981] transition-colors placeholder:text-[#9CA3AF]/50';
+
+  const isRegisterView = otpStep === 'none' && authModalView === 'register';
+
+  const loginOAuthButtons = (
+    <>
+      <div className="relative my-4 flex items-center justify-center">
+        <div className="border-t border-[#242E42]/60 w-full" />
+        <span className="bg-[#111827] px-2 text-[11px] text-[#9CA3AF] uppercase tracking-wider font-medium">
+          or
+        </span>
+        <div className="border-t border-[#242E42]/60 w-full" />
+      </div>
+
+      <div className="grid grid-cols-2 gap-3">
+        <button
+          type="button"
+          onClick={() => handleOAuth('google')}
+          disabled={oauthLoading !== null || loading}
+          className="w-full bg-[#111827] hover:bg-[#1F293D] border border-[#242E42] hover:border-[#10B981]/50 text-[#F9FAFB] text-sm font-semibold py-3 px-4 rounded-xl flex items-center justify-center gap-2.5 transition-colors cursor-pointer disabled:opacity-50"
+        >
+          {oauthLoading === 'google' ? (
+            <Loader2 className="h-[18px] w-[18px] animate-spin" />
+          ) : (
+            <>
+              <GoogleLogo />
+              <span>Google</span>
+            </>
+          )}
+        </button>
+        <button
+          type="button"
+          onClick={() => handleOAuth('github')}
+          disabled={oauthLoading !== null || loading}
+          className="w-full bg-[#111827] hover:bg-[#1F293D] border border-[#242E42] hover:border-[#10B981]/50 text-[#F9FAFB] text-sm font-semibold py-3 px-4 rounded-xl flex items-center justify-center gap-2.5 transition-colors cursor-pointer disabled:opacity-50"
+        >
+          {oauthLoading === 'github' ? (
+            <Loader2 className="h-[18px] w-[18px] animate-spin" />
+          ) : (
+            <>
+              <GitHubLogo />
+              <span>GitHub</span>
+            </>
+          )}
+        </button>
+      </div>
+    </>
+  );
 
   return (
     <div className={wrapperClass}>
-      <div className="relative w-full max-w-md rounded-2xl border border-[#242E42] bg-[#111827] p-6 shadow-2xl text-zinc-100">
-        {!fullScreen && (
-          <button
-            type="button"
-            onClick={closeAuthModal}
-            className="absolute right-4 top-4 rounded-lg p-1.5 text-zinc-400 hover:bg-white/10 hover:text-white cursor-pointer"
-            title="Close"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        )}
+      {fullScreen && (
+        <div
+          className="fixed inset-0 z-0 pointer-events-none opacity-30"
+          style={{
+            background:
+              'radial-gradient(ellipse at center, rgba(16, 185, 129, 0.15) 0%, #0A0F1D 70%)',
+          }}
+        />
+      )}
 
-        <div className="flex flex-col items-center text-center mb-5">
-          <KodaDBLogo variant="full" size={32} />
-          <p className="mt-2 text-xs text-zinc-400">
-            One Koda account for <span className="text-emerald-400 font-medium">Koda API</span> &{' '}
-            <span className="text-emerald-400 font-medium">Koda DB</span>
-          </p>
-        </div>
-
-        {error && (
-          <div className="mb-4 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
-            {error}
-          </div>
-        )}
-
-        {infoMsg && (
-          <div className="mb-4 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-300">
-            {infoMsg}
-          </div>
-        )}
-
-        {otpStep === 'verify-account' ? (
-          <form onSubmit={handleVerifyOTP} className="space-y-3">
-            <h2 className="text-sm font-semibold text-white">Verify Your Email</h2>
-            <p className="text-xs text-zinc-400">Enter the OTP code sent to {email}</p>
-            <input
-              type="text"
-              value={otp}
-              onChange={(e) => setOtp(e.target.value)}
-              placeholder="Enter 6-digit OTP"
-              className="w-full rounded-lg border border-[#242E42] bg-[#0A0F1D] px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"
-              autoFocus
-            />
-            <div className="flex items-center justify-between text-xs">
-              <button
-                type="button"
-                onClick={() => authApi.resendOTP(email.trim()).then(() => setInfoMsg('OTP resent.'))}
-                className="text-emerald-400 hover:underline cursor-pointer"
-              >
-                Resend OTP
-              </button>
-              <button
-                type="button"
-                onClick={() => setOtpStep('none')}
-                className="text-zinc-400 hover:text-zinc-200 cursor-pointer"
-              >
-                Back
-              </button>
-            </div>
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full flex items-center justify-center gap-2 rounded-lg bg-emerald-500 hover:bg-emerald-600 py-2 text-xs font-semibold text-[#0A0F1D] transition-colors cursor-pointer disabled:opacity-50"
-            >
-              {loading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-              Verify & Sign In
-            </button>
-          </form>
-        ) : otpStep === 'reset-password' ? (
-          <form onSubmit={handleResetPassword} className="space-y-3">
-            <h2 className="text-sm font-semibold text-white">Reset Password</h2>
-            <input
-              type="text"
-              value={otp}
-              onChange={(e) => setOtp(e.target.value)}
-              placeholder="OTP code"
-              className="w-full rounded-lg border border-[#242E42] bg-[#0A0F1D] px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"
-            />
-            <input
-              type="password"
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              placeholder="New password"
-              className="w-full rounded-lg border border-[#242E42] bg-[#0A0F1D] px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"
-            />
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full flex items-center justify-center gap-2 rounded-lg bg-emerald-500 hover:bg-emerald-600 py-2 text-xs font-semibold text-[#0A0F1D] transition-colors cursor-pointer disabled:opacity-50"
-            >
-              {loading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-              Reset Password
-            </button>
-          </form>
-        ) : authModalView === 'register' ? (
-          <form onSubmit={handleRegister} className="space-y-3">
-            <div className="relative">
-              <User className="absolute left-3 top-2.5 h-4 w-4 text-zinc-500" />
-              <input
-                type="text"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Full name"
-                className="w-full rounded-lg border border-[#242E42] bg-[#0A0F1D] pl-9 pr-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"
-              />
-            </div>
-            <div className="relative">
-              <Mail className="absolute left-3 top-2.5 h-4 w-4 text-zinc-500" />
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="Email address"
-                className="w-full rounded-lg border border-[#242E42] bg-[#0A0F1D] pl-9 pr-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"
-              />
-            </div>
-            <div className="relative">
-              <Lock className="absolute left-3 top-2.5 h-4 w-4 text-zinc-500" />
-              <input
-                type={showPassword ? 'text' : 'password'}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Password"
-                className="w-full rounded-lg border border-[#242E42] bg-[#0A0F1D] pl-9 pr-9 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-2.5 top-2.5 text-zinc-500 hover:text-zinc-300 cursor-pointer"
-              >
-                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-              </button>
-            </div>
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full flex items-center justify-center gap-2 rounded-lg bg-emerald-500 hover:bg-emerald-600 py-2.5 text-xs font-semibold text-[#0A0F1D] transition-colors cursor-pointer disabled:opacity-50"
-            >
-              {loading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-              Create Account
-            </button>
-            <div className="text-center text-xs text-zinc-400">
-              Already have an account?{' '}
-              <button
-                type="button"
-                onClick={() => {
-                  setError(null);
-                  openAuthModal('login');
-                }}
-                className="text-emerald-400 hover:underline cursor-pointer"
-              >
-                Sign in
-              </button>
-            </div>
-          </form>
-        ) : authModalView === 'forgot-password' ? (
-          <form onSubmit={handleForgotSubmit} className="space-y-3">
+      {isRegisterView ? (
+        /* Register card (exact layout match to koda-api Register.tsx, Koda DB emerald primary color) */
+        <div className="relative z-10 w-full max-w-md bg-[#111827] border border-[#242E42] rounded-xl p-8 shadow-2xl shadow-black/50 flex flex-col gap-2 text-[#F9FAFB]">
+          {!fullScreen && (
             <button
               type="button"
-              onClick={() => openAuthModal('login')}
-              className="inline-flex items-center gap-1 text-xs text-zinc-400 hover:text-zinc-200 cursor-pointer"
+              onClick={closeAuthModal}
+              className="absolute right-4 top-4 rounded-lg p-1.5 text-[#9CA3AF] hover:bg-white/10 hover:text-[#F9FAFB] cursor-pointer"
+              title="Close"
             >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              Back to Sign In
+              <X className="h-4 w-4" />
             </button>
-            <div className="relative">
-              <Mail className="absolute left-3 top-2.5 h-4 w-4 text-zinc-500" />
+          )}
+
+          <div className="flex flex-col items-center mb-6">
+            <div className="w-16 h-16 mb-2 flex items-center justify-center rounded-2xl shadow-lg shadow-[#10B981]/20">
+              <KodaDBLogo variant="badge" size={64} />
+            </div>
+            <div className="text-[18px] leading-[24px] text-[#F9FAFB] mb-1 font-semibold">
+              Koda <span className="text-[#10B981] font-bold">DB</span>
+            </div>
+            <p className="text-[12px] leading-[18px] text-[#9CA3AF]">Create your developer account</p>
+          </div>
+
+          {error && (
+            <div className="p-3 bg-[#7F1D1D]/30 border border-[#EF4444]/30 rounded text-[#EF4444] text-[12px] leading-[18px] flex items-center gap-2">
+              <AlertCircle className="h-[18px] w-[18px] shrink-0" />
+              <span>{error}</span>
+            </div>
+          )}
+
+          {infoMsg && (
+            <div className="p-3 bg-[#10B981]/10 border border-[#10B981]/30 rounded text-[#34D399] text-[12px] leading-[18px]">
+              {infoMsg}
+            </div>
+          )}
+
+          <form onSubmit={handleRegister} className="flex flex-col gap-[16px]">
+            {/* Full Name */}
+            <div className="flex flex-col gap-1">
+              <label className="text-[11px] leading-[16px] tracking-[0.02em] font-semibold text-[#F9FAFB]" htmlFor="kdb-reg-name">
+                Full Name
+              </label>
               <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="Email address"
-                className="w-full rounded-lg border border-[#242E42] bg-[#0A0F1D] pl-9 pr-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"
+                id="kdb-reg-name"
+                name="name"
+                type="text"
+                required
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="John Doe"
+                className={regInputClass}
               />
             </div>
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full flex items-center justify-center gap-2 rounded-lg bg-emerald-500 hover:bg-emerald-600 py-2.5 text-xs font-semibold text-[#0A0F1D] transition-colors cursor-pointer disabled:opacity-50"
-            >
-              {loading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-              Send Reset Code
-            </button>
-          </form>
-        ) : (
-          <div className="space-y-4">
-            <form onSubmit={handleLogin} className="space-y-3">
-              <div className="relative">
-                <Mail className="absolute left-3 top-2.5 h-4 w-4 text-zinc-500" />
+
+            {/* Email Address */}
+            <div className="flex flex-col gap-1">
+              <label className="text-[11px] leading-[16px] tracking-[0.02em] font-semibold text-[#F9FAFB]" htmlFor="kdb-reg-email">
+                Email Address
+              </label>
+              <input
+                id="kdb-reg-email"
+                name="email"
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="developer@example.com"
+                className={regInputClass}
+              />
+            </div>
+
+            {/* Password */}
+            <div className="flex flex-col gap-1">
+              <label className="text-[11px] leading-[16px] tracking-[0.02em] font-semibold text-[#F9FAFB]" htmlFor="kdb-reg-pw">
+                Password
+              </label>
+              <div className="relative w-full">
                 <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="Email address"
-                  className="w-full rounded-lg border border-[#242E42] bg-[#0A0F1D] pl-9 pr-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"
-                  autoFocus
-                />
-              </div>
-              <div className="relative">
-                <Lock className="absolute left-3 top-2.5 h-4 w-4 text-zinc-500" />
-                <input
+                  id="kdb-reg-pw"
+                  name="password"
                   type={showPassword ? 'text' : 'password'}
+                  required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Password"
-                  className="w-full rounded-lg border border-[#242E42] bg-[#0A0F1D] pl-9 pr-9 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"
+                  placeholder="••••••••"
+                  className={`${regInputClass} w-full pr-[40px]`}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-2.5 top-2.5 text-zinc-500 hover:text-zinc-300 cursor-pointer"
+                  className="absolute right-[8px] top-1/2 -translate-y-1/2 text-[#9CA3AF] hover:text-[#10B981] transition-colors focus:outline-none flex items-center justify-center p-1 cursor-pointer"
                 >
-                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
                 </button>
               </div>
-              <div className="flex items-center justify-end text-[11px]">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setError(null);
-                    openAuthModal('forgot-password');
-                  }}
-                  className="text-zinc-400 hover:text-emerald-400 cursor-pointer"
-                >
-                  Forgot password?
-                </button>
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading || oauthLoading !== null}
+              className="w-full bg-[#10B981] hover:bg-[#34D399] text-white text-[13px] leading-[20px] py-[10px] rounded transition-colors mt-2 flex items-center justify-center gap-2 shadow-sm font-semibold cursor-pointer disabled:opacity-50"
+            >
+              {loading ? <Loader2 className="h-[18px] w-[18px] animate-spin" /> : <span>Register</span>}
+            </button>
+          </form>
+
+          <div className="relative my-3 flex items-center justify-center">
+            <div className="border-t border-[#242E42]/60 w-full" />
+            <span className="bg-[#111827] px-2 text-[11px] text-[#9CA3AF] uppercase tracking-wider font-medium">
+              or
+            </span>
+            <div className="border-t border-[#242E42]/60 w-full" />
+          </div>
+
+          <div className="grid grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              disabled={loading || oauthLoading !== null}
+              onClick={() => handleOAuth('google')}
+              className="w-full bg-[#111827] hover:bg-[#1F293D] border border-[#242E42] hover:border-[#10B981]/50 text-[#F9FAFB] text-xs py-2 px-3 rounded flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
+            >
+              {oauthLoading === 'google' ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <>
+                  <GoogleLogo className="w-4 h-4 shrink-0" />
+                  <span className="font-semibold">Google</span>
+                </>
+              )}
+            </button>
+            <button
+              type="button"
+              disabled={loading || oauthLoading !== null}
+              onClick={() => handleOAuth('github')}
+              className="w-full bg-[#111827] hover:bg-[#1F293D] border border-[#242E42] hover:border-[#10B981]/50 text-[#F9FAFB] text-xs py-2 px-3 rounded flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
+            >
+              {oauthLoading === 'github' ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <>
+                  <GitHubLogo className="w-4 h-4 shrink-0" />
+                  <span className="font-semibold">GitHub</span>
+                </>
+              )}
+            </button>
+          </div>
+
+          <div className="mt-[24px] text-center text-[12px] leading-[18px]">
+            <span className="text-[#9CA3AF]">Already have an account?</span>
+            <button
+              type="button"
+              onClick={() => {
+                setError(null);
+                openAuthModal('login');
+              }}
+              className="text-[#10B981] hover:underline ml-1 font-medium cursor-pointer"
+            >
+              Login
+            </button>
+          </div>
+        </div>
+      ) : (
+        <main className="relative z-10 w-full max-w-[400px] px-3">
+          {/* Brand Header outside card (exact match to koda-api Login.tsx, Koda DB emerald primary color) */}
+          <div className="flex flex-col items-center text-center mb-8">
+            <div className="w-20 h-20 mb-3 flex items-center justify-center rounded-2xl shadow-xl shadow-[#10B981]/20">
+              <KodaDBLogo variant="badge" size={80} />
+            </div>
+            <h1 className="text-[18px] leading-[24px] text-[#F9FAFB] font-semibold">
+              Koda <span className="text-[#10B981] font-bold">DB</span>
+            </h1>
+            <p className="text-[12px] leading-[18px] text-[#9CA3AF] mt-1">{subtitleText}</p>
+          </div>
+
+          {/* Auth Card */}
+          <div className="relative bg-[#111827] border border-[#242E42] rounded-xl p-6 shadow-2xl shadow-black/50 text-[#F9FAFB]">
+            {!fullScreen && (
+              <button
+                type="button"
+                onClick={closeAuthModal}
+                className="absolute right-4 top-4 rounded-lg p-1.5 text-[#9CA3AF] hover:bg-white/10 hover:text-[#F9FAFB] cursor-pointer"
+                title="Close"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
+
+            {error && (
+              <div className="mb-4 p-3 bg-[#7F1D1D]/30 border border-[#EF4444]/30 rounded text-[#EF4444] text-[12px] leading-[18px] flex items-center gap-2">
+                <AlertCircle className="h-[18px] w-[18px] shrink-0" />
+                <span>{error}</span>
               </div>
-              <div className="space-y-2">
+            )}
+
+            {infoMsg && (
+              <div className="mb-4 p-3 bg-[#10B981]/10 border border-[#10B981]/30 rounded text-[#34D399] text-[12px] leading-[18px]">
+                {infoMsg}
+              </div>
+            )}
+
+            {otpStep === 'verify-account' ? (
+              <form onSubmit={handleVerifyOTP} className="space-y-4">
+                <div className="space-y-1">
+                  <label className="block text-[11px] leading-[16px] tracking-[0.02em] font-semibold text-[#9CA3AF]" htmlFor="kdb-otp">
+                    OTP Code
+                  </label>
+                  <div className="relative">
+                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                      <Lock className="h-4 w-4 text-[#9CA3AF]" />
+                    </div>
+                    <input
+                      id="kdb-otp"
+                      type="text"
+                      value={otp}
+                      onChange={(e) => setOtp(e.target.value)}
+                      placeholder="Enter 6-digit OTP"
+                      className={inputClass}
+                      autoFocus
+                    />
+                  </div>
+                </div>
+                <div className="flex items-center justify-between text-[11px] font-semibold">
+                  <button
+                    type="button"
+                    onClick={() => authApi.resendOTP(email.trim()).then(() => setInfoMsg('OTP resent.'))}
+                    className="text-[#10B981] hover:text-[#34D399] transition-colors cursor-pointer"
+                  >
+                    Resend OTP
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setOtpStep('none')}
+                    className="text-[#9CA3AF] hover:text-[#F9FAFB] transition-colors cursor-pointer"
+                  >
+                    Back
+                  </button>
+                </div>
                 <button
                   type="submit"
-                  disabled={loading || oauthLoading !== null}
-                  className="w-full flex items-center justify-center gap-2 rounded-lg bg-emerald-500 hover:bg-emerald-600 py-2.5 text-xs font-semibold text-[#0A0F1D] transition-colors cursor-pointer disabled:opacity-50"
+                  disabled={loading}
+                  className="w-full bg-[#10B981] hover:bg-[#34D399] text-white font-semibold text-[11px] leading-[16px] tracking-[0.02em] py-2.5 px-4 rounded flex items-center justify-center gap-2 transition-colors focus:outline-none focus:ring-2 focus:ring-[#10B981] focus:ring-offset-2 focus:ring-offset-[#111827] shadow-sm cursor-pointer disabled:opacity-50"
                 >
-                  {loading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                  Sign In
+                  {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+                  Verify &amp; Login
                 </button>
+              </form>
+            ) : otpStep === 'reset-password' ? (
+              <form onSubmit={handleResetPassword} className="space-y-4">
+                <div className="space-y-1">
+                  <label className="block text-[11px] leading-[16px] tracking-[0.02em] font-semibold text-[#9CA3AF]" htmlFor="kdb-reset-otp">
+                    OTP Code
+                  </label>
+                  <input
+                    id="kdb-reset-otp"
+                    type="text"
+                    value={otp}
+                    onChange={(e) => setOtp(e.target.value)}
+                    placeholder="OTP code"
+                    className="block w-full px-3 py-2 bg-[#111827] border border-[#242E42] rounded text-[#F9FAFB] font-mono text-[13px] leading-[20px] placeholder:text-[#9CA3AF]/50 focus:ring-1 focus:ring-[#10B981] focus:border-[#10B981] focus:outline-none transition-colors"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="block text-[11px] leading-[16px] tracking-[0.02em] font-semibold text-[#9CA3AF]" htmlFor="kdb-new-pw">
+                    New Password
+                  </label>
+                  <div className="relative">
+                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                      <Lock className="h-4 w-4 text-[#9CA3AF]" />
+                    </div>
+                    <input
+                      id="kdb-new-pw"
+                      type="password"
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      placeholder="••••••••"
+                      className={inputClass}
+                    />
+                  </div>
+                </div>
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="w-full bg-[#10B981] hover:bg-[#34D399] text-white font-semibold text-[11px] leading-[16px] tracking-[0.02em] py-2.5 px-4 rounded flex items-center justify-center gap-2 transition-colors focus:outline-none focus:ring-2 focus:ring-[#10B981] focus:ring-offset-2 focus:ring-offset-[#111827] shadow-sm cursor-pointer disabled:opacity-50"
+                >
+                  {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+                  Reset Password
+                </button>
+              </form>
+            ) : authModalView === 'forgot-password' ? (
+              <form onSubmit={handleForgotSubmit} className="space-y-4">
                 <button
                   type="button"
-                  onClick={() => {
-                    setError(null);
-                    openAuthModal('register');
-                  }}
-                  disabled={loading || oauthLoading !== null}
-                  className="w-full flex items-center justify-center rounded-lg border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 py-2.5 text-xs font-semibold text-emerald-400 transition-colors cursor-pointer disabled:opacity-50"
+                  onClick={() => openAuthModal('login')}
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#9CA3AF] hover:text-[#F9FAFB] transition-colors cursor-pointer"
                 >
-                  Register
+                  <ArrowLeft className="h-3.5 w-3.5" />
+                  Back to Login
                 </button>
-              </div>
-            </form>
+                <div className="space-y-1">
+                  <label className="block text-[11px] leading-[16px] tracking-[0.02em] font-semibold text-[#9CA3AF]" htmlFor="kdb-forgot-email">
+                    Email
+                  </label>
+                  <div className="relative">
+                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                      <Mail className="h-4 w-4 text-[#9CA3AF]" />
+                    </div>
+                    <input
+                      id="kdb-forgot-email"
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="developer@company.com"
+                      className={inputClass}
+                    />
+                  </div>
+                </div>
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="w-full bg-[#10B981] hover:bg-[#34D399] text-white font-semibold text-[11px] leading-[16px] tracking-[0.02em] py-2.5 px-4 rounded flex items-center justify-center gap-2 transition-colors focus:outline-none focus:ring-2 focus:ring-[#10B981] focus:ring-offset-2 focus:ring-offset-[#111827] shadow-sm cursor-pointer disabled:opacity-50"
+                >
+                  {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+                  Send Reset Code
+                </button>
+              </form>
+            ) : (
+              <>
+                <form onSubmit={handleLogin} className="space-y-4">
+                  {/* Email Field */}
+                  <div className="space-y-1">
+                    <label
+                      className="block text-[11px] leading-[16px] tracking-[0.02em] font-semibold text-[#9CA3AF]"
+                      htmlFor="kdb-email"
+                    >
+                      Email
+                    </label>
+                    <div className="relative">
+                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                        <Mail className="h-4 w-4 text-[#9CA3AF]" />
+                      </div>
+                      <input
+                        id="kdb-email"
+                        name="email"
+                        type="email"
+                        required
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder="developer@company.com"
+                        className={inputClass}
+                        autoFocus
+                      />
+                    </div>
+                  </div>
 
-            <div className="relative flex items-center py-1">
-              <div className="grow border-t border-[#242E42]" />
-              <span className="mx-3 shrink-0 text-[10px] uppercase tracking-wider text-zinc-500">
-                Or continue with
-              </span>
-              <div className="grow border-t border-[#242E42]" />
-            </div>
+                  {/* Password Field */}
+                  <div className="relative flex flex-col gap-1">
+                    <label
+                      className="block text-[11px] leading-[16px] tracking-[0.02em] font-semibold text-[#9CA3AF]"
+                      htmlFor="kdb-password"
+                    >
+                      Password
+                    </label>
+                    <div className="relative">
+                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                        <Lock className="h-4 w-4 text-[#9CA3AF]" />
+                      </div>
+                      <input
+                        id="kdb-password"
+                        name="password"
+                        type={showPassword ? 'text' : 'password'}
+                        required
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        placeholder="••••••••"
+                        className={`${inputClass} pr-9`}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        className="absolute inset-y-0 right-0 pr-3 flex items-center text-[#9CA3AF] hover:text-[#10B981] transition-colors cursor-pointer"
+                      >
+                        {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setError(null);
+                        openAuthModal('forgot-password');
+                      }}
+                      className="absolute top-0 right-0 text-[11px] leading-[16px] tracking-[0.02em] font-semibold text-[#10B981] hover:text-[#34D399] transition-colors cursor-pointer"
+                    >
+                      Forgot?
+                    </button>
+                  </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <button
-                type="button"
-                onClick={() => handleOAuth('google')}
-                disabled={oauthLoading !== null || loading}
-                className="flex items-center justify-center gap-2.5 rounded-xl border border-[#242E42] bg-[#1A2234] hover:bg-[#222c42] py-3 px-4 text-sm font-semibold text-zinc-100 transition-colors cursor-pointer disabled:opacity-50"
-              >
-                {oauthLoading === 'google' ? (
-                  <Loader2 className="h-5 w-5 animate-spin" />
-                ) : (
-                  <svg className="h-5 w-5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
-                    <path
-                      fill="#4285F4"
-                      d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-                    />
-                    <path
-                      fill="#34A853"
-                      d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-                    />
-                    <path
-                      fill="#FBBC05"
-                      d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
-                    />
-                    <path
-                      fill="#EA4335"
-                      d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
-                    />
-                  </svg>
-                )}
-                Google
-              </button>
-              <button
-                type="button"
-                onClick={() => handleOAuth('github')}
-                disabled={oauthLoading !== null || loading}
-                className="flex items-center justify-center gap-2.5 rounded-xl border border-[#242E42] bg-[#1A2234] hover:bg-[#222c42] py-3 px-4 text-sm font-semibold text-zinc-100 transition-colors cursor-pointer disabled:opacity-50"
-              >
-                {oauthLoading === 'github' ? (
-                  <Loader2 className="h-5 w-5 animate-spin" />
-                ) : (
-                  <svg
-                    className="h-5 w-5 shrink-0 fill-current text-zinc-100"
-                    viewBox="0 0 24 24"
-                    aria-hidden="true"
-                  >
-                    <path
-                      fillRule="evenodd"
-                      clipRule="evenodd"
-                      d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"
-                    />
-                  </svg>
-                )}
-                GitHub
-              </button>
-            </div>
+                  {/* Submit Buttons */}
+                  <div className="mt-6 space-y-2">
+                    <button
+                      type="submit"
+                      disabled={loading || oauthLoading !== null}
+                      className="w-full bg-[#10B981] hover:bg-[#34D399] text-white font-semibold text-[11px] leading-[16px] tracking-[0.02em] py-2.5 px-4 rounded flex items-center justify-center gap-2 transition-colors focus:outline-none focus:ring-2 focus:ring-[#10B981] focus:ring-offset-2 focus:ring-offset-[#111827] shadow-sm cursor-pointer disabled:opacity-50"
+                    >
+                      {loading ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <>
+                          <span>Login</span>
+                          <LogIn className="h-4 w-4" />
+                        </>
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setError(null);
+                        openAuthModal('register');
+                      }}
+                      disabled={loading || oauthLoading !== null}
+                      className="w-full border border-[#10B981]/40 bg-[#10B981]/10 hover:bg-[#10B981]/20 text-[#10B981] font-semibold text-[11px] leading-[16px] tracking-[0.02em] py-2.5 px-4 rounded flex items-center justify-center transition-colors cursor-pointer disabled:opacity-50"
+                    >
+                      Register
+                    </button>
+                  </div>
+                </form>
+
+                {loginOAuthButtons}
+              </>
+            )}
           </div>
-        )}
-      </div>
+        </main>
+      )}
     </div>
   );
 };

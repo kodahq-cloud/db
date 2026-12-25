@@ -13,6 +13,8 @@ import {
 } from '../../utils/redisNamespace';
 import { getDriverCapabilities, getDefaultDatabase, getDefaultSchema } from '../../utils/driverCapabilities';
 import { useWorkbenchStore } from '../../stores/useWorkbenchStore';
+import { useAuthStore } from '../../stores/useAuthStore';
+import { isFreeDriver, isUserProActive } from '../../utils/plan';
 import { useSettingsStore } from '../../stores/useSettingsStore';
 import { useWorkspaceSessionStore } from '../../stores/useWorkspaceSessionStore';
 import { WorkspaceConnectionFilterModal } from '../modals/WorkspaceConnectionFilterModal';
@@ -96,6 +98,7 @@ import {
   Power,
   PowerOff,
   BookOpen,
+  Lock,
 } from 'lucide-react';
 import {
   ConnectionConfig,
@@ -282,6 +285,19 @@ export const DatabaseExplorer: React.FC<DatabaseExplorerProps> = ({ onCollapse }
       openDdlModal: s.openDdlModal,
     }))
   );
+  const authUser = useAuthStore((s) => s.user);
+  const openPlanModal = useAuthStore((s) => s.openPlanModal);
+  const isProActive = isUserProActive(authUser);
+  const isDriverLocked = (driver?: string | null) => !isProActive && !isFreeDriver(driver);
+  const promptUpgradeForConnection = (conn?: ConnectionConfig | null) => {
+    const label =
+      conn?.driver?.toLowerCase() === 'vault'
+        ? 'Koda Vault'
+        : (conn?.driver || 'This database').toUpperCase();
+    openPlanModal(
+      `${label} requires Koda Pro. Upgrade to Pro to open and access this connection.`
+    );
+  };
 
   const [filterText, setFilterText] = useState('');
   const [loadingConnId, setLoadingConnId] = useState<string | null>(null);
@@ -1881,6 +1897,11 @@ export const DatabaseExplorer: React.FC<DatabaseExplorerProps> = ({ onCollapse }
   }, []);
 
   const handleExpandConnection = async (connId: string) => {
+    const targetConn = connections.find((c) => c.id === connId);
+    if (targetConn && isDriverLocked(targetConn.driver)) {
+      promptUpgradeForConnection(targetConn);
+      return;
+    }
     toggleNode(connId);
     if (!expandedNodes[connId]) {
       setLoadingConnId(connId);
@@ -2049,6 +2070,11 @@ export const DatabaseExplorer: React.FC<DatabaseExplorerProps> = ({ onCollapse }
 
   const handleRefreshConnection = async (connId: string, e?: React.MouseEvent) => {
     e?.stopPropagation();
+    const targetConn = connections.find((c) => c.id === connId);
+    if (targetConn && isDriverLocked(targetConn.driver)) {
+      promptUpgradeForConnection(targetConn);
+      return;
+    }
     setLoadingConnId(connId);
     try {
       await withConnTimeout(
@@ -3859,17 +3885,21 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
   };
 
   const renderConnectionNode = (c: ConnectionConfig, currentFolderId: string | null) => {
-    const isConnExpanded = !!expandedNodes[c.id];
+    const isLocked = isDriverLocked(c.driver);
+    const isConnExpanded = !isLocked && !!expandedNodes[c.id];
     const isConnLoading = loadingConnId === c.id;
     const connError = failedConnErrors[c.id];
     const isConnFailed = Boolean(connError);
     const isRedis = c.driver?.toLowerCase() === 'redis';
+    const isVault = c.driver?.toLowerCase() === 'vault';
     const redisDefaultDbs = Array.from({ length: 16 }, (_, i) => `db${i}`);
 
     let allKnownDbs = treeDatabases[c.id] || (c.databaseName ? [c.databaseName] : []);
     if (isRedis) {
       const filtered = allKnownDbs.filter((d) => d !== 'default' && d !== 'main');
       allKnownDbs = filtered.length > 0 ? filtered : redisDefaultDbs;
+    } else if (isVault) {
+      allKnownDbs = ['main'];
     }
     const totalDbsCount =
       allKnownDbs.length > 0
@@ -3895,7 +3925,9 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
     const isElasticsearch =
       c.driver?.toLowerCase() === 'elasticsearch' || c.driver?.toLowerCase() === 'es';
     const isQdrant = c.driver?.toLowerCase() === 'qdrant';
-    const connSubtitle = isSQLite
+    const connSubtitle = isVault
+      ? 'Internal Encrypted Vault'
+      : isSQLite
       ? (c.filePath || c.databaseName || 'SQLite File')
       : `${c.host || 'localhost'}${c.port ? `:${c.port}` : ''}${!isElasticsearch && !isQdrant && c.databaseName ? ` / ${c.databaseName}` : ''}`;
 
@@ -4004,14 +4036,16 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
           }`}
         >
           <div className="flex items-center gap-1.5 min-w-0 flex-1">
-            {isConnExpanded ? (
+            {isLocked ? (
+              <Lock className="h-3 w-3 text-amber-400 shrink-0" />
+            ) : isConnExpanded ? (
               <ChevronDown className="h-3.5 w-3.5 text-zinc-500 shrink-0" />
             ) : (
               <ChevronRight className="h-3.5 w-3.5 text-zinc-500 shrink-0" />
             )}
             <div className="relative shrink-0 flex items-center justify-center">
               <DbDriverIcon driver={c.driver} className="h-3.5 w-3.5" />
-              {isConnFailed && (
+              {isConnFailed && !isLocked && (
                 <span
                   className="absolute -bottom-1 -right-1 flex h-2.5 w-2.5 items-center justify-center rounded-full bg-[#14151a] ring-1 ring-red-500/80"
                   title={`Connection failed: ${connError}`}
@@ -4020,8 +4054,27 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                 </span>
               )}
             </div>
-            <span className={`truncate ${isConnFailed ? 'text-red-400 font-medium' : ''}`}>{c.name}</span>
-            {!isSQLite && !isElasticsearch && !isQdrant && (
+            <span className={`truncate ${isLocked ? 'text-zinc-400' : isConnFailed ? 'text-red-400 font-medium' : ''}`}>{c.name}</span>
+            {isLocked && (
+              <span
+                className="flex items-center gap-0.5 px-1 py-0.2 rounded bg-amber-500/15 border border-amber-500/30 text-[9px] font-bold text-amber-400 shrink-0"
+                title="Requires Koda Pro"
+              >
+                PRO
+              </span>
+            )}
+            {isVault && !isLocked && (() => {
+              const vaultObjs =
+                treeObjects[`${c.id}:main:main`] ||
+                (c.databaseName ? treeObjects[`${c.id}:${c.databaseName}:${c.databaseName}`] : undefined);
+              if (!vaultObjs) return null;
+              return (
+                <span className="text-[10px] font-mono text-zinc-500 shrink-0">
+                  ({vaultObjs.length})
+                </span>
+              );
+            })()}
+            {!isSQLite && !isVault && !isElasticsearch && !isQdrant && !isLocked && (
               <button
                 type="button"
                 onMouseEnter={(e) => {
@@ -4089,6 +4142,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
             {/* Users Node (Yellow with User icon, placed at the top) */}
             {c.driver?.toLowerCase() !== 'redis' &&
               c.driver?.toLowerCase() !== 'qdrant' &&
+              !isVault &&
               !isElasticsearch && (
               <div
                 onClick={() => {
@@ -4118,8 +4172,52 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
               </div>
             )}
 
-            {/* SQLite / Elasticsearch Direct Mode */}
-            {isSQLite ? (
+            {/* Vault Direct Mode (no `main` database node, direct table list) */}
+            {isVault ? (() => {
+              const dbName = 'main';
+              const schemaKey = `${c.id}:${dbName}:${dbName}`;
+              const altSchemaKey = c.databaseName ? `${c.id}:${c.databaseName}:${c.databaseName}` : '';
+              const rawObjs = treeObjects[schemaKey] || (altSchemaKey ? treeObjects[altSchemaKey] : []) || [];
+              const tables = rawObjs.filter((o) =>
+                !filterText ? true : o.name.toLowerCase().includes(filterText.toLowerCase())
+              );
+              return (
+                <div className="space-y-0.5">
+                  {tables.length === 0 ? (
+                    <button
+                      type="button"
+                      onClick={() => handleOpenCreateTable(c, dbName, dbName)}
+                      className="w-full text-left text-[11px] text-zinc-500 hover:text-emerald-300 italic py-1 px-2 rounded hover:bg-[#22242c] transition-colors cursor-pointer"
+                    >
+                      + New Vault Table
+                    </button>
+                  ) : (
+                    tables.map((obj) => (
+                      <div
+                        key={`${obj.type || 'table'}:${obj.name}`}
+                        onClick={() => {
+                          handleItemMouseLeave();
+                          handleTableClick(c.id, dbName, dbName, obj.name);
+                        }}
+                        onContextMenu={(e) => {
+                          handleItemMouseLeave();
+                          openContextMenu(e, 'table', {
+                            connection: c,
+                            database: dbName,
+                            schema: dbName,
+                            table: obj,
+                          });
+                        }}
+                        className="flex items-center gap-1.5 px-2 py-1 rounded text-[11px] text-zinc-300 hover:bg-[#22242c] hover:text-white cursor-pointer transition-colors"
+                      >
+                        <Table className="h-3 w-3 shrink-0 text-emerald-400" />
+                        <span className="truncate flex-1">{obj.name}</span>
+                      </div>
+                    ))
+                  )}
+                </div>
+              );
+            })() : isSQLite ? (
               (() => {
                 const sqliteDbs =
                   treeDatabases[c.id] && treeDatabases[c.id].length > 0 ? treeDatabases[c.id] : ['main'];
@@ -4513,7 +4611,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                 databases.map((dbName) => {
                   const filterLower = filterText.toLowerCase().trim();
                   const dbCaps = getDriverCapabilities(c.driver, serverInfoByConnId[c.id]);
-                  const isRedis = dbCaps.category === 'keyvalue';
+                  const isRedis = c.driver?.toLowerCase() === 'redis';
                   const targetSchema = dbCaps.hasSeparateSchemas ? getDefaultSchema(c.driver, dbName) : dbName;
                   const schemaKey = `${c.id}:${dbName}:${targetSchema}`;
                   const allObjects = treeObjects[schemaKey] || [];
@@ -7088,6 +7186,19 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                     <span>New Index...</span>
                   </button>
                 )
+              ) : contextMenu.connection.driver === 'vault' ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const conn = contextMenu.connection!;
+                    closeContextMenu();
+                    handleOpenCreateTable(conn, 'main', 'main');
+                  }}
+                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-emerald-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group font-medium"
+                >
+                  <Plus className="h-3.5 w-3.5 text-emerald-400 group-hover:text-white" />
+                  <span>New Vault Table...</span>
+                </button>
               ) : contextMenu.connection.driver !== 'oracle' ? (
                 <button
                   type="button"
@@ -7157,6 +7268,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
               </button>
 
               {contextMenu.connection.driver !== 'sqlite' &&
+                contextMenu.connection.driver !== 'vault' &&
                 contextMenu.connection.driver !== 'qdrant' &&
                 contextMenu.connection.driver !== 'elasticsearch' && (
                 <button
@@ -7174,6 +7286,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
               )}
 
               {contextMenu.connection.driver !== 'sqlite' &&
+                contextMenu.connection.driver !== 'vault' &&
                 contextMenu.connection.driver !== 'qdrant' &&
                 contextMenu.connection.driver !== 'elasticsearch' && (
                 <button
@@ -7191,6 +7304,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
               )}
 
               {contextMenu.connection.driver !== 'sqlite' &&
+                contextMenu.connection.driver !== 'vault' &&
                 contextMenu.connection.driver !== 'qdrant' &&
                 contextMenu.connection.driver !== 'elasticsearch' && (
                 <button
@@ -8118,7 +8232,94 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
           {/* Table / Object Menu Items */}
           {contextMenu.type === 'table' && contextMenu.connection && contextMenu.table && (
             <>
-              {contextMenu.table.type === 'routine' ? (
+              {contextMenu.connection.driver === 'vault' ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const conn = contextMenu.connection!;
+                      const tbl = contextMenu.table!.name;
+                      closeContextMenu();
+                      handleTableClick(conn.id, 'main', 'main', tbl);
+                    }}
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-emerald-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                  >
+                    <Table className="h-3.5 w-3.5 text-emerald-400 group-hover:text-white" />
+                    <span>Open Table</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const conn = contextMenu.connection!;
+                      const tbl = contextMenu.table!.name;
+                      closeContextMenu();
+                      handleRefreshTable(conn.id, 'main', 'main', tbl);
+                    }}
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                  >
+                    <RefreshCw className="h-3.5 w-3.5 text-zinc-400 group-hover:text-white" />
+                    <span>Refresh Table</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const tbl = contextMenu.table!.name;
+                      closeContextMenu();
+                      handleCopyText(tbl);
+                    }}
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                  >
+                    <Copy className="h-3.5 w-3.5 text-zinc-400 group-hover:text-white" />
+                    <span>Copy Table Name</span>
+                  </button>
+                  {!contextMenu.connection.isReadOnly && (
+                    <>
+                      <div className="my-1 border-t border-[#272932]" />
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const conn = contextMenu.connection!;
+                          const tbl = contextMenu.table!.name;
+                          closeContextMenu();
+                          const ok = await confirmDialog({
+                            title: 'Drop Vault Table?',
+                            message: `Are you sure you want to permanently delete "${tbl}" and all encrypted keys inside it?`,
+                            confirmLabel: 'Drop Table',
+                            cancelLabel: 'Cancel',
+                            isDanger: true,
+                          });
+                          if (!ok) return;
+                          try {
+                            const escaped = tbl.replace(/"/g, '""');
+                            const res = await QueryService.ExecuteQuery({
+                              executionId: `vault-drop-${Date.now()}`,
+                              connectionId: conn.id,
+                              database: 'main',
+                              schema: 'main',
+                              sql: `DROP TABLE "${escaped}"`,
+                              limit: 0,
+                              offset: 0,
+                              skipHistory: true,
+                            });
+                            if (res?.error) {
+                              alertError(res.error);
+                              return;
+                            }
+                            alertSuccess(`Vault table "${tbl}" dropped`);
+                            handleRefreshConnection(conn.id);
+                          } catch (err: any) {
+                            alertError(err?.message || String(err));
+                          }
+                        }}
+                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-rose-600 hover:text-white text-rose-400 transition-colors text-left cursor-pointer group"
+                      >
+                        <Trash2 className="h-3.5 w-3.5 text-rose-400 group-hover:text-white" />
+                        <span>Drop Table...</span>
+                      </button>
+                    </>
+                  )}
+                </>
+              ) : contextMenu.table.type === 'routine' ? (
                 <>
                   <button
                     type="button"

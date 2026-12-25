@@ -32,6 +32,7 @@ import (
 	"github.com/kodahq-cloud/db/internal/driver/qdrant"
 	redisdriver "github.com/kodahq-cloud/db/internal/driver/redis"
 	"github.com/kodahq-cloud/db/internal/driver/sqlite"
+	"github.com/kodahq-cloud/db/internal/driver/vault"
 	"github.com/kodahq-cloud/db/internal/store"
 	"github.com/kodahq-cloud/db/internal/tunnel"
 
@@ -55,6 +56,14 @@ type SessionManager struct {
 	store    *store.LocalStore
 	mu       sync.RWMutex
 	sessions map[string]*Session
+	onChange func()
+}
+
+// SetOnChange registers a callback invoked when internal store-backed drivers (e.g. vault) mutate data.
+func (m *SessionManager) SetOnChange(fn func()) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.onChange = fn
 }
 
 func NewSessionManager(s *store.LocalStore) *SessionManager {
@@ -249,6 +258,16 @@ func (m *SessionManager) connect(ctx context.Context, cfg store.ConnectionConfig
 
 func (m *SessionManager) createDriver(cfg store.ConnectionConfig, host string, port int) (driver.DatabaseDriver, error) {
 	switch cfg.Driver {
+	case "vault":
+		connID := cfg.ID
+		if strings.TrimSpace(connID) == "" {
+			connID = "__vault_test__"
+		}
+		return vault.NewVaultDriver(m.store, connID, cfg.DatabaseName, cfg.IsReadOnly, func() {
+			if m.onChange != nil {
+				m.onChange()
+			}
+		})
 	case "sqlite":
 		targetPath := cfg.FilePath
 		if targetPath == "" {
@@ -524,8 +543,12 @@ func isSQLiteDriver(driverName string) bool {
 	}
 }
 
+func isVaultDriver(driverName string) bool {
+	return strings.EqualFold(strings.TrimSpace(driverName), "vault")
+}
+
 func shouldUseSSHTunnel(cfg store.ConnectionConfig) bool {
-	return cfg.SSHEnabled && !isSQLiteDriver(cfg.Driver)
+	return cfg.SSHEnabled && !isSQLiteDriver(cfg.Driver) && !isVaultDriver(cfg.Driver)
 }
 
 func openSSHTunnelIfEnabled(cfg store.ConnectionConfig) (*tunnel.Tunnel, string, int, error) {

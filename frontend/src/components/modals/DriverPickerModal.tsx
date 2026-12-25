@@ -4,7 +4,7 @@ import { DbDriverIcon } from '../common/DbDriverIcon';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { isFreeDriver, isUserProActive } from '../../utils/plan';
 
-export type DriverType = 'sqlite' | 'postgres' | 'mysql' | 'mariadb' | 'redis' | 'mssql' | 'mongodb' | 'clickhouse' | 'oracle' | 'qdrant' | 'elasticsearch';
+export type DriverType = 'sqlite' | 'postgres' | 'mysql' | 'mariadb' | 'redis' | 'vault' | 'mssql' | 'mongodb' | 'clickhouse' | 'oracle' | 'qdrant' | 'elasticsearch';
 
 export type DriverCategory =
   | 'Relational'
@@ -103,6 +103,14 @@ export const DRIVER_OPTIONS: DriverOption[] = [
     tag: 'Key-Value',
     group: 'NoSQL & Search Engines',
     description: 'Ultra-fast in-memory data store and cache',
+  },
+  {
+    id: 'vault',
+    name: 'Koda Vault',
+    category: 'Key-Value',
+    tag: 'Key-Value',
+    group: 'NoSQL & Search Engines',
+    description: 'Internal encrypted key-value store (AES-256-GCM, E2E synced)',
   },
   {
     id: 'qdrant',

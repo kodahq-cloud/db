@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"fmt"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -20,6 +21,7 @@ const (
 type LocalStore struct {
 	db                 *sql.DB
 	historyInsertCount atomic.Int64
+	vaultMu            sync.Mutex
 }
 
 func NewLocalStore() (*LocalStore, error) {
@@ -112,6 +114,7 @@ func (s *LocalStore) configureAndClean() error {
 	_, _ = s.db.Exec(`ALTER TABLE connections ADD COLUMN env_type TEXT NOT NULL DEFAULT 'local';`)
 	_, _ = s.db.Exec(`ALTER TABLE workspaces ADD COLUMN connection_ids_json TEXT NOT NULL DEFAULT '';`)
 	_, _ = s.db.Exec(`ALTER TABLE connections ADD COLUMN protocol TEXT NOT NULL DEFAULT '';`)
+	_, _ = s.db.Exec(`ALTER TABLE vault_entries ADD COLUMN sort_order INTEGER NOT NULL DEFAULT 0;`)
 
 	// Clean up duplicate schema_cache rows where empty or artificial schemas were stored
 	_, _ = s.db.Exec(`DELETE FROM schema_cache

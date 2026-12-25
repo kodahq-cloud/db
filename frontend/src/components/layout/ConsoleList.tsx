@@ -276,6 +276,8 @@ export const ConsoleList: React.FC<ConsoleListProps> = ({ onRename, hideHeader =
       starter = `-- Elasticsearch Query Console\n-- Run REST commands (GET /_cat/indices, POST /index/_search) or SQL (SELECT * FROM "index" LIMIT 50)\n-- ${isMac ? 'Cmd' : 'Ctrl'}+Enter to execute\n\nGET /_cat/indices?format=json\n`;
     } else if (caps.category === 'vector') {
       starter = `-- Qdrant Query Console\n-- Run pseudo-SQL (SELECT * FROM collection LIMIT 50, SHOW COLLECTIONS) or REST API commands\n-- ${isMac ? 'Cmd' : 'Ctrl'}+Enter to execute\n\nSHOW COLLECTIONS;\n`;
+    } else if (conn.driver?.toLowerCase() === 'vault') {
+      starter = `-- Koda Vault Console (AES-256-GCM encrypted key-value)\n-- Commands: CREATE TABLE <table>, DROP TABLE <table>, SHOW TABLES\n--           SET <table> <key> <value>, GET <table> <key>, DEL <table> <key> [...]\n--           RENAME <table> <oldKey> <newKey>, KEYS [table], SELECT * FROM <table>\n-- ${isMac ? 'Cmd' : 'Ctrl'}+Enter to execute\n\nSHOW TABLES;\n`;
     } else if (caps.category === 'keyvalue') {
       starter = `-- Redis Query Console for ${targetDb}\n-- Type Redis commands directly (e.g. SCAN 0 MATCH user:* COUNT 100, GET key, HGETALL key)\n-- ${isMac ? 'Cmd' : 'Ctrl'}+Enter to execute\n\nSCAN 0 MATCH * COUNT 100\n`;
     } else if (caps.category === 'document') {

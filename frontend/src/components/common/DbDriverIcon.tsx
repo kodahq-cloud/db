@@ -194,6 +194,27 @@ export const DbDriverIcon: React.FC<DbDriverIconProps> = ({
     );
   }
 
+  // Koda Vault (Internal Encrypted Key-Value Store)
+  if (norm === 'vault') {
+    return (
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke={color || '#10B981'}
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className={className}
+        xmlns="http://www.w3.org/2000/svg"
+        aria-label="Vault"
+      >
+        <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+        <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+        <circle cx="12" cy="16.5" r="1.2" fill={color || '#10B981'} stroke="none" />
+      </svg>
+    );
+  }
+
   // Fallback / Generic Database
   return <Database className={`${className} ${color ? '' : 'text-zinc-400'}`} style={color ? { color } : undefined} />;
 };

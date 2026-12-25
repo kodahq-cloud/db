@@ -47,6 +47,7 @@ export const PlanUpgradeModal: React.FC = () => {
   const [copiedVA, setCopiedVA] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [planTab, setPlanTab] = useState<'free' | 'pro' | 'all'>('pro');
 
   const paidPlans = useMemo(
     () => plans.filter((p) => p.type?.toLowerCase() !== 'free' && (p.pricings?.length ?? 0) > 0),
@@ -479,20 +480,111 @@ export const PlanUpgradeModal: React.FC = () => {
               <div className="flex flex-col md:flex-row gap-5 items-start">
                 <div className="flex-1 min-w-0 w-full space-y-4">
                   {(() => {
+                    const freePlan = plans.find((p) => p.type?.toLowerCase() === 'free') || null;
                     const flattenedOptions = paidPlans.flatMap((plan) => {
                       const planProducts =
                         plan.products && plan.products.length > 0
                           ? plan.products
                           : [plan.product || 'db'];
-                      return (plan.pricings || []).map((pr) => ({ plan, planProducts, pr }));
+                      const isAllProducts =
+                        planProducts.length > 1 ||
+                        plan.name?.toLowerCase().includes('all product') ||
+                        plan.type?.toLowerCase() === 'bundle';
+                      return (plan.pricings || []).map((pr) => ({ plan, planProducts, isAllProducts, pr }));
                     });
+                    const proOptions = flattenedOptions.filter((o) => !o.isAllProducts);
+                    const allOptions = flattenedOptions.filter((o) => o.isAllProducts);
+                    const effectiveTab: 'free' | 'pro' | 'all' = planTab;
+                    const visibleOptions = effectiveTab === 'all' ? allOptions : proOptions;
+
+                    const handleSelectTab = (tab: 'free' | 'pro' | 'all') => {
+                      setPlanTab(tab);
+                      if (tab === 'free') return;
+                      const nextList = tab === 'all' ? allOptions : proOptions;
+                      if (nextList.length > 0 && !nextList.some((o) => o.pr.id === selectedPricing?.id)) {
+                        setSelectedPricing(nextList[0].pr);
+                      }
+                    };
+
                     return (
-                      <div
-                        className={`grid grid-cols-1 ${
-                          flattenedOptions.length >= 3 ? 'md:grid-cols-3' : 'md:grid-cols-2'
-                        } gap-3`}
-                      >
-                        {flattenedOptions.map(({ plan, planProducts, pr }) => {
+                      <div className="space-y-3">
+                        <div className="inline-flex rounded-xl border border-[#242E42] bg-[#0A0F1D] p-1 gap-1">
+                          <button
+                            type="button"
+                            onClick={() => handleSelectTab('free')}
+                            className={`px-4 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                              effectiveTab === 'free'
+                                ? 'bg-zinc-700/60 text-white border border-zinc-500/50'
+                                : 'text-zinc-400 hover:text-zinc-200 border border-transparent'
+                            }`}
+                          >
+                            Free
+                          </button>
+                          {proOptions.length > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => handleSelectTab('pro')}
+                              className={`px-4 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                                effectiveTab === 'pro'
+                                  ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                                  : 'text-zinc-400 hover:text-zinc-200 border border-transparent'
+                              }`}
+                            >
+                              Pro
+                            </button>
+                          )}
+                          {allOptions.length > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => handleSelectTab('all')}
+                              className={`px-4 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
+                                effectiveTab === 'all'
+                                  ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                                  : 'text-zinc-400 hover:text-zinc-200 border border-transparent'
+                              }`}
+                            >
+                              <span>All Products</span>
+                            </button>
+                          )}
+                        </div>
+                        {effectiveTab === 'free' ? (
+                          <div className="p-5 rounded-2xl border border-[#242E42] bg-[#0A0F1D] space-y-4">
+                            <div className="flex items-start justify-between gap-2">
+                              <div>
+                                <div className="text-sm font-bold text-white">{freePlan?.name || 'Free'}</div>
+                                <div className="text-[11px] text-zinc-400 mt-0.5">Personal local workspace</div>
+                              </div>
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-zinc-800 text-zinc-300 border border-zinc-700">
+                                FREE
+                              </span>
+                            </div>
+                            <div className="text-2xl font-bold font-mono text-white">Rp 0</div>
+                            <ul className="space-y-1.5 text-xs text-zinc-300">
+                              {(freePlan?.features && freePlan.features.length > 0
+                                ? freePlan.features
+                                : [
+                                    'MySQL, MariaDB, SQLite connections',
+                                    'Up to 3 open tabs',
+                                    'Local storage with AES-256-GCM Vault',
+                                  ]
+                              ).map((feat) => (
+                                <li key={feat} className="flex items-start gap-2">
+                                  <Check className="h-3.5 w-3.5 text-emerald-400 shrink-0 mt-0.5" />
+                                  <span>{feat}</span>
+                                </li>
+                              ))}
+                            </ul>
+                            <button
+                              type="button"
+                              onClick={closePlanModal}
+                              className="w-full py-2.5 rounded-xl text-xs font-semibold border border-zinc-600 bg-zinc-800/80 hover:bg-zinc-700 text-white transition-colors cursor-pointer"
+                            >
+                              Continue with Free
+                            </button>
+                          </div>
+                        ) : (
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        {visibleOptions.map(({ plan, planProducts, pr }) => {
                           const active = selectedPricing?.id === pr.id;
                           const isYearly = pr.billing_period === 'yearly';
                           const origPrice = Number(pr.original_price_per_seat || 0);
@@ -602,12 +694,14 @@ export const PlanUpgradeModal: React.FC = () => {
                             </button>
                           );
                         })}
+                        </div>
+                        )}
                       </div>
                     );
                   })()}
 
                   {/* Categorized Payment Methods List (QRIS only when amount < 100,000) */}
-                {selectedAmount > 0 && (
+                {planTab !== 'free' && selectedAmount > 0 && (
                   <div className="space-y-3 pt-2 border-t border-[#242E42]">
                     <div className="flex items-center justify-between gap-2">
                       <label className="block text-xs font-semibold text-white">

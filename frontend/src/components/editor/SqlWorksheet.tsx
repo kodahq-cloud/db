@@ -6,6 +6,7 @@ import {
   Play,
   Square,
   Database,
+  Table,
   ChevronDown,
   Check,
   AlignLeft,
@@ -684,6 +685,36 @@ export const SqlWorksheet: React.FC<SqlWorksheetProps> = ({
   } | null>(null);
 
   const [isExplainOpen, setIsExplainOpen] = useState(false);
+  const [vaultTables, setVaultTables] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (connection?.driver?.toLowerCase() !== 'vault') {
+      setVaultTables([]);
+      return;
+    }
+    let cancelled = false;
+    QueryService.ExecuteQuery({
+      executionId: `vault-tables-${Date.now()}`,
+      connectionId: connection.id,
+      database: 'main',
+      schema: 'main',
+      sql: 'SHOW TABLES',
+      limit: 0,
+      offset: 0,
+      skipHistory: true,
+    })
+      .then((res) => {
+        if (cancelled || res?.error) return;
+        const names = (res?.rows || [])
+          .map((r: any[] | null) => String(r?.[0] ?? '').trim())
+          .filter(Boolean);
+        setVaultTables(names);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [connection?.id, connection?.driver, isDbOpen]);
   const explainDropdownRef = useRef<HTMLDivElement>(null);
   const [isSyntaxHelpOpen, setIsSyntaxHelpOpen] = useState(false);
   const syntaxHelpRef = useRef<HTMLDivElement>(null);
@@ -2093,8 +2124,8 @@ export const SqlWorksheet: React.FC<SqlWorksheetProps> = ({
             </button>
           )}
 
-          {/* Explain Split Button (hidden for Qdrant & Elasticsearch) */}
-          {connection?.driver !== 'qdrant' && connection?.driver !== 'elasticsearch' && (
+          {/* Explain Split Button (hidden for Qdrant, Elasticsearch & Vault) */}
+          {connection?.driver !== 'qdrant' && connection?.driver !== 'elasticsearch' && connection?.driver !== 'vault' && (
           <div className="relative" ref={explainDropdownRef}>
             <div className="flex items-center rounded bg-[#22242c] border border-[#272932]">
               <button
@@ -2375,7 +2406,74 @@ export const SqlWorksheet: React.FC<SqlWorksheetProps> = ({
             </span>
           </div>
 
-          {connection?.driver !== 'qdrant' && connection?.driver !== 'elasticsearch' && (
+          {connection?.driver === 'vault' && (() => {
+            const storeObjs =
+              useConnectionStore.getState().treeObjects[`${connection.id}:main:main`] ||
+              (connection.databaseName
+                ? useConnectionStore.getState().treeObjects[`${connection.id}:${connection.databaseName}:${connection.databaseName}`]
+                : []) ||
+              [];
+            const tableNames =
+              vaultTables.length > 0 ? vaultTables : storeObjs.map((o) => o.name);
+            const activeVaultTable = schema && schema !== 'main' ? schema : '';
+            return (
+              <>
+                <span className="text-zinc-600 font-mono">/</span>
+                <div className="relative" ref={dbDropdownRef}>
+                  <button
+                    type="button"
+                    onClick={() => setIsDbOpen(!isDbOpen)}
+                    className="flex items-center gap-2 px-2.5 py-1 rounded bg-[#22242c] hover:bg-[#2b2e3b] border border-[#3b3e4f] text-emerald-300 font-mono text-xs font-semibold transition-colors cursor-pointer shadow-xs"
+                    title={activeVaultTable ? `Table: ${activeVaultTable} (Click to switch table)` : 'Select Vault Table'}
+                  >
+                    <Table className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+                    <span className="truncate max-w-[160px]">{activeVaultTable || 'Select Table'}</span>
+                    <ChevronDown
+                      className={`h-3 w-3 text-zinc-400 shrink-0 transition-transform duration-150 ${
+                        isDbOpen ? 'rotate-180' : ''
+                      }`}
+                    />
+                  </button>
+
+                  {isDbOpen && (
+                    <div className="absolute top-full left-0 mt-1 min-w-[200px] max-w-[300px] max-h-64 overflow-auto rounded-md border border-[#3b3e4f] bg-[#191a20] shadow-2xl p-1 z-50">
+                      <div className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-zinc-400 border-b border-[#272932] mb-1 flex items-center justify-between">
+                        <span>Vault Tables</span>
+                        <span className="font-mono text-zinc-500">{tableNames.length}</span>
+                      </div>
+                      {tableNames.length === 0 ? (
+                        <div className="px-2.5 py-2 text-[11px] text-zinc-500 italic">No vault tables found</div>
+                      ) : (
+                        tableNames.map((name) => {
+                          const isSelected = name === activeVaultTable;
+                          return (
+                            <div
+                              key={name}
+                              onClick={() => {
+                                onSchemaChange?.(name);
+                                setIsDbOpen(false);
+                              }}
+                              title={name}
+                              className={`flex items-center justify-between px-2.5 py-1.5 rounded cursor-pointer font-mono text-xs transition-colors ${
+                                isSelected
+                                  ? 'bg-emerald-600 text-white font-bold'
+                                  : 'text-zinc-200 hover:bg-[#2c303c] hover:text-white'
+                              }`}
+                            >
+                              <span className="truncate">{name}</span>
+                              {isSelected && <Check className="h-3.5 w-3.5 text-white shrink-0 ml-2" />}
+                            </div>
+                          );
+                        })
+                      )}
+                    </div>
+                  )}
+                </div>
+              </>
+            );
+          })()}
+
+          {connection?.driver !== 'qdrant' && connection?.driver !== 'elasticsearch' && connection?.driver !== 'vault' && (
             <>
               <span className="text-zinc-600 font-mono">/</span>
 
@@ -2481,10 +2579,13 @@ export const SqlWorksheet: React.FC<SqlWorksheetProps> = ({
               const drv = (connection?.driver || 'sql').toLowerCase();
               const isMongo = drv === 'mongodb';
               const isRedis = drv === 'redis';
+              const isVault = drv === 'vault';
               const isQdrant = drv === 'qdrant';
               const isElasticsearch = drv === 'elasticsearch' || drv === 'es';
 
-              const title = isMongo
+              const title = isVault
+                ? 'Koda Vault Command Cheat-Sheet'
+                : isMongo
                 ? 'MongoDB Query Cheat-Sheet'
                 : isRedis
                 ? 'Redis Command Cheat-Sheet'
@@ -2494,7 +2595,9 @@ export const SqlWorksheet: React.FC<SqlWorksheetProps> = ({
                 ? 'Elasticsearch Query & REST Cheat-Sheet'
                 : 'SQL Worksheet Tips & Syntax';
 
-              const subtitle = isMongo
+              const subtitle = isVault
+                ? 'Click a Vault command example to insert (all values encrypted)'
+                : isMongo
                 ? 'Click an example to insert it into the console'
                 : isRedis
                 ? 'Click a Redis CLI or pseudo-SQL example to insert'
@@ -2504,7 +2607,17 @@ export const SqlWorksheet: React.FC<SqlWorksheetProps> = ({
                 ? 'Click a Kibana REST command or SQL query to insert'
                 : 'Dynamic parameters (:param, $1, ?), FK joins & formatting';
 
-              const examples = isMongo
+              const examples = isVault
+                ? [
+                    { label: 'Create Table', code: 'CREATE TABLE IF NOT EXISTS secrets;' },
+                    { label: 'Show Tables', code: 'SHOW TABLES;' },
+                    { label: 'Set Encrypted Key', code: 'SET secrets api_key "my_secret_value";' },
+                    { label: 'Get Decrypted Key', code: 'GET secrets api_key;' },
+                    { label: 'Rename Key', code: 'RENAME secrets api_key new_api_key;' },
+                    { label: 'Delete Key', code: 'DEL secrets api_key;' },
+                    { label: 'Browse Table', code: 'SELECT * FROM secrets;' },
+                  ]
+                : isMongo
                 ? [
                     { label: 'Find Documents', code: 'db.collection.find({"key": "value"});' },
                     { label: 'Count Documents', code: 'db.collection.countDocuments({});' },
@@ -2617,13 +2730,15 @@ export const SqlWorksheet: React.FC<SqlWorksheetProps> = ({
                         setIsSyntaxHelpOpen(false);
                         useWorkbenchStore
                           .getState()
-                          .openHelpModal(isMongo || isRedis ? 'databases' : 'editor');
+                          .openHelpModal(isVault ? 'vault' : isMongo || isRedis ? 'databases' : 'editor');
                       }}
                       className="w-full flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-md bg-blue-600/15 hover:bg-blue-600/25 border border-blue-500/30 text-blue-300 text-[11px] font-medium transition-colors cursor-pointer"
                     >
                       <BookOpen className="h-3.5 w-3.5" />
                       <span>
-                        {isMongo
+                        {isVault
+                          ? 'Open Full Koda Vault Guide'
+                          : isMongo
                           ? 'Open Full MongoDB Guide'
                           : isRedis
                           ? 'Open Full Redis Guide'

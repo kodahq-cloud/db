@@ -1126,6 +1126,39 @@ func (s *AuthService) PushConfig() error {
 		})
 	}
 
+	// Dedicated per-entity E2E encrypted vault sync (db.vault_tables & db.vault_entries).
+	if vaultTables, vtErr := s.store.ListAllVaultTablesForSync(ctx); vtErr == nil {
+		for _, vt := range vaultTables {
+			enc, err := encryptSyncJSON(vt, pubKey)
+			if err != nil {
+				return err
+			}
+			req.VaultTables = append(req.VaultTables, &kodadbv1.SyncVaultTable{
+				Id:               vt.ID,
+				ConnectionId:     vt.ConnectionID,
+				EncryptedPayload: enc,
+				CreatedAt:        formatTimeRFC3339(vt.CreatedAt),
+				UpdatedAt:        formatTimeRFC3339(vt.UpdatedAt),
+			})
+		}
+	}
+	if vaultEntries, veErr := s.store.ListAllVaultEntriesForSync(ctx); veErr == nil {
+		for _, ve := range vaultEntries {
+			enc, err := encryptSyncJSON(ve, pubKey)
+			if err != nil {
+				return err
+			}
+			req.VaultEntries = append(req.VaultEntries, &kodadbv1.SyncVaultEntry{
+				Id:               ve.ID,
+				ConnectionId:     ve.ConnectionID,
+				TableId:          ve.TableID,
+				EncryptedPayload: enc,
+				CreatedAt:        formatTimeRFC3339(ve.CreatedAt),
+				UpdatedAt:        formatTimeRFC3339(ve.UpdatedAt),
+			})
+		}
+	}
+
 	rpcCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
 	res, err := s.client.PushDBSync(rpcCtx, token, req)
@@ -1310,6 +1343,51 @@ func (s *AuthService) PullConfig() error {
 				continue
 			}
 			_ = s.store.SaveSetting(key, st.Value)
+		}
+	}
+
+	for _, item := range res.GetVaultTables() {
+		if item.GetDeletedAt() != "" {
+			_ = s.store.DeleteVaultTableByID(ctx, item.GetId())
+			continue
+		}
+		if strings.TrimSpace(item.GetEncryptedPayload()) == "" {
+			continue
+		}
+		plain, decErr := security.DecryptHybridPayload(item.GetEncryptedPayload(), privKey)
+		if decErr != nil {
+			continue
+		}
+		var vt store.VaultTable
+		if json.Unmarshal(plain, &vt) == nil {
+			if vt.ID == "" {
+				vt.ID = item.GetId()
+			}
+			if vt.ConnectionID == "" {
+				vt.ConnectionID = item.GetConnectionId()
+			}
+			_ = s.store.UpsertVaultTableFromSync(ctx, vt)
+		}
+	}
+
+	for _, item := range res.GetVaultEntries() {
+		if item.GetDeletedAt() != "" {
+			_ = s.store.DeleteVaultEntryByID(ctx, item.GetId())
+			continue
+		}
+		if strings.TrimSpace(item.GetEncryptedPayload()) == "" {
+			continue
+		}
+		plain, decErr := security.DecryptHybridPayload(item.GetEncryptedPayload(), privKey)
+		if decErr != nil {
+			continue
+		}
+		var ve store.VaultEntry
+		if json.Unmarshal(plain, &ve) == nil && ve.ConnectionID != "" && ve.Key != "" {
+			if ve.ID == "" {
+				ve.ID = item.GetId()
+			}
+			_ = s.store.SetVaultEntry(ctx, ve)
 		}
 	}
 

@@ -317,6 +317,14 @@ export const ConnectionDialog: React.FC = () => {
       }
       setDatabaseName('default');
       setSslMode('disable');
+    } else if (d === 'vault') {
+      setHost('');
+      setPort(0);
+      setUsername('');
+      setPassword('');
+      setDatabaseName('main');
+      setSslMode('disable');
+      setSshEnabled(false);
     }
   };
 
@@ -442,17 +450,17 @@ export const ConnectionDialog: React.FC = () => {
         envType === 'dev' ? '#10b981' : envType === 'prod' ? '#ef4444' : colorTag,
       isReadOnly,
       txMode,
-      host,
-      port: Number(port),
-      username,
-      password,
-      databaseName,
+      host: driver === 'vault' ? '' : host,
+      port: driver === 'vault' ? 0 : Number(port),
+      username: driver === 'vault' ? '' : username,
+      password: driver === 'vault' ? '' : password,
+      databaseName: driver === 'vault' ? 'main' : databaseName,
       filePath,
-      sslMode,
+      sslMode: driver === 'vault' ? 'disable' : sslMode,
       sslCaPath,
       sslCertPath,
       sslKeyPath,
-      sshEnabled,
+      sshEnabled: driver === 'vault' ? false : sshEnabled,
       sshHost,
       sshPort: Number(sshPort),
       sshUser,
@@ -656,7 +664,7 @@ export const ConnectionDialog: React.FC = () => {
             <span>General</span>
           </button>
 
-          {driver !== 'sqlite' && (
+          {driver !== 'sqlite' && driver !== 'vault' && (
             <>
               <button
                 type="button"
@@ -831,7 +839,15 @@ export const ConnectionDialog: React.FC = () => {
               </div>
 
               {/* Specific Inputs based on Driver */}
-              {driver === 'sqlite' ? (
+              {driver === 'vault' ? (
+                <div className="rounded-lg border border-emerald-500/25 bg-emerald-500/10 p-3 text-[11px] text-emerald-200 space-y-1">
+                  <div className="font-semibold text-emerald-300">Internal Encrypted Key-Value Database</div>
+                  <p className="text-emerald-100/80 leading-relaxed">
+                    Stored inside Koda DB&apos;s local SQLite database with <span className="font-mono">AES-256-GCM</span> encryption at rest.
+                    Create tables and store encrypted key-value pairs with simple <span className="font-mono">SET</span> / <span className="font-mono">GET</span> commands or the DataGrid, with E2E encrypted cloud sync.
+                  </p>
+                </div>
+              ) : driver === 'sqlite' ? (
                 <div>
                   <label className="block text-[11px] text-zinc-400 mb-1">Database File Path</label>
                   <div className="flex items-center gap-2">

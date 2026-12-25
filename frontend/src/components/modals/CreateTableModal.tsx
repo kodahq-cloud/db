@@ -51,6 +51,7 @@ import { alertSuccess, alertError, alertWarning } from '../../stores/useAlertSto
 import { useWorkbenchStore } from '../../stores/useWorkbenchStore';
 import { useConnectionStore } from '../../stores/useConnectionStore';
 import { QdrantCreateCollectionModal } from './QdrantCreateCollectionModal';
+import { VaultCreateTableModal } from './VaultCreateTableModal';
 import { QdrantCollectionModal } from './QdrantCollectionModal';
 import { ElasticsearchCreateIndexModal } from './ElasticsearchCreateIndexModal';
 import { ElasticsearchIndexModal } from './ElasticsearchIndexModal';
@@ -4054,6 +4055,18 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
   }, [connection, database, targetSchema, isOpen]);
 
   if (!isOpen) return null;
+
+  if (driver === 'vault' && !isEditMode) {
+    return (
+      <VaultCreateTableModal
+        isOpen={isOpen}
+        onClose={onClose}
+        connection={connection}
+        database={database}
+        onTableCreated={onTableCreated}
+      />
+    );
+  }
 
   if (driver === 'qdrant' && !isEditMode) {
     return (

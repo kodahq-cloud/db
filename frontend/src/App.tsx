@@ -34,6 +34,9 @@ const SqlWorksheet = lazy(() =>
 const DataGrid = lazy(() =>
   import('./components/grid/DataGrid').then((m) => ({ default: m.DataGrid }))
 );
+const VaultTableView = lazy(() =>
+  import('./components/grid/VaultTableView').then((m) => ({ default: m.VaultTableView }))
+);
 const ConnectionDialog = lazy(() =>
   import('./components/modals/ConnectionDialog').then((m) => ({ default: m.ConnectionDialog }))
 );
@@ -3307,6 +3310,15 @@ export function App() {
               );
             })() : activeTab?.type === 'table_data' ? (() => {
               const tableConn = connections.find((c) => c.id === activeTab.connectionId);
+              if (tableConn?.driver?.toLowerCase() === 'vault') {
+                return (
+                  <VaultTableView
+                    connection={tableConn}
+                    tableName={activeTab.table || ''}
+                    database={activeTab.database || 'main'}
+                  />
+                );
+              }
               const tableEnv = resolveConnectionEnv(tableConn);
               const tableHeaderBgClass =
                 tableEnv === 'prod'

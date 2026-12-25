@@ -31,7 +31,7 @@ func TestConnectionService_FreeVsProDriverRestrictions(t *testing.T) {
 		}
 	}
 
-	proDrivers := []string{"postgres", "mssql", "oracle", "clickhouse", "mongodb", "redis", "qdrant", "elasticsearch"}
+	proDrivers := []string{"postgres", "mssql", "oracle", "clickhouse", "mongodb", "redis", "vault", "qdrant", "elasticsearch"}
 	for _, drv := range proDrivers {
 		if err := svc.ensureDriverAllowed(drv); err == nil {
 			t.Errorf("expected pro driver %q to be blocked on free tier", drv)

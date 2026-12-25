@@ -110,13 +110,13 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/go/bin/wails3
-          key: wails3-v3.1.0-${{ runner.os }}-${{ runner.arch }}
+          key: wails3-v3.2.0-${{ runner.os }}-${{ runner.arch }}
 
       - name: Install Wails v3 CLI
         run: |
           if [ "${{ steps.wails-cache.outputs.cache-hit }}" != "true" ]; then
             for i in 1 2 3; do
-              if CGO_ENABLED=0 go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0; then
+              if CGO_ENABLED=0 go install github.com/wailsapp/wails/v3/cmd/wails3@v3.2.0; then
                 break
               fi
               if [ "$i" -eq 3 ]; then
@@ -221,12 +221,12 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/go/bin/wails3
-          key: wails3-v3.1.0-${{ runner.os }}-${{ runner.arch }}
+          key: wails3-v3.2.0-${{ runner.os }}-${{ runner.arch }}
 
       - name: Install Wails v3 CLI
         run: |
           if [ "${{ steps.wails-cache.outputs.cache-hit }}" != "true" ]; then
-            CGO_ENABLED=0 go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0
+            CGO_ENABLED=0 go install github.com/wailsapp/wails/v3/cmd/wails3@v3.2.0
           fi
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
 
@@ -333,12 +333,12 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/go/bin/wails3
-          key: wails3-v3.1.0-${{ runner.os }}-${{ runner.arch }}
+          key: wails3-v3.2.0-${{ runner.os }}-${{ runner.arch }}
 
       - name: Install Wails v3 CLI
         run: |
           if [ "${{ steps.wails-cache.outputs.cache-hit }}" != "true" ]; then
-            CGO_ENABLED=0 go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0
+            CGO_ENABLED=0 go install github.com/wailsapp/wails/v3/cmd/wails3@v3.2.0
           fi
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
 
@@ -495,7 +495,7 @@ jobs:
           app-name: koda-db
           version: ${{ needs.prepare-version.outputs.version }}
           package-manager: bun
-          wails-version: v3.1.0
+          wails-version: v3.2.0
           universal: "true"
           zip-app: "false"
           dmg-fail-on-error: "true"

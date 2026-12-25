@@ -60,11 +60,50 @@ interface SearchableTopic {
 const HELP_TABS: Array<{ id: HelpTab; label: string; icon: React.FC<{ className?: string }> }> = [
   { id: 'quickstart', label: 'Quick Start', icon: Rocket },
   { id: 'databases', label: 'Database Engines', icon: Database },
+  { id: 'vault', label: 'Koda Vault', icon: Lock },
   { id: 'editor', label: 'Query Console', icon: Terminal },
   { id: 'datagrid', label: 'Data Grid & Editing', icon: Table },
   { id: 'tools', label: 'Tools & Security', icon: Wrench },
   { id: 'shortcuts', label: 'Shortcuts', icon: Command },
   { id: 'faq', label: 'FAQ & Troubleshooting', icon: MessageCircleQuestion },
+];
+
+const VAULT_SNIPPETS: SnippetItem[] = [
+  {
+    label: 'Create a Vault Table',
+    code: 'CREATE TABLE IF NOT EXISTS secrets;',
+    description: 'Creates a named key-value table inside the vault connection. All values stored inside are encrypted automatically.',
+  },
+  {
+    label: 'Set Encrypted Key-Value',
+    code: 'SET secrets api_key "sk_live_example_123";',
+    description: 'Encrypts the value with AES-256-GCM + AAD (bound to connection, table, and key). Auto-creates the table if missing.',
+  },
+  {
+    label: 'Get Decrypted Value',
+    code: 'GET secrets api_key;',
+    description: 'Retrieves and decrypts the value for a single key in memory.',
+  },
+  {
+    label: 'List Tables / Browse Rows',
+    code: 'SHOW TABLES;\nSELECT * FROM secrets;',
+    description: 'Lists all vault tables with key counts, or views all key-value pairs in a table.',
+  },
+  {
+    label: 'Rename Key (Re-encrypts with New AAD)',
+    code: 'RENAME secrets api_key stripe_api_key;',
+    description: 'Safely renames a key while preserving its sort order and re-encrypting its value with the new AAD.',
+  },
+  {
+    label: 'Delete One or Multiple Keys',
+    code: 'DEL secrets api_key old_token;',
+    description: 'Deletes one or more keys from a vault table.',
+  },
+  {
+    label: 'Reorder Keys / Drop Table',
+    code: 'REORDER secrets key_a key_b key_c;\nDROP TABLE IF EXISTS secrets;',
+    description: 'Persists custom display order, or removes an entire table and all encrypted entries inside it.',
+  },
 ];
 
 const MONGODB_SNIPPETS: SnippetItem[] = [
@@ -309,6 +348,21 @@ const SEARCHABLE_TOPICS: SearchableTopic[] = [
     summary:
       'Browse collections with inferred BSON schemas and indexes. Run Mongo Shell methods, SQL-like SELECT queries, SHOW commands, or raw JSON commands.',
     snippets: MONGODB_SNIPPETS,
+  },
+  {
+    id: 'db-vault',
+    tab: 'vault' as HelpTab,
+    tabLabel: 'Koda Vault',
+    title: 'Koda Vault (Encrypted Key-Value Store)',
+    keywords: ['vault', 'secret', 'encrypted', 'key', 'value', 'set', 'get', 'del', 'rename', 'reorder', 'aes-256-gcm', 'e2e', 'sync', 'mask'],
+    summary: 'Internal SQLite-backed key-value store encrypted at rest with AES-256-GCM + AAD and E2E encrypted during cloud sync.',
+    bullets: [
+      'Create named tables directly under your vault connection (no host, port, or external server needed).',
+      'Values are masked by default (••••••••••••) with per-row eye toggle and one-click copy.',
+      'Supports multi-delete checkboxes with confirmation, inline key/value edit, drag-and-drop reorder, and pagination.',
+      'Commands are automatically excluded from query history so secrets never leak in plaintext.',
+    ],
+    snippets: VAULT_SNIPPETS,
   },
   {
     id: 'db-redis',
@@ -1349,6 +1403,116 @@ export const HelpModal: React.FC = () => {
                         </div>
                       </div>
                     ))}
+                  </div>
+                )}
+
+                {/* KODA VAULT */}
+                {activeHelpTab === 'vault' && (
+                  <div className="space-y-4">
+                    <div>
+                      <h3 className="text-sm font-semibold text-zinc-100 flex items-center gap-2">
+                        <Lock className="h-4 w-4 text-emerald-400" />
+                        <span>Koda Vault (Encrypted Key-Value Store)</span>
+                      </h3>
+                      <p className="text-[11px] text-zinc-400 mt-1">
+                        Internal key-value database built directly into Koda DB. No external server required.
+                        Create named tables and store secrets with <span className="font-mono text-zinc-300">SET</span> / <span className="font-mono text-zinc-300">GET</span> or directly from the table view.
+                      </p>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/5 p-3.5 space-y-1.5">
+                        <h4 className="text-xs font-semibold text-emerald-300 flex items-center gap-1.5">
+                          <Shield className="h-3.5 w-3.5" />
+                          <span>Encryption &amp; E2E Sync</span>
+                        </h4>
+                        <ul className="text-[11px] text-zinc-300 space-y-1 list-disc list-inside">
+                          <li>Values encrypted at rest in local SQLite using <span className="font-mono text-emerald-200">AES-256-GCM</span> with AAD bound to connection, table, and key.</li>
+                          <li>Master key stored in OS Keychain first, with local <span className="font-mono">0600</span> fallback.</li>
+                          <li>Synced via dedicated E2E encrypted <span className="font-mono">vault_tables</span> &amp; <span className="font-mono">vault_entries</span> entities.</li>
+                          <li>Vault console commands are skipped from <span className="font-mono">query_history</span> automatically.</li>
+                        </ul>
+                      </div>
+
+                      <div className="rounded-xl border border-[#272932] bg-[#1e2027] p-3.5 space-y-1.5">
+                        <h4 className="text-xs font-semibold text-zinc-100 flex items-center gap-1.5">
+                          <Eye className="h-3.5 w-3.5 text-blue-400" />
+                          <span>Table View Features</span>
+                        </h4>
+                        <ul className="text-[11px] text-zinc-300 space-y-1 list-disc list-inside">
+                          <li>Values are masked as <span className="font-mono text-zinc-400">••••••••••••</span> by default; click the eye icon to reveal per row or all at once.</li>
+                          <li>Double-click any <span className="font-mono">Key</span> (re-encrypts with new AAD) or <span className="font-mono">Value</span> to edit inline.</li>
+                          <li>Checkboxes for single or multi-delete with confirmation dialog.</li>
+                          <li>New keys appear at the bottom; drag the grip handle to reorder, with pagination built in.</li>
+                        </ul>
+                      </div>
+                    </div>
+
+                    <div className="rounded-xl border border-[#272932] bg-[#1e2027] p-4 space-y-3">
+                      <h4 className="text-xs font-semibold text-zinc-100">Console Command Reference</h4>
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-[11px] border-collapse">
+                          <thead>
+                            <tr className="border-b border-[#2a2d3a] text-zinc-400 text-left">
+                              <th className="py-1.5 pr-3 font-medium">Command</th>
+                              <th className="py-1.5 pr-3 font-medium">Syntax</th>
+                              <th className="py-1.5 font-medium">Description</th>
+                            </tr>
+                          </thead>
+                          <tbody className="text-zinc-300 font-mono">
+                            {[
+                              ['CREATE TABLE', 'CREATE TABLE [IF NOT EXISTS] <table>', 'Create a new vault table'],
+                              ['DROP TABLE', 'DROP TABLE [IF EXISTS] <table>', 'Delete a table and all keys inside it'],
+                              ['SHOW TABLES', 'SHOW TABLES', 'List vault tables with key counts'],
+                              ['SET', 'SET <table> <key> <value>', 'Encrypt and save a key-value pair'],
+                              ['GET', 'GET <table> <key>', 'Decrypt and read a single key'],
+                              ['DEL', 'DEL <table> <key> [key2 ...]', 'Delete one or more keys'],
+                              ['RENAME', 'RENAME <table> <oldKey> <newKey>', 'Rename key (re-encrypts with new AAD)'],
+                              ['REORDER', 'REORDER <table> <k1> <k2> ...', 'Update display sort order'],
+                              ['KEYS', 'KEYS [table]', 'List all keys in a table or all tables'],
+                              ['SELECT', 'SELECT * FROM <table>', 'Browse all key-value pairs'],
+                              ['COUNT', 'SELECT COUNT(*) FROM <table>', 'Count keys in a table'],
+                              ['PING / HELP', 'PING | HELP', 'Check vault status or show help'],
+                            ].map(([cmd, syntax, desc]) => (
+                              <tr key={cmd} className="border-b border-[#242630]">
+                                <td className="py-1.5 pr-3 text-emerald-300 whitespace-nowrap">{cmd}</td>
+                                <td className="py-1.5 pr-3 text-zinc-200 whitespace-nowrap">{syntax}</td>
+                                <td className="py-1.5 font-sans text-zinc-400">{desc}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+
+                    <div className="space-y-2.5">
+                      <h4 className="text-xs font-semibold text-zinc-100">Quick Examples</h4>
+                      {VAULT_SNIPPETS.map((sn) => (
+                        <div
+                          key={sn.label}
+                          className="rounded-lg border border-[#272932] bg-[#181a20] p-3 space-y-1.5"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-medium text-zinc-200">{sn.label}</span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                navigator.clipboard.writeText(sn.code).catch(() => {});
+                                alertSuccess(`Copied "${sn.label}"`, 'Copied');
+                              }}
+                              className="flex items-center gap-1 px-2 py-0.5 rounded text-[10px] text-zinc-400 hover:text-white hover:bg-[#2a2d3a] transition-colors cursor-pointer"
+                            >
+                              <Copy className="h-3 w-3" />
+                              <span>Copy</span>
+                            </button>
+                          </div>
+                          <pre className="rounded bg-[#111217] border border-[#232530] px-2.5 py-2 text-[11px] font-mono text-emerald-300 overflow-x-auto">
+                            {sn.code}
+                          </pre>
+                          <p className="text-[11px] text-zinc-400">{sn.description}</p>
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 )}
 

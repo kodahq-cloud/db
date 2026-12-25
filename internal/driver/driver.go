@@ -13,6 +13,7 @@ const (
 	DriverSQLite        DriverType = "sqlite"
 	DriverMariaDB       DriverType = "mariadb"
 	DriverRedis         DriverType = "redis"
+	DriverVault         DriverType = "vault"
 	DriverMSSQL         DriverType = "mssql"
 	DriverMongoDB       DriverType = "mongodb"
 	DriverClickHouse    DriverType = "clickhouse"

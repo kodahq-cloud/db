@@ -69,6 +69,10 @@ func (q *QueryService) ExecuteQuery(req driver.QueryRequest) (*driver.QueryResul
 		q.emitStatus(req.ExecutionID, "error", errMsg)
 		return nil, fmt.Errorf("%s", errMsg)
 	}
+	if cfg != nil && strings.EqualFold(strings.TrimSpace(cfg.Driver), "vault") {
+		// Never persist plaintext vault commands/values in unencrypted query_history.
+		req.SkipHistory = true
+	}
 	if cfg != nil && cfg.IsReadOnly {
 		drvLower := strings.ToLower(strings.TrimSpace(cfg.Driver))
 		if unsafeStmt, isSafe := driver.ValidateReadOnlyScript(req.SQL, drvLower); !isSafe {

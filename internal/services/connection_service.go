@@ -51,6 +51,9 @@ func (s *ConnectionService) SetPlanChecker(pc PlanChecker) {
 //wails:ignore
 func (s *ConnectionService) SetOnChange(fn func()) {
 	s.onChange = fn
+	if s.sessions != nil {
+		s.sessions.SetOnChange(fn)
+	}
 }
 
 func (s *ConnectionService) notifyChange() {
