@@ -4,7 +4,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/kodahq-cloud/db/database/migration"
+	"github.com/kodahq-cloud/db/migration"
 )
 
 func TestMigrate_AllFunctions(t *testing.T) {
@@ -42,7 +42,7 @@ func TestMigrate_AllFunctions(t *testing.T) {
 	}
 
 	// 7. MigrateForce
-	if err := migration.MigrateForce(dbPath, 2026120301); err != nil {
+	if err := migration.MigrateForce(dbPath, 2026120308); err != nil {
 		t.Fatalf("MigrateForce failed: %v", err)
 	}
 

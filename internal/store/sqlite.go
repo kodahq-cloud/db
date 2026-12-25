@@ -7,7 +7,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/kodahq-cloud/db/database/migration"
+	"github.com/kodahq-cloud/db/migration"
 	"github.com/kodahq-cloud/db/internal/config"
 	_ "modernc.org/sqlite"
 )
