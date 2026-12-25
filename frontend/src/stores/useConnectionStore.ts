@@ -432,7 +432,7 @@ export const useConnectionStore = create<ConnectionState>((set, get) => ({
   setPendingFolderIdForNewConn: (folderId) => set({ pendingFolderIdForNewConn: folderId }),
 
   createFolder: (name, color = '#3b82f6') => {
-    const id = `folder-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    const id = crypto.randomUUID();
     const cleanName = name.trim() || 'New Folder';
     const currentFolders = get().folders;
     const sortOrder = currentFolders.length;

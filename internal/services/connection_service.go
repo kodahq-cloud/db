@@ -4,10 +4,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
 	"github.com/kodahq-cloud/db/internal/app"
+	"github.com/kodahq-cloud/db/internal/crypto"
 	"github.com/kodahq-cloud/db/internal/manager"
 	"github.com/kodahq-cloud/db/internal/store"
 	"github.com/kodahq-cloud/db/internal/tunnel"
@@ -134,9 +137,58 @@ func (s *ConnectionService) GetConnection(id string) (*store.ConnectionConfig, e
 	return s.store.GetConnection(context.Background(), id)
 }
 
+func embedAndEncryptSSHKey(cfg *store.ConnectionConfig) error {
+	raw := strings.TrimSpace(cfg.SSHKeyPath)
+	if raw == "" || strings.HasPrefix(raw, "enc:") {
+		cfg.SSHKeyPath = raw
+		return nil
+	}
+	var keyContent string
+	if strings.Contains(raw, "-----BEGIN ") {
+		keyContent = raw
+	} else {
+		path := raw
+		if strings.HasPrefix(path, "~/") {
+			if home, err := os.UserHomeDir(); err == nil {
+				path = filepath.Join(home, path[2:])
+			}
+		}
+		data, err := os.ReadFile(path)
+		if err != nil {
+			return fmt.Errorf("failed to read ssh private key file: %w", err)
+		}
+		keyContent = string(data)
+	}
+	if strings.TrimSpace(keyContent) == "" {
+		return errors.New("ssh private key file is empty")
+	}
+	enc, err := crypto.EncryptVaultValue(keyContent, "ssh-key")
+	if err != nil {
+		return fmt.Errorf("failed to encrypt ssh private key: %w", err)
+	}
+	cfg.SSHKeyPath = "enc:" + enc
+	return nil
+}
+
+func (s *ConnectionService) ImportSSHKey(rawPath string) (string, error) {
+	tmp := store.ConnectionConfig{SSHKeyPath: rawPath}
+	if err := embedAndEncryptSSHKey(&tmp); err != nil {
+		return "", err
+	}
+	if tmp.SSHKeyPath == "" {
+		return "", errors.New("ssh private key path is required")
+	}
+	return tmp.SSHKeyPath, nil
+}
+
 func (s *ConnectionService) SaveConnection(cfg store.ConnectionConfig) (string, error) {
 	if err := s.ensureDriverAllowed(cfg.Driver); err != nil {
 		return "", err
+	}
+	if cfg.SSHEnabled && strings.EqualFold(strings.TrimSpace(cfg.SSHAuthType), "key") && strings.TrimSpace(cfg.SSHKeyPath) != "" {
+		if err := embedAndEncryptSSHKey(&cfg); err != nil {
+			return "", err
+		}
 	}
 	if cfg.ID != "" {
 		if s.onDisconnect != nil {

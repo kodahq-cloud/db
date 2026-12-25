@@ -100,7 +100,10 @@ export const ConnectionDialog: React.FC = () => {
   const [oracleWalletPassword, setOracleWalletPassword] = useState('');
 
   const [testResult, setTestResult] = useState<{ success: boolean; message: string } | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isTesting, setIsTesting] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const isBusy = isTesting || isSaving || isDeleting;
 
   const handleEnvTypeChange = (nextEnv: ConnectionEnvType) => {
     setEnvType(nextEnv);
@@ -377,13 +380,35 @@ export const ConnectionDialog: React.FC = () => {
     }
   };
 
+  const handleImportSshKey = async (rawPath: string) => {
+    const trimmed = rawPath.trim();
+    if (!trimmed) return;
+    try {
+      const importFn = (ConnectionService as any).ImportSSHKey;
+      if (typeof importFn === 'function') {
+        const encrypted = await importFn(trimmed);
+        if (encrypted) {
+          setSshKeyPath(encrypted);
+          setTestResult(null);
+          return;
+        }
+      }
+      setSshKeyPath(trimmed);
+    } catch (err: any) {
+      setTestResult({
+        success: false,
+        message: err?.message || String(err) || 'Failed to import SSH private key',
+      });
+    }
+  };
+
   const handleBrowseSshKey = async () => {
     try {
       const selected = await Dialogs.OpenFile({
         Title: 'Select SSH Private Key (id_rsa, id_ed25519, etc.)',
       });
       if (selected) {
-        setSshKeyPath(selected);
+        await handleImportSshKey(selected);
       }
     } catch (err) {
       console.error('SSH key picker error:', err);
@@ -509,7 +534,7 @@ export const ConnectionDialog: React.FC = () => {
       setTestResult({ success: false, message: sslError });
       return;
     }
-    setIsLoading(true);
+    setIsTesting(true);
     setTestResult(null);
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
@@ -526,7 +551,7 @@ export const ConnectionDialog: React.FC = () => {
       setTestResult({ success: false, message: e?.message || String(e) });
     } finally {
       if (timer) clearTimeout(timer);
-      setIsLoading(false);
+      setIsTesting(false);
     }
   };
 
@@ -536,13 +561,17 @@ export const ConnectionDialog: React.FC = () => {
       alertError(sslError, 'Invalid SSL Configuration');
       return;
     }
-    setIsLoading(true);
+    setIsSaving(true);
     try {
       const payload = buildConnectionPayload();
       const id = await ConnectionService.SaveConnection(payload as any);
 
-      const updated = await ConnectionService.ListConnections();
-      setConnections(updated as any);
+      try {
+        const updated = await ConnectionService.ListConnections();
+        setConnections(updated as any);
+      } catch {
+        // Non-fatal: still close dialog after successful save
+      }
       moveConnectionToFolder(id, folderId || null);
       setPendingFolderIdForNewConn(null);
       const defaultDb = getDefaultDatabase(driver);
@@ -553,7 +582,7 @@ export const ConnectionDialog: React.FC = () => {
     } catch (e: any) {
       alertError(e?.message || String(e), 'Failed to Save Connection');
     } finally {
-      setIsLoading(false);
+      setIsSaving(false);
     }
   };
 
@@ -567,7 +596,7 @@ export const ConnectionDialog: React.FC = () => {
     });
     if (!okDel) return;
 
-    setIsLoading(true);
+    setIsDeleting(true);
     try {
       await ConnectionService.DeleteConnection(editingConnectionId);
       const updated = await ConnectionService.ListConnections();
@@ -586,7 +615,7 @@ export const ConnectionDialog: React.FC = () => {
     } catch (e: any) {
       alertError(e?.message || String(e), 'Failed to Delete Connection');
     } finally {
-      setIsLoading(false);
+      setIsDeleting(false);
     }
   };
 
@@ -1425,24 +1454,61 @@ export const ConnectionDialog: React.FC = () => {
                   {sshAuthType === 'key' ? (
                     <div>
                       <div className="mb-2">
-                        <label className="block text-[11px] text-zinc-400 mb-1">Private Key File Path</label>
-                        <div className="flex items-center gap-2">
-                          <input
-                            type="text"
-                            placeholder="~/.ssh/id_rsa or /home/.../key.pem"
-                            value={sshKeyPath}
-                            onChange={(e) => setSshKeyPath(e.target.value)}
-                            className="flex-1 rounded bg-[#121317] border border-[#272932] px-3 py-1.5 text-zinc-200 font-mono text-[11px] focus:border-blue-500 focus:outline-none"
-                          />
-                          <button
-                            type="button"
-                            onClick={handleBrowseSshKey}
-                            className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#22242c] hover:bg-[#2e313d] border border-[#3b3e4f] text-zinc-200 hover:text-white transition-colors cursor-pointer shrink-0 font-medium"
-                          >
-                            <FileKey className="h-3.5 w-3.5 text-amber-400" />
-                            <span>Browse...</span>
-                          </button>
-                        </div>
+                        <label className="block text-[11px] text-zinc-400 mb-1">Private Key</label>
+                        {sshKeyPath && (sshKeyPath.startsWith('enc:') || sshKeyPath.includes('-----BEGIN ')) ? (
+                          <div className="flex items-center justify-between gap-2 rounded bg-[#121317] border border-emerald-500/35 px-3 py-1.5">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <FileKey className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+                              <span className="text-[11px] font-medium text-emerald-300 truncate">
+                                Private key is set (stored in SQLite)
+                              </span>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => setSshKeyPath('')}
+                              className="px-2.5 py-1 rounded bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-[11px] font-medium text-rose-300 transition-colors cursor-pointer shrink-0"
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="space-y-1">
+                            <div className="flex items-center gap-2">
+                              <input
+                                type="text"
+                                placeholder="/home/user/.ssh/id_ed25519"
+                                value={sshKeyPath}
+                                onChange={(e) => setSshKeyPath(e.target.value)}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter' && sshKeyPath.trim()) {
+                                    e.preventDefault();
+                                    void handleImportSshKey(sshKeyPath);
+                                  }
+                                }}
+                                className="flex-1 rounded bg-[#121317] border border-[#272932] px-3 py-1.5 text-zinc-200 font-mono text-[11px] focus:border-blue-500 focus:outline-none"
+                              />
+                              <button
+                                type="button"
+                                disabled={!sshKeyPath.trim()}
+                                onClick={() => void handleImportSshKey(sshKeyPath)}
+                                className="px-3 py-1.5 rounded bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 transition-colors cursor-pointer shrink-0 font-medium disabled:opacity-50"
+                              >
+                                Import
+                              </button>
+                              <button
+                                type="button"
+                                onClick={handleBrowseSshKey}
+                                className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#22242c] hover:bg-[#2e313d] border border-[#3b3e4f] text-zinc-200 hover:text-white transition-colors cursor-pointer shrink-0 font-medium"
+                              >
+                                <FileKey className="h-3.5 w-3.5 text-amber-400" />
+                                <span>Browse...</span>
+                              </button>
+                            </div>
+                            <p className="text-[10px] text-zinc-500">
+                              The key content will be read and stored encrypted directly in SQLite when saved.
+                            </p>
+                          </div>
+                        )}
                       </div>
                       <div>
                         <label className="block text-[11px] text-zinc-400 mb-1">Key Passphrase (optional)</label>
@@ -1800,21 +1866,21 @@ export const ConnectionDialog: React.FC = () => {
             <button
               type="button"
               onClick={handleTest}
-              disabled={isLoading}
-              className="rounded border border-[#272932] hover:bg-[#22242c] px-3 py-1.5 text-zinc-300 font-medium transition-colors cursor-pointer"
+              disabled={isBusy}
+              className="rounded border border-[#272932] hover:bg-[#22242c] px-3 py-1.5 text-zinc-300 font-medium transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {isLoading ? 'Testing...' : 'Test Connection'}
+              {isTesting ? 'Testing...' : 'Test Connection'}
             </button>
             {editingConnectionId && (
               <button
                 type="button"
                 onClick={handleDelete}
-                disabled={isLoading}
-                className="flex items-center gap-1 text-rose-400 hover:text-rose-300 hover:bg-rose-950/30 rounded px-2.5 py-1.5 text-xs transition-colors cursor-pointer"
+                disabled={isBusy}
+                className="flex items-center gap-1 text-rose-400 hover:text-rose-300 hover:bg-rose-950/30 rounded px-2.5 py-1.5 text-xs transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 title="Delete Connection"
               >
                 <Trash2 className="h-3.5 w-3.5" />
-                <span>Delete</span>
+                <span>{isDeleting ? 'Deleting...' : 'Delete'}</span>
               </button>
             )}
           </div>
@@ -1830,10 +1896,10 @@ export const ConnectionDialog: React.FC = () => {
             <button
               type="button"
               onClick={handleSave}
-              disabled={isLoading}
-              className="rounded bg-blue-600 hover:bg-blue-500 px-4 py-1.5 text-white font-medium transition-colors cursor-pointer shadow-sm"
+              disabled={isBusy}
+              className="rounded bg-blue-600 hover:bg-blue-500 px-4 py-1.5 text-white font-medium transition-colors cursor-pointer shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {editingConnectionId ? 'Save Changes' : 'Save & Connect'}
+              {isSaving ? 'Saving...' : editingConnectionId ? 'Save Changes' : 'Save & Connect'}
             </button>
           </div>
         </div>

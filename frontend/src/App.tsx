@@ -3313,6 +3313,7 @@ export function App() {
               if (tableConn?.driver?.toLowerCase() === 'vault') {
                 return (
                   <VaultTableView
+                    key={activeTab.id || `${tableConn.id}:${activeTab.database || 'main'}:${activeTab.table || ''}`}
                     connection={tableConn}
                     tableName={activeTab.table || ''}
                     database={activeTab.database || 'main'}

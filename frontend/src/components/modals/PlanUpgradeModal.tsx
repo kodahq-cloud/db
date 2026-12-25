@@ -48,6 +48,7 @@ export const PlanUpgradeModal: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [planTab, setPlanTab] = useState<'free' | 'pro' | 'all'>('pro');
+  const [pendingPricing, setPendingPricing] = useState<PlanPricing | null>(null);
 
   const paidPlans = useMemo(
     () => plans.filter((p) => p.type?.toLowerCase() !== 'free' && (p.pricings?.length ?? 0) > 0),
@@ -92,14 +93,20 @@ export const PlanUpgradeModal: React.FC = () => {
   const directDiscountPct = hasDirectDiscount
     ? Math.round(selectedPricing?.discount_percentage || (directDiscountAmount / originalPrice) * 100)
     : 0;
-  const voucherDiscountAmount = voucherResult?.valid ? Number(voucherResult.discount_amount || 0) : 0;
+  const isTrialVoucher = Boolean(
+    voucherResult?.valid && voucherResult.discount_type?.toLowerCase() === 'free_trial'
+  );
+  const trialDays = Number(voucherResult?.trial_days || 0);
+  const voucherDiscountAmount =
+    voucherResult?.valid && !isTrialVoucher ? Number(voucherResult.discount_amount || 0) : 0;
 
   const selectedAmount = useMemo(() => {
     if (!selectedPricing) return 0;
+    if (isTrialVoucher) return 0;
     return Math.round(
       voucherResult?.valid ? voucherResult.final_amount : selectedPricing.discounted_price_per_seat
     );
-  }, [selectedPricing, voucherResult]);
+  }, [selectedPricing, voucherResult, isTrialVoucher]);
 
   const selectedMethodItem =
     selectedAmount > 0 ? paymentMethods.find((m) => m.payment_method === selectedMethod) : undefined;
@@ -271,15 +278,30 @@ export const PlanUpgradeModal: React.FC = () => {
     }
   };
 
+  const handleSelectPlanCard = (pr: PlanPricing) => {
+    if (isTrialVoucher) {
+      setPendingPricing(pr);
+      return;
+    }
+    setSelectedPricing(pr);
+  };
+
+  const confirmSwitchPlan = () => {
+    if (!pendingPricing) return;
+    setVoucherResult(null);
+    setVoucherCode('');
+    setError(null);
+    setSelectedPricing(pendingPricing);
+    setPendingPricing(null);
+  };
+
   return (
     <div
       className="fixed inset-0 z-60 flex items-center justify-center bg-black/75 backdrop-blur-xs p-4"
       onClick={closePlanModal}
     >
       <div
-        className={`w-full ${
-          !paymentTx && proPlan && user && !user.is_guest && !loading ? 'max-w-[1400px]' : 'max-w-2xl'
-        } rounded-2xl border border-[#242E42] bg-[#111827] shadow-2xl overflow-hidden text-zinc-100`}
+        className="w-full max-w-[640px] rounded-2xl border border-[#242E42] bg-[#111827] shadow-2xl overflow-hidden text-zinc-100"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-[#242E42] bg-[#0A0F1D] px-5 py-3.5">
@@ -477,8 +499,8 @@ export const PlanUpgradeModal: React.FC = () => {
             </div>
           ) : (
             proPlan && (
-              <div className="flex flex-col md:flex-row gap-5 items-start">
-                <div className="flex-1 min-w-0 w-full space-y-4">
+              <div className="space-y-4">
+                <div className="w-full space-y-4">
                   {(() => {
                     const freePlan = plans.find((p) => p.type?.toLowerCase() === 'free') || null;
                     const flattenedOptions = paidPlans.flatMap((plan) => {
@@ -585,7 +607,7 @@ export const PlanUpgradeModal: React.FC = () => {
                         ) : (
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                         {visibleOptions.map(({ plan, planProducts, pr }) => {
-                          const active = selectedPricing?.id === pr.id;
+                          const active = !isTrialVoucher && selectedPricing?.id === pr.id;
                           const isYearly = pr.billing_period === 'yearly';
                           const origPrice = Number(pr.original_price_per_seat || 0);
                           const discPrice = Number(pr.discounted_price_per_seat || 0);
@@ -604,7 +626,7 @@ export const PlanUpgradeModal: React.FC = () => {
                             <button
                               key={pr.id}
                               type="button"
-                              onClick={() => setSelectedPricing(pr)}
+                              onClick={() => handleSelectPlanCard(pr)}
                               className={`relative p-4 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between gap-3.5 ${
                                 active
                                   ? 'border-emerald-500 bg-emerald-500/10 ring-1 ring-emerald-500/40 shadow-md'
@@ -700,8 +722,70 @@ export const PlanUpgradeModal: React.FC = () => {
                     );
                   })()}
 
+                  {/* Voucher code */}
+                  {planTab !== 'free' && selectedPricing && (
+                    <div className="space-y-2 pt-2 border-t border-[#242E42]">
+                      <div className="flex gap-2">
+                        <div className="relative flex-1">
+                          <Tag className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-zinc-500" />
+                          <input
+                            type="text"
+                            value={voucherCode}
+                            onChange={(e) => setVoucherCode(e.target.value.toUpperCase())}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                e.preventDefault();
+                                void handleApplyVoucher();
+                              }
+                            }}
+                            disabled={busy || Boolean(voucherResult?.valid)}
+                            placeholder="Voucher code (optional)"
+                            className="w-full rounded-lg border border-[#242E42] bg-[#0A0F1D] pl-8 pr-2.5 py-2 text-xs font-mono uppercase text-white placeholder:text-zinc-500 focus:border-emerald-500 focus:outline-none disabled:opacity-60"
+                          />
+                        </div>
+                        {voucherResult?.valid ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setVoucherCode('');
+                              setVoucherResult(null);
+                              setError(null);
+                            }}
+                            className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs font-medium text-rose-300 hover:bg-rose-500/20 cursor-pointer shrink-0"
+                          >
+                            Delete
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={handleApplyVoucher}
+                            disabled={busy || !voucherCode.trim()}
+                            className="rounded-lg border border-[#242E42] bg-[#1A2234] px-4 py-2 text-xs font-medium text-zinc-200 hover:bg-[#222c42] cursor-pointer disabled:opacity-50 shrink-0"
+                          >
+                            Apply
+                          </button>
+                        )}
+                      </div>
+                      {voucherResult?.valid && (
+                        <div className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-300">
+                          {isTrialVoucher ? (
+                            <>
+                              Voucher <b>{voucherResult.code || voucherCode.trim().toUpperCase()}</b> applied — Free{' '}
+                              <b>{trialDays > 0 ? `${trialDays} days` : 'trial'}</b>
+                            </>
+                          ) : (
+                            <>
+                              Voucher <b>{voucherResult.code || voucherCode.trim().toUpperCase()}</b> applied (-Rp{' '}
+                              {voucherDiscountAmount.toLocaleString('id-ID')})
+                            </>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
                   {/* Categorized Payment Methods List (QRIS only when amount < 100,000) */}
-                {planTab !== 'free' && selectedAmount > 0 && (
+                {planTab !== 'free' && !isTrialVoucher && selectedAmount > 0 && (
                   <div className="space-y-3 pt-2 border-t border-[#242E42]">
                     <div className="flex items-center justify-between gap-2">
                       <label className="block text-xs font-semibold text-white">
@@ -786,151 +870,103 @@ export const PlanUpgradeModal: React.FC = () => {
                 )}
                 </div>
 
-                {/* Right-hand Order Summary & Total */}
-                {selectedPricing && (
-                  <aside
-                    aria-label="Order Summary"
-                    className="w-full md:w-72 lg:w-80 shrink-0 md:sticky md:top-0 rounded-xl border border-[#242E42] bg-[#0A0F1D] p-4 space-y-3.5 shadow-xl"
+                {pendingPricing && (
+                  <div
+                    role="alertdialog"
+                    aria-modal="true"
+                    className="rounded-xl border border-amber-500/45 bg-amber-500/10 p-3 space-y-2.5"
                   >
-                    <div className="space-y-3 pb-3 border-b border-[#242E42]">
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <h3 className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
-                            Order Summary
-                          </h3>
-                          <p className="text-sm font-bold text-white mt-0.5">
-                            {proPlan.type?.toLowerCase() === 'pro'
-                              ? selectedPricing.billing_period === 'yearly'
-                                ? 'Pro (Yearly)'
-                                : 'Pro (Monthly)'
-                              : proPlan.name}
-                          </p>
-                        </div>
-                        <span className="rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-300 capitalize shrink-0">
-                          {selectedPricing.billing_period}
-                        </span>
-                      </div>
-
-                      {/* Voucher Input directly below Plan Title */}
-                      <div className="space-y-1.5">
-                        <div className="flex gap-1.5">
-                          <div className="relative flex-1">
-                            <Tag className="absolute left-2.5 top-2 h-3.5 w-3.5 text-zinc-500" />
-                            <input
-                              type="text"
-                              value={voucherCode}
-                              onChange={(e) => setVoucherCode(e.target.value.toUpperCase())}
-                              onKeyDown={(e) => {
-                                if (e.key === 'Enter') {
-                                  e.preventDefault();
-                                  void handleApplyVoucher();
-                                }
-                              }}
-                              disabled={busy || Boolean(voucherResult?.valid)}
-                              placeholder="Voucher code"
-                              className="w-full rounded-lg border border-[#242E42] bg-[#111827] pl-7 pr-2.5 py-1.5 text-xs font-mono uppercase text-white placeholder:text-zinc-500 focus:border-emerald-500 focus:outline-none disabled:opacity-60"
-                            />
-                          </div>
-                          {voucherResult?.valid ? (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setVoucherCode('');
-                                setVoucherResult(null);
-                                setError(null);
-                              }}
-                              className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1.5 text-xs font-medium text-rose-300 hover:bg-rose-500/20 cursor-pointer shrink-0"
-                            >
-                              Remove
-                            </button>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={handleApplyVoucher}
-                              disabled={busy || !voucherCode.trim()}
-                              className="rounded-lg border border-[#242E42] bg-[#1A2234] px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-[#222c42] cursor-pointer disabled:opacity-50 shrink-0"
-                            >
-                              Apply
-                            </button>
-                          )}
-                        </div>
-                      </div>
+                    <p className="text-xs text-amber-200">
+                      Selecting a plan will remove your applied voucher{' '}
+                      <b>{voucherResult?.code || voucherCode.trim().toUpperCase()}</b>. Continue?
+                    </p>
+                    <div className="flex justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setPendingPricing(null)}
+                        className="rounded-lg border border-[#242E42] bg-[#1A2234] hover:bg-[#222c42] px-3 py-1.5 text-xs font-medium text-zinc-200 cursor-pointer"
+                      >
+                        Keep Voucher
+                      </button>
+                      <button
+                        type="button"
+                        onClick={confirmSwitchPlan}
+                        className="rounded-lg bg-amber-500 hover:bg-amber-600 px-3 py-1.5 text-xs font-semibold text-[#0A0F1D] cursor-pointer"
+                      >
+                        Remove &amp; Select Plan
+                      </button>
                     </div>
+                  </div>
+                )}
 
-                    <div className="space-y-2 text-xs">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-zinc-400">
-                          {hasDirectDiscount ? 'Original Price' : 'Plan Price'}
-                        </span>
-                        <span
-                          className={`font-mono ${
-                            hasDirectDiscount ? 'text-zinc-400 line-through' : 'font-semibold text-white'
-                          }`}
-                        >
-                          Rp {(hasDirectDiscount ? originalPrice : baseAmount).toLocaleString('id-ID')}
+                {/* Summary & submit (single-column matching koda-term) */}
+                {planTab !== 'free' && selectedPricing && (
+                  <div className="border-t border-[#242E42] pt-3 space-y-3">
+                    {isTrialVoucher ? (
+                      <div className="flex items-center justify-between gap-2 text-sm font-bold">
+                        <span className="text-white">Free Trial</span>
+                        <span className="text-emerald-400">
+                          Free {trialDays > 0 ? `${trialDays} days` : 'trial'}
                         </span>
                       </div>
-
-                      {hasDirectDiscount && (
-                        <>
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-zinc-400">
-                              Direct Discount (-{directDiscountPct}%)
-                            </span>
-                            <span className="font-mono font-semibold text-emerald-400">
-                              -Rp {directDiscountAmount.toLocaleString('id-ID')}
-                            </span>
-                          </div>
+                    ) : (
+                      <>
+                        <div className="space-y-1.5 text-xs">
                           <div className="flex items-center justify-between gap-2">
                             <span className="text-zinc-400">Subtotal</span>
-                            <span className="font-mono font-semibold text-white">
-                              Rp {baseAmount.toLocaleString('id-ID')}
+                            <span className="font-mono text-zinc-200">
+                              Rp {(hasDirectDiscount ? baseAmount : originalPrice || baseAmount).toLocaleString('id-ID')}
                             </span>
                           </div>
-                        </>
-                      )}
-
-                      {voucherResult?.valid && (
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-zinc-400 truncate">
-                            Voucher ({voucherResult.code || voucherCode.trim().toUpperCase()})
-                          </span>
-                          <span className="font-mono font-semibold text-emerald-400 shrink-0">
-                            -Rp {voucherDiscountAmount.toLocaleString('id-ID')}
+                          {voucherDiscountAmount > 0 && (
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-zinc-400">Voucher discount</span>
+                              <span className="font-mono text-emerald-400">
+                                -Rp {voucherDiscountAmount.toLocaleString('id-ID')}
+                              </span>
+                            </div>
+                          )}
+                          {paymentFee > 0 && (
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-zinc-400">Payment fee</span>
+                              <span className="font-mono text-zinc-200">
+                                +Rp {paymentFee.toLocaleString('id-ID')}
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                        <div className="pt-2 border-t border-dashed border-[#242E42] flex items-center justify-between gap-2 text-sm font-bold">
+                          <span className="text-white">Total</span>
+                          <span className="font-mono text-emerald-400">
+                            Rp {grandTotal.toLocaleString('id-ID')}
                           </span>
                         </div>
-                      )}
+                      </>
+                    )}
 
-                      {paymentFee > 0 && (
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-zinc-400 truncate">
-                            Payment Gateway Fee
-                            {selectedMethodItem?.payment_name ? ` (${selectedMethodItem.payment_name})` : ''}
-                          </span>
-                          <span className="font-mono font-semibold text-white shrink-0">
-                            +Rp {paymentFee.toLocaleString('id-ID')}
-                          </span>
-                        </div>
-                      )}
+                    <div className="flex items-center justify-end gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={closePlanModal}
+                        className="rounded-lg border border-[#242E42] bg-[#1A2234] hover:bg-[#222c42] px-4 py-2 text-xs font-medium text-zinc-200 cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleCheckout}
+                        disabled={busy || !selectedPricing || (selectedAmount > 0 && !selectedMethod)}
+                        className="flex items-center justify-center gap-2 rounded-lg bg-emerald-500 hover:bg-emerald-600 px-5 py-2 text-xs font-semibold text-[#0A0F1D] cursor-pointer disabled:opacity-50"
+                      >
+                        {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                        {isTrialVoucher
+                          ? 'Activate Free Trial'
+                          : selectedAmount <= 0
+                            ? 'Activate Plan'
+                            : 'Continue to Payment'}
+                      </button>
                     </div>
-
-                    <div className="pt-3 border-t border-[#242E42] flex items-baseline justify-between gap-2">
-                      <span className="text-xs font-bold uppercase tracking-wider text-white">Total</span>
-                      <span className="text-base font-extrabold font-mono text-emerald-400">
-                        Rp {grandTotal.toLocaleString('id-ID')}
-                      </span>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={handleCheckout}
-                      disabled={busy || !selectedPricing || (selectedAmount > 0 && !selectedMethod)}
-                      className="w-full flex items-center justify-center gap-2 rounded-lg bg-emerald-500 hover:bg-emerald-600 py-2.5 text-xs font-semibold text-[#0A0F1D] cursor-pointer disabled:opacity-50"
-                    >
-                      {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                      Continue to Payment
-                    </button>
-                  </aside>
+                  </div>
                 )}
               </div>
             )

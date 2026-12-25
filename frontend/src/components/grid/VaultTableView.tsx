@@ -79,14 +79,16 @@ export const VaultTableView: React.FC<VaultTableViewProps> = ({
   const [dragOverKey, setDragOverKey] = useState<string | null>(null);
   const dragKeyRef = React.useRef<string | null>(null);
   const dragOverKeyRef = React.useRef<string | null>(null);
+  const loadSeqRef = React.useRef(0);
 
   const loadRows = useCallback(async () => {
     if (!tableName) return;
+    const seq = ++loadSeqRef.current;
     setIsLoading(true);
     setError('');
     try {
       const res = await QueryService.ExecuteQuery({
-        executionId: `vault-select-${Date.now()}`,
+        executionId: `vault-select-${Date.now()}-${seq}`,
         connectionId: connection.id,
         database: database || 'main',
         schema: 'main',
@@ -95,6 +97,7 @@ export const VaultTableView: React.FC<VaultTableViewProps> = ({
         offset: 0,
         skipHistory: true,
       });
+      if (seq !== loadSeqRef.current) return;
       if (res?.error) {
         setError(res.error);
         return;
@@ -113,13 +116,17 @@ export const VaultTableView: React.FC<VaultTableViewProps> = ({
         return valid;
       });
     } catch (err: any) {
+      if (seq !== loadSeqRef.current) return;
       setError(err?.message || String(err));
     } finally {
-      setIsLoading(false);
+      if (seq === loadSeqRef.current) {
+        setIsLoading(false);
+      }
     }
   }, [connection.id, database, tableName]);
 
   useEffect(() => {
+    setRows([]);
     setRevealedKeys({});
     setCheckedKeys({});
     setRevealAll(false);

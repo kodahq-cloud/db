@@ -20,6 +20,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/kodahq-cloud/db/internal/platform"
 	"github.com/kodahq-cloud/db/internal/security"
 	"github.com/kodahq-cloud/db/internal/store"
@@ -1001,6 +1002,21 @@ func (s *AuthService) ScheduleAutoSync() {
 	s.syncMu.Unlock()
 }
 
+func ensureSyncUUID(userID, raw string) string {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return ""
+	}
+	if parsed, err := uuid.Parse(trimmed); err == nil {
+		return parsed.String()
+	}
+	scope := strings.TrimSpace(userID)
+	if scope != "" {
+		return uuid.NewSHA1(uuid.NameSpaceOID, []byte("koda-db:"+scope+":"+trimmed)).String()
+	}
+	return uuid.NewSHA1(uuid.NameSpaceOID, []byte("koda-db:"+trimmed)).String()
+}
+
 func (s *AuthService) PushConfig() error {
 	s.mu.RLock()
 	u := s.currentUser
@@ -1034,14 +1050,21 @@ func (s *AuthService) PushConfig() error {
 		BaseRevision: s.loadSyncRevision(),
 	}
 
+	ensureUUID := func(raw string) string {
+		return ensureSyncUUID(u.ID, raw)
+	}
+
 	for _, f := range folders {
+		f.ID = ensureUUID(f.ID)
+		parentID := ""
+		if f.ParentID != nil && strings.TrimSpace(*f.ParentID) != "" {
+			normParent := ensureUUID(*f.ParentID)
+			f.ParentID = &normParent
+			parentID = normParent
+		}
 		enc, err := encryptSyncJSON(f, pubKey)
 		if err != nil {
 			return err
-		}
-		parentID := ""
-		if f.ParentID != nil {
-			parentID = *f.ParentID
 		}
 		req.ConnectionFolders = append(req.ConnectionFolders, &kodadbv1.SyncConnectionFolder{
 			Id:               f.ID,
@@ -1052,17 +1075,20 @@ func (s *AuthService) PushConfig() error {
 	}
 
 	for _, c := range conns {
+		c.ID = ensureUUID(c.ID)
 		if !syncPasswords {
 			c.Password = ""
 			c.SSHPassword = ""
 		}
+		folderID := ""
+		if c.FolderID != nil && strings.TrimSpace(*c.FolderID) != "" {
+			normFolder := ensureUUID(*c.FolderID)
+			c.FolderID = &normFolder
+			folderID = normFolder
+		}
 		enc, err := encryptSyncJSON(c, pubKey)
 		if err != nil {
 			return err
-		}
-		folderID := ""
-		if c.FolderID != nil {
-			folderID = *c.FolderID
 		}
 		req.Connections = append(req.Connections, &kodadbv1.SyncConnection{
 			Id:               c.ID,
@@ -1074,6 +1100,8 @@ func (s *AuthService) PushConfig() error {
 	}
 
 	for _, w := range worksheets {
+		w.ID = ensureUUID(w.ID)
+		w.ConnectionID = ensureUUID(w.ConnectionID)
 		enc, err := encryptSyncJSON(w, pubKey)
 		if err != nil {
 			return err
@@ -1087,6 +1115,7 @@ func (s *AuthService) PushConfig() error {
 	}
 
 	for _, ws := range workspaces {
+		ws.ID = ensureUUID(ws.ID)
 		enc, err := encryptSyncJSON(ws, pubKey)
 		if err != nil {
 			return err
@@ -1100,6 +1129,7 @@ func (s *AuthService) PushConfig() error {
 	}
 
 	for _, sn := range snippets {
+		sn.ID = ensureUUID(sn.ID)
 		enc, err := encryptSyncJSON(sn, pubKey)
 		if err != nil {
 			return err
@@ -1129,6 +1159,8 @@ func (s *AuthService) PushConfig() error {
 	// Dedicated per-entity E2E encrypted vault sync (db.vault_tables & db.vault_entries).
 	if vaultTables, vtErr := s.store.ListAllVaultTablesForSync(ctx); vtErr == nil {
 		for _, vt := range vaultTables {
+			vt.ID = ensureUUID(vt.ID)
+			vt.ConnectionID = ensureUUID(vt.ConnectionID)
 			enc, err := encryptSyncJSON(vt, pubKey)
 			if err != nil {
 				return err
@@ -1144,6 +1176,9 @@ func (s *AuthService) PushConfig() error {
 	}
 	if vaultEntries, veErr := s.store.ListAllVaultEntriesForSync(ctx); veErr == nil {
 		for _, ve := range vaultEntries {
+			ve.ID = ensureUUID(ve.ID)
+			ve.ConnectionID = ensureUUID(ve.ConnectionID)
+			ve.TableID = ensureUUID(ve.TableID)
 			enc, err := encryptSyncJSON(ve, pubKey)
 			if err != nil {
 				return err

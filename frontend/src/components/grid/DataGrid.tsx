@@ -81,7 +81,12 @@ import { getWhereCurrentToken, computeWhereSuggestions } from './whereAutocomple
 import { GridToolbar } from './GridToolbar';
 import { GridPagination } from './GridPagination';
 import { GridContextMenu } from './GridContextMenu';
-import { GridCellEditor } from './GridCellEditor';
+import {
+  GridCellEditor,
+  isBooleanColumn,
+  isDropdownColumn,
+  normalizeBooleanValue,
+} from './GridCellEditor';
 import { DataGridRow } from './DataGridRow';
 import {
   ColumnHoverPopover,
@@ -1108,6 +1113,10 @@ export const DataGrid: React.FC<DataGridProps> = ({
     const inputType = getColumnInputType(col?.dataType, driver);
     isFirstEditRenderRef.current = true;
     setEditingCell({ rowIndex, colIndex });
+    if (isBooleanColumn(col)) {
+      setEditVal(normalizeBooleanValue(currentVal, col.isNullable));
+      return;
+    }
     if (initialVal !== undefined) {
       setEditVal(inputType === 'text' ? initialVal : formatToDateInputValue(currentVal, inputType));
     } else {
@@ -2127,7 +2136,8 @@ export const DataGrid: React.FC<DataGridProps> = ({
 
   const handleCellMouseDown = (e: React.MouseEvent, vIdx: number, cIdx: number) => {
     if (e.button !== 0) return;
-    if ((e.target as HTMLElement).tagName === 'INPUT') return;
+    const targetTag = (e.target as HTMLElement).tagName;
+    if (targetTag === 'INPUT' || targetTag === 'SELECT' || targetTag === 'OPTION' || targetTag === 'TEXTAREA') return;
 
     if (editingCell) handleFinishEdit();
     containerRef.current?.focus({ preventScroll: true });
@@ -2369,8 +2379,8 @@ export const DataGrid: React.FC<DataGridProps> = ({
 
     const activeEl = document.activeElement;
     const isTyping =
-      (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) ||
-      (activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA'));
+      (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')) ||
+      (activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA' || activeEl.tagName === 'SELECT'));
 
     if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && (e.key === 't' || e.key === 'T')) {
       e.preventDefault();
@@ -2510,6 +2520,15 @@ export const DataGrid: React.FC<DataGridProps> = ({
       if (selectionFocus && visualRows.length > 0 && columns.length > 0 && noModalOpen) {
         const vr = visualRows[selectionFocus.r];
         if (vr && isCellEditable(vr.rowId, selectionFocus.c) && columns[selectionFocus.c]) {
+          const col = columns[selectionFocus.c];
+          if (isDropdownColumn(col)) {
+            if (col.isNullable) {
+              e.preventDefault();
+              handleStartEdit(vr.rowId, selectionFocus.c, '');
+              setSelectionAnchor({ r: selectionFocus.r, c: selectionFocus.c });
+            }
+            return;
+          }
           e.preventDefault();
           handleStartEdit(vr.rowId, selectionFocus.c, '', '');
           setSelectionAnchor({ r: selectionFocus.r, c: selectionFocus.c });
@@ -2522,7 +2541,22 @@ export const DataGrid: React.FC<DataGridProps> = ({
       const vr = visualRows[selectionFocus.r];
       if (vr && isCellEditable(vr.rowId, selectionFocus.c) && columns[selectionFocus.c]) {
         e.preventDefault();
-        handleStartEdit(vr.rowId, selectionFocus.c, '', e.key);
+        const col = columns[selectionFocus.c];
+        if (isDropdownColumn(col)) {
+          let val: any;
+          if (vr.isInsert) {
+            val = vr.insertChange?.changes[col.name] ?? (col.defaultValue ?? '');
+          } else {
+            const staged = stagedChanges[vr.globalRowIndex!];
+            val =
+              staged?.type === 'update' && staged.changes[col.name] !== undefined
+                ? staged.changes[col.name]
+                : vr.rowData?.[selectionFocus.c];
+          }
+          handleStartEdit(vr.rowId, selectionFocus.c, val ?? '');
+        } else {
+          handleStartEdit(vr.rowId, selectionFocus.c, '', e.key);
+        }
         setSelectionAnchor({ r: selectionFocus.r, c: selectionFocus.c });
         return;
       }
@@ -2593,7 +2627,7 @@ export const DataGrid: React.FC<DataGridProps> = ({
   const copyHandlerRef = useRef<(e: ClipboardEvent) => void>(() => {});
   copyHandlerRef.current = (e: ClipboardEvent) => {
     const target = e.target as HTMLElement | null;
-    if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+    if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')) return;
 
     if (allSelectionRanges.length > 0 && columns.length > 0) {
       const text = getFormattedCopyText();
@@ -2607,7 +2641,7 @@ export const DataGrid: React.FC<DataGridProps> = ({
   const pasteHandlerRef = useRef<(e: ClipboardEvent) => void>(() => {});
   pasteHandlerRef.current = (e: ClipboardEvent) => {
     const target = e.target as HTMLElement | null;
-    if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+    if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')) return;
 
     const text = e.clipboardData?.getData('text/plain');
     if (text) {

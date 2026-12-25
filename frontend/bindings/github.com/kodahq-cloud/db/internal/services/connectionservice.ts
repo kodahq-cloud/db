@@ -29,6 +29,10 @@ export function GetConnection(id: string): $CancellablePromise<store$0.Connectio
     return $Call.ByID(3297802973, id);
 }
 
+export function ImportSSHKey(rawPath: string): $CancellablePromise<string> {
+    return $Call.ByID(3830695267, rawPath);
+}
+
 export function ListConnections(): $CancellablePromise<store$0.ConnectionConfig[] | null> {
     return $Call.ByID(1280514284);
 }

@@ -13,6 +13,50 @@ interface GridCellEditorProps {
   onTabNext: () => void;
 }
 
+function unwrapColumnType(type?: string): string {
+  let t = (type || '').toLowerCase().trim();
+  while (t.startsWith('nullable(') && t.endsWith(')')) {
+    t = t.slice('nullable('.length, -1).trim();
+  }
+  while (t.startsWith('lowcardinality(') && t.endsWith(')')) {
+    t = t.slice('lowcardinality('.length, -1).trim();
+  }
+  return t;
+}
+
+export function isBooleanColumn(column?: ColumnMeta): boolean {
+  if (!column) return false;
+  const raw = unwrapColumnType(column.rawType);
+  const dt = unwrapColumnType(column.dataType);
+  const boolNames = new Set(['bool', 'boolean', 'pg_catalog.bool', 'tinyint(1)']);
+  return boolNames.has(raw) || boolNames.has(dt);
+}
+
+export function isBitOneColumn(column?: ColumnMeta): boolean {
+  if (!column) return false;
+  const raw = unwrapColumnType(column.rawType);
+  const dt = unwrapColumnType(column.dataType);
+  return raw === 'bit(1)' || dt === 'bit(1)';
+}
+
+export function isDropdownColumn(column?: ColumnMeta): boolean {
+  if (!column) return false;
+  const enumValues = column.enumValues?.filter(Boolean) || [];
+  const dataTypeLower = (column.dataType || '').toLowerCase().trim();
+  const isSetType = dataTypeLower.startsWith('set(');
+  return (!isSetType && enumValues.length > 0) || isBooleanColumn(column) || isBitOneColumn(column);
+}
+
+export function normalizeBooleanValue(val: unknown, isNullable?: boolean): string {
+  if (val === null || val === undefined || val === '') {
+    return isNullable ? '' : 'true';
+  }
+  const s = String(val).toLowerCase().trim();
+  if (s === 't' || s === 'true' || s === '1') return 'true';
+  if (s === 'f' || s === 'false' || s === '0') return 'false';
+  return isNullable ? '' : 'true';
+}
+
 export const GridCellEditor: React.FC<GridCellEditorProps> = ({
   colInputType,
   column,
@@ -30,11 +74,10 @@ export const GridCellEditor: React.FC<GridCellEditorProps> = ({
       : 'bg-[#121317] border-blue-500';
 
   const enumValues = column?.enumValues?.filter(Boolean) || [];
-  const rawType = (column?.rawType || column?.dataType || '').toLowerCase().trim();
   const dataTypeLower = (column?.dataType || '').toLowerCase().trim();
   const isSetType = dataTypeLower.startsWith('set(');
-  const isBoolean = rawType === 'bool' || rawType === 'boolean';
-  const isBitOne = rawType === 'bit(1)' || dataTypeLower === 'bit(1)';
+  const isBoolean = isBooleanColumn(column);
+  const isBitOne = isBitOneColumn(column);
 
   if ((!isSetType && enumValues.length > 0) || isBoolean || isBitOne) {
     const options =
@@ -43,17 +86,18 @@ export const GridCellEditor: React.FC<GridCellEditorProps> = ({
         : isBitOne
         ? ['1', '0']
         : ['true', 'false'];
-    const normalizedVal = isBoolean
-      ? editVal.toLowerCase() === 't' || editVal.toLowerCase() === 'true' || editVal === '1'
-        ? 'true'
-        : editVal.toLowerCase() === 'f' || editVal.toLowerCase() === 'false' || editVal === '0'
-        ? 'false'
-        : editVal
+    const rawNormalized = isBoolean
+      ? normalizeBooleanValue(editVal, column?.isNullable)
       : editVal;
+    const normalizedVal =
+      options.includes(rawNormalized) || (column?.isNullable && rawNormalized === '')
+        ? rawNormalized
+        : options[0];
     return (
       <select
         autoFocus
         value={normalizedVal}
+        onMouseDown={(e) => e.stopPropagation()}
         onChange={(e) => {
           onChange(e.target.value);
         }}
@@ -103,6 +147,7 @@ export const GridCellEditor: React.FC<GridCellEditorProps> = ({
         }
       }}
       value={editVal}
+      onMouseDown={(e) => e.stopPropagation()}
       onChange={(e) => onChange(e.target.value)}
       onBlur={onFinishEdit}
       onKeyDown={(e) => {

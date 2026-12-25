@@ -179,14 +179,21 @@ func (m *SessionManager) disconnectIfSame(connectionID string, target *Session) 
 
 func (m *SessionManager) Disconnect(connectionID string) {
 	m.mu.Lock()
-	defer m.mu.Unlock()
-
-	if s, ok := m.sessions[connectionID]; ok {
-		_ = s.Driver.Close()
-		if s.Tunnel != nil {
-			_ = s.Tunnel.Close()
-		}
+	s, ok := m.sessions[connectionID]
+	if ok {
 		delete(m.sessions, connectionID)
+	}
+	m.mu.Unlock()
+
+	if ok && s != nil {
+		go func(sess *Session) {
+			if sess.Driver != nil {
+				_ = sess.Driver.Close()
+			}
+			if sess.Tunnel != nil {
+				_ = sess.Tunnel.Close()
+			}
+		}(s)
 	}
 }
 

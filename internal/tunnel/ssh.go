@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/kodahq-cloud/db/internal/config"
+	"github.com/kodahq-cloud/db/internal/crypto"
 
 	"golang.org/x/crypto/ssh"
 	"golang.org/x/crypto/ssh/agent"
@@ -200,9 +201,21 @@ func OpenSSHTunnel(cfg SSHTunnelConfig) (*Tunnel, error) {
 	} else if cfg.AuthType == "password" && cfg.Password != "" {
 		authMethods = append(authMethods, ssh.Password(cfg.Password))
 	} else if cfg.KeyPath != "" {
-		keyBytes, err := os.ReadFile(cfg.KeyPath)
-		if err != nil {
-			return nil, fmt.Errorf("failed to read ssh key file: %w", err)
+		var keyBytes []byte
+		var err error
+		if strings.HasPrefix(cfg.KeyPath, "enc:") {
+			plain, decErr := crypto.DecryptVaultValue(strings.TrimPrefix(cfg.KeyPath, "enc:"), "ssh-key")
+			if decErr != nil {
+				return nil, fmt.Errorf("failed to decrypt stored ssh private key: %w", decErr)
+			}
+			keyBytes = []byte(plain)
+		} else if strings.Contains(cfg.KeyPath, "-----BEGIN ") {
+			keyBytes = []byte(cfg.KeyPath)
+		} else {
+			keyBytes, err = os.ReadFile(cfg.KeyPath)
+			if err != nil {
+				return nil, fmt.Errorf("failed to read ssh key file: %w", err)
+			}
 		}
 		var signer ssh.Signer
 		if cfg.Password != "" {

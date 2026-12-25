@@ -4,6 +4,23 @@ import { WorkspaceService } from '../../bindings/github.com/kodahq-cloud/db/inte
 import { useAuthStore } from './useAuthStore';
 import { FREE_MAX_TABS, isUserProActive } from '../utils/plan';
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function isValidUUID(id: string): boolean {
+  return UUID_REGEX.test(id);
+}
+
+function generateWorksheetId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    const v = c === 'x' ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
+}
+
 function canOpenNewTab(currentTabCount: number): boolean {
   const user = useAuthStore.getState().user;
   if (isUserProActive(user)) return true;
@@ -409,24 +426,31 @@ export const useWorkbenchStore = create<WorkbenchState>((set, get) => ({
     if (!existing && !canOpenNewTab(tabs.length)) {
       return;
     }
-    const nextTabs = existing ? tabs : [...tabs, tab];
+
+    const isKnownConsole = consoles.some((c) => c.id === tab.id);
+    const normalizedTab =
+      !existing && tab.type === 'worksheet' && !isKnownConsole && !isValidUUID(tab.id)
+        ? { ...tab, id: generateWorksheetId() }
+        : tab;
+
+    const nextTabs = existing ? tabs : [...tabs, normalizedTab];
 
     let nextConsoles = consoles;
-    if (tab.type === 'worksheet' && !consoles.some((c) => c.id === tab.id)) {
+    if (normalizedTab.type === 'worksheet' && !isKnownConsole) {
       const newRecord: ConsoleRecord = {
-        id: tab.id,
-        title: tab.title,
-        connectionId: tab.connectionId || '',
-        database: tab.database || '',
-        schema: tab.schema || '',
-        content: tab.content || '',
+        id: normalizedTab.id,
+        title: normalizedTab.title,
+        connectionId: normalizedTab.connectionId || '',
+        database: normalizedTab.database || '',
+        schema: normalizedTab.schema || '',
+        content: normalizedTab.content || '',
         updatedAt: Date.now(),
       };
       nextConsoles = [...consoles, newRecord];
       persistWorksheet(newRecord);
     }
 
-    set({ tabs: nextTabs, activeTabId: tab.id, consoles: nextConsoles });
+    set({ tabs: nextTabs, activeTabId: normalizedTab.id, consoles: nextConsoles });
   },
 
   closeTab: (tabId) => {
@@ -630,7 +654,7 @@ export const useWorkbenchStore = create<WorkbenchState>((set, get) => ({
   duplicateTab: (tabId) => {
     const tab = get().tabs.find((t) => t.id === tabId);
     if (!tab) return;
-    const newId = `console-${Date.now()}`;
+    const newId = generateWorksheetId();
     const newTitle = tab.title.includes('.')
       ? tab.title.replace(/(\.[^.]+)$/, '_copy$1')
       : `${tab.title}_copy`;
@@ -646,7 +670,7 @@ export const useWorkbenchStore = create<WorkbenchState>((set, get) => ({
     if (!canOpenNewTab(tabs.length)) {
       return '';
     }
-    const id = `console-${Date.now()}`;
+    const id = generateWorksheetId();
     const defaultTitle = title || `console_${consoles.length + 1}.sql`;
     const defaultContent =
       content ||
