@@ -1,5 +1,5 @@
 .PHONY: help dev dev-app app desktop build build-app \
-	build\:all build-all build\:windows build-windows build\:macos build-macos build\:mac build-mac build\:mac\:dmg build-mac-dmg build\:deb build-deb build\:rpm build-rpm build\:appimage build-appimage build\:android build-android build\:ios build-ios \
+	build\:all build-all build\:windows build-windows build\:macos build-macos build\:mac build-mac build\:mac\:dmg build-mac-dmg build\:deb build-deb build\:rpm build-rpm build\:appimage build-appimage build\:android build-android build\:android\:apk build-android-apk build\:android\:aab build-android-aab build\:ios build-ios \
 	migrate\:up migrate\:down migrate\:reset migrate\:force \
 	migrate-up migrate-down migrate-reset migrate-force \
 	app\:migrate\:up app\:migrate\:down app\:migrate\:reset app\:migrate\:force \
@@ -12,6 +12,8 @@ WIRE ?= go run github.com/google/wire/cmd/wire
 APP_NAME ?= koda-db
 BIN_DIR ?= bin
 INSTALL_SCOPE ?= user
+ANDROID_ARCH ?= arm64
+ANDROID_FAT ?= 0
 
 # Default target
 all: help
@@ -27,7 +29,9 @@ help:
 	@echo "  make build:deb           - Build desktop app for Linux (.deb package)"
 	@echo "  make build:rpm           - Build desktop app for Linux (.rpm package)"
 	@echo "  make build:appimage      - Build desktop app for Linux (AppImage)"
-	@echo "  make build:android       - Build mobile app for Android (APK)"
+	@echo "  make build:android       - Build mobile app for Android (APK & AAB)"
+	@echo "  make build:android:apk   - Build mobile app for Android (APK, set ANDROID_FAT=1 for universal)"
+	@echo "  make build:android:aab   - Build mobile app for Android (AAB, set ANDROID_FAT=1 for universal)"
 	@echo "  make build:ios           - Build mobile app for iOS (.app bundle)"
 	@echo "  make wire                - Generate dependency injection (Google Wire)"
 	@echo "  make tidy                - Run go mod tidy"
@@ -129,12 +133,40 @@ build\:appimage:
 
 build-android: build\:android
 build\:android:
+	@echo "Building mobile app for Android (APK & AAB)..."
+	@$(MAKE) build:android:apk ANDROID_ARCH=$(ANDROID_ARCH) ANDROID_FAT=$(ANDROID_FAT)
+	@$(MAKE) build:android:aab ANDROID_ARCH=$(ANDROID_ARCH) ANDROID_FAT=$(ANDROID_FAT)
+	@echo "Android APK & AAB builds saved to builds/android/"
+
+build-android-apk: build\:android\:apk
+build\:android\:apk:
 	@echo "Building mobile app for Android (APK)..."
 	@mkdir -p builds/android
 	@if [ -f build/android/Taskfile.yml ]; then \
-		$(WAILS) task android:package && \
-		cp -f $(BIN_DIR)/*.apk $(BIN_DIR)/*.aab builds/android/ 2>/dev/null || true; \
-		echo "Android build saved to builds/android/"; \
+		if [ "$(ANDROID_FAT)" = "1" ]; then \
+			$(WAILS) task android:package:fat; \
+		else \
+			$(WAILS) task android:package ARCH=$(ANDROID_ARCH); \
+		fi && \
+		cp -f $(BIN_DIR)/*.apk builds/android/ 2>/dev/null || true; \
+		echo "Android APK build saved to builds/android/"; \
+	else \
+		echo "ℹ️  Catatan: Android build scaffolding (build/android/Taskfile.yml) belum tersedia."; \
+		exit 1; \
+	fi
+
+build-android-aab: build\:android\:aab
+build\:android\:aab:
+	@echo "Building mobile app for Android (AAB)..."
+	@mkdir -p builds/android
+	@if [ -f build/android/Taskfile.yml ]; then \
+		if [ "$(ANDROID_FAT)" = "1" ]; then \
+			$(WAILS) task android:bundle:fat; \
+		else \
+			$(WAILS) task android:bundle ARCH=$(ANDROID_ARCH); \
+		fi && \
+		cp -f $(BIN_DIR)/*.aab builds/android/ 2>/dev/null || true; \
+		echo "Android AAB build saved to builds/android/"; \
 	else \
 		echo "ℹ️  Catatan: Android build scaffolding (build/android/Taskfile.yml) belum tersedia."; \
 		exit 1; \

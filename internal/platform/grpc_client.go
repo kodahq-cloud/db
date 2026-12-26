@@ -114,12 +114,23 @@ func (c *Client) Close() error {
 	return nil
 }
 
+const (
+	kodaProductMetadataKey = "x-koda-product"
+	kodaProductCode        = "db"
+)
+
+func (c *Client) productCtx(ctx context.Context) context.Context {
+	return metadata.AppendToOutgoingContext(ctx, kodaProductMetadataKey, kodaProductCode)
+}
+
 func (c *Client) authCtx(ctx context.Context, accessToken string) context.Context {
 	if accessToken == "" {
-		return ctx
+		return c.productCtx(ctx)
 	}
-	md := metadata.Pairs("authorization", "Bearer "+accessToken)
-	return metadata.NewOutgoingContext(ctx, md)
+	return metadata.AppendToOutgoingContext(ctx,
+		"authorization", "Bearer "+accessToken,
+		kodaProductMetadataKey, kodaProductCode,
+	)
 }
 
 func pbUserToDomain(u *platformpb.User) User {
@@ -173,7 +184,7 @@ func pbUserToDomain(u *platformpb.User) User {
 }
 
 func (c *Client) Login(ctx context.Context, email, password, publicKey, deviceName string) (*AuthResponse, error) {
-	res, err := c.authClient.Login(ctx, &platformpb.LoginRequest{
+	res, err := c.authClient.Login(c.productCtx(ctx), &platformpb.LoginRequest{
 		Email:      email,
 		Password:   password,
 		PublicKey:  publicKey,
@@ -193,7 +204,7 @@ func (c *Client) Login(ctx context.Context, email, password, publicKey, deviceNa
 }
 
 func (c *Client) Register(ctx context.Context, name, email, password, publicKey, encryptedPrivateKey string) (*AuthResponse, error) {
-	res, err := c.authClient.Register(ctx, &platformpb.RegisterRequest{
+	res, err := c.authClient.Register(c.productCtx(ctx), &platformpb.RegisterRequest{
 		Name:                name,
 		Email:               email,
 		Password:            password,
@@ -245,7 +256,7 @@ func (c *Client) Logout(ctx context.Context, accessToken string) error {
 }
 
 func (c *Client) RefreshToken(ctx context.Context, refreshToken string) (*AuthTokens, error) {
-	res, err := c.authClient.RefreshToken(ctx, &platformpb.RefreshTokenRequest{RefreshToken: refreshToken})
+	res, err := c.authClient.RefreshToken(c.productCtx(ctx), &platformpb.RefreshTokenRequest{RefreshToken: refreshToken})
 	if err != nil {
 		return nil, cleanGRPCError(err)
 	}
@@ -291,7 +302,7 @@ func (c *Client) GetOAuthConfig(ctx context.Context, provider string) (*OAuthPro
 }
 
 func (c *Client) OAuthLogin(ctx context.Context, provider, code, codeVerifier, redirectURI, deviceName string) (*AuthResponse, error) {
-	res, err := c.authClient.OAuthLogin(ctx, &platformpb.OAuthLoginRequest{
+	res, err := c.authClient.OAuthLogin(c.productCtx(ctx), &platformpb.OAuthLoginRequest{
 		Provider:     provider,
 		Code:         code,
 		CodeVerifier: codeVerifier,
