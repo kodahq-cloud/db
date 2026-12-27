@@ -13,7 +13,9 @@ import { PlanUpgradeModal } from './components/modals/PlanUpgradeModal';
 import { InvoicesModal } from './components/modals/InvoicesModal';
 import { QueryService, SchemaService, ConnectionService, WorkspaceService } from '../bindings/github.com/kodahq-cloud/db/internal/services';
 import { Call, Events } from '@wailsio/runtime';
+import { BottomNav } from './components/layout/BottomNav';
 import { LeftSidebar, LeftSidebarTab } from './components/layout/LeftSidebar';
+import { isMobile } from './utils/platform';
 import { DatabaseExplorer } from './components/layout/DatabaseExplorer';
 import { RightSidebar } from './components/layout/RightSidebar';
 import { WorkbenchStatusBar } from './components/layout/WorkbenchStatusBar';
@@ -219,8 +221,13 @@ export function App() {
     const unsub = Events.On('auth:expired', () => {
       useAuthStore.getState().handleSessionExpired();
     });
+    const unsubSync = Events.On('sync:updated', () => {
+      void useConnectionStore.getState().loadConnectionsAndFolders();
+      void useWorkspaceSessionStore.getState().loadWorkspaces();
+    });
     return () => {
       unsub();
+      unsubSync();
     };
   }, []);
 
@@ -2679,8 +2686,12 @@ export function App() {
 
   return (
     <Suspense fallback={null}>
-    <div className="flex h-screen w-screen flex-col bg-[#121317] text-zinc-300 font-sans select-none overflow-hidden">
+    <div
+      className="flex h-screen w-screen flex-col bg-[#121317] text-zinc-300 font-sans select-none overflow-hidden"
+      style={isMobile ? { paddingTop: 'env(safe-area-inset-top)' } : undefined}
+    >
       {/* Top Titlebar / Islands Header */}
+      {!isMobile && (
       <WorkbenchHeader
         isMac={isMac}
         updateInfo={updateInfo}
@@ -2691,6 +2702,7 @@ export function App() {
         onOpenDataDiff={() => setIsDataDiffOpen(true)}
         onOpenHelp={openHelpModal}
       />
+      )}
 
       {/* Main Workspace Body */}
       <div className="flex flex-1 min-h-0">
@@ -5188,6 +5200,22 @@ export function App() {
           });
         }}
       />
+      {isMobile && (
+        <BottomNav
+          activeTab={activeLeftSidebarTab}
+          isPanelOpen={isLeftPanelOpen}
+          onSelectTab={(tab) => {
+            handleLeftSidebarTabChange(tab);
+            if (!isLeftPanelOpen) toggleLeftPanel();
+          }}
+          onOpenSnippets={() => setIsSnippetsOpen(true)}
+          onOpenSettings={() => useSettingsStore.getState().openSettings()}
+          onOpenHelp={openHelpModal}
+          onLogout={() => {
+            void useAuthStore.getState().logout();
+          }}
+        />
+      )}
     </div>
     </Suspense>
   );

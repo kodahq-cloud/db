@@ -91,6 +91,7 @@ func (s *LocalStore) CreateVaultTable(ctx context.Context, connectionID, tableNa
 	if err != nil {
 		return nil, err
 	}
+	s.notifyMutation()
 	return &VaultTable{
 		ID:           id,
 		ConnectionID: connectionID,
@@ -129,6 +130,9 @@ func (s *LocalStore) DropVaultTable(ctx context.Context, connectionID, tableName
 	n, _ := res.RowsAffected()
 	if err := tx.Commit(); err != nil {
 		return false, err
+	}
+	if n > 0 {
+		s.notifyMutation()
 	}
 	return n > 0, nil
 }
@@ -200,6 +204,9 @@ func (s *LocalStore) SetVaultEntry(ctx context.Context, entry VaultEntry) error 
 		   updated_at = CURRENT_TIMESTAMP`,
 		entry.ID, entry.ConnectionID, entry.TableName, entry.Key, encValue, nextOrder,
 	)
+	if err == nil {
+		s.notifyMutation()
+	}
 	return err
 }
 
@@ -240,6 +247,9 @@ func (s *LocalStore) DeleteVaultEntry(ctx context.Context, connectionID, tableNa
 		return false, err
 	}
 	n, _ := res.RowsAffected()
+	if n > 0 {
+		s.notifyMutation()
+	}
 	return n > 0, nil
 }
 
@@ -432,6 +442,9 @@ func (s *LocalStore) DeleteVaultTableByID(ctx context.Context, id string) error 
 // DeleteVaultEntryByID deletes a vault entry by UUID.
 func (s *LocalStore) DeleteVaultEntryByID(ctx context.Context, id string) error {
 	_, err := s.db.ExecContext(ctx, `DELETE FROM vault_entries WHERE id = ?`, id)
+	if err == nil {
+		s.notifyMutation()
+	}
 	return err
 }
 

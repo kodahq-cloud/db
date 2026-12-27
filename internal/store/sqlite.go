@@ -22,6 +22,24 @@ type LocalStore struct {
 	db                 *sql.DB
 	historyInsertCount atomic.Int64
 	vaultMu            sync.Mutex
+	mutationMu         sync.RWMutex
+	onMutation         func()
+}
+
+// SetOnMutation registers a listener invoked after local syncable writes.
+func (s *LocalStore) SetOnMutation(fn func()) {
+	s.mutationMu.Lock()
+	s.onMutation = fn
+	s.mutationMu.Unlock()
+}
+
+func (s *LocalStore) notifyMutation() {
+	s.mutationMu.RLock()
+	fn := s.onMutation
+	s.mutationMu.RUnlock()
+	if fn != nil {
+		fn()
+	}
 }
 
 func NewLocalStore() (*LocalStore, error) {

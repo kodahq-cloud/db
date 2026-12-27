@@ -616,7 +616,7 @@ export const HelpModal: React.FC = () => {
       onClick={closeHelpModal}
     >
       <div
-        className="w-full max-w-4xl rounded-xl bg-[#181920] border border-[#2b2e3a] shadow-2xl overflow-hidden flex flex-col max-h-[88vh] h-[680px]"
+        className="w-full h-full max-w-none max-h-none rounded-none md:rounded-xl md:max-w-4xl md:h-[680px] md:max-h-[88vh] bg-[#181920] md:border border-[#2b2e3a] shadow-2xl overflow-hidden flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -685,9 +685,9 @@ export const HelpModal: React.FC = () => {
         </div>
 
         {/* Body */}
-        <div className="flex flex-1 min-h-0">
+        <div className="flex flex-col md:flex-row flex-1 min-h-0">
           {/* Left Navigation */}
-          <div className="w-52 border-r border-[#272932] bg-[#14151a]/60 p-2.5 flex flex-col gap-1 shrink-0 overflow-y-auto">
+          <div className="w-full md:w-52 border-b md:border-b-0 md:border-r border-[#272932] bg-[#14151a]/60 p-2 md:p-2.5 flex flex-row md:flex-col gap-1 shrink-0 overflow-x-auto md:overflow-y-auto">
             {HELP_TABS.map((tab) => {
               const Icon = tab.icon;
               const isSelected = !searchQuery.trim() && activeHelpTab === tab.id;

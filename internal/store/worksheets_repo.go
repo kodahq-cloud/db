@@ -135,11 +135,15 @@ func (s *LocalStore) SaveWorksheet(ctx context.Context, w Worksheet) (string, er
 	if err != nil {
 		return "", err
 	}
+	s.notifyMutation()
 	return w.ID, nil
 }
 
 func (s *LocalStore) DeleteWorksheet(ctx context.Context, id string) error {
 	_, err := s.db.ExecContext(ctx, `DELETE FROM worksheets WHERE id = ?`, id)
+	if err == nil {
+		s.notifyMutation()
+	}
 	return err
 }
 

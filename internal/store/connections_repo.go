@@ -111,18 +111,25 @@ func (s *LocalStore) SaveFolder(ctx context.Context, f ConnectionFolder) (string
 	if err != nil {
 		return "", err
 	}
+	s.notifyMutation()
 	return f.ID, nil
 }
 
 func (s *LocalStore) DeleteFolder(ctx context.Context, id string) error {
 	_, _ = s.db.ExecContext(ctx, `UPDATE connections SET folder_id = NULL, updated_at = CURRENT_TIMESTAMP WHERE folder_id = ?`, id)
 	_, err := s.db.ExecContext(ctx, `DELETE FROM connection_folders WHERE id = ?`, id)
+	if err == nil {
+		s.notifyMutation()
+	}
 	return err
 }
 
 func (s *LocalStore) MoveConnectionToFolder(ctx context.Context, connectionID string, folderID *string) error {
 	validFolderID := s.normalizeFolderID(ctx, folderID)
 	_, err := s.db.ExecContext(ctx, `UPDATE connections SET folder_id = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`, validFolderID, connectionID)
+	if err == nil {
+		s.notifyMutation()
+	}
 	return err
 }
 
@@ -334,6 +341,7 @@ func (s *LocalStore) SaveConnection(ctx context.Context, c ConnectionConfig) (st
 		_ = crypto.DeleteSecret("conn:" + c.ID + ":ssh")
 	}
 
+	s.notifyMutation()
 	return c.ID, nil
 }
 
@@ -341,6 +349,9 @@ func (s *LocalStore) DeleteConnection(ctx context.Context, id string) error {
 	_, err := s.db.ExecContext(ctx, `DELETE FROM connections WHERE id = ?`, id)
 	_ = crypto.DeleteSecret("conn:" + id + ":db")
 	_ = crypto.DeleteSecret("conn:" + id + ":ssh")
+	if err == nil {
+		s.notifyMutation()
+	}
 	return err
 }
 

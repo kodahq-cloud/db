@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"embed"
 	"log"
 	"os"
@@ -90,6 +91,11 @@ func main() {
 	})
 
 	deps.Holder.Set(wailsApp)
+
+	syncCtx, stopSync := context.WithCancel(context.Background())
+	defer stopSync()
+	deps.Auth.StartAutoSync(syncCtx)
+	defer deps.Auth.StopAutoSync()
 
 	wailsApp.Window.NewWithOptions(application.WebviewWindowOptions{
 		Title:            "Koda DB",

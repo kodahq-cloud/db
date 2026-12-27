@@ -180,8 +180,49 @@ export const authApi = {
   resetPassword: (email: string, otp: string, newPassword: string): Promise<void> =>
     Call.ByName(`${svc}.ResetPassword`, email, otp, newPassword),
   loginGuest: (): Promise<AuthResponse> => Call.ByName(`${svc}.LoginGuest`),
-  oauthLogin: (provider: 'google' | 'github'): Promise<AuthResponse> =>
-    Call.ByName(`${svc}.OAuthLogin`, provider),
+  oauthLogin: async (provider: 'google' | 'github'): Promise<AuthResponse> => {
+    const win = window as Window & {
+      wails?: { googleSignIn?: (callbackId: string, serverClientId: string) => void };
+      _kodaGoogleSignInCallback?: (callbackId: string, idToken: string | null, error: string | null) => void;
+    };
+    if (provider === 'google' && typeof win.wails?.googleSignIn === 'function') {
+      const serverClientId = await Call.ByName<string>(`${svc}.GetGoogleWebClientID`);
+      const idToken = await new Promise<string>((resolve, reject) => {
+        const callbackId = `gsignin_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+        const prev = win._kodaGoogleSignInCallback;
+        const timer = window.setTimeout(() => {
+          win._kodaGoogleSignInCallback = prev;
+          reject(new Error('Google sign-in timed out.'));
+        }, 120_000);
+        win._kodaGoogleSignInCallback = (id, token, error) => {
+          if (id !== callbackId) {
+            prev?.(id, token, error);
+            return;
+          }
+          window.clearTimeout(timer);
+          win._kodaGoogleSignInCallback = prev;
+          if (error === 'CANCELLED') {
+            reject(new Error('Google sign-in cancelled.'));
+            return;
+          }
+          if (error || !token) {
+            reject(new Error(error || 'Failed to obtain Google ID token.'));
+            return;
+          }
+          resolve(token);
+        };
+        try {
+          win.wails!.googleSignIn!(callbackId, serverClientId);
+        } catch (err) {
+          window.clearTimeout(timer);
+          win._kodaGoogleSignInCallback = prev;
+          reject(err instanceof Error ? err : new Error(String(err)));
+        }
+      });
+      return Call.ByName<AuthResponse>(`${svc}.OAuthLoginWithIDToken`, 'google', idToken);
+    }
+    return Call.ByName(`${svc}.OAuthLogin`, provider);
+  },
   logout: (): Promise<void> => Call.ByName(`${svc}.Logout`),
   refreshToken: (): Promise<AuthTokens> => Call.ByName(`${svc}.RefreshToken`),
 

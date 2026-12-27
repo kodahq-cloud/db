@@ -11,6 +11,7 @@ import (
 
 	"github.com/kodahq-cloud/db/internal/config"
 
+	kodaapiv1 "github.com/kodahq-cloud/proto/gen/go/koda-api/v1"
 	kodadbv1 "github.com/kodahq-cloud/proto/gen/go/koda-db/v1"
 	platformpb "github.com/kodahq-cloud/proto/gen/go/platform/v1"
 	"google.golang.org/grpc"
@@ -28,6 +29,7 @@ type Client struct {
 	invoiceClient platformpb.InvoiceServiceClient
 	releaseClient platformpb.ReleaseServiceClient
 	dbSyncClient  kodadbv1.KodaDBSyncServiceClient
+	eventClient   kodaapiv1.EventServiceClient
 }
 
 func cleanGRPCError(err error) error {
@@ -103,6 +105,7 @@ func NewClient(cfg *config.EnvConfig) (*Client, error) {
 		invoiceClient: platformpb.NewInvoiceServiceClient(conn),
 		releaseClient: platformpb.NewReleaseServiceClient(conn),
 		dbSyncClient:  kodadbv1.NewKodaDBSyncServiceClient(conn),
+		eventClient:   kodaapiv1.NewEventServiceClient(conn),
 	}, nil
 }
 
@@ -308,6 +311,26 @@ func (c *Client) OAuthLogin(ctx context.Context, provider, code, codeVerifier, r
 		CodeVerifier: codeVerifier,
 		RedirectUri:  redirectURI,
 		DeviceName:   deviceName,
+	})
+	if err != nil {
+		return nil, cleanGRPCError(err)
+	}
+	return &AuthResponse{
+		User: pbUserToDomain(res.GetUser()),
+		Tokens: AuthTokens{
+			AccessToken:  res.GetTokens().GetAccessToken(),
+			RefreshToken: res.GetTokens().GetRefreshToken(),
+			ExpiresIn:    res.GetTokens().GetExpiresIn(),
+		},
+		IsNewUser: res.GetIsNewUser(),
+	}, nil
+}
+
+func (c *Client) OAuthLoginWithIDToken(ctx context.Context, provider, idToken, deviceName string) (*AuthResponse, error) {
+	res, err := c.authClient.OAuthLogin(c.productCtx(ctx), &platformpb.OAuthLoginRequest{
+		Provider:   provider,
+		IdToken:    idToken,
+		DeviceName: deviceName,
 	})
 	if err != nil {
 		return nil, cleanGRPCError(err)
@@ -634,6 +657,14 @@ func (c *Client) PullDBSync(ctx context.Context, accessToken string, sinceRevisi
 		return nil, cleanGRPCError(err)
 	}
 	return res, nil
+}
+
+// StreamEvents opens a live gRPC EventService stream for real-time sync triggers.
+func (c *Client) StreamEvents(ctx context.Context, accessToken string) (kodaapiv1.EventService_StreamEventsClient, error) {
+	if c == nil || c.eventClient == nil {
+		return nil, errors.New("event client is not initialized")
+	}
+	return c.eventClient.StreamEvents(c.authCtx(ctx, accessToken), &kodaapiv1.StreamEventsRequest{})
 }
 
 // UpdateProfile updates the authenticated user's profile fields (name, timezone, language, theme).

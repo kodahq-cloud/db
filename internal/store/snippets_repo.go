@@ -59,11 +59,15 @@ func (s *LocalStore) SaveSnippet(ctx context.Context, sn QuerySnippet) (string, 
 	if err != nil {
 		return "", err
 	}
+	s.notifyMutation()
 	return sn.ID, nil
 }
 
 func (s *LocalStore) DeleteSnippet(ctx context.Context, id string) error {
 	_, err := s.db.ExecContext(ctx, `DELETE FROM query_snippets WHERE id = ?`, id)
+	if err == nil {
+		s.notifyMutation()
+	}
 	return err
 }
 

@@ -18,6 +18,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/google/uuid"
@@ -41,6 +42,8 @@ type AuthService struct {
 	refreshMu      sync.Mutex
 	syncMu         sync.Mutex
 	syncTimer      *time.Timer
+	syncStopCh     chan struct{}
+	isPulling      atomic.Bool
 	syncRevision   int64
 	currentUser    *platform.User
 	accessToken    string
@@ -70,6 +73,14 @@ func NewAuthService(
 			s.accessToken = accessToken
 			s.refreshToken = refreshToken
 		}
+	}
+
+	if localStore != nil {
+		localStore.SetOnMutation(func() {
+			if !s.isPulling.Load() && s.IsProActive() {
+				s.ScheduleAutoSync()
+			}
+		})
 	}
 
 	return s
@@ -414,6 +425,60 @@ func (s *AuthService) RefreshToken() (*platform.AuthTokens, error) {
 	return tokens, nil
 }
 
+func (s *AuthService) finishOAuthLogin(resp *platform.AuthResponse) (*platform.AuthResponse, error) {
+	resp.KeyStatus = s.computeKeyStatus(resp.User.Email, resp.User.PublicKey)
+
+	s.mu.Lock()
+	s.currentUser = &resp.User
+	s.accessToken = resp.Tokens.AccessToken
+	s.refreshToken = resp.Tokens.RefreshToken
+	s.mu.Unlock()
+
+	if s.sessionStore != nil {
+		_ = s.sessionStore.SaveSession(&resp.User, resp.Tokens.AccessToken, resp.Tokens.RefreshToken)
+	}
+
+	return resp, nil
+}
+
+func (s *AuthService) GetGoogleWebClientID() (string, error) {
+	if v := strings.TrimSpace(os.Getenv("GOOGLE_WEB_CLIENT_ID")); v != "" {
+		return v, nil
+	}
+	if s.client == nil {
+		return "", errors.New("server client unavailable")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	cfg, err := s.client.GetOAuthConfig(ctx, "google")
+	if err != nil {
+		return "", err
+	}
+	id := strings.TrimSpace(cfg.ClientID)
+	if id == "" {
+		return "", errors.New("Google OAuth client ID is not configured on the server")
+	}
+	return id, nil
+}
+
+func (s *AuthService) OAuthLoginWithIDToken(provider, idToken string) (*platform.AuthResponse, error) {
+	if s.client == nil {
+		return nil, errors.New("server client unavailable")
+	}
+	provider = strings.ToLower(strings.TrimSpace(provider))
+	idToken = strings.TrimSpace(idToken)
+	if idToken == "" {
+		return nil, errors.New("missing OAuth ID token")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	resp, err := s.client.OAuthLoginWithIDToken(ctx, provider, idToken, s.getDeviceName())
+	if err != nil {
+		return nil, err
+	}
+	return s.finishOAuthLogin(resp)
+}
+
 func (s *AuthService) OAuthLogin(provider string) (*platform.AuthResponse, error) {
 	if s.client == nil {
 		return nil, errors.New("server client unavailable")
@@ -436,19 +501,7 @@ func (s *AuthService) OAuthLogin(provider string) (*platform.AuthResponse, error
 		return nil, err
 	}
 
-	resp.KeyStatus = s.computeKeyStatus(resp.User.Email, resp.User.PublicKey)
-
-	s.mu.Lock()
-	s.currentUser = &resp.User
-	s.accessToken = resp.Tokens.AccessToken
-	s.refreshToken = resp.Tokens.RefreshToken
-	s.mu.Unlock()
-
-	if s.sessionStore != nil {
-		_ = s.sessionStore.SaveSession(&resp.User, resp.Tokens.AccessToken, resp.Tokens.RefreshToken)
-	}
-
-	return resp, nil
+	return s.finishOAuthLogin(resp)
 }
 
 func (s *AuthService) runOAuthBrowserFlow(ctx context.Context, cfg *platform.OAuthProviderConfig) (string, string, string, error) {
@@ -541,6 +594,10 @@ func (s *AuthService) runOAuthBrowserFlow(ctx context.Context, cfg *platform.OAu
 }
 
 func (s *AuthService) openBrowserURL(targetURL string) error {
+	if runtime.GOOS == "android" || runtime.GOOS == "ios" {
+		application.Mobile.OpenURL(targetURL)
+		return nil
+	}
 	if s.appGetter != nil {
 		if app := s.appGetter(); app != nil && app.Browser != nil {
 			if err := app.Browser.OpenURL(targetURL); err == nil {
@@ -1241,6 +1298,9 @@ func (s *AuthService) PullConfig() error {
 	if res == nil {
 		return nil
 	}
+
+	s.isPulling.Store(true)
+	defer s.isPulling.Store(false)
 
 	for _, item := range res.GetConnectionFolders() {
 		if item.GetDeletedAt() != "" {

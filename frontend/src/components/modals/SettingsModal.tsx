@@ -635,15 +635,18 @@ export const SettingsModal: React.FC = () => {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs select-none p-4 animate-in fade-in duration-150"
+      className="fixed inset-0 z-50 flex items-stretch justify-stretch bg-black/70 backdrop-blur-xs select-none p-0 animate-in fade-in duration-150"
       onClick={closeSettings}
     >
       <div
-        className="w-[90vw] max-w-[90vw] h-[80vh] max-h-[80vh] rounded-xl bg-[#181920] border border-[#2b2e3a] shadow-2xl overflow-hidden flex flex-col"
+        className="w-screen h-screen max-w-none max-h-none rounded-none bg-[#181920] border-0 shadow-2xl overflow-hidden flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex h-13 items-center justify-between border-b border-[#272932] px-5 bg-[#14151a]">
+        <div
+          className="flex min-h-13 items-center justify-between border-b border-[#272932] px-5 bg-[#14151a] shrink-0"
+          style={{ paddingTop: 'env(safe-area-inset-top)' }}
+        >
           <div className="flex items-center gap-2.5">
             <div className="p-1.5 rounded-lg bg-blue-600/15 border border-blue-500/30 text-blue-400">
               <SettingsIcon className="h-4 w-4" />
@@ -652,7 +655,7 @@ export const SettingsModal: React.FC = () => {
               <h2 className="text-sm font-semibold text-zinc-100 flex items-center gap-2">
                 {t('settings.title', 'Settings & Preferences')}
               </h2>
-              <p className="text-[11px] text-zinc-400">
+              <p className="text-[11px] text-zinc-400 hidden sm:block">
                 Configure theme appearance, data grid display, SQL editor, and preferences
               </p>
             </div>
@@ -671,9 +674,9 @@ export const SettingsModal: React.FC = () => {
         </div>
 
         {/* Modal Body: Tabs Sidebar + Content */}
-        <div className="flex flex-1 min-h-0">
+        <div className="flex flex-col md:flex-row flex-1 min-h-0">
           {/* Settings Left Navigation */}
-          <div className="w-48 border-r border-[#272932] bg-[#14151a]/60 p-2.5 flex flex-col gap-1 shrink-0">
+          <div className="w-full md:w-48 border-b md:border-b-0 md:border-r border-[#272932] bg-[#14151a]/60 p-2 md:p-2.5 flex flex-row md:flex-col gap-1 overflow-x-auto md:overflow-y-auto shrink-0">
             <button
               onClick={() => setActiveSettingsTab('appearance')}
               className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-colors text-left cursor-pointer ${
