@@ -224,10 +224,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({ fullScreen = false }) => {
       : 'Unified Database Management, Query & Studio Suite';
 
   const inputClass =
-    'block w-full pl-9 pr-3 py-2 bg-[#111827] border border-[#242E42] rounded text-[#F9FAFB] font-mono text-[13px] leading-[20px] placeholder:text-[#9CA3AF]/50 focus:ring-1 focus:ring-[#10B981] focus:border-[#10B981] focus:outline-none transition-colors';
+    'block w-full pl-9 pr-3 py-2 bg-[#111827] border border-[#242E42] rounded text-[#F9FAFB] font-mono text-[13px] leading-5 placeholder:text-[#9CA3AF]/50 focus:ring-1 focus:ring-[#10B981] focus:border-[#10B981] focus:outline-none transition-colors';
 
   const regInputClass =
-    'bg-[#111827] border border-[#242E42] rounded px-3 py-2 text-[13px] leading-[20px] text-[#F9FAFB] focus:outline-none focus:border-[#10B981] transition-colors placeholder:text-[#9CA3AF]/50';
+    'bg-[#111827] border border-[#242E42] rounded px-3 py-2 text-[13px] leading-5 text-[#F9FAFB] focus:outline-none focus:border-[#10B981] transition-colors placeholder:text-[#9CA3AF]/50';
 
   const isRegisterView = otpStep === 'none' && authModalView === 'register';
 
@@ -249,7 +249,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ fullScreen = false }) => {
           className="w-full bg-[#111827] hover:bg-[#1F293D] border border-[#242E42] hover:border-[#10B981]/50 text-[#F9FAFB] text-sm font-semibold py-3 px-4 rounded-xl flex items-center justify-center gap-2.5 transition-colors cursor-pointer disabled:opacity-50"
         >
           {oauthLoading === 'google' ? (
-            <Loader2 className="h-[18px] w-[18px] animate-spin" />
+            <Loader2 className="h-4.5 w-4.5 animate-spin" />
           ) : (
             <>
               <GoogleLogo />
@@ -264,7 +264,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ fullScreen = false }) => {
           className="w-full bg-[#111827] hover:bg-[#1F293D] border border-[#242E42] hover:border-[#10B981]/50 text-[#F9FAFB] text-sm font-semibold py-3 px-4 rounded-xl flex items-center justify-center gap-2.5 transition-colors cursor-pointer disabled:opacity-50"
         >
           {oauthLoading === 'github' ? (
-            <Loader2 className="h-[18px] w-[18px] animate-spin" />
+            <Loader2 className="h-4.5 w-4.5 animate-spin" />
           ) : (
             <>
               <GitHubLogo />
@@ -306,29 +306,29 @@ export const AuthModal: React.FC<AuthModalProps> = ({ fullScreen = false }) => {
             <div className="w-16 h-16 mb-2 flex items-center justify-center rounded-2xl shadow-lg shadow-[#10B981]/20">
               <KodaDBLogo variant="badge" size={64} />
             </div>
-            <div className="text-[18px] leading-[24px] text-[#F9FAFB] mb-1 font-semibold">
+            <div className="text-[18px] leading-6 text-[#F9FAFB] mb-1 font-semibold">
               Koda <span className="text-[#10B981] font-bold">DB</span>
             </div>
-            <p className="text-[12px] leading-[18px] text-[#9CA3AF]">Create your developer account</p>
+            <p className="text-[12px] leading-4.5 text-[#9CA3AF]">Create your developer account</p>
           </div>
 
           {error && (
-            <div className="p-3 bg-[#7F1D1D]/30 border border-[#EF4444]/30 rounded text-[#EF4444] text-[12px] leading-[18px] flex items-center gap-2">
-              <AlertCircle className="h-[18px] w-[18px] shrink-0" />
+            <div className="p-3 bg-[#7F1D1D]/30 border border-[#EF4444]/30 rounded text-[#EF4444] text-[12px] leading-4.5 flex items-center gap-2">
+              <AlertCircle className="h-4.5 w-4.5 shrink-0" />
               <span>{error}</span>
             </div>
           )}
 
           {infoMsg && (
-            <div className="p-3 bg-[#10B981]/10 border border-[#10B981]/30 rounded text-[#34D399] text-[12px] leading-[18px]">
+            <div className="p-3 bg-[#10B981]/10 border border-[#10B981]/30 rounded text-[#34D399] text-[12px] leading-4.5">
               {infoMsg}
             </div>
           )}
 
-          <form onSubmit={handleRegister} className="flex flex-col gap-[16px]">
+          <form onSubmit={handleRegister} className="flex flex-col gap-4">
             {/* Full Name */}
             <div className="flex flex-col gap-1">
-              <label className="text-[11px] leading-[16px] tracking-[0.02em] font-semibold text-[#F9FAFB]" htmlFor="kdb-reg-name">
+              <label className="text-[11px] leading-4 tracking-[0.02em] font-semibold text-[#F9FAFB]" htmlFor="kdb-reg-name">
                 Full Name
               </label>
               <input
@@ -345,7 +345,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ fullScreen = false }) => {
 
             {/* Email Address */}
             <div className="flex flex-col gap-1">
-              <label className="text-[11px] leading-[16px] tracking-[0.02em] font-semibold text-[#F9FAFB]" htmlFor="kdb-reg-email">
+              <label className="text-[11px] leading-4 tracking-[0.02em] font-semibold text-[#F9FAFB]" htmlFor="kdb-reg-email">
                 Email Address
               </label>
               <input
@@ -362,7 +362,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ fullScreen = false }) => {
 
             {/* Password */}
             <div className="flex flex-col gap-1">
-              <label className="text-[11px] leading-[16px] tracking-[0.02em] font-semibold text-[#F9FAFB]" htmlFor="kdb-reg-pw">
+              <label className="text-[11px] leading-4 tracking-[0.02em] font-semibold text-[#F9FAFB]" htmlFor="kdb-reg-pw">
                 Password
               </label>
               <div className="relative w-full">
@@ -374,12 +374,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({ fullScreen = false }) => {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className={`${regInputClass} w-full pr-[40px]`}
+                  className={`${regInputClass} w-full pr-10`}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-[8px] top-1/2 -translate-y-1/2 text-[#9CA3AF] hover:text-[#10B981] transition-colors focus:outline-none flex items-center justify-center p-1 cursor-pointer"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-[#9CA3AF] hover:text-[#10B981] transition-colors focus:outline-none flex items-center justify-center p-1 cursor-pointer"
                 >
                   {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
                 </button>
@@ -389,9 +389,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({ fullScreen = false }) => {
             <button
               type="submit"
               disabled={loading || oauthLoading !== null}
-              className="w-full bg-[#10B981] hover:bg-[#34D399] text-white text-[13px] leading-[20px] py-[10px] rounded transition-colors mt-2 flex items-center justify-center gap-2 shadow-sm font-semibold cursor-pointer disabled:opacity-50"
+              className="w-full bg-[#10B981] hover:bg-[#34D399] text-white text-[13px] leading-5 py-2.5 rounded transition-colors mt-2 flex items-center justify-center gap-2 shadow-sm font-semibold cursor-pointer disabled:opacity-50"
             >
-              {loading ? <Loader2 className="h-[18px] w-[18px] animate-spin" /> : <span>Register</span>}
+              {loading ? <Loader2 className="h-4.5 w-4.5 animate-spin" /> : <span>Register</span>}
             </button>
           </form>
 
@@ -436,7 +436,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ fullScreen = false }) => {
             </button>
           </div>
 
-          <div className="mt-[24px] text-center text-[12px] leading-[18px]">
+          <div className="mt-6 text-center text-[12px] leading-4.5">
             <span className="text-[#9CA3AF]">Already have an account?</span>
             <button
               type="button"
@@ -451,16 +451,16 @@ export const AuthModal: React.FC<AuthModalProps> = ({ fullScreen = false }) => {
           </div>
         </div>
       ) : (
-        <main className="relative z-10 w-full max-w-[400px] px-3">
+        <main className="relative z-10 w-full max-w-100 px-3">
           {/* Brand Header outside card (exact match to koda-api Login.tsx, Koda DB emerald primary color) */}
           <div className="flex flex-col items-center text-center mb-8">
             <div className="w-20 h-20 mb-3 flex items-center justify-center rounded-2xl shadow-xl shadow-[#10B981]/20">
               <KodaDBLogo variant="badge" size={80} />
             </div>
-            <h1 className="text-[18px] leading-[24px] text-[#F9FAFB] font-semibold">
+            <h1 className="text-[18px] leading-6 text-[#F9FAFB] font-semibold">
               Koda <span className="text-[#10B981] font-bold">DB</span>
             </h1>
-            <p className="text-[12px] leading-[18px] text-[#9CA3AF] mt-1">{subtitleText}</p>
+            <p className="text-[12px] leading-4.5 text-[#9CA3AF] mt-1">{subtitleText}</p>
           </div>
 
           {/* Auth Card */}
@@ -477,14 +477,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({ fullScreen = false }) => {
             )}
 
             {error && (
-              <div className="mb-4 p-3 bg-[#7F1D1D]/30 border border-[#EF4444]/30 rounded text-[#EF4444] text-[12px] leading-[18px] flex items-center gap-2">
-                <AlertCircle className="h-[18px] w-[18px] shrink-0" />
+              <div className="mb-4 p-3 bg-[#7F1D1D]/30 border border-[#EF4444]/30 rounded text-[#EF4444] text-[12px] leading-4.5 flex items-center gap-2">
+                <AlertCircle className="h-4.5 w-4.5 shrink-0" />
                 <span>{error}</span>
               </div>
             )}
 
             {infoMsg && (
-              <div className="mb-4 p-3 bg-[#10B981]/10 border border-[#10B981]/30 rounded text-[#34D399] text-[12px] leading-[18px]">
+              <div className="mb-4 p-3 bg-[#10B981]/10 border border-[#10B981]/30 rounded text-[#34D399] text-[12px] leading-4.5">
                 {infoMsg}
               </div>
             )}
@@ -492,7 +492,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ fullScreen = false }) => {
             {otpStep === 'verify-account' ? (
               <form onSubmit={handleVerifyOTP} className="space-y-4">
                 <div className="space-y-1">
-                  <label className="block text-[11px] leading-[16px] tracking-[0.02em] font-semibold text-[#9CA3AF]" htmlFor="kdb-otp">
+                  <label className="block text-[11px] leading-4 tracking-[0.02em] font-semibold text-[#9CA3AF]" htmlFor="kdb-otp">
                     OTP Code
                   </label>
                   <div className="relative">
@@ -529,7 +529,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ fullScreen = false }) => {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full bg-[#10B981] hover:bg-[#34D399] text-white font-semibold text-[11px] leading-[16px] tracking-[0.02em] py-2.5 px-4 rounded flex items-center justify-center gap-2 transition-colors focus:outline-none focus:ring-2 focus:ring-[#10B981] focus:ring-offset-2 focus:ring-offset-[#111827] shadow-sm cursor-pointer disabled:opacity-50"
+                  className="w-full bg-[#10B981] hover:bg-[#34D399] text-white font-semibold text-[11px] leading-4 tracking-[0.02em] py-2.5 px-4 rounded flex items-center justify-center gap-2 transition-colors focus:outline-none focus:ring-2 focus:ring-[#10B981] focus:ring-offset-2 focus:ring-offset-[#111827] shadow-sm cursor-pointer disabled:opacity-50"
                 >
                   {loading && <Loader2 className="h-4 w-4 animate-spin" />}
                   Verify &amp; Login
@@ -538,7 +538,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ fullScreen = false }) => {
             ) : otpStep === 'reset-password' ? (
               <form onSubmit={handleResetPassword} className="space-y-4">
                 <div className="space-y-1">
-                  <label className="block text-[11px] leading-[16px] tracking-[0.02em] font-semibold text-[#9CA3AF]" htmlFor="kdb-reset-otp">
+                  <label className="block text-[11px] leading-4 tracking-[0.02em] font-semibold text-[#9CA3AF]" htmlFor="kdb-reset-otp">
                     OTP Code
                   </label>
                   <input
@@ -547,11 +547,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({ fullScreen = false }) => {
                     value={otp}
                     onChange={(e) => setOtp(e.target.value)}
                     placeholder="OTP code"
-                    className="block w-full px-3 py-2 bg-[#111827] border border-[#242E42] rounded text-[#F9FAFB] font-mono text-[13px] leading-[20px] placeholder:text-[#9CA3AF]/50 focus:ring-1 focus:ring-[#10B981] focus:border-[#10B981] focus:outline-none transition-colors"
+                    className="block w-full px-3 py-2 bg-[#111827] border border-[#242E42] rounded text-[#F9FAFB] font-mono text-[13px] leading-5 placeholder:text-[#9CA3AF]/50 focus:ring-1 focus:ring-[#10B981] focus:border-[#10B981] focus:outline-none transition-colors"
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="block text-[11px] leading-[16px] tracking-[0.02em] font-semibold text-[#9CA3AF]" htmlFor="kdb-new-pw">
+                  <label className="block text-[11px] leading-4 tracking-[0.02em] font-semibold text-[#9CA3AF]" htmlFor="kdb-new-pw">
                     New Password
                   </label>
                   <div className="relative">
@@ -571,7 +571,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ fullScreen = false }) => {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full bg-[#10B981] hover:bg-[#34D399] text-white font-semibold text-[11px] leading-[16px] tracking-[0.02em] py-2.5 px-4 rounded flex items-center justify-center gap-2 transition-colors focus:outline-none focus:ring-2 focus:ring-[#10B981] focus:ring-offset-2 focus:ring-offset-[#111827] shadow-sm cursor-pointer disabled:opacity-50"
+                  className="w-full bg-[#10B981] hover:bg-[#34D399] text-white font-semibold text-[11px] leading-4 tracking-[0.02em] py-2.5 px-4 rounded flex items-center justify-center gap-2 transition-colors focus:outline-none focus:ring-2 focus:ring-[#10B981] focus:ring-offset-2 focus:ring-offset-[#111827] shadow-sm cursor-pointer disabled:opacity-50"
                 >
                   {loading && <Loader2 className="h-4 w-4 animate-spin" />}
                   Reset Password
@@ -588,7 +588,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ fullScreen = false }) => {
                   Back to Login
                 </button>
                 <div className="space-y-1">
-                  <label className="block text-[11px] leading-[16px] tracking-[0.02em] font-semibold text-[#9CA3AF]" htmlFor="kdb-forgot-email">
+                  <label className="block text-[11px] leading-4 tracking-[0.02em] font-semibold text-[#9CA3AF]" htmlFor="kdb-forgot-email">
                     Email
                   </label>
                   <div className="relative">
@@ -608,7 +608,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ fullScreen = false }) => {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full bg-[#10B981] hover:bg-[#34D399] text-white font-semibold text-[11px] leading-[16px] tracking-[0.02em] py-2.5 px-4 rounded flex items-center justify-center gap-2 transition-colors focus:outline-none focus:ring-2 focus:ring-[#10B981] focus:ring-offset-2 focus:ring-offset-[#111827] shadow-sm cursor-pointer disabled:opacity-50"
+                  className="w-full bg-[#10B981] hover:bg-[#34D399] text-white font-semibold text-[11px] leading-4 tracking-[0.02em] py-2.5 px-4 rounded flex items-center justify-center gap-2 transition-colors focus:outline-none focus:ring-2 focus:ring-[#10B981] focus:ring-offset-2 focus:ring-offset-[#111827] shadow-sm cursor-pointer disabled:opacity-50"
                 >
                   {loading && <Loader2 className="h-4 w-4 animate-spin" />}
                   Send Reset Code
@@ -620,7 +620,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ fullScreen = false }) => {
                   {/* Email Field */}
                   <div className="space-y-1">
                     <label
-                      className="block text-[11px] leading-[16px] tracking-[0.02em] font-semibold text-[#9CA3AF]"
+                      className="block text-[11px] leading-4 tracking-[0.02em] font-semibold text-[#9CA3AF]"
                       htmlFor="kdb-email"
                     >
                       Email
@@ -646,7 +646,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ fullScreen = false }) => {
                   {/* Password Field */}
                   <div className="relative flex flex-col gap-1">
                     <label
-                      className="block text-[11px] leading-[16px] tracking-[0.02em] font-semibold text-[#9CA3AF]"
+                      className="block text-[11px] leading-4 tracking-[0.02em] font-semibold text-[#9CA3AF]"
                       htmlFor="kdb-password"
                     >
                       Password
@@ -679,7 +679,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ fullScreen = false }) => {
                         setError(null);
                         openAuthModal('forgot-password');
                       }}
-                      className="absolute top-0 right-0 text-[11px] leading-[16px] tracking-[0.02em] font-semibold text-[#10B981] hover:text-[#34D399] transition-colors cursor-pointer"
+                      className="absolute top-0 right-0 text-[11px] leading-4 tracking-[0.02em] font-semibold text-[#10B981] hover:text-[#34D399] transition-colors cursor-pointer"
                     >
                       Forgot?
                     </button>
@@ -690,7 +690,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ fullScreen = false }) => {
                     <button
                       type="submit"
                       disabled={loading || oauthLoading !== null}
-                      className="w-full bg-[#10B981] hover:bg-[#34D399] text-white font-semibold text-[11px] leading-[16px] tracking-[0.02em] py-2.5 px-4 rounded flex items-center justify-center gap-2 transition-colors focus:outline-none focus:ring-2 focus:ring-[#10B981] focus:ring-offset-2 focus:ring-offset-[#111827] shadow-sm cursor-pointer disabled:opacity-50"
+                      className="w-full bg-[#10B981] hover:bg-[#34D399] text-white font-semibold text-[11px] leading-4 tracking-[0.02em] py-2.5 px-4 rounded flex items-center justify-center gap-2 transition-colors focus:outline-none focus:ring-2 focus:ring-[#10B981] focus:ring-offset-2 focus:ring-offset-[#111827] shadow-sm cursor-pointer disabled:opacity-50"
                     >
                       {loading ? (
                         <Loader2 className="h-4 w-4 animate-spin" />
@@ -708,7 +708,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ fullScreen = false }) => {
                         openAuthModal('register');
                       }}
                       disabled={loading || oauthLoading !== null}
-                      className="w-full border border-[#10B981]/40 bg-[#10B981]/10 hover:bg-[#10B981]/20 text-[#10B981] font-semibold text-[11px] leading-[16px] tracking-[0.02em] py-2.5 px-4 rounded flex items-center justify-center transition-colors cursor-pointer disabled:opacity-50"
+                      className="w-full border border-[#10B981]/40 bg-[#10B981]/10 hover:bg-[#10B981]/20 text-[#10B981] font-semibold text-[11px] leading-4 tracking-[0.02em] py-2.5 px-4 rounded flex items-center justify-center transition-colors cursor-pointer disabled:opacity-50"
                     >
                       Register
                     </button>
