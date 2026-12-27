@@ -1,7 +1,7 @@
 .PHONY: help dev dev-app app desktop build build-app \
 	build\:all build-all build\:windows build-windows build\:macos build-macos build\:mac build-mac build\:mac\:dmg build-mac-dmg build\:deb build-deb build\:rpm build-rpm build\:appimage build-appimage build\:android build-android build\:android\:apk build-android-apk build\:android\:aab build-android-aab build\:ios build-ios \
 	migrate\:up migrate\:down migrate\:reset migrate\:force \
-	migrate-up migrate-down migrate-reset migrate-force \
+	migrate-up migrate-down migrate-reset migrate-force reset\:migration reset-migration \
 	app\:migrate\:up app\:migrate\:down app\:migrate\:reset app\:migrate\:force \
 	app-migrate-up app-migrate-down app-migrate-reset app-migrate-force \
 	wire tidy bindings update-assets update-asset sync-version release\:r2 release-r2 reset\:sqlite reset-sqlite db\:reset reset-db clean
@@ -208,6 +208,8 @@ migrate\:force:
 migrate-up: migrate\:up
 migrate-down: migrate\:down
 migrate-reset: migrate\:reset
+reset-migration: migrate\:reset
+reset\:migration: migrate\:reset
 migrate-force: migrate\:force
 
 app\:migrate\:up: migrate\:up

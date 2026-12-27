@@ -201,7 +201,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ fullScreen = false }) => {
     try {
       const resp = await authApi.oauthLogin(provider);
       if (resp?.user) {
-        await handleAuthSuccess(resp.user);
+        await handleAuthSuccess(resp.user, resp.recovery_code);
       }
     } catch (err) {
       setError(extractErr(err, `Failed to sign in with ${provider}.`));

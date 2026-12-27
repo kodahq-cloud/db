@@ -263,6 +263,18 @@ func (s *AuthService) Login(email, password string) (*platform.AuthResponse, err
 		_ = s.sessionStore.SaveSession(&resp.User, resp.Tokens.AccessToken, resp.Tokens.RefreshToken)
 	}
 
+	if resp.KeyStatus == "needs_setup" && resp.Tokens.AccessToken != "" {
+		if rc, kErr := s.SetupEncryptionKeys(); kErr == nil && rc != "" {
+			resp.RecoveryCode = rc
+			resp.KeyStatus = "unlocked"
+			s.mu.RLock()
+			if s.currentUser != nil {
+				resp.User = *s.currentUser
+			}
+			s.mu.RUnlock()
+		}
+	}
+
 	return resp, nil
 }
 
@@ -436,6 +448,18 @@ func (s *AuthService) finishOAuthLogin(resp *platform.AuthResponse) (*platform.A
 
 	if s.sessionStore != nil {
 		_ = s.sessionStore.SaveSession(&resp.User, resp.Tokens.AccessToken, resp.Tokens.RefreshToken)
+	}
+
+	if resp.KeyStatus == "needs_setup" && resp.Tokens.AccessToken != "" {
+		if rc, kErr := s.SetupEncryptionKeys(); kErr == nil && rc != "" {
+			resp.RecoveryCode = rc
+			resp.KeyStatus = "unlocked"
+			s.mu.RLock()
+			if s.currentUser != nil {
+				resp.User = *s.currentUser
+			}
+			s.mu.RUnlock()
+		}
 	}
 
 	return resp, nil
