@@ -5,7 +5,7 @@
 
 **Koda DB** (*Unified Database Studio for Cloud & Local Clusters*, part of [Koda](https://kodahq.cloud) — `db.kodahq.cloud`) is a lightweight, high-performance, keyboard-first multi-database desktop client and SQL/NoSQL IDE built with **Go + Wails v3** and **React + TypeScript + Tailwind CSS v4 + Monaco Editor**.
 
-Download the latest version (**v0.1.3**) for Windows, macOS, and Linux from [GitHub Releases](https://github.com/tss182/koda-db/releases/latest).
+Download the latest version (**v0.1.4**) for Windows, macOS, and Linux from [GitHub Releases](https://github.com/tss182/koda-db/releases/latest).
 
 For full usage instructions, engine-specific query guides, and troubleshooting, see the [User Guide](docs/USER_GUIDE.md) or press **`Ctrl+H`** (`⌘H`) inside the app to open the interactive **Help & User Guide**.
 
