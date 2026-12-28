@@ -2,11 +2,15 @@ package services
 
 import (
 	"context"
+	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -43,17 +47,24 @@ type UpdateService struct {
 	platformClient *platform.Client
 
 	mu               sync.Mutex
+	clientIDOnce     sync.Once
+	clientID         string
+	httpClient       *http.Client
 	isDownloading    bool
 	cancelDownload   context.CancelFunc
 	downloadedTarget string
 	lastDownloadID   string
 	assetChecksums   map[string]string
+	verifiedUpdate   *UpdateInfo
 }
 
 func NewUpdateService(appGetter func() *application.App, platformClient *platform.Client) *UpdateService {
 	return &UpdateService{
 		appGetter:      appGetter,
 		platformClient: platformClient,
+		httpClient: &http.Client{
+			Timeout: 15 * time.Minute,
+		},
 		assetChecksums: make(map[string]string),
 	}
 }
@@ -129,10 +140,97 @@ func (u *UpdateService) CheckForUpdate() (*UpdateInfo, error) {
 			}
 			u.assetChecksums[cleanName] = strings.ToLower(strings.TrimSpace(dl.GetChecksumSha256()))
 		}
+		if info.HasUpdate {
+			copied := *info
+			u.verifiedUpdate = &copied
+		}
 		u.mu.Unlock()
 	}
 
 	return info, nil
+}
+
+func (u *UpdateService) resolveVerifiedUpdate(ctx context.Context) (*UpdateInfo, error) {
+	u.mu.Lock()
+	cached := u.verifiedUpdate
+	u.mu.Unlock()
+	if cached != nil && cached.HasUpdate {
+		copied := *cached
+		return &copied, nil
+	}
+
+	if u.platformClient == nil {
+		return nil, errors.New("platform gRPC client is not initialized")
+	}
+
+	targetPlatform, targetArch, pkgType := detectRuntimeTarget()
+	res, err := u.platformClient.CheckUpdate(ctx, "db", version.CurrentVersion, targetPlatform, targetArch, pkgType)
+	if err != nil {
+		return nil, fmt.Errorf("failed to verify update metadata with release server: %w", err)
+	}
+	if res == nil || !res.GetUpdateAvailable() || res.GetDownload() == nil {
+		return nil, errors.New("no verified update is available from release server")
+	}
+
+	dl := res.GetDownload()
+	verified := &UpdateInfo{
+		HasUpdate:      true,
+		CurrentVersion: version.CurrentVersion,
+		LatestVersion:  res.GetLatestVersion(),
+		ReleaseTitle:   res.GetTitle(),
+		ReleaseNotes:   res.GetChangelog(),
+		DownloadID:     dl.GetId(),
+		DownloadURL:    dl.GetDownloadUrl(),
+		AssetFileName:  dl.GetFileName(),
+		AssetSize:      dl.GetFileSizeBytes(),
+		ChecksumSHA256: dl.GetChecksumSha256(),
+		PublishedAt:    res.GetReleasedAt(),
+		PlatformOS:     targetPlatform,
+		PlatformArch:   targetArch,
+	}
+
+	u.mu.Lock()
+	copied := *verified
+	u.verifiedUpdate = &copied
+	u.lastDownloadID = verified.DownloadID
+	u.mu.Unlock()
+	return verified, nil
+}
+
+func validateDownloadURL(rawURL string) error {
+	parsed, err := url.Parse(rawURL)
+	if err != nil || parsed.Host == "" {
+		return errors.New("invalid update download URL")
+	}
+	scheme := strings.ToLower(parsed.Scheme)
+	if scheme == "https" {
+		return nil
+	}
+	if scheme == "http" {
+		host := parsed.Hostname()
+		if host == "localhost" {
+			return nil
+		}
+		if ip := net.ParseIP(host); ip != nil && ip.IsLoopback() {
+			return nil
+		}
+	}
+	return errors.New("update download URL must use https")
+}
+
+func isValidSHA256Hex(s string) bool {
+	if len(s) != 64 {
+		return false
+	}
+	_, err := hex.DecodeString(s)
+	return err == nil
+}
+
+func sanitizeFilePart(s string) string {
+	s = strings.ReplaceAll(s, "/", "_")
+	s = strings.ReplaceAll(s, "\\", "_")
+	s = strings.ReplaceAll(s, "..", "_")
+	return s
 }
 
 func (u *UpdateService) OpenURL(targetURL string) error {
@@ -186,7 +284,8 @@ func (pw *progressTrackingWriter) Write(p []byte) (int, error) {
 	return n, nil
 }
 
-// DownloadAndStage downloads the update asset directly in-app, emitting progress events.
+// DownloadAndStage verifies update metadata, downloads the asset into a private temp directory,
+// validates its SHA-256 checksum, and emits progress events.
 func (u *UpdateService) DownloadAndStage(downloadURL, assetFileName string) (string, error) {
 	u.mu.Lock()
 	if u.isDownloading {
@@ -197,16 +296,12 @@ func (u *UpdateService) DownloadAndStage(downloadURL, assetFileName string) (str
 	u.cancelDownload = cancel
 	u.isDownloading = true
 	u.downloadedTarget = ""
-	downloadID := u.lastDownloadID
 	platformClient := u.platformClient
+	httpClient := u.httpClient
 	u.mu.Unlock()
 
-	if platformClient != nil && downloadID != "" {
-		go func(id string) {
-			trackCtx, trackCancel := context.WithTimeout(context.Background(), 5*time.Second)
-			defer trackCancel()
-			_ = platformClient.TrackReleaseDownload(trackCtx, id)
-		}(downloadID)
+	if httpClient == nil {
+		httpClient = &http.Client{Timeout: 15 * time.Minute}
 	}
 
 	defer func() {
@@ -215,7 +310,39 @@ func (u *UpdateService) DownloadAndStage(downloadURL, assetFileName string) (str
 		u.mu.Unlock()
 	}()
 
-	u.emitProgress("downloading", 0, 0, 0, "")
+	verified, err := u.resolveVerifiedUpdate(ctx)
+	if err != nil {
+		u.emitProgress("error", 0, 0, 0, err.Error())
+		return "", err
+	}
+
+	downloadURL = strings.TrimSpace(verified.DownloadURL)
+	if downloadURL == "" {
+		err := errors.New("download URL is empty")
+		u.emitProgress("error", 0, 0, 0, err.Error())
+		return "", err
+	}
+	if err := validateDownloadURL(downloadURL); err != nil {
+		u.emitProgress("error", 0, 0, 0, err.Error())
+		return "", err
+	}
+
+	expectedHash := strings.ToLower(strings.TrimSpace(verified.ChecksumSHA256))
+	if !isValidSHA256Hex(expectedHash) {
+		err := errors.New("update checksum (SHA-256) is required and must be a valid 64-character hex string")
+		u.emitProgress("error", 0, 0, 0, err.Error())
+		return "", err
+	}
+
+	if platformClient != nil && verified.DownloadID != "" {
+		go func(id string) {
+			trackCtx, trackCancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer trackCancel()
+			_ = platformClient.TrackReleaseDownload(trackCtx, id)
+		}(verified.DownloadID)
+	}
+
+	u.emitProgress("downloading", 0, verified.AssetSize, 0, "")
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, downloadURL, nil)
 	if err != nil {
@@ -225,33 +352,40 @@ func (u *UpdateService) DownloadAndStage(downloadURL, assetFileName string) (str
 	req.Header.Set("User-Agent", "Koda-DB-Desktop/"+version.CurrentVersion)
 	req.Header.Set("Accept", "application/octet-stream")
 
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := httpClient.Do(req)
 	if err != nil {
 		u.emitProgress("error", 0, 0, 0, err.Error())
 		return "", fmt.Errorf("failed to download update: %w", err)
 	}
 	defer resp.Body.Close()
 
-	if resp.StatusCode != http.StatusOK {
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		err := fmt.Errorf("download returned HTTP status %d", resp.StatusCode)
 		u.emitProgress("error", 0, 0, 0, err.Error())
 		return "", err
 	}
 
 	totalSize := resp.ContentLength
-	tempDir := os.TempDir()
-	cleanName := filepath.Base(assetFileName)
+	if totalSize <= 0 && verified.AssetSize > 0 {
+		totalSize = verified.AssetSize
+	}
+	cleanName := filepath.Base(strings.TrimSpace(verified.AssetFileName))
 	if cleanName == "" || cleanName == "." || cleanName == "/" {
 		cleanName = "koda-db-update"
 	}
-	destPath := filepath.Join(tempDir, cleanName)
-
-	file, err := os.OpenFile(destPath, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0755)
+	tmpDir, err := os.MkdirTemp("", "koda-db-update-*")
 	if err != nil {
+		u.emitProgress("error", 0, 0, 0, err.Error())
+		return "", fmt.Errorf("failed to create private update directory: %w", err)
+	}
+	destPath := filepath.Join(tmpDir, fmt.Sprintf("koda-db-update-%s-%s", sanitizeFilePart(verified.LatestVersion), sanitizeFilePart(cleanName)))
+
+	file, err := os.OpenFile(destPath, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
+	if err != nil {
+		_ = os.RemoveAll(tmpDir)
 		u.emitProgress("error", 0, 0, 0, err.Error())
 		return "", fmt.Errorf("failed to create file on disk: %w", err)
 	}
-	defer file.Close()
 
 	pw := &progressTrackingWriter{
 		total:        totalSize,
@@ -263,24 +397,24 @@ func (u *UpdateService) DownloadAndStage(downloadURL, assetFileName string) (str
 
 	hasher := sha256.New()
 	_, err = io.Copy(io.MultiWriter(file, hasher), io.TeeReader(resp.Body, pw))
+	closeErr := file.Close()
 	if err != nil {
-		_ = os.Remove(destPath)
+		_ = os.RemoveAll(tmpDir)
 		u.emitProgress("error", 0, 0, 0, err.Error())
 		return "", fmt.Errorf("failed writing downloaded asset: %w", err)
 	}
+	if closeErr != nil {
+		_ = os.RemoveAll(tmpDir)
+		u.emitProgress("error", 0, 0, 0, closeErr.Error())
+		return "", fmt.Errorf("failed closing downloaded asset: %w", closeErr)
+	}
 
-	u.mu.Lock()
-	expectedHash := u.assetChecksums[cleanName]
-	u.mu.Unlock()
-	if expectedHash != "" {
-		actualHash := strings.ToLower(hex.EncodeToString(hasher.Sum(nil)))
-		if actualHash != expectedHash {
-			_ = file.Close()
-			_ = os.Remove(destPath)
-			verifyErr := fmt.Errorf("SHA256 checksum mismatch for %s (expected %s, got %s)", cleanName, expectedHash, actualHash)
-			u.emitProgress("error", 0, 0, 0, verifyErr.Error())
-			return "", verifyErr
-		}
+	actualHash := strings.ToLower(hex.EncodeToString(hasher.Sum(nil)))
+	if !strings.EqualFold(actualHash, expectedHash) {
+		_ = os.RemoveAll(tmpDir)
+		verifyErr := fmt.Errorf("SHA256 checksum mismatch for %s (expected %s, got %s)", cleanName, expectedHash, actualHash)
+		u.emitProgress("error", 0, 0, 0, verifyErr.Error())
+		return "", verifyErr
 	}
 
 	u.mu.Lock()
@@ -320,29 +454,12 @@ func (u *UpdateService) ApplyUpdate(filePath string) error {
 
 	u.emitProgress("installing", 0, 0, 100, "")
 
-	var cmd *exec.Cmd
-	switch runtime.GOOS {
-	case "windows":
-		// Windows: Launch NSIS installer in the background
-		// We launch without waiting so Koda DB can quit cleanly
-		cmd = exec.Command(targetPath)
-	case "darwin":
-		if strings.HasSuffix(strings.ToLower(targetPath), ".dmg") {
-			cmd = exec.Command("open", targetPath)
-		} else {
-			cmd = exec.Command("open", "-R", targetPath)
-		}
-	default:
-		// Linux: Open with default installer (e.g. software center, gdebi, or xdg-open)
-		cmd = exec.Command("xdg-open", targetPath)
-	}
-
-	if err := cmd.Start(); err != nil {
+	if err := installUpdateFile(targetPath); err != nil {
 		u.emitProgress("error", 0, 0, 0, err.Error())
 		return fmt.Errorf("failed to launch installer: %w", err)
 	}
 
-	// Quit the current app instance smoothly on Windows so the installer can replace files without file locks
+	// Quit the current app instance smoothly so the installer can replace files without file locks
 	go func() {
 		time.Sleep(500 * time.Millisecond)
 		if a := u.appGetter(); a != nil {
@@ -353,4 +470,143 @@ func (u *UpdateService) ApplyUpdate(filePath string) error {
 	}()
 
 	return nil
+}
+
+// RecordDesktopHeartbeat reports desktop presence for admin active/online analytics (matches koda-api).
+func (u *UpdateService) RecordDesktopHeartbeat(ctx context.Context) error {
+	if u.platformClient == nil {
+		return nil
+	}
+	return u.platformClient.RecordDesktopHeartbeat(ctx, u.getOrCreateClientID(), version.CurrentVersion, runtime.GOOS)
+}
+
+func (u *UpdateService) getOrCreateClientID() string {
+	u.clientIDOnce.Do(func() {
+		if configDir, err := os.UserConfigDir(); err == nil && configDir != "" {
+			idPath := filepath.Join(configDir, "koda-db", "client_id")
+			if data, err := os.ReadFile(idPath); err == nil {
+				if existing := strings.TrimSpace(string(data)); existing != "" {
+					u.clientID = existing
+					return
+				}
+			}
+			newID := generateRandomHexID()
+			if err := os.MkdirAll(filepath.Dir(idPath), 0o755); err == nil {
+				_ = os.WriteFile(idPath, []byte(newID), 0o600)
+			}
+			u.clientID = newID
+			return
+		}
+		u.clientID = generateRandomHexID()
+	})
+	return u.clientID
+}
+
+func generateRandomHexID() string {
+	b := make([]byte, 16)
+	if _, err := rand.Read(b); err != nil {
+		return fmt.Sprintf("desktop-%d", time.Now().UnixNano())
+	}
+	return hex.EncodeToString(b)
+}
+
+func installUpdateFile(filePath string) error {
+	ext := strings.ToLower(filepath.Ext(filePath))
+	pkgType := strings.TrimPrefix(ext, ".")
+
+	switch runtime.GOOS {
+	case "windows":
+		if pkgType == "msi" {
+			return exec.Command("msiexec", "/i", filePath).Start()
+		}
+		return exec.Command(filePath).Start()
+	case "darwin":
+		if pkgType == "dmg" {
+			return installMacOSDMG(filePath)
+		}
+		return exec.Command("open", filePath).Start()
+	case "linux":
+		if appImagePath := os.Getenv("APPIMAGE"); appImagePath != "" && (pkgType == "appimage" || strings.HasSuffix(strings.ToLower(filePath), ".appimage")) {
+			return replaceAndRestartAppImage(filePath, appImagePath)
+		}
+		if pkgType == "deb" {
+			if _, err := exec.LookPath("pkexec"); err == nil {
+				return exec.Command("pkexec", "dpkg", "-i", filePath).Start()
+			}
+		}
+		return exec.Command("xdg-open", filePath).Start()
+	default:
+		return fmt.Errorf("unsupported operating system: %s", runtime.GOOS)
+	}
+}
+
+func installMacOSDMG(dmgPath string) error {
+	mountDir, err := os.MkdirTemp("", "koda-db-dmg-*")
+	if err != nil {
+		return exec.Command("open", dmgPath).Start()
+	}
+	defer os.RemoveAll(mountDir)
+
+	if err := exec.Command("hdiutil", "attach", "-nobrowse", "-quiet", "-mountpoint", mountDir, dmgPath).Run(); err != nil {
+		return exec.Command("open", dmgPath).Start()
+	}
+	defer func() {
+		_ = exec.Command("hdiutil", "detach", "-quiet", mountDir).Run()
+	}()
+
+	entries, err := os.ReadDir(mountDir)
+	if err != nil {
+		return exec.Command("open", dmgPath).Start()
+	}
+
+	var appBundleName string
+	for _, e := range entries {
+		if e.IsDir() && strings.HasSuffix(e.Name(), ".app") {
+			appBundleName = e.Name()
+			break
+		}
+	}
+	if appBundleName == "" {
+		return exec.Command("open", dmgPath).Start()
+	}
+
+	srcApp := filepath.Join(mountDir, appBundleName)
+	dstApp := filepath.Join("/Applications", appBundleName)
+	_ = os.RemoveAll(dstApp)
+	if err := exec.Command("cp", "-R", srcApp, dstApp).Run(); err != nil {
+		return exec.Command("open", dmgPath).Start()
+	}
+
+	return exec.Command("open", "-n", dstApp).Start()
+}
+
+func replaceAndRestartAppImage(downloadedPath, targetAppImage string) error {
+	if err := os.Chmod(downloadedPath, 0o755); err != nil {
+		return fmt.Errorf("failed to mark AppImage executable: %w", err)
+	}
+
+	tmpTarget := targetAppImage + ".new"
+	src, err := os.Open(downloadedPath)
+	if err != nil {
+		return err
+	}
+	dst, err := os.OpenFile(tmpTarget, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o755)
+	if err != nil {
+		src.Close()
+		return err
+	}
+	_, copyErr := io.Copy(dst, src)
+	src.Close()
+	dst.Close()
+	if copyErr != nil {
+		_ = os.Remove(tmpTarget)
+		return copyErr
+	}
+
+	if err := os.Rename(tmpTarget, targetAppImage); err != nil {
+		_ = os.Remove(tmpTarget)
+		return err
+	}
+
+	return exec.Command(targetAppImage).Start()
 }

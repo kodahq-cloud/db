@@ -6,6 +6,7 @@ import (
 	"log"
 	"os"
 	"runtime/debug"
+	"time"
 
 	"github.com/kodahq-cloud/db/internal/app"
 	"github.com/kodahq-cloud/db/internal/config"
@@ -96,6 +97,26 @@ func main() {
 	defer stopSync()
 	deps.Auth.StartAutoSync(syncCtx)
 	defer deps.Auth.StopAutoSync()
+
+	// Periodically report desktop presence for admin active/online analytics (matches koda-api & koda-term).
+	go func() {
+		send := func() {
+			ctx, cancel := context.WithTimeout(syncCtx, 10*time.Second)
+			defer cancel()
+			_ = deps.Update.RecordDesktopHeartbeat(ctx)
+		}
+		send()
+		ticker := time.NewTicker(2 * time.Minute)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-syncCtx.Done():
+				return
+			case <-ticker.C:
+				send()
+			}
+		}
+	}()
 
 	wailsApp.Window.NewWithOptions(application.WebviewWindowOptions{
 		Title:            "Koda DB",
