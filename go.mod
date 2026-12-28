@@ -15,7 +15,7 @@ require (
 	github.com/google/uuid v1.6.0
 	github.com/google/wire v0.7.0
 	github.com/jackc/pgx/v5 v5.13.0
-	github.com/kodahq-cloud/core v0.0.2
+	github.com/kodahq-cloud/core v0.0.3
 	github.com/kodahq-cloud/proto v0.0.8
 	github.com/microsoft/go-mssqldb v1.12.0
 	github.com/redis/go-redis/v9 v9.24.1
