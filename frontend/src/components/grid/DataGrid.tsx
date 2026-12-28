@@ -2853,19 +2853,19 @@ export const DataGrid: React.FC<DataGridProps> = ({
 
   const gridContainerBg =
     envType === 'prod'
-      ? 'bg-[#191a20] border-[3px] border-[#7a3b3f]'
+      ? 'bg-[var(--koda-surface)] border-[3px] border-[#7a3b3f]'
       : envType === 'dev'
-      ? 'bg-[#191a20] border-[3px] border-[#2f6b52]'
-      : 'bg-[#191a20]';
+      ? 'bg-[var(--koda-surface)] border-[3px] border-[#2f6b52]'
+      : 'bg-[var(--koda-surface)]';
   const gridBarBg =
     envType === 'prod'
       ? 'bg-[#5a2d31] border-[#7a3b3f]'
       : envType === 'dev'
       ? 'bg-[#244f3d] border-[#2f6b52]'
-      : 'bg-[#14151a] border-[#272932]';
-  const gridTheadBg = 'bg-[#111827]';
+      : 'bg-[var(--koda-bg)] border-[var(--koda-border)]';
+  const gridTheadBg = 'bg-[var(--koda-surface)]';
   const gridCellBorder = 'border-[#1F2937]';
-  const gridRowClass = 'border-b border-[#1F2937] even:bg-[#111827] odd:bg-[#141C2E] hover:bg-[#1A2234] transition-colors';
+  const gridRowClass = 'border-b border-[#1F2937] even:bg-[var(--koda-surface)] odd:bg-[#141C2E] hover:bg-[#1A2234] transition-colors';
 
   // Relational tables without a key cannot be edited safely; say so instead of silently disabling cells.
   const showNoKeyNotice =
@@ -2995,7 +2995,7 @@ export const DataGrid: React.FC<DataGridProps> = ({
       )}
 
       {isMongo && tableName && (
-        <div className="flex flex-col border-b border-[#22242c] bg-[#13151b]">
+        <div className="flex flex-col border-b border-[var(--koda-border)] bg-[#13151b]">
           <div className="flex items-center justify-between px-3 py-1 border-b border-[#1d2029]">
             <div className="flex items-center gap-1 text-[11px]">
               <span className="text-zinc-500 mr-1.5">View:</span>
@@ -3007,7 +3007,7 @@ export const DataGrid: React.FC<DataGridProps> = ({
                   className={`px-2 py-0.5 rounded font-medium capitalize transition-colors cursor-pointer ${
                     mongoViewMode === vm
                       ? 'bg-emerald-600/25 text-emerald-300 border border-emerald-500/40'
-                      : 'text-zinc-400 hover:text-zinc-200 hover:bg-[#1e212b]'
+                      : 'text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] hover:bg-[#1e212b]'
                   }`}
                 >
                   {vm === 'json' ? 'JSON' : vm === 'tree' ? 'Tree' : 'Table'}
@@ -3114,7 +3114,7 @@ export const DataGrid: React.FC<DataGridProps> = ({
           className="flex-1 overflow-auto min-h-0 relative outline-none focus:ring-1 focus:ring-blue-500/20 pb-12"
         >
           <table
-            className="border-separate border-spacing-0 font-mono text-[12px] text-zinc-300 min-w-full"
+            className="border-separate border-spacing-0 font-mono text-[12px] text-[var(--koda-text)] min-w-full"
             style={{ tableLayout: 'fixed', width: 'max-content' }}
           >
             <colgroup>
@@ -3148,7 +3148,7 @@ export const DataGrid: React.FC<DataGridProps> = ({
                       containerRef.current?.focus({ preventScroll: true });
                     }
                   }}
-                  className={`sticky left-0 z-40 px-2 py-1.5 text-center font-semibold border-r border-b ${gridCellBorder} ${gridTheadBg} text-zinc-500 hover:text-zinc-300 select-none cursor-pointer transition-colors ${
+                  className={`sticky left-0 z-40 px-2 py-1.5 text-center font-semibold border-r border-b ${gridCellBorder} ${gridTheadBg} text-zinc-500 hover:text-[var(--koda-text)] select-none cursor-pointer transition-colors ${
                     frozenColumns.length === 0 && isScrolledX
                       ? 'border-r-2 border-r-zinc-600/60 shadow-[4px_0_8px_-2px_rgba(0,0,0,0.45)]'
                       : ''
@@ -3246,7 +3246,7 @@ export const DataGrid: React.FC<DataGridProps> = ({
                       }}
                       onMouseEnter={(e) => handleColMouseEnter(e, col, isPK)}
                       onMouseLeave={handleColMouseLeave}
-                      className={`relative px-3 py-1.5 text-left font-semibold border-r border-b ${gridCellBorder} text-zinc-200 group/th select-none ${
+                      className={`relative px-3 py-1.5 text-left font-semibold border-r border-b ${gridCellBorder} text-[var(--koda-text)] group/th select-none ${
                         isFrozen ? `sticky z-40 ${gridTheadBg}` : gridTheadBg
                       } ${
                         isLastFrozen && isScrolledX
@@ -3285,8 +3285,8 @@ export const DataGrid: React.FC<DataGridProps> = ({
                           <span
                             className={`truncate font-semibold transition-colors ${
                               isRedis && !isColumnEditable(col.name)
-                                ? 'text-zinc-400 group-hover/th:text-zinc-200'
-                                : 'text-zinc-200 group-hover/th:text-white'
+                                ? 'text-[var(--koda-text-muted)] group-hover/th:text-[var(--koda-text)]'
+                                : 'text-[var(--koda-text)] group-hover/th:text-white'
                             }`}
                           >
                             {col.name}
@@ -3324,8 +3324,8 @@ export const DataGrid: React.FC<DataGridProps> = ({
                             }}
                             className={`flex items-center gap-1 rounded transition-all cursor-pointer ${
                               isSorted && sortItem
-                                ? 'px-1 py-0.5 bg-blue-600/25 text-blue-400 border border-blue-500/30 shadow-xs'
-                                : 'p-1 text-zinc-500 hover:text-zinc-200 hover:bg-zinc-800'
+                                ? 'px-1 py-0.5 bg-[var(--koda-accent)]/25 text-[var(--koda-accent)] border border-[var(--koda-accent)]/30 shadow-xs'
+                                : 'p-1 text-zinc-500 hover:text-[var(--koda-text)] hover:bg-zinc-800'
                             }`}
                             title={
                               isSorted && sortItem
@@ -3343,7 +3343,7 @@ export const DataGrid: React.FC<DataGridProps> = ({
                                   <ChevronDown className="h-3.5 w-3.5 stroke-[2.2]" />
                                 )}
                                 {localSortConfigs.length > 1 && (
-                                  <span className="flex items-center justify-center h-3.5 w-3.5 rounded-full bg-blue-500 text-white text-[9px] font-bold font-mono ml-0.5">
+                                  <span className="flex items-center justify-center h-3.5 w-3.5 rounded-full bg-[var(--koda-accent-hover)] text-white text-[9px] font-bold font-mono ml-0.5">
                                     {sortIndex + 1}
                                   </span>
                                 )}
@@ -3370,7 +3370,7 @@ export const DataGrid: React.FC<DataGridProps> = ({
                           e.preventDefault();
                         }}
                         className={`absolute right-0 top-0 bottom-0 w-3 -mr-1.5 cursor-col-resize z-20 flex justify-center items-center group/resizer select-none ${
-                          resizingCol === col.name ? 'bg-blue-500/20' : ''
+                          resizingCol === col.name ? 'bg-[var(--koda-accent-hover)]/20' : ''
                         }`}
                         title={`Resize column "${col.name}" (Double-click to auto-fit)`}
                       >
@@ -3509,14 +3509,14 @@ export const DataGrid: React.FC<DataGridProps> = ({
                     <AlertCircle className="h-4 w-4 text-rose-400" />
                     <span>Query Execution Error</span>
                   </div>
-                  <p className="text-[11px] text-zinc-400 leading-relaxed max-w-md">{errorMessage}</p>
+                  <p className="text-[11px] text-[var(--koda-text-muted)] leading-relaxed max-w-md">{errorMessage}</p>
                   <button
                     type="button"
                     onClick={() => {
                       setWhereInput('');
                       onApplyWhere?.('');
                     }}
-                    className="mt-1 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-sans font-medium transition-colors cursor-pointer shadow-sm"
+                    className="mt-1 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)] text-white text-xs font-sans font-medium transition-colors cursor-pointer shadow-sm"
                   >
                     <RotateCcw className="h-3.5 w-3.5" />
                     <span>Reset WHERE Filter</span>

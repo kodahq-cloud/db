@@ -140,7 +140,7 @@ export const useUpdateStore = create<UpdateStore>((set, get) => ({
     }
 
     try {
-      const savedPath = await downloadAndStageUpdate(url, updateInfo.assetFileName || 'koda-db-update');
+      const savedPath = await downloadAndStageUpdate(updateInfo);
       set({
         downloadedFilePath: savedPath,
         isDownloading: false,

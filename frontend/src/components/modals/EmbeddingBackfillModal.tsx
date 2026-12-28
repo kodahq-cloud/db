@@ -370,8 +370,8 @@ export const EmbeddingBackfillModal: React.FC<EmbeddingBackfillModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-[2px] p-4">
-      <div className="w-full max-w-xl rounded-xl border border-[#2b2d36] bg-[#14151a] text-[#dfe1e5] shadow-2xl overflow-hidden flex flex-col">
-        <div className="flex items-center justify-between px-4 py-3 border-b border-[#252730] bg-[#181920]">
+      <div className="w-full max-w-xl rounded-xl border border-[#2b2d36] bg-[var(--koda-bg)] text-[#dfe1e5] shadow-2xl overflow-hidden flex flex-col">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-[#252730] bg-[var(--koda-surface)]">
           <div className="flex items-center gap-2">
             <Sparkles className="h-4 w-4 text-violet-400" />
             <h3 className="text-sm font-semibold text-white">Batch Backfill Null Embeddings</h3>
@@ -380,14 +380,14 @@ export const EmbeddingBackfillModal: React.FC<EmbeddingBackfillModalProps> = ({
             type="button"
             disabled={running}
             onClick={onClose}
-            className="p-1 rounded text-zinc-400 hover:text-white hover:bg-[#23252e] disabled:opacity-40 cursor-pointer"
+            className="p-1 rounded text-[var(--koda-text-muted)] hover:text-white hover:bg-[#23252e] disabled:opacity-40 cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         <div className="p-4 space-y-3 text-xs">
-          <div className="rounded bg-[#1a1c23] border border-[#282a34] p-2.5 text-[11px] text-zinc-300">
+          <div className="rounded bg-[#1a1c23] border border-[#282a34] p-2.5 text-[11px] text-[var(--koda-text)]">
             Provider: <strong className="text-white">{embedCfg.provider}</strong> • Model:{' '}
             <code className="text-cyan-300">{embedCfg.model}</code>
             {embedCfg.dimensions ? ` • Matryoshka dims: ${embedCfg.dimensions}` : ''}
@@ -395,7 +395,7 @@ export const EmbeddingBackfillModal: React.FC<EmbeddingBackfillModalProps> = ({
 
           <div className="grid grid-cols-2 gap-3">
             <label className="space-y-1">
-              <span className="text-[11px] text-zinc-400">Target Vector Column</span>
+              <span className="text-[11px] text-[var(--koda-text-muted)]">Target Vector Column</span>
               <select
                 value={effectiveTarget}
                 onChange={(e) => {
@@ -403,7 +403,7 @@ export const EmbeddingBackfillModal: React.FC<EmbeddingBackfillModalProps> = ({
                   if (!isEs) setWhereFilter(`${qIdent(e.target.value)} IS NULL`);
                 }}
                 disabled={running}
-                className="w-full h-8 px-2 rounded bg-[#1d1f27] border border-[#2f323e] font-mono text-zinc-100"
+                className="w-full h-8 px-2 rounded bg-[#1d1f27] border border-[#2f323e] font-mono text-[var(--koda-text)]"
               >
                 {vectorCols.map((c) => (
                   <option key={c.name} value={c.name}>
@@ -414,7 +414,7 @@ export const EmbeddingBackfillModal: React.FC<EmbeddingBackfillModalProps> = ({
             </label>
 
             <label className="space-y-1">
-              <span className="text-[11px] text-zinc-400">Batch Size</span>
+              <span className="text-[11px] text-[var(--koda-text-muted)]">Batch Size</span>
               <input
                 type="number"
                 min={1}
@@ -422,13 +422,13 @@ export const EmbeddingBackfillModal: React.FC<EmbeddingBackfillModalProps> = ({
                 value={batchSize}
                 disabled={running}
                 onChange={(e) => setBatchSize(Math.max(1, Number(e.target.value) || 20))}
-                className="w-full h-8 px-2 rounded bg-[#1d1f27] border border-[#2f323e] font-mono text-zinc-100"
+                className="w-full h-8 px-2 rounded bg-[#1d1f27] border border-[#2f323e] font-mono text-[var(--koda-text)]"
               />
             </label>
           </div>
 
           <div className="space-y-1">
-            <span className="text-[11px] text-zinc-400">Source Text Column(s) (concatenated)</span>
+            <span className="text-[11px] text-[var(--koda-text-muted)]">Source Text Column(s) (concatenated)</span>
             <div className="flex flex-wrap gap-1.5">
               {textCols.map((c) => {
                 const active = selectedSourceCols.includes(c.name);
@@ -441,7 +441,7 @@ export const EmbeddingBackfillModal: React.FC<EmbeddingBackfillModalProps> = ({
                     className={`px-2 py-1 rounded text-[11px] font-mono border cursor-pointer ${
                       active
                         ? 'bg-violet-600/25 border-violet-500/50 text-violet-200'
-                        : 'bg-[#1d1f27] border-[#2f323e] text-zinc-400 hover:text-zinc-200'
+                        : 'bg-[#1d1f27] border-[#2f323e] text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
                     }`}
                   >
                     {c.name}
@@ -452,7 +452,7 @@ export const EmbeddingBackfillModal: React.FC<EmbeddingBackfillModalProps> = ({
           </div>
 
           <label className="block space-y-1">
-            <span className="text-[11px] text-zinc-400">
+            <span className="text-[11px] text-[var(--koda-text-muted)]">
               {isEs ? 'Extra filter (Query DSL JSON, optional; docs missing the target field are always selected)' : 'Filter (WHERE)'}
             </span>
             <input
@@ -461,13 +461,13 @@ export const EmbeddingBackfillModal: React.FC<EmbeddingBackfillModalProps> = ({
               placeholder={isEs ? '{"term": {"status": "published"}}' : undefined}
               disabled={running}
               onChange={(e) => setWhereFilter(e.target.value)}
-              className="w-full h-8 px-2.5 rounded bg-[#1d1f27] border border-[#2f323e] font-mono text-zinc-100"
+              className="w-full h-8 px-2.5 rounded bg-[#1d1f27] border border-[#2f323e] font-mono text-[var(--koda-text)]"
             />
           </label>
 
           {statusMsg && (
-            <div className="rounded bg-[#101115] border border-[#272932] p-2.5 flex items-center justify-between text-[11px]">
-              <span className="flex items-center gap-1.5 text-zinc-200">
+            <div className="rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] p-2.5 flex items-center justify-between text-[11px]">
+              <span className="flex items-center gap-1.5 text-[var(--koda-text)]">
                 {running ? (
                   <Sparkles className="h-3.5 w-3.5 text-violet-400 animate-pulse" />
                 ) : failedCount > 0 ? (
@@ -477,14 +477,14 @@ export const EmbeddingBackfillModal: React.FC<EmbeddingBackfillModalProps> = ({
                 )}
                 <span>{statusMsg}</span>
               </span>
-              <span className="font-mono text-zinc-400">
+              <span className="font-mono text-[var(--koda-text-muted)]">
                 done: {processed} {failedCount > 0 ? `• skipped/err: ${failedCount}` : ''}
               </span>
             </div>
           )}
         </div>
 
-        <div className="flex items-center justify-end gap-2 px-4 py-3 border-t border-[#252730] bg-[#16171d]">
+        <div className="flex items-center justify-end gap-2 px-4 py-3 border-t border-[#252730] bg-[var(--koda-bg)]">
           {running ? (
             <button
               type="button"

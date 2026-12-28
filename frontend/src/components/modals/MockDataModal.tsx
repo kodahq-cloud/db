@@ -170,15 +170,15 @@ export const MockDataModal: React.FC<MockDataModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-xs p-4">
-      <div className="w-[520px] max-w-full rounded-xl bg-[#191a20] border border-[#272932] flex flex-col overflow-hidden text-xs text-zinc-200 shadow-2xl">
-        <div className="flex items-center justify-between px-4 py-3 border-b border-[#272932] bg-[#14151a]">
+      <div className="w-[520px] max-w-full rounded-xl bg-[var(--koda-surface)] border border-[var(--koda-border)] flex flex-col overflow-hidden text-xs text-[var(--koda-text)] shadow-2xl">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--koda-border)] bg-[var(--koda-bg)]">
           <div className="flex items-center gap-2">
             <Wand2 className="h-4 w-4 text-purple-400" />
             <span className="font-semibold text-sm text-white">Generate Mock Data — {tableName}</span>
           </div>
           <button
             onClick={isGenerating ? handleStop : onClose}
-            className="text-zinc-400 hover:text-white cursor-pointer"
+            className="text-[var(--koda-text-muted)] hover:text-white cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
@@ -186,7 +186,7 @@ export const MockDataModal: React.FC<MockDataModalProps> = ({
 
         <div className="p-4 space-y-4">
           <div>
-            <label className="block text-[11px] text-zinc-400 mb-1">
+            <label className="block text-[11px] text-[var(--koda-text-muted)] mb-1">
               Number of Rows (1–{MAX_MOCK_ROWS.toLocaleString()})
             </label>
             <input
@@ -196,13 +196,13 @@ export const MockDataModal: React.FC<MockDataModalProps> = ({
               disabled={isGenerating}
               value={rowCount}
               onChange={(e) => setRowCount(Math.min(MAX_MOCK_ROWS, Math.max(0, Number(e.target.value))))}
-              className="w-40 rounded bg-[#121317] border border-[#272932] px-3 py-1.5 text-zinc-100 font-mono focus:border-blue-500 focus:outline-none disabled:opacity-50"
+              className="w-40 rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] px-3 py-1.5 text-[var(--koda-text)] font-mono focus:border-[var(--koda-accent)] focus:outline-none disabled:opacity-50"
             />
           </div>
 
           <div>
-            <label className="block text-[11px] text-zinc-400 mb-1.5">Columns to Populate</label>
-            <div className="max-h-56 overflow-y-auto rounded border border-[#272932] bg-[#121317] divide-y divide-[#22242e]">
+            <label className="block text-[11px] text-[var(--koda-text-muted)] mb-1.5">Columns to Populate</label>
+            <div className="max-h-56 overflow-y-auto rounded border border-[var(--koda-border)] bg-[var(--koda-surface-alt)] divide-y divide-[#22242e]">
               {columns.map((c) => (
                 <label
                   key={c.name}
@@ -216,11 +216,11 @@ export const MockDataModal: React.FC<MockDataModalProps> = ({
                       onChange={(e) =>
                         setSelectedCols((prev) => ({ ...prev, [c.name]: e.target.checked }))
                       }
-                      className="rounded border-[#3b3e4f] bg-[#22242c] disabled:opacity-50"
+                      className="rounded border-[#3b3e4f] bg-[var(--koda-elevated)] disabled:opacity-50"
                     />
-                    <span className="font-mono text-zinc-200">{c.name}</span>
+                    <span className="font-mono text-[var(--koda-text)]">{c.name}</span>
                     {c.isAutoIncrement && (
-                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-400">
+                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-zinc-800 text-[var(--koda-text-muted)]">
                         auto
                       </span>
                     )}
@@ -232,9 +232,9 @@ export const MockDataModal: React.FC<MockDataModalProps> = ({
           </div>
 
           {isGenerating && progress && (
-            <div className="rounded-lg border border-purple-500/25 bg-[#121317] p-3 space-y-2">
+            <div className="rounded-lg border border-purple-500/25 bg-[var(--koda-surface-alt)] p-3 space-y-2">
               <div className="flex items-center justify-between text-[11px]">
-                <span className="text-zinc-300 font-medium">
+                <span className="text-[var(--koda-text)] font-medium">
                   Inserting rows...{' '}
                   <span className="font-mono text-purple-300">
                     {progress.inserted.toLocaleString()} / {progress.total.toLocaleString()}
@@ -260,7 +260,7 @@ export const MockDataModal: React.FC<MockDataModalProps> = ({
           )}
         </div>
 
-        <div className="flex justify-end gap-2 px-4 py-3 border-t border-[#272932] bg-[#14151a]">
+        <div className="flex justify-end gap-2 px-4 py-3 border-t border-[var(--koda-border)] bg-[var(--koda-bg)]">
           {isGenerating ? (
             <button
               type="button"
@@ -274,7 +274,7 @@ export const MockDataModal: React.FC<MockDataModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="px-3 py-1.5 rounded border border-[#272932] hover:bg-[#22242c] cursor-pointer"
+              className="px-3 py-1.5 rounded border border-[var(--koda-border)] hover:bg-[var(--koda-elevated)] cursor-pointer"
             >
               Cancel
             </button>

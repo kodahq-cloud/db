@@ -200,11 +200,11 @@ export const QdrantInfoModal: React.FC<QdrantInfoModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-[2px] p-4 select-none">
-      <div className="w-full max-w-3xl max-h-[88vh] flex flex-col rounded-xl border border-[#323542] bg-[#1b1c22] text-zinc-200 shadow-2xl overflow-hidden text-xs">
-        <div className="flex items-center justify-between px-4 py-3 border-b border-[#2b2e3a] bg-[#16171d] shrink-0">
+      <div className="w-full max-w-3xl max-h-[88vh] flex flex-col rounded-xl border border-[var(--koda-border-strong)] bg-[#1b1c22] text-[var(--koda-text)] shadow-2xl overflow-hidden text-xs">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--koda-border-strong)] bg-[var(--koda-bg)] shrink-0">
           <div className="flex items-center gap-2">
             <Activity className="h-4 w-4 text-rose-400" />
-            <span className="font-semibold text-zinc-100 text-sm">Qdrant Server &amp; Cluster</span>
+            <span className="font-semibold text-[var(--koda-text)] text-sm">Qdrant Server &amp; Cluster</span>
             <span className="text-zinc-500 font-mono">— {connectionName}</span>
             {rootInfo?.version && (
               <span className="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-mono text-[10px]">
@@ -217,7 +217,7 @@ export const QdrantInfoModal: React.FC<QdrantInfoModalProps> = ({
               type="button"
               onClick={fetchAll}
               disabled={loading}
-              className="p-1.5 rounded text-zinc-400 hover:text-white hover:bg-[#252834] cursor-pointer"
+              className="p-1.5 rounded text-[var(--koda-text-muted)] hover:text-white hover:bg-[var(--koda-elevated)] cursor-pointer"
               title="Refresh"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
@@ -225,7 +225,7 @@ export const QdrantInfoModal: React.FC<QdrantInfoModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="p-1 rounded text-zinc-400 hover:text-white hover:bg-white/[0.06] cursor-pointer"
+              className="p-1 rounded text-[var(--koda-text-muted)] hover:text-white hover:bg-white/[0.06] cursor-pointer"
             >
               <X className="h-4 w-4" />
             </button>
@@ -233,7 +233,7 @@ export const QdrantInfoModal: React.FC<QdrantInfoModalProps> = ({
         </div>
 
         {/* Tabs */}
-        <div className="flex items-center gap-1 px-4 pt-2 border-b border-[#272934] bg-[#16171d]">
+        <div className="flex items-center gap-1 px-4 pt-2 border-b border-[#272934] bg-[var(--koda-bg)]">
           {(
             [
               { id: 'cluster', label: 'Cluster & Version', icon: Server },
@@ -250,8 +250,8 @@ export const QdrantInfoModal: React.FC<QdrantInfoModalProps> = ({
                 onClick={() => setActiveTab(t.id)}
                 className={`flex items-center gap-1.5 px-3 py-2 text-[11px] font-medium border-b-2 transition-colors cursor-pointer ${
                   activeTab === t.id
-                    ? 'border-blue-500 text-blue-300'
-                    : 'border-transparent text-zinc-400 hover:text-zinc-200'
+                    ? 'border-[var(--koda-accent)] text-[var(--koda-accent-hover)]'
+                    : 'border-transparent text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" />
@@ -265,29 +265,29 @@ export const QdrantInfoModal: React.FC<QdrantInfoModalProps> = ({
           {activeTab === 'cluster' && (
             <div className="space-y-3">
               <div className="grid grid-cols-3 gap-2.5">
-                <div className="rounded-lg border border-[#282b36] bg-[#14151b] p-3">
+                <div className="rounded-lg border border-[var(--koda-border)] bg-[var(--koda-bg)] p-3">
                   <div className="text-[10px] text-zinc-500">Version</div>
-                  <div className="font-mono text-sm font-semibold text-zinc-100 mt-0.5">
+                  <div className="font-mono text-sm font-semibold text-[var(--koda-text)] mt-0.5">
                     {rootInfo?.version || '-'}
                   </div>
                 </div>
-                <div className="rounded-lg border border-[#282b36] bg-[#14151b] p-3">
+                <div className="rounded-lg border border-[var(--koda-border)] bg-[var(--koda-bg)] p-3">
                   <div className="text-[10px] text-zinc-500">Cluster Status</div>
                   <div className="font-mono text-sm font-semibold text-emerald-300 mt-0.5">
                     {clusterInfo?.status || 'disabled (single node)'}
                   </div>
                 </div>
-                <div className="rounded-lg border border-[#282b36] bg-[#14151b] p-3">
+                <div className="rounded-lg border border-[var(--koda-border)] bg-[var(--koda-bg)] p-3">
                   <div className="text-[10px] text-zinc-500">Peer ID</div>
-                  <div className="font-mono text-xs text-zinc-200 mt-0.5 truncate">
+                  <div className="font-mono text-xs text-[var(--koda-text)] mt-0.5 truncate">
                     {clusterInfo?.peer_id ?? '-'}
                   </div>
                 </div>
               </div>
               {!isReadOnly && (
-                <div className="flex items-center justify-between rounded-lg border border-[#282b36] bg-[#14151b] px-3 py-2">
+                <div className="flex items-center justify-between rounded-lg border border-[var(--koda-border)] bg-[var(--koda-bg)] px-3 py-2">
                   <div>
-                    <span className="font-medium text-zinc-200">Instance Write Lock: </span>
+                    <span className="font-medium text-[var(--koda-text)]">Instance Write Lock: </span>
                     <span className={locks?.write ? 'text-rose-400 font-semibold' : 'text-emerald-400 font-semibold'}>
                       {locks?.write ? 'LOCKED (Read-Only)' : 'Unlocked'}
                     </span>
@@ -305,7 +305,7 @@ export const QdrantInfoModal: React.FC<QdrantInfoModalProps> = ({
                   </button>
                 </div>
               )}
-              <pre className="rounded-lg border border-[#282b36] bg-[#111217] p-3 text-[11px] font-mono text-zinc-300 overflow-auto max-h-80 select-text">
+              <pre className="rounded-lg border border-[var(--koda-border)] bg-[#111217] p-3 text-[11px] font-mono text-[var(--koda-text)] overflow-auto max-h-80 select-text">
                 {JSON.stringify({ server: rootInfo, cluster: clusterInfo, locks }, null, 2)}
               </pre>
             </div>
@@ -324,7 +324,7 @@ export const QdrantInfoModal: React.FC<QdrantInfoModalProps> = ({
                     value={swapAlias.target}
                     onChange={(e) => setSwapAlias({ ...swapAlias, target: e.target.value })}
                     placeholder="New target collection name"
-                    className="flex-1 rounded border border-[#2f3240] bg-[#101116] px-2.5 py-1 font-mono text-zinc-100"
+                    className="flex-1 rounded border border-[var(--koda-border-strong)] bg-[#101116] px-2.5 py-1 font-mono text-[var(--koda-text)]"
                   />
                   <button
                     type="submit"
@@ -335,19 +335,19 @@ export const QdrantInfoModal: React.FC<QdrantInfoModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setSwapAlias(null)}
-                    className="px-2 py-1 rounded bg-[#23252f] text-zinc-300 cursor-pointer"
+                    className="px-2 py-1 rounded bg-[#23252f] text-[var(--koda-text)] cursor-pointer"
                   >
                     Cancel
                   </button>
                 </form>
               )}
-              <div className="rounded-lg border border-[#282b36] bg-[#14151b] overflow-hidden">
+              <div className="rounded-lg border border-[var(--koda-border)] bg-[var(--koda-bg)] overflow-hidden">
                 {aliases.length === 0 ? (
                   <div className="p-6 text-center text-zinc-500">No collection aliases configured.</div>
                 ) : (
                   <table className="w-full text-left border-collapse">
                     <thead>
-                      <tr className="border-b border-[#252834] bg-[#181a22] text-[10px] uppercase text-zinc-400">
+                      <tr className="border-b border-[var(--koda-border)] bg-[#181a22] text-[10px] uppercase text-[var(--koda-text-muted)]">
                         <th className="py-2 px-3">Alias Name</th>
                         <th className="py-2 px-3">Target Collection</th>
                         <th className="py-2 px-3 text-right">Action</th>
@@ -357,7 +357,7 @@ export const QdrantInfoModal: React.FC<QdrantInfoModalProps> = ({
                       {aliases.map((a) => (
                         <tr key={a.alias_name}>
                           <td className="py-2 px-3 font-mono text-cyan-300">{a.alias_name}</td>
-                          <td className="py-2 px-3 font-mono text-zinc-200">{a.collection_name}</td>
+                          <td className="py-2 px-3 font-mono text-[var(--koda-text)]">{a.collection_name}</td>
                           <td className="py-2 px-3 text-right">
                             {!isReadOnly && (
                               <button
@@ -381,7 +381,7 @@ export const QdrantInfoModal: React.FC<QdrantInfoModalProps> = ({
           {activeTab === 'snapshots' && (
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-zinc-400">Full instance storage snapshots</span>
+                <span className="text-[var(--koda-text-muted)]">Full instance storage snapshots</span>
                 {!isReadOnly && (
                   <button
                     type="button"
@@ -394,13 +394,13 @@ export const QdrantInfoModal: React.FC<QdrantInfoModalProps> = ({
                   </button>
                 )}
               </div>
-              <div className="rounded-lg border border-[#282b36] bg-[#14151b] overflow-hidden">
+              <div className="rounded-lg border border-[var(--koda-border)] bg-[var(--koda-bg)] overflow-hidden">
                 {snapshots.length === 0 ? (
                   <div className="p-6 text-center text-zinc-500">No full storage snapshots found.</div>
                 ) : (
                   <table className="w-full text-left border-collapse">
                     <thead>
-                      <tr className="border-b border-[#252834] bg-[#181a22] text-[10px] uppercase text-zinc-400">
+                      <tr className="border-b border-[var(--koda-border)] bg-[#181a22] text-[10px] uppercase text-[var(--koda-text-muted)]">
                         <th className="py-2 px-3">Snapshot Name</th>
                         <th className="py-2 px-3">Created</th>
                         <th className="py-2 px-3">Size</th>
@@ -410,9 +410,9 @@ export const QdrantInfoModal: React.FC<QdrantInfoModalProps> = ({
                     <tbody className="divide-y divide-[#222530]">
                       {snapshots.map((s) => (
                         <tr key={s.name}>
-                          <td className="py-2 px-3 font-mono text-zinc-100">{s.name}</td>
-                          <td className="py-2 px-3 font-mono text-zinc-400">{s.creation_time || '-'}</td>
-                          <td className="py-2 px-3 font-mono text-zinc-300">
+                          <td className="py-2 px-3 font-mono text-[var(--koda-text)]">{s.name}</td>
+                          <td className="py-2 px-3 font-mono text-[var(--koda-text-muted)]">{s.creation_time || '-'}</td>
+                          <td className="py-2 px-3 font-mono text-[var(--koda-text)]">
                             {s.size ? `${(s.size / (1024 * 1024)).toFixed(2)} MB` : '-'}
                           </td>
                           <td className="py-2 px-3 text-right">
@@ -421,7 +421,7 @@ export const QdrantInfoModal: React.FC<QdrantInfoModalProps> = ({
                                 type="button"
                                 disabled={downloadingSnap === s.name}
                                 onClick={() => handleDownloadFullSnapshot(s.name)}
-                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-600/20 hover:bg-blue-600/35 text-blue-300 border border-blue-500/30 text-[10px] cursor-pointer disabled:opacity-50"
+                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[var(--koda-accent)]/20 hover:bg-[var(--koda-accent)]/35 text-[var(--koda-accent-hover)] border border-[var(--koda-accent)]/30 text-[10px] cursor-pointer disabled:opacity-50"
                               >
                                 {downloadingSnap === s.name ? (
                                   <Loader2 className="h-3 w-3 animate-spin" />
@@ -455,12 +455,12 @@ export const QdrantInfoModal: React.FC<QdrantInfoModalProps> = ({
               {issues && (
                 <div className="rounded-lg border border-amber-500/30 bg-amber-950/20 p-3">
                   <div className="text-[11px] font-semibold text-amber-300 mb-1">Issues</div>
-                  <pre className="text-[11px] font-mono text-zinc-300 overflow-auto max-h-32 select-text">
+                  <pre className="text-[11px] font-mono text-[var(--koda-text)] overflow-auto max-h-32 select-text">
                     {JSON.stringify(issues, null, 2)}
                   </pre>
                 </div>
               )}
-              <pre className="rounded-lg border border-[#282b36] bg-[#111217] p-3 text-[11px] font-mono text-emerald-300 overflow-auto max-h-96 select-text">
+              <pre className="rounded-lg border border-[var(--koda-border)] bg-[#111217] p-3 text-[11px] font-mono text-emerald-300 overflow-auto max-h-96 select-text">
                 {JSON.stringify(telemetry, null, 2)}
               </pre>
             </div>

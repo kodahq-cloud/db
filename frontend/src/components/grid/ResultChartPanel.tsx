@@ -152,7 +152,7 @@ export const ResultChartPanel: React.FC<ResultChartPanelProps> = ({ columns, row
 
   if (columns.length === 0 || rows.length === 0) {
     return (
-      <div className="flex h-full items-center justify-center text-xs text-zinc-500 gap-2 bg-[#14151a]">
+      <div className="flex h-full items-center justify-center text-xs text-zinc-500 gap-2 bg-[var(--koda-bg)]">
         <AlertCircle className="h-4 w-4 text-zinc-500" />
         <span>No data available to visualize.</span>
       </div>
@@ -181,12 +181,12 @@ export const ResultChartPanel: React.FC<ResultChartPanelProps> = ({ columns, row
   const hoveredItem = hoveredIdx !== null ? series[hoveredIdx] : null;
 
   return (
-    <div className="flex h-full flex-col bg-[#14151a] text-xs select-none">
+    <div className="flex h-full flex-col bg-[var(--koda-bg)] text-xs select-none">
       {/* Chart Controls Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#272932] bg-[#191a20] px-3 py-1.5 shrink-0">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--koda-border)] bg-[var(--koda-surface)] px-3 py-1.5 shrink-0">
         <div className="flex flex-wrap items-center gap-2">
           {/* Chart Type Selector */}
-          <div className="flex items-center rounded bg-[#14151a] border border-[#272932] p-0.5">
+          <div className="flex items-center rounded bg-[var(--koda-bg)] border border-[var(--koda-border)] p-0.5">
             {(
               [
                 { id: 'bar', label: 'Bar', icon: BarChart3 },
@@ -204,8 +204,8 @@ export const ResultChartPanel: React.FC<ResultChartPanelProps> = ({ columns, row
                   onClick={() => setChartType(t.id as ChartType)}
                   className={`flex items-center gap-1 rounded px-2 py-0.5 text-[11px] cursor-pointer transition-colors ${
                     chartType === t.id
-                      ? 'bg-blue-600/25 text-blue-300 font-medium'
-                      : 'text-zinc-400 hover:text-zinc-200'
+                      ? 'bg-[var(--koda-accent)]/25 text-[var(--koda-accent-hover)] font-medium'
+                      : 'text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
                   }`}
                 >
                   <Icon className="h-3 w-3" />
@@ -216,12 +216,12 @@ export const ResultChartPanel: React.FC<ResultChartPanelProps> = ({ columns, row
           </div>
 
           {/* X-Axis */}
-          <label className="flex items-center gap-1.5 text-[11px] text-zinc-400">
+          <label className="flex items-center gap-1.5 text-[11px] text-[var(--koda-text-muted)]">
             <span>X:</span>
             <select
               value={safeXIdx}
               onChange={(e) => setXColIdx(Number(e.target.value))}
-              className="rounded border border-[#272932] bg-[#14151a] px-2 py-0.5 text-[11px] text-zinc-200 font-mono outline-none focus:border-blue-500 max-w-[140px]"
+              className="rounded border border-[var(--koda-border)] bg-[var(--koda-bg)] px-2 py-0.5 text-[11px] text-[var(--koda-text)] font-mono outline-none focus:border-[var(--koda-accent)] max-w-[140px]"
             >
               {columns.map((c, idx) => (
                 <option key={c.name + idx} value={idx}>
@@ -232,12 +232,12 @@ export const ResultChartPanel: React.FC<ResultChartPanelProps> = ({ columns, row
           </label>
 
           {/* Y-Axis */}
-          <label className="flex items-center gap-1.5 text-[11px] text-zinc-400">
+          <label className="flex items-center gap-1.5 text-[11px] text-[var(--koda-text-muted)]">
             <span>Y:</span>
             <select
               value={safeYIdx}
               onChange={(e) => setYColIdx(Number(e.target.value))}
-              className="rounded border border-[#272932] bg-[#14151a] px-2 py-0.5 text-[11px] text-zinc-200 font-mono outline-none focus:border-blue-500 max-w-[140px]"
+              className="rounded border border-[var(--koda-border)] bg-[var(--koda-bg)] px-2 py-0.5 text-[11px] text-[var(--koda-text)] font-mono outline-none focus:border-[var(--koda-accent)] max-w-[140px]"
             >
               {columns.map((c, idx) => (
                 <option key={c.name + idx} value={idx}>
@@ -248,12 +248,12 @@ export const ResultChartPanel: React.FC<ResultChartPanelProps> = ({ columns, row
           </label>
 
           {/* Aggregation */}
-          <label className="flex items-center gap-1.5 text-[11px] text-zinc-400">
+          <label className="flex items-center gap-1.5 text-[11px] text-[var(--koda-text-muted)]">
             <span>Agg:</span>
             <select
               value={aggMode}
               onChange={(e) => setAggMode(e.target.value as AggMode)}
-              className="rounded border border-[#272932] bg-[#14151a] px-2 py-0.5 text-[11px] text-zinc-200 font-mono outline-none focus:border-blue-500"
+              className="rounded border border-[var(--koda-border)] bg-[var(--koda-bg)] px-2 py-0.5 text-[11px] text-[var(--koda-text)] font-mono outline-none focus:border-[var(--koda-accent)]"
             >
               <option value="raw">Raw</option>
               <option value="sum">Sum</option>
@@ -263,12 +263,12 @@ export const ResultChartPanel: React.FC<ResultChartPanelProps> = ({ columns, row
           </label>
 
           {/* Limit */}
-          <label className="flex items-center gap-1.5 text-[11px] text-zinc-400">
+          <label className="flex items-center gap-1.5 text-[11px] text-[var(--koda-text-muted)]">
             <span>Rows:</span>
             <select
               value={maxPoints}
               onChange={(e) => setMaxPoints(Number(e.target.value))}
-              className="rounded border border-[#272932] bg-[#14151a] px-2 py-0.5 text-[11px] text-zinc-200 font-mono outline-none focus:border-blue-500"
+              className="rounded border border-[var(--koda-border)] bg-[var(--koda-bg)] px-2 py-0.5 text-[11px] text-[var(--koda-text)] font-mono outline-none focus:border-[var(--koda-accent)]"
             >
               <option value={20}>Top 20</option>
               <option value={50}>Top 50</option>
@@ -280,9 +280,9 @@ export const ResultChartPanel: React.FC<ResultChartPanelProps> = ({ columns, row
 
         <div className="flex items-center gap-2">
           {hoveredItem && (
-            <div className="px-2 py-0.5 rounded bg-[#14151a] border border-blue-500/40 text-[11px] font-mono text-zinc-200">
-              <span className="text-zinc-400">{hoveredItem.label}:</span>{' '}
-              <span className="text-blue-300 font-semibold">
+            <div className="px-2 py-0.5 rounded bg-[var(--koda-bg)] border border-[var(--koda-accent)]/40 text-[11px] font-mono text-[var(--koda-text)]">
+              <span className="text-[var(--koda-text-muted)]">{hoveredItem.label}:</span>{' '}
+              <span className="text-[var(--koda-accent-hover)] font-semibold">
                 {hoveredItem.value.toLocaleString()}
               </span>
             </div>
@@ -290,10 +290,10 @@ export const ResultChartPanel: React.FC<ResultChartPanelProps> = ({ columns, row
           <button
             type="button"
             onClick={handleExportSvg}
-            className="flex items-center gap-1 rounded bg-[#22242c] hover:bg-[#2c303c] px-2 py-1 text-[11px] text-zinc-300 hover:text-white transition-colors cursor-pointer"
+            className="flex items-center gap-1 rounded bg-[var(--koda-elevated)] hover:bg-[#2c303c] px-2 py-1 text-[11px] text-[var(--koda-text)] hover:text-white transition-colors cursor-pointer"
             title="Export Chart as SVG"
           >
-            <Download className="h-3 w-3 text-blue-400" />
+            <Download className="h-3 w-3 text-[var(--koda-accent)]" />
             <span>SVG</span>
           </button>
         </div>
@@ -378,7 +378,7 @@ export const ResultChartPanel: React.FC<ResultChartPanelProps> = ({ columns, row
                     onMouseEnter={() => setHoveredIdx(idx)}
                     onMouseLeave={() => setHoveredIdx(null)}
                     className={`flex items-center gap-2 px-2 py-0.5 rounded cursor-pointer ${
-                      hoveredIdx === idx ? 'bg-[#22242c] text-white' : 'text-zinc-300'
+                      hoveredIdx === idx ? 'bg-[var(--koda-elevated)] text-white' : 'text-[var(--koda-text)]'
                     }`}
                   >
                     <span

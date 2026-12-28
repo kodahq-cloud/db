@@ -1,55 +1,8 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { APP_DEFAULTS } from '../../config/defaults';
-import {
-  X,
-  Settings as SettingsIcon,
-  Table,
-  FileCode,
-  Info,
-  Layers,
-  ArrowDownCircle,
-  Check,
-  RotateCcw,
-  Sparkles,
-  Hash,
-  Palette,
-  Moon,
-  Sun,
-  RefreshCw,
-  ArrowDownUp,
-  Download,
-  Upload,
-  FileJson,
-  CheckCircle2,
-  AlertTriangle,
-  FolderArchive,
-  Database,
-  KeyRound,
-  ShieldAlert,
-  Loader2,
-  BookOpen,
-  ExternalLink,
-  FileCode2,
-  ShieldCheck,
-  AlertCircle,
-  Clock,
-  Bot,
-  Eye,
-  EyeOff,
-  Globe,
-  Monitor,
-  Laptop,
-  Smartphone,
-  Terminal,
-  LogOut,
-  ChevronDown,
-  LogIn,
-  Cloud,
-  User as UserIcon,
-  Crown,
-} from 'lucide-react';
+import { applyKodaTheme, getStoredKodaTheme, type KodaThemeId } from '../../../../../core/ui/theme';
+import { ThemePicker } from '../../../../../core/ui/ThemePicker';
 import { useSettingsStore, type AiProvider } from '../../stores/useSettingsStore';
-import { AI_PROVIDER_DEFAULTS, sendAiChatMessage } from '../../utils/aiClient';
 import { useConnectionStore } from '../../stores/useConnectionStore';
 import { useUpdateStore } from '../../stores/useUpdateStore';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -108,6 +61,7 @@ export const SettingsModal: React.FC = () => {
 
   const connections = useConnectionStore((s) => s.connections);
   const folders = useConnectionStore((s) => s.folders);
+  const [kodaThemeId, setKodaThemeId] = useState<KodaThemeId>(getStoredKodaTheme());
 
   const {
     isChecking: isCheckingUpdate,
@@ -635,40 +589,39 @@ export const SettingsModal: React.FC = () => {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-stretch justify-stretch bg-black/70 backdrop-blur-xs select-none p-0 animate-in fade-in duration-150"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs select-none p-4 animate-in fade-in duration-150"
       onClick={closeSettings}
     >
       <div
-        className="w-screen h-screen max-w-none max-h-none rounded-none bg-[#181920] border-0 shadow-2xl overflow-hidden flex flex-col"
+        className="w-[90vw] h-[90vh] max-w-[90vw] max-h-[90vh] rounded-xl bg-[var(--koda-surface)] border border-[var(--koda-border)] shadow-2xl overflow-hidden flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
         <div
-          className="flex min-h-13 items-center justify-between border-b border-[#272932] px-5 bg-[#14151a] shrink-0"
-          style={{ paddingTop: 'env(safe-area-inset-top)' }}
+          className="flex min-h-13 items-center justify-between border-b border-[var(--koda-border)] px-5 bg-[var(--koda-bg)] shrink-0"
         >
           <div className="flex items-center gap-2.5">
-            <div className="p-1.5 rounded-lg bg-blue-600/15 border border-blue-500/30 text-blue-400">
-              <SettingsIcon className="h-4 w-4" />
+            <div className="p-1.5 rounded-lg bg-[var(--koda-accent)]/15 border border-[var(--koda-accent)]/30 text-[var(--koda-accent)] flex items-center justify-center">
+              <span className="material-symbols-outlined text-[16px]">settings</span>
             </div>
             <div>
-              <h2 className="text-sm font-semibold text-zinc-100 flex items-center gap-2">
+              <h2 className="text-sm font-semibold text-[var(--koda-text)] flex items-center gap-2">
                 {t('settings.title', 'Settings & Preferences')}
               </h2>
-              <p className="text-[11px] text-zinc-400 hidden sm:block">
+              <p className="text-[11px] text-[var(--koda-text-muted)] hidden sm:block">
                 Configure theme appearance, data grid display, SQL editor, and preferences
               </p>
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <kbd className="hidden sm:inline-block rounded bg-[#22242c] px-1.5 py-0.5 text-[10px] text-zinc-400 font-mono border border-[#2d303d]">
+            <kbd className="hidden sm:inline-block rounded bg-[var(--koda-elevated)] px-1.5 py-0.5 text-[10px] text-[var(--koda-text-muted)] font-mono border border-[var(--koda-border-strong)]">
               ESC
             </kbd>
             <button
               onClick={closeSettings}
-              className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-[#252834] transition-colors cursor-pointer"
+              className="p-1.5 rounded-lg text-[var(--koda-text-muted)] hover:text-white hover:bg-[var(--koda-hover)] transition-colors cursor-pointer flex items-center justify-center"
             >
-              <X className="h-4 w-4" />
+              <span className="material-symbols-outlined text-[16px]">close</span>
             </button>
           </div>
         </div>
@@ -676,16 +629,16 @@ export const SettingsModal: React.FC = () => {
         {/* Modal Body: Tabs Sidebar + Content */}
         <div className="flex flex-col md:flex-row flex-1 min-h-0">
           {/* Settings Left Navigation */}
-          <div className="w-full md:w-48 border-b md:border-b-0 md:border-r border-[#272932] bg-[#14151a]/60 p-2 md:p-2.5 flex flex-row md:flex-col gap-1 overflow-x-auto md:overflow-y-auto shrink-0">
+          <div className="w-full md:w-48 border-b md:border-b-0 md:border-r border-[var(--koda-border)] bg-[var(--koda-bg)] p-2 md:p-2.5 flex flex-row md:flex-col gap-1 overflow-x-auto md:overflow-y-auto shrink-0">
             <button
               onClick={() => setActiveSettingsTab('appearance')}
               className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-colors text-left cursor-pointer ${
                 activeSettingsTab === 'appearance'
-                  ? 'bg-blue-600 text-white shadow-xs'
-                  : 'text-zinc-400 hover:text-zinc-200 hover:bg-[#20222b]'
+                  ? 'bg-[var(--koda-accent)] text-white shadow-xs'
+                  : 'text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] hover:bg-[var(--koda-elevated)]'
               }`}
             >
-              <Palette className="h-4 w-4" />
+              <span className="material-symbols-outlined text-[16px]">palette</span>
               <span>{t('settings.appearance', 'Appearance')}</span>
             </button>
 
@@ -693,11 +646,11 @@ export const SettingsModal: React.FC = () => {
               onClick={() => setActiveSettingsTab('datagrid')}
               className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-colors text-left cursor-pointer ${
                 activeSettingsTab === 'datagrid'
-                  ? 'bg-blue-600 text-white shadow-xs'
-                  : 'text-zinc-400 hover:text-zinc-200 hover:bg-[#20222b]'
+                  ? 'bg-[var(--koda-accent)] text-white shadow-xs'
+                  : 'text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] hover:bg-[var(--koda-elevated)]'
               }`}
             >
-              <Table className="h-4 w-4" />
+              <span className="material-symbols-outlined text-[16px]">table_chart</span>
               <span>{t('settings.datagrid', 'Data Grid & Query')}</span>
             </button>
 
@@ -705,36 +658,24 @@ export const SettingsModal: React.FC = () => {
               onClick={() => setActiveSettingsTab('editor')}
               className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-colors text-left cursor-pointer ${
                 activeSettingsTab === 'editor'
-                  ? 'bg-blue-600 text-white shadow-xs'
-                  : 'text-zinc-400 hover:text-zinc-200 hover:bg-[#20222b]'
+                  ? 'bg-[var(--koda-accent)] text-white shadow-xs'
+                  : 'text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] hover:bg-[var(--koda-elevated)]'
               }`}
             >
-              <FileCode className="h-4 w-4" />
+              <span className="material-symbols-outlined text-[16px]">code</span>
               <span>{t('settings.editor', 'SQL Worksheet')}</span>
-            </button>
-
-            <button
-              onClick={() => setActiveSettingsTab('ai')}
-              className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-colors text-left cursor-pointer ${
-                activeSettingsTab === 'ai'
-                  ? 'bg-blue-600 text-white shadow-xs'
-                  : 'text-zinc-400 hover:text-zinc-200 hover:bg-[#20222b]'
-              }`}
-            >
-              <Bot className="h-4 w-4" />
-              <span>{t('settings.ai', 'AI Assistant')}</span>
             </button>
 
             <button
               onClick={() => setActiveSettingsTab('sessions')}
               className={`flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-xs font-medium transition-colors text-left cursor-pointer ${
                 activeSettingsTab === 'sessions'
-                  ? 'bg-blue-600 text-white shadow-xs'
-                  : 'text-zinc-400 hover:text-zinc-200 hover:bg-[#20222b]'
+                  ? 'bg-[var(--koda-accent)] text-white shadow-xs'
+                  : 'text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] hover:bg-[var(--koda-elevated)]'
               }`}
             >
               <span className="flex items-center gap-2.5">
-                <Monitor className="h-4 w-4 shrink-0" />
+                <span className="material-symbols-outlined text-[16px] shrink-0">desktop_windows</span>
                 <span>{t('settings.sessions', 'Sessions')}</span>
               </span>
               {isSignedInAccount && sessions.length > 0 && (
@@ -742,7 +683,7 @@ export const SettingsModal: React.FC = () => {
                   className={`px-1.5 py-0.5 rounded-full text-[10px] font-mono font-semibold border ${
                     activeSettingsTab === 'sessions'
                       ? 'bg-white/20 border-white/30 text-white'
-                      : 'bg-blue-500/15 border-blue-500/30 text-blue-300'
+                      : 'bg-[var(--koda-accent-hover)]/15 border-[var(--koda-accent)]/30 text-[var(--koda-accent-hover)]'
                   }`}
                 >
                   {sessions.length}/3
@@ -754,35 +695,23 @@ export const SettingsModal: React.FC = () => {
               onClick={() => setActiveSettingsTab('users')}
               className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-colors text-left cursor-pointer ${
                 activeSettingsTab === 'users'
-                  ? 'bg-blue-600 text-white shadow-xs'
-                  : 'text-zinc-400 hover:text-zinc-200 hover:bg-[#20222b]'
+                  ? 'bg-[var(--koda-accent)] text-white shadow-xs'
+                  : 'text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] hover:bg-[var(--koda-elevated)]'
               }`}
             >
-              <UserIcon className="h-4 w-4" />
+              <span className="material-symbols-outlined text-[16px]">person</span>
               <span>{t('settings.users', 'Users')}</span>
-            </button>
-
-            <button
-              onClick={() => setActiveSettingsTab('sync')}
-              className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-colors text-left cursor-pointer ${
-                activeSettingsTab === 'sync'
-                  ? 'bg-blue-600 text-white shadow-xs'
-                  : 'text-zinc-400 hover:text-zinc-200 hover:bg-[#20222b]'
-              }`}
-            >
-              <Cloud className="h-4 w-4" />
-              <span>{t('settings.sync', 'Sync')}</span>
             </button>
 
             <button
               onClick={() => setActiveSettingsTab('backup')}
               className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-colors text-left cursor-pointer ${
                 activeSettingsTab === 'backup'
-                  ? 'bg-blue-600 text-white shadow-xs'
-                  : 'text-zinc-400 hover:text-zinc-200 hover:bg-[#20222b]'
+                  ? 'bg-[var(--koda-accent)] text-white shadow-xs'
+                  : 'text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] hover:bg-[var(--koda-elevated)]'
               }`}
             >
-              <ArrowDownUp className="h-4 w-4" />
+              <span className="material-symbols-outlined text-[16px]">swap_vert</span>
               <span>{t('settings.backup', 'Import & Export')}</span>
             </button>
 
@@ -790,8 +719,8 @@ export const SettingsModal: React.FC = () => {
               onClick={() => setActiveSettingsTab('version')}
               className={`flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-xs font-medium transition-colors text-left cursor-pointer ${
                 activeSettingsTab === 'version'
-                  ? 'bg-blue-600 text-white shadow-xs'
-                  : 'text-zinc-400 hover:text-zinc-200 hover:bg-[#20222b]'
+                  ? 'bg-[var(--koda-accent)] text-white shadow-xs'
+                  : 'text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] hover:bg-[var(--koda-elevated)]'
               }`}
               title={
                 updateInfo?.hasUpdate
@@ -800,7 +729,7 @@ export const SettingsModal: React.FC = () => {
               }
             >
               <span className="flex items-center gap-2.5">
-                <Info className="h-4 w-4 shrink-0" />
+                <span className="material-symbols-outlined text-[16px] shrink-0">info</span>
                 <span>{t('settings.version', 'Version')}</span>
               </span>
               {updateInfo?.hasUpdate && (
@@ -828,13 +757,13 @@ export const SettingsModal: React.FC = () => {
               <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-emerald-950/30 border border-emerald-700/40 px-3.5 py-2.5">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <div className="p-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 shrink-0">
-                    <Sparkles className="h-3.5 w-3.5" />
+                    <span className="material-symbols-outlined text-[14px]">auto_awesome</span>
                   </div>
                   <div className="min-w-0">
                     <p className="text-xs font-semibold text-emerald-200 truncate">
                       Update Available: {updateInfo.latestVersion}
                     </p>
-                    <p className="text-[10px] text-zinc-400 truncate">
+                    <p className="text-[10px] text-[var(--koda-text-muted)] truncate">
                       Current version v{APP_VERSION.replace(/^v/i, '')} • New release is ready to download and install
                     </p>
                   </div>
@@ -861,110 +790,40 @@ export const SettingsModal: React.FC = () => {
             {/* Appearance Tab */}
             {activeSettingsTab === 'appearance' && (
               <div className="space-y-6">
-                <div>
-                  <div className="flex items-center justify-between mb-1.5">
-                    <label className="text-xs font-semibold text-zinc-200 uppercase tracking-wider">
-                      Theme Mode
-                    </label>
+                <div className="space-y-3 rounded-xl border border-[var(--koda-border)] bg-[var(--koda-bg)] p-4">
+                  <div>
+                    <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--koda-text)]">
+                      Koda Color Themes
+                    </h3>
+                    <p className="text-[11px] text-[var(--koda-text-muted)] mt-0.5">
+                      Shared across Koda API, Koda DB, and Koda Term (6 dark, 4 light).
+                    </p>
                   </div>
-                  <p className="text-[11px] text-zinc-400 mb-3">
-                    Choose between dark mode and light mode interface styles.
-                  </p>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {/* Option: Dark Mode */}
-                    <div
-                      onClick={() => setTheme('dark')}
-                      className={`p-3.5 rounded-xl border transition-all cursor-pointer flex flex-col justify-between ${
-                        theme === 'dark'
-                          ? 'bg-blue-600/10 border-blue-500 text-white shadow-sm ring-1 ring-blue-500/50'
-                          : 'bg-[#1e2027] border-[#2b2e3a] text-zinc-400 hover:border-zinc-500 hover:text-zinc-200'
-                      }`}
-                    >
-                      <div>
-                        <div className="flex items-center justify-between mb-2">
-                          <div className="flex items-center gap-2">
-                            <div
-                              className={`p-1.5 rounded-lg ${
-                                theme === 'dark'
-                                  ? 'bg-blue-600 text-white'
-                                  : 'bg-[#282a35] text-zinc-400'
-                              }`}
-                            >
-                              <Moon className="h-4 w-4" />
-                            </div>
-                            <span className="font-semibold text-xs text-zinc-100">Dark Mode</span>
-                          </div>
-                          {theme === 'dark' && (
-                            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-blue-600 text-white">
-                              <Check className="h-3 w-3 stroke-[3]" />
-                            </span>
-                          )}
-                        </div>
-                        <p className="text-[11px] leading-relaxed text-zinc-400">
-                          Obsidian dark interface optimized for low-light environments and reduced eye strain.
-                        </p>
-                      </div>
-                      <div className="mt-3 pt-2.5 border-t border-[#2d303e] text-[10px] font-mono text-zinc-400">
-                        Default • VS Dark Editor
-                      </div>
-                    </div>
-
-                    {/* Option: Light Mode */}
-                    <div
-                      onClick={() => setTheme('light')}
-                      className={`p-3.5 rounded-xl border transition-all cursor-pointer flex flex-col justify-between ${
-                        theme === 'light'
-                          ? 'bg-blue-600/10 border-blue-500 text-white shadow-sm ring-1 ring-blue-500/50'
-                          : 'bg-[#1e2027] border-[#2b2e3a] text-zinc-400 hover:border-zinc-500 hover:text-zinc-200'
-                      }`}
-                    >
-                      <div>
-                        <div className="flex items-center justify-between mb-2">
-                          <div className="flex items-center gap-2">
-                            <div
-                              className={`p-1.5 rounded-lg ${
-                                theme === 'light'
-                                  ? 'bg-blue-600 text-white'
-                                  : 'bg-[#282a35] text-zinc-400'
-                              }`}
-                            >
-                              <Sun className="h-4 w-4" />
-                            </div>
-                            <span className="font-semibold text-xs text-zinc-100">Light Mode</span>
-                          </div>
-                          {theme === 'light' && (
-                            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-blue-600 text-white">
-                              <Check className="h-3 w-3 stroke-[3]" />
-                            </span>
-                          )}
-                        </div>
-                        <p className="text-[11px] leading-relaxed text-zinc-400">
-                          Crisp, clean high-contrast light interface designed for bright workspaces.
-                        </p>
-                      </div>
-                      <div className="mt-3 pt-2.5 border-t border-[#2d303e] text-[10px] font-mono text-zinc-400">
-                        Daylight • Clean High-Contrast
-                      </div>
-                    </div>
-                  </div>
+                  <ThemePicker
+                    value={kodaThemeId}
+                    onChange={(id) => {
+                      setKodaThemeId(id);
+                      const applied = applyKodaTheme(id);
+                      setTheme(applied.mode);
+                    }}
+                  />
                 </div>
 
                 {/* Language & Region Selection */}
-                <div className="p-4 rounded-xl bg-[#1e2027] border border-[#2b2e3a] space-y-3">
+                <div className="p-4 rounded-xl bg-[var(--koda-surface)] border border-[var(--koda-border-strong)] space-y-3">
                   <div>
                     <div className="flex items-center justify-between mb-1">
-                      <label className="text-xs font-semibold text-zinc-200 uppercase tracking-wider">
+                      <label className="text-xs font-semibold text-[var(--koda-text)] uppercase tracking-wider">
                         {t('settings.languageTitle', 'Language & Region')}
                       </label>
                       {savingLanguage && (
-                        <span className="text-[10px] text-blue-400 flex items-center gap-1">
-                          <Loader2 className="h-3 w-3 animate-spin" />
+                        <span className="text-[10px] text-[var(--koda-accent)] flex items-center gap-1">
+                          <span className="material-symbols-outlined text-[12px] animate-spin">progress_activity</span>
                           {t('common.saving', 'Saving...')}
                         </span>
                       )}
                     </div>
-                    <p className="text-[11px] text-zinc-400">
+                    <p className="text-[11px] text-[var(--koda-text-muted)]">
                       {t('settings.languageDesc', 'Select your preferred display language for the Koda DB interface.')}
                     </p>
                   </div>
@@ -980,20 +839,22 @@ export const SettingsModal: React.FC = () => {
                           aria-haspopup="listbox"
                           aria-expanded={showLangDropdown}
                           onClick={() => setShowLangDropdown((prev) => !prev)}
-                          className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[#14151a] hover:bg-[#1a1c24] border border-[#2e3240] focus:border-blue-500 text-xs text-zinc-100 transition-colors cursor-pointer"
+                          className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[var(--koda-bg)] hover:bg-[#1a1c24] border border-[var(--koda-border-strong)] focus:border-[var(--koda-accent)] text-xs text-[var(--koda-text)] transition-colors cursor-pointer"
                         >
                           <div className="flex items-center gap-2 min-w-0">
-                            <Globe className="h-4 w-4 text-zinc-400 shrink-0" />
+                            <span className="material-symbols-outlined text-[16px] text-[var(--koda-text-muted)] shrink-0">language</span>
                             <span className="font-semibold truncate">{activeLang.nativeName}</span>
-                            <span className="text-[11px] text-zinc-400 font-mono shrink-0">
+                            <span className="text-[11px] text-[var(--koda-text-muted)] font-mono shrink-0">
                               {activeLang.name} ({activeLang.code.toUpperCase()})
                             </span>
                           </div>
-                          <ChevronDown
-                            className={`h-4 w-4 text-zinc-400 shrink-0 transition-transform ${
+                          <span
+                            className={`material-symbols-outlined text-[16px] text-[var(--koda-text-muted)] shrink-0 transition-transform ${
                               showLangDropdown ? 'rotate-180' : ''
                             }`}
-                          />
+                          >
+                            expand_more
+                          </span>
                         </button>
                       );
                     })()}
@@ -1001,7 +862,7 @@ export const SettingsModal: React.FC = () => {
                     {showLangDropdown && (
                       <div
                         role="listbox"
-                        className="absolute left-0 right-0 top-full mt-1.5 bg-[#1b1d24] border border-[#2e3240] rounded-xl shadow-2xl z-50 py-1 max-h-60 overflow-y-auto"
+                        className="absolute left-0 right-0 top-full mt-1.5 bg-[#1b1d24] border border-[var(--koda-border-strong)] rounded-xl shadow-2xl z-50 py-1 max-h-60 overflow-y-auto"
                       >
                         {SUPPORTED_LANGUAGES.map((lang) => {
                           const isSelected = language === lang.code;
@@ -1014,17 +875,17 @@ export const SettingsModal: React.FC = () => {
                               onClick={() => handleSelectLanguage(lang.code)}
                               className={`w-full flex items-center justify-between gap-2 px-3 py-2 text-xs text-left transition-colors cursor-pointer ${
                                 isSelected
-                                  ? 'bg-blue-600/20 text-blue-300 font-semibold'
-                                  : 'text-zinc-200 hover:bg-[#252834]'
+                                  ? 'bg-[var(--koda-accent)]/20 text-[var(--koda-accent-hover)] font-semibold'
+                                  : 'text-[var(--koda-text)] hover:bg-[var(--koda-hover)]'
                               }`}
                             >
                               <div className="flex items-center gap-2 min-w-0">
                                 <span className="truncate">{lang.nativeName}</span>
-                                <span className="text-[10px] text-zinc-400 font-mono shrink-0">
+                                <span className="text-[10px] text-[var(--koda-text-muted)] font-mono shrink-0">
                                   {lang.name} ({lang.code.toUpperCase()})
                                 </span>
                               </div>
-                              {isSelected && <Check className="h-3.5 w-3.5 text-blue-400 shrink-0" />}
+                              {isSelected && <span className="material-symbols-outlined text-[14px] text-[var(--koda-accent)] shrink-0">check</span>}
                             </button>
                           );
                         })}
@@ -1033,8 +894,8 @@ export const SettingsModal: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="rounded-lg bg-blue-950/20 border border-blue-900/30 p-3 text-[11px] text-blue-300/90 leading-relaxed flex items-start gap-2">
-                  <Sparkles className="h-4 w-4 text-blue-400 shrink-0 mt-0.5" />
+                <div className="rounded-lg bg-blue-950/20 border border-blue-900/30 p-3 text-[11px] text-[var(--koda-accent-hover)]/90 leading-relaxed flex items-start gap-2">
+                  <span className="material-symbols-outlined text-[16px] text-[var(--koda-accent)] shrink-0 mt-0.5">auto_awesome</span>
                   <span>
                     Your theme preference is saved automatically and persists across sessions.
                   </span>
@@ -1047,10 +908,10 @@ export const SettingsModal: React.FC = () => {
               <div className="space-y-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <h3 className="text-sm font-semibold text-zinc-100">
+                    <h3 className="text-sm font-semibold text-[var(--koda-text)]">
                       {t('settings.sessionsTitle', 'Active Sessions')}
                     </h3>
-                    <p className="text-[11px] text-zinc-400 mt-0.5">
+                    <p className="text-[11px] text-[var(--koda-text-muted)] mt-0.5">
                       {t(
                         'settings.sessionsSubDesc',
                         'Manage signed-in devices. Koda DB enforces a maximum of 3 concurrent sessions per account.'
@@ -1064,9 +925,9 @@ export const SettingsModal: React.FC = () => {
                         type="button"
                         onClick={fetchSessions}
                         disabled={isLoadingSessions}
-                        className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#2e3240] bg-[#1e2027] hover:bg-[#252834] text-zinc-200 text-[11px] font-medium transition-colors cursor-pointer disabled:opacity-50"
+                        className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[var(--koda-border-strong)] bg-[var(--koda-surface)] hover:bg-[var(--koda-hover)] text-[var(--koda-text)] text-[11px] font-medium transition-colors cursor-pointer disabled:opacity-50"
                       >
-                        <RefreshCw className={`h-3.5 w-3.5 ${isLoadingSessions ? 'animate-spin' : ''}`} />
+                        <span className={`material-symbols-outlined text-[14px] ${isLoadingSessions ? 'animate-spin' : ''}`}>refresh</span>
                         <span>{t('common.refresh', 'Refresh')}</span>
                       </button>
 
@@ -1077,7 +938,7 @@ export const SettingsModal: React.FC = () => {
                           disabled={isRevokingAll}
                           className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 text-[11px] font-semibold transition-colors cursor-pointer disabled:opacity-50"
                         >
-                          <LogOut className="h-3.5 w-3.5" />
+                          <span className="material-symbols-outlined text-[14px]">logout</span>
                           <span>
                             {isRevokingAll
                               ? t('settings.signingOut', 'Signing out...')
@@ -1090,11 +951,11 @@ export const SettingsModal: React.FC = () => {
                 </div>
 
                 {!isSignedInAccount ? (
-                  <div className="p-6 rounded-xl bg-[#1e2027] border border-[#2b2e3a] text-center space-y-3">
-                    <div className="w-10 h-10 mx-auto rounded-xl bg-blue-500/10 border border-blue-500/25 flex items-center justify-center text-blue-400">
-                      <Monitor className="h-5 w-5" />
+                  <div className="p-6 rounded-xl bg-[var(--koda-surface)] border border-[var(--koda-border-strong)] text-center space-y-3">
+                    <div className="w-10 h-10 mx-auto rounded-xl bg-[var(--koda-accent-hover)]/10 border border-[var(--koda-accent)]/25 flex items-center justify-center text-[var(--koda-accent)]">
+                      <span className="material-symbols-outlined text-[20px]">desktop_windows</span>
                     </div>
-                    <p className="text-xs text-zinc-300 max-w-md mx-auto leading-relaxed">
+                    <p className="text-xs text-[var(--koda-text)] max-w-md mx-auto leading-relaxed">
                       {t(
                         'settings.sessionsSignInRequired',
                         'Sign in to your Koda account to view and manage active device sessions (max 3 per account).'
@@ -1106,26 +967,26 @@ export const SettingsModal: React.FC = () => {
                         closeSettings();
                         openAuthModal('login');
                       }}
-                      className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)] text-white text-xs font-semibold transition-colors cursor-pointer"
                     >
-                      <LogIn className="h-3.5 w-3.5" />
+                      <span className="material-symbols-outlined text-[14px]">login</span>
                       <span>{t('settings.signInButton', 'Sign In')}</span>
                     </button>
                   </div>
                 ) : (
                   <>
                     {/* 3-Session Slot Capacity Card */}
-                    <div className="p-4 rounded-xl bg-[#1e2027] border border-[#2b2e3a] space-y-3">
+                    <div className="p-4 rounded-xl bg-[var(--koda-surface)] border border-[var(--koda-border-strong)] space-y-3">
                       <div className="flex items-center justify-between gap-2 flex-wrap">
                         <div className="flex items-center gap-2">
-                          <span className="text-xs font-semibold text-zinc-200">
+                          <span className="text-xs font-semibold text-[var(--koda-text)]">
                             {t('settings.sessionsSlotsUsed', 'Active Slots')}
                           </span>
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-blue-500/15 text-blue-300 border border-blue-500/30">
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-[var(--koda-accent-hover)]/15 text-[var(--koda-accent-hover)] border border-[var(--koda-accent)]/30">
                             {Math.min(sessions.length, 3)} / 3
                           </span>
                         </div>
-                        <span className="text-[10px] text-zinc-400">
+                        <span className="text-[10px] text-[var(--koda-text-muted)]">
                           {t(
                             'settings.sessionsLimitHint',
                             'When you sign in on a 4th device, the oldest active session is automatically signed out.'
@@ -1143,25 +1004,25 @@ export const SettingsModal: React.FC = () => {
                               key={slotIdx}
                               className={`p-3 rounded-lg border flex items-center gap-2.5 ${
                                 isCurrent
-                                  ? 'bg-blue-600/10 border-blue-500/40'
+                                  ? 'bg-[var(--koda-accent)]/10 border-[var(--koda-accent)]/40'
                                   : isOccupied
-                                  ? 'bg-[#14151a] border-[#2e3240]'
-                                  : 'bg-[#14151a]/50 border-dashed border-[#2b2e3a]'
+                                  ? 'bg-[var(--koda-bg)] border-[var(--koda-border-strong)]'
+                                  : 'bg-[var(--koda-bg)]/50 border-dashed border-[var(--koda-border-strong)]'
                               }`}
                             >
                               <div
                                 className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
                                   isCurrent
-                                    ? 'bg-blue-600 text-white'
+                                    ? 'bg-[var(--koda-accent)] text-white'
                                     : isOccupied
-                                    ? 'bg-[#252834] text-zinc-300'
+                                    ? 'bg-[var(--koda-hover)] text-[var(--koda-text)]'
                                     : 'bg-[#1b1d24] text-zinc-600'
                                 }`}
                               >
-                                <Monitor className="h-3.5 w-3.5" />
+                                <span className="material-symbols-outlined text-[14px]">desktop_windows</span>
                               </div>
                               <div className="min-w-0">
-                                <p className="text-[11px] font-semibold text-zinc-200 truncate">
+                                <p className="text-[11px] font-semibold text-[var(--koda-text)] truncate">
                                   {isOccupied
                                     ? slotSession.device_name || `Session ${slotIdx + 1}`
                                     : t('settings.slotAvailable', 'Slot {n} Available').replace(
@@ -1169,7 +1030,7 @@ export const SettingsModal: React.FC = () => {
                                         String(slotIdx + 1)
                                       )}
                                 </p>
-                                <p className="text-[10px] font-mono text-zinc-400 truncate">
+                                <p className="text-[10px] font-mono text-[var(--koda-text-muted)] truncate">
                                   {isOccupied
                                     ? isCurrent
                                       ? t('settings.currentSession', 'Current Session')
@@ -1185,28 +1046,28 @@ export const SettingsModal: React.FC = () => {
 
                     {sessionsError && (
                       <div className="p-3 rounded-xl text-xs bg-rose-500/10 text-rose-300 border border-rose-500/25 flex items-center gap-2">
-                        <AlertCircle className="h-4 w-4 shrink-0" />
+                        <span className="material-symbols-outlined text-[16px] shrink-0">error</span>
                         <span>{sessionsError}</span>
                       </div>
                     )}
 
                     {/* Connected Devices List */}
                     <div className="space-y-2.5">
-                      <h4 className="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider px-0.5">
+                      <h4 className="text-[11px] font-semibold text-[var(--koda-text-muted)] uppercase tracking-wider px-0.5">
                         {t('settings.connectedDevices', 'Connected Devices')} ({sessions.length})
                       </h4>
 
                       {isLoadingSessions && sessions.length === 0 ? (
-                        <div className="p-8 rounded-xl bg-[#1e2027] border border-[#2b2e3a] text-center space-y-2">
-                          <Loader2 className="h-6 w-6 mx-auto text-blue-400 animate-spin" />
-                          <p className="text-xs text-zinc-400">
+                        <div className="p-8 rounded-xl bg-[var(--koda-surface)] border border-[var(--koda-border-strong)] text-center space-y-2">
+                          <span className="material-symbols-outlined text-[24px] mx-auto text-[var(--koda-accent)] animate-spin">progress_activity</span>
+                          <p className="text-xs text-[var(--koda-text-muted)]">
                             {t('settings.loadingSessions', 'Loading active sessions...')}
                           </p>
                         </div>
                       ) : sessions.length === 0 ? (
-                        <div className="p-8 rounded-xl bg-[#1e2027] border border-[#2b2e3a] text-center space-y-2">
-                          <Monitor className="h-7 w-7 mx-auto text-zinc-500" />
-                          <p className="text-xs text-zinc-400">
+                        <div className="p-8 rounded-xl bg-[var(--koda-surface)] border border-[var(--koda-border-strong)] text-center space-y-2">
+                          <span className="material-symbols-outlined text-[16px] h-7 w-7 mx-auto text-zinc-500">desktop_windows</span>
+                          <p className="text-xs text-[var(--koda-text-muted)]">
                             {t('settings.noSessions', 'No active sessions found')}
                           </p>
                         </div>
@@ -1214,58 +1075,58 @@ export const SettingsModal: React.FC = () => {
                         sessions.map((sess) => {
                           const isRevoking = revokingSessionId === sess.id;
                           const deviceLower = (sess.device_name || '').toLowerCase();
-                          const DeviceIcon =
+                          const deviceIconName =
                             deviceLower.includes('mac') ||
                             deviceLower.includes('darwin') ||
                             deviceLower.includes('laptop')
-                              ? Laptop
+                              ? 'laptop_mac'
                               : deviceLower.includes('linux')
-                              ? Terminal
+                              ? 'terminal'
                               : deviceLower.includes('phone') ||
                                 deviceLower.includes('android') ||
                                 deviceLower.includes('ios') ||
                                 deviceLower.includes('iphone')
-                              ? Smartphone
-                              : Monitor;
+                              ? 'smartphone'
+                              : 'desktop_windows';
 
                           return (
                             <div
                               key={sess.id}
                               className={`p-3.5 rounded-xl border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
                                 sess.is_current
-                                  ? 'bg-[#1e2027] border-blue-500/40 ring-1 ring-blue-500/20'
-                                  : 'bg-[#1e2027] border-[#2b2e3a] hover:border-[#3b4052]'
+                                  ? 'bg-[var(--koda-surface)] border-[var(--koda-accent)]/40 ring-1 ring-blue-500/20'
+                                  : 'bg-[var(--koda-surface)] border-[var(--koda-border-strong)] hover:border-[var(--koda-border-strong)]'
                               }`}
                             >
                               <div className="flex items-start sm:items-center gap-3 min-w-0">
                                 <div
                                   className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
                                     sess.is_current
-                                      ? 'bg-blue-500/15 text-blue-400 border border-blue-500/25'
-                                      : 'bg-[#14151a] text-zinc-400 border border-[#2b2e3a]'
+                                      ? 'bg-[var(--koda-accent-hover)]/15 text-[var(--koda-accent)] border border-[var(--koda-accent)]/25'
+                                      : 'bg-[var(--koda-bg)] text-[var(--koda-text-muted)] border border-[var(--koda-border-strong)]'
                                   }`}
                                 >
-                                  <DeviceIcon className="h-4 w-4" />
+                                  <span className="material-symbols-outlined text-[18px]">{deviceIconName}</span>
                                 </div>
 
                                 <div className="min-w-0 space-y-1">
                                   <div className="flex items-center gap-2 flex-wrap">
-                                    <span className="text-xs font-semibold text-zinc-100">
+                                    <span className="text-xs font-semibold text-[var(--koda-text)]">
                                       {sess.device_name || 'Desktop Client'}
                                     </span>
                                     {sess.is_current && (
                                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/25">
-                                        <CheckCircle2 className="h-3 w-3" />
+                                        <span className="material-symbols-outlined text-[12px]">check_circle</span>
                                         {t('settings.currentDevice', 'Current Device')}
                                       </span>
                                     )}
                                   </div>
 
-                                  <div className="flex items-center gap-3 text-[11px] text-zinc-400 font-mono flex-wrap">
+                                  <div className="flex items-center gap-3 text-[11px] text-[var(--koda-text-muted)] font-mono flex-wrap">
                                     {sess.ip_address && <span>IP: {sess.ip_address}</span>}
                                     {sess.last_active_at && (
                                       <span className="flex items-center gap-1">
-                                        <Clock className="h-3 w-3" />
+                                        <span className="material-symbols-outlined text-[12px]">schedule</span>
                                         {t('settings.lastActive', 'Last Active')}:{' '}
                                         {new Date(sess.last_active_at).toLocaleString()}
                                       </span>
@@ -1281,7 +1142,7 @@ export const SettingsModal: React.FC = () => {
                                   disabled={isRevoking}
                                   className="px-3 py-1.5 rounded-lg border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 text-[11px] font-semibold flex items-center gap-1.5 transition-colors cursor-pointer self-end sm:self-center shrink-0 disabled:opacity-50"
                                 >
-                                  <LogOut className="h-3.5 w-3.5" />
+                                  <span className="material-symbols-outlined text-[14px]">logout</span>
                                   <span>
                                     {isRevoking
                                       ? t('settings.signingOut', 'Signing out...')
@@ -1303,19 +1164,19 @@ export const SettingsModal: React.FC = () => {
             {activeSettingsTab === 'datagrid' && (
               <div className="space-y-6">
 
-                <div className="h-[1px] bg-[#272932]" />
+                <div className="h-[1px] bg-[var(--koda-elevated)]" />
 
                 {/* 2. Default Page Size / Batch Limit */}
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
-                    <label className="text-xs font-semibold text-zinc-200 uppercase tracking-wider">
+                    <label className="text-xs font-semibold text-[var(--koda-text)] uppercase tracking-wider">
                       Default Batch / Page Size
                     </label>
-                    <span className="font-mono text-blue-400 font-semibold bg-blue-950/40 border border-blue-800/40 px-2 py-0.5 rounded text-[11px]">
+                    <span className="font-mono text-[var(--koda-accent)] font-semibold bg-blue-950/40 border border-blue-800/40 px-2 py-0.5 rounded text-[11px]">
                       {defaultPageSize} rows / batch
                     </span>
                   </div>
-                  <p className="text-[11px] text-zinc-400 mb-3">
+                  <p className="text-[11px] text-[var(--koda-text-muted)] mb-3">
                     Define the default number of rows fetched per query batch or page (e.g., 50 or 100 rows).
                   </p>
 
@@ -1330,8 +1191,8 @@ export const SettingsModal: React.FC = () => {
                           onClick={() => setDefaultPageSize(size)}
                           className={`px-3 py-1.5 rounded-lg text-xs font-mono font-medium border transition-colors cursor-pointer ${
                             isSelected
-                              ? 'bg-blue-600 border-blue-500 text-white shadow-xs'
-                              : 'bg-[#1e2027] border-[#2b2e3a] text-zinc-300 hover:border-zinc-500 hover:text-white'
+                              ? 'bg-[var(--koda-accent)] border-[var(--koda-accent)] text-white shadow-xs'
+                              : 'bg-[var(--koda-surface)] border-[var(--koda-border-strong)] text-[var(--koda-text)] hover:border-zinc-500 hover:text-white'
                           }`}
                         >
                           {size} rows
@@ -1342,9 +1203,9 @@ export const SettingsModal: React.FC = () => {
 
                   {/* Custom Number Input */}
                   <div className="flex items-center gap-2 mt-2">
-                    <span className="text-[11px] text-zinc-400">Custom size:</span>
+                    <span className="text-[11px] text-[var(--koda-text-muted)]">Custom size:</span>
                     <div className="relative flex items-center">
-                      <Hash className="h-3 w-3 text-zinc-500 absolute left-2 pointer-events-none" />
+                      <span className="material-symbols-outlined text-[12px] text-zinc-500 absolute left-2 pointer-events-none">tag</span>
                       <input
                         type="number"
                         min="10"
@@ -1355,32 +1216,32 @@ export const SettingsModal: React.FC = () => {
                         onKeyDown={(e) => {
                           if (e.key === 'Enter') handleApplyCustomSize();
                         }}
-                        className="h-7 w-24 rounded-md bg-[#121317] border border-[#2b2e3a] pl-6 pr-2 text-xs font-mono text-zinc-100 focus:border-blue-500 focus:outline-none"
+                        className="h-7 w-24 rounded-md bg-[var(--koda-surface-alt)] border border-[var(--koda-border-strong)] pl-6 pr-2 text-xs font-mono text-[var(--koda-text)] focus:border-[var(--koda-accent)] focus:outline-none"
                       />
                     </div>
                     <button
                       type="button"
                       onClick={handleApplyCustomSize}
-                      className="h-7 px-2.5 rounded-md bg-[#252834] hover:bg-[#303342] border border-[#3b3e4f] text-zinc-200 text-xs font-medium transition-colors cursor-pointer"
+                      className="h-7 px-2.5 rounded-md bg-[var(--koda-hover)] hover:bg-[#303342] border border-[#3b3e4f] text-[var(--koda-text)] text-xs font-medium transition-colors cursor-pointer"
                     >
                       Set Size
                     </button>
                   </div>
                 </div>
 
-                <div className="h-[1px] bg-[#272932]" />
+                <div className="h-[1px] bg-[var(--koda-elevated)]" />
 
                 {/* 3. Default Copy Format */}
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
-                    <label className="text-xs font-semibold text-zinc-200 uppercase tracking-wider">
+                    <label className="text-xs font-semibold text-[var(--koda-text)] uppercase tracking-wider">
                       Default Copy Format
                     </label>
                     <span className="font-mono text-sky-400 font-semibold bg-sky-950/40 border border-sky-800/40 px-2 py-0.5 rounded text-[11px]">
                       {COPY_FORMAT_LABELS[copyFormat]}
                     </span>
                   </div>
-                  <p className="text-[11px] text-zinc-400 mb-3">
+                  <p className="text-[11px] text-[var(--koda-text-muted)] mb-3">
                     Format used when copying cells or selected rows from the data grid (Ctrl+C / Cmd+C).
                   </p>
 
@@ -1394,8 +1255,8 @@ export const SettingsModal: React.FC = () => {
                           onClick={() => setCopyFormat(opt.id)}
                           className={`px-3 py-1.5 rounded-lg text-xs font-mono font-medium border transition-colors cursor-pointer ${
                             isSelected
-                              ? 'bg-blue-600 border-blue-500 text-white shadow-xs'
-                              : 'bg-[#1e2027] border-[#2b2e3a] text-zinc-300 hover:border-zinc-500 hover:text-white'
+                              ? 'bg-[var(--koda-accent)] border-[var(--koda-accent)] text-white shadow-xs'
+                              : 'bg-[var(--koda-surface)] border-[var(--koda-border-strong)] text-[var(--koda-text)] hover:border-zinc-500 hover:text-white'
                           }`}
                         >
                           {opt.label}
@@ -1405,8 +1266,8 @@ export const SettingsModal: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="rounded-lg bg-blue-950/20 border border-blue-900/30 p-3 text-[11px] text-blue-300/90 leading-relaxed flex items-start gap-2">
-                  <Sparkles className="h-4 w-4 text-blue-400 shrink-0 mt-0.5" />
+                <div className="rounded-lg bg-blue-950/20 border border-blue-900/30 p-3 text-[11px] text-[var(--koda-accent-hover)]/90 leading-relaxed flex items-start gap-2">
+                  <span className="material-symbols-outlined text-[16px] text-[var(--koda-accent)] shrink-0 mt-0.5">auto_awesome</span>
                   <span>
                     These settings apply automatically to new tabs and subsequent queries.
                   </span>
@@ -1418,10 +1279,10 @@ export const SettingsModal: React.FC = () => {
             {activeSettingsTab === 'editor' && (
               <div className="space-y-6">
                 <div>
-                  <label className="text-xs font-semibold text-zinc-200 uppercase tracking-wider block mb-1.5">
+                  <label className="text-xs font-semibold text-[var(--koda-text)] uppercase tracking-wider block mb-1.5">
                     Editor Font Size
                   </label>
-                  <p className="text-[11px] text-zinc-400 mb-3">
+                  <p className="text-[11px] text-[var(--koda-text-muted)] mb-3">
                     Font size for the Monaco SQL Worksheet editor.
                   </p>
                   <div className="flex gap-2">
@@ -1432,8 +1293,8 @@ export const SettingsModal: React.FC = () => {
                         onClick={() => setEditorFontSize(size)}
                         className={`px-3 py-1.5 rounded-lg text-xs font-mono font-medium border transition-colors cursor-pointer ${
                           editorFontSize === size
-                            ? 'bg-blue-600 border-blue-500 text-white'
-                            : 'bg-[#1e2027] border-[#2b2e3a] text-zinc-300 hover:border-zinc-500'
+                            ? 'bg-[var(--koda-accent)] border-[var(--koda-accent)] text-white'
+                            : 'bg-[var(--koda-surface)] border-[var(--koda-border-strong)] text-[var(--koda-text)] hover:border-zinc-500'
                         }`}
                       >
                         {size}px {size === 13 && '(Default)'}
@@ -1442,13 +1303,13 @@ export const SettingsModal: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="h-[1px] bg-[#272932]" />
+                <div className="h-[1px] bg-[var(--koda-elevated)]" />
 
                 <div>
-                  <label className="text-xs font-semibold text-zinc-200 uppercase tracking-wider block mb-1.5">
+                  <label className="text-xs font-semibold text-[var(--koda-text)] uppercase tracking-wider block mb-1.5">
                     Word Wrap
                   </label>
-                  <p className="text-[11px] text-zinc-400 mb-3">
+                  <p className="text-[11px] text-[var(--koda-text-muted)] mb-3">
                     Wrap long code lines automatically to prevent horizontal scrolling in the editor.
                   </p>
                   <button
@@ -1457,20 +1318,20 @@ export const SettingsModal: React.FC = () => {
                     className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
                       wordWrap
                         ? 'bg-emerald-600/20 border-emerald-500 text-emerald-300'
-                        : 'bg-[#1e2027] border-[#2b2e3a] text-zinc-400 hover:text-zinc-200'
+                        : 'bg-[var(--koda-surface)] border-[var(--koda-border-strong)] text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
                     }`}
                   >
                     {wordWrap ? 'Word Wrap: ON' : 'Word Wrap: OFF'}
                   </button>
                 </div>
 
-                <div className="h-[1px] bg-[#272932]" />
+                <div className="h-[1px] bg-[var(--koda-elevated)]" />
 
                 <div>
-                  <label className="text-xs font-semibold text-zinc-200 uppercase tracking-wider block mb-1.5">
+                  <label className="text-xs font-semibold text-[var(--koda-text)] uppercase tracking-wider block mb-1.5">
                     Editor Minimap
                   </label>
-                  <p className="text-[11px] text-zinc-400 mb-3">
+                  <p className="text-[11px] text-[var(--koda-text-muted)] mb-3">
                     Show code minimap outline on the right side of the SQL Worksheet editor.
                   </p>
                   <button
@@ -1479,230 +1340,11 @@ export const SettingsModal: React.FC = () => {
                     className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
                       showMinimap
                         ? 'bg-emerald-600/20 border-emerald-500 text-emerald-300'
-                        : 'bg-[#1e2027] border-[#2b2e3a] text-zinc-400 hover:text-zinc-200'
+                        : 'bg-[var(--koda-surface)] border-[var(--koda-border-strong)] text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
                     }`}
                   >
                     {showMinimap ? 'Minimap: ON' : 'Minimap: OFF'}
                   </button>
-                </div>
-              </div>
-            )}
-
-            {/* AI Assistant Tab */}
-            {activeSettingsTab === 'ai' && (
-              <div className="space-y-6">
-                <div>
-                  <label className="text-xs font-semibold text-zinc-200 uppercase tracking-wider block mb-1.5">
-                    AI Chat Bubble
-                  </label>
-                  <p className="text-[11px] text-zinc-400 mb-3">
-                    Show or hide the floating AI chat bubble in the bottom-right corner of the workspace.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => setShowAiChat(!showAiChat)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
-                      showAiChat
-                        ? 'bg-emerald-600/20 border-emerald-500 text-emerald-300'
-                        : 'bg-[#1e2027] border-[#2b2e3a] text-zinc-400 hover:text-zinc-200'
-                    }`}
-                  >
-                    {showAiChat ? 'AI Chat Bubble: ON' : 'AI Chat Bubble: OFF'}
-                  </button>
-                </div>
-
-                <div className="h-[1px] bg-[#272932]" />
-
-                {/* Provider Selection */}
-                <div>
-                  <label className="text-xs font-semibold text-zinc-200 uppercase tracking-wider block mb-1.5">
-                    AI Provider
-                  </label>
-                  <p className="text-[11px] text-zinc-400 mb-3">
-                    Connect to OpenAI, any OpenAI-compatible endpoint (Ollama, LM Studio, OpenRouter, Groq), or Google Gemini.
-                  </p>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    {(['openai', 'gemini'] as AiProvider[]).map((prov) => {
-                      const info = AI_PROVIDER_DEFAULTS[prov];
-                      const isSelected = aiProvider === prov;
-                      return (
-                        <button
-                          key={prov}
-                          type="button"
-                          onClick={() => {
-                            setAiProvider(prov);
-                            setAiModel(info.defaultModel);
-                            setAiTestResult(null);
-                          }}
-                          className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
-                            isSelected
-                              ? 'bg-blue-600/15 border-blue-500 text-white ring-1 ring-blue-500/40'
-                              : 'bg-[#1e2027] border-[#2b2e3a] text-zinc-300 hover:border-zinc-500'
-                          }`}
-                        >
-                          <div className="flex items-center justify-between mb-1">
-                            <span className="text-xs font-semibold">{info.label}</span>
-                            {isSelected && (
-                              <span className="flex h-4 w-4 items-center justify-center rounded-full bg-blue-600 text-white">
-                                <Check className="h-2.5 w-2.5 stroke-[3]" />
-                              </span>
-                            )}
-                          </div>
-                          <p className="text-[10px] text-zinc-400 font-mono truncate">
-                            {info.defaultModel}
-                          </p>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Base URL (for OpenAI & OpenAI-compatible endpoints) */}
-                {aiProvider !== 'gemini' && (
-                  <div>
-                    <label className="text-xs font-semibold text-zinc-200 uppercase tracking-wider block mb-1.5">
-                      Base URL (Optional)
-                    </label>
-                    <p className="text-[11px] text-zinc-400 mb-2">
-                      Leave blank for https://api.openai.com/v1, or enter any OpenAI-compatible endpoint (e.g. http://localhost:11434/v1 for Ollama, http://localhost:1234/v1 for LM Studio, OpenRouter, Groq).
-                    </p>
-                    <input
-                      type="text"
-                      value={aiBaseUrl}
-                      onChange={(e) => {
-                        setAiBaseUrl(e.target.value);
-                        setAiTestResult(null);
-                      }}
-                      placeholder={AI_PROVIDER_DEFAULTS[aiProvider].defaultBaseUrl}
-                      className="w-full rounded-lg border border-[#2b2e3a] bg-[#14151a] px-3 py-2 text-xs text-zinc-100 placeholder-zinc-500 font-mono focus:border-blue-500 focus:outline-none"
-                    />
-                  </div>
-                )}
-
-                {/* API Key */}
-                <div>
-                  <label className="text-xs font-semibold text-zinc-200 uppercase tracking-wider block mb-1.5">
-                    API Key {aiProvider === 'openai' && aiBaseUrl.trim() ? '(Optional for local servers)' : ''}
-                  </label>
-                  <div className="relative">
-                    <input
-                      type={showAiKey ? 'text' : 'password'}
-                      value={aiApiKey}
-                      onChange={(e) => {
-                        setAiApiKey(e.target.value);
-                        setAiTestResult(null);
-                      }}
-                      placeholder={
-                        aiProvider === 'gemini'
-                          ? 'AIza...'
-                          : aiBaseUrl.trim()
-                          ? 'sk-... (optional for Ollama/LM Studio)'
-                          : 'sk-...'
-                      }
-                      className="w-full rounded-lg border border-[#2b2e3a] bg-[#14151a] pl-3 pr-9 py-2 text-xs text-zinc-100 placeholder-zinc-500 font-mono focus:border-blue-500 focus:outline-none"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowAiKey((v) => !v)}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-200 cursor-pointer"
-                      title={showAiKey ? 'Hide API key' : 'Show API key'}
-                    >
-                      {showAiKey ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-                    </button>
-                  </div>
-                </div>
-
-                {/* Model Name + Presets */}
-                <div>
-                  <label className="text-xs font-semibold text-zinc-200 uppercase tracking-wider block mb-1.5">
-                    Model
-                  </label>
-                  <input
-                    type="text"
-                    value={aiModel}
-                    onChange={(e) => {
-                      setAiModel(e.target.value);
-                      setAiTestResult(null);
-                    }}
-                    placeholder={AI_PROVIDER_DEFAULTS[aiProvider].defaultModel}
-                    className="w-full rounded-lg border border-[#2b2e3a] bg-[#14151a] px-3 py-2 text-xs text-zinc-100 placeholder-zinc-500 font-mono focus:border-blue-500 focus:outline-none mb-2"
-                  />
-                  <div className="flex flex-wrap gap-1.5">
-                    {AI_PROVIDER_DEFAULTS[aiProvider].models.map((preset) => (
-                      <button
-                        key={preset}
-                        type="button"
-                        onClick={() => {
-                          setAiModel(preset);
-                          setAiTestResult(null);
-                        }}
-                        className={`px-2.5 py-1 rounded-md text-[11px] font-mono border transition-colors cursor-pointer ${
-                          aiModel === preset
-                            ? 'bg-blue-600/20 border-blue-500 text-blue-300'
-                            : 'bg-[#1e2027] border-[#2b2e3a] text-zinc-400 hover:text-zinc-200'
-                        }`}
-                      >
-                        {preset}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Test Connection */}
-                <div className="flex flex-wrap items-center gap-3 pt-1">
-                  <button
-                    type="button"
-                    disabled={isTestingAi}
-                    onClick={async () => {
-                      setIsTestingAi(true);
-                      setAiTestResult(null);
-                      try {
-                        const reply = await sendAiChatMessage({
-                          provider: aiProvider,
-                          apiKey: aiApiKey,
-                          baseUrl: aiBaseUrl,
-                          model: aiModel,
-                          systemPrompt: 'Reply with OK in one word.',
-                          messages: [{ role: 'user', content: 'Say OK' }],
-                        });
-                        setAiTestResult({
-                          ok: true,
-                          message: `Connected! Model replied: "${reply.slice(0, 80)}"`,
-                        });
-                      } catch (err: any) {
-                        setAiTestResult({
-                          ok: false,
-                          message: err?.message || 'Connection failed',
-                        });
-                      } finally {
-                        setIsTestingAi(false);
-                      }
-                    }}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white text-xs font-medium transition-colors cursor-pointer"
-                  >
-                    {isTestingAi ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    ) : (
-                      <Sparkles className="h-3.5 w-3.5" />
-                    )}
-                    <span>{isTestingAi ? 'Testing...' : 'Test Connection'}</span>
-                  </button>
-
-                  {aiTestResult && (
-                    <span
-                      className={`text-[11px] flex items-center gap-1.5 ${
-                        aiTestResult.ok ? 'text-emerald-400' : 'text-rose-400'
-                      }`}
-                    >
-                      {aiTestResult.ok ? (
-                        <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
-                      ) : (
-                        <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-                      )}
-                      <span>{aiTestResult.message}</span>
-                    </span>
-                  )}
                 </div>
               </div>
             )}
@@ -1714,11 +1356,11 @@ export const SettingsModal: React.FC = () => {
                   <div className="flex items-start gap-3.5">
                     <KodaDBLogo variant="badge" size={44} className="mt-0.5 shrink-0" />
                     <div>
-                      <h3 className="text-sm font-semibold text-zinc-100">Koda DB</h3>
-                      <p className="text-xs text-zinc-400 mt-0.5">
+                      <h3 className="text-sm font-semibold text-[var(--koda-text)]">Koda DB</h3>
+                      <p className="text-xs text-[var(--koda-text-muted)] mt-0.5">
                         Modern high-performance Database Client &amp; SQL/NoSQL IDE.
                       </p>
-                      <div className="mt-2 inline-flex items-center gap-2 rounded bg-[#20222b] px-2.5 py-1 text-[11px] font-mono text-zinc-300 border border-[#2d303e]">
+                      <div className="mt-2 inline-flex items-center gap-2 rounded bg-[var(--koda-elevated)] px-2.5 py-1 text-[11px] font-mono text-[var(--koda-text)] border border-[var(--koda-border-strong)]">
                         <span>Version {APP_VERSION}</span>
                         <span className="text-zinc-500">•</span>
                         <span className="text-emerald-400">Stable</span>
@@ -1732,50 +1374,50 @@ export const SettingsModal: React.FC = () => {
                       closeSettings();
                       useWorkbenchStore.getState().openHelpModal('quickstart');
                     }}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600/15 hover:bg-blue-600/25 text-blue-300 border border-blue-500/35 text-xs font-medium transition-colors cursor-pointer"
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--koda-accent)]/15 hover:bg-[var(--koda-accent)]/25 text-[var(--koda-accent-hover)] border border-[var(--koda-accent)]/35 text-xs font-medium transition-colors cursor-pointer"
                   >
-                    <BookOpen className="h-3.5 w-3.5" />
+                    <span className="material-symbols-outlined text-[14px]">menu_book</span>
                     <span>Open Help &amp; User Guide (Ctrl+H / ⌘H)</span>
                   </button>
                 </div>
 
-                <div className="h-[1px] bg-[#272932]" />
+                <div className="h-[1px] bg-[var(--koda-elevated)]" />
 
                 <div>
                   <div className="flex items-center justify-between mb-1">
-                    <label className="text-xs font-semibold text-zinc-200 uppercase tracking-wider">
+                    <label className="text-xs font-semibold text-[var(--koda-text)] uppercase tracking-wider">
                       Software Updates &amp; Release Info
                     </label>
                     {lastCheckedAt && (
-                      <span className="flex items-center gap-1 text-[10px] text-zinc-400 font-mono">
-                        <Clock className="h-3 w-3 text-zinc-500" />
+                      <span className="flex items-center gap-1 text-[10px] text-[var(--koda-text-muted)] font-mono">
+                        <span className="material-symbols-outlined text-[12px] text-zinc-500">schedule</span>
                         <span>Last checked: {lastCheckedAt}</span>
                       </span>
                     )}
                   </div>
-                  <p className="text-[11px] text-zinc-400">
+                  <p className="text-[11px] text-[var(--koda-text-muted)]">
                     Check for new Koda DB releases, inspect changelogs, and install updates directly inside the app.
                   </p>
                 </div>
 
                 {/* Version Status Card */}
-                <div className="rounded-xl bg-[#14151a] border border-[#272932] p-4 space-y-4">
+                <div className="rounded-xl bg-[var(--koda-bg)] border border-[var(--koda-border)] p-4 space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-2.5">
                       <div
                         className={`p-2 rounded-xl border ${
                           updateInfo?.hasUpdate
                             ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400'
-                            : 'bg-blue-600/15 border-blue-500/30 text-blue-400'
+                            : 'bg-[var(--koda-accent)]/15 border-[var(--koda-accent)]/30 text-[var(--koda-accent)]'
                         }`}
                       >
-                        <Sparkles className="h-4 w-4" />
+                        <span className="material-symbols-outlined text-[16px]">auto_awesome</span>
                       </div>
                       <div>
                         <div className="flex items-center gap-2">
-                          <h3 className="text-xs font-semibold text-zinc-100">Update Status</h3>
+                          <h3 className="text-xs font-semibold text-[var(--koda-text)]">Update Status</h3>
                           {isCheckingUpdate ? (
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-500/15 text-blue-300 border border-blue-500/30">
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[var(--koda-accent-hover)]/15 text-[var(--koda-accent-hover)] border border-[var(--koda-accent)]/30">
                               Checking...
                             </span>
                           ) : updateInfo?.hasUpdate ? (
@@ -1787,12 +1429,12 @@ export const SettingsModal: React.FC = () => {
                               Up to Date
                             </span>
                           ) : (
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#22242e] text-zinc-400 border border-[#2f3240]">
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#22242e] text-[var(--koda-text-muted)] border border-[var(--koda-border-strong)]">
                               Not Checked
                             </span>
                           )}
                         </div>
-                        <p className="text-[11px] text-zinc-400 mt-0.5">
+                        <p className="text-[11px] text-[var(--koda-text-muted)] mt-0.5">
                           GitHub Releases channel (`tss182/koda-db`) • User Scope
                         </p>
                       </div>
@@ -1802,34 +1444,34 @@ export const SettingsModal: React.FC = () => {
                       type="button"
                       disabled={isCheckingUpdate || isDownloading || isInstalling}
                       onClick={() => checkUpdate(false)}
-                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#20222b] hover:bg-[#282a36] text-zinc-200 border border-[#2f3240] text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
+                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--koda-elevated)] hover:bg-[var(--koda-hover)] text-[var(--koda-text)] border border-[var(--koda-border-strong)] text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
                     >
-                      <RefreshCw className={`h-3.5 w-3.5 ${isCheckingUpdate ? 'animate-spin text-blue-400' : ''}`} />
+                      <span className={`material-symbols-outlined text-[14px] ${isCheckingUpdate ? 'animate-spin text-[var(--koda-accent)]' : ''}`}>refresh</span>
                       <span>{isCheckingUpdate ? 'Checking...' : 'Check for Updates'}</span>
                     </button>
                   </div>
 
                   {/* Current vs Latest Version Comparison */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div className="p-3 rounded-lg bg-[#191b22] border border-[#252834]">
-                      <span className="text-[10px] text-zinc-400 uppercase font-medium tracking-wider">
+                    <div className="p-3 rounded-lg bg-[#191b22] border border-[var(--koda-border)]">
+                      <span className="text-[10px] text-[var(--koda-text-muted)] uppercase font-medium tracking-wider">
                         Current Version
                       </span>
-                      <p className="text-sm font-semibold text-zinc-200 font-mono mt-0.5">
+                      <p className="text-sm font-semibold text-[var(--koda-text)] font-mono mt-0.5">
                         v{APP_VERSION.replace(/^v/i, '')}
                       </p>
                     </div>
-                    <div className="p-3 rounded-lg bg-[#191b22] border border-[#252834]">
+                    <div className="p-3 rounded-lg bg-[#191b22] border border-[var(--koda-border)]">
                       <span
                         className={`text-[10px] uppercase font-medium tracking-wider ${
-                          updateInfo?.hasUpdate ? 'text-emerald-400' : 'text-zinc-400'
+                          updateInfo?.hasUpdate ? 'text-emerald-400' : 'text-[var(--koda-text-muted)]'
                         }`}
                       >
                         Latest Version
                       </span>
                       <p
                         className={`text-sm font-bold font-mono mt-0.5 flex items-center gap-1.5 ${
-                          updateInfo?.hasUpdate ? 'text-emerald-400' : 'text-zinc-200'
+                          updateInfo?.hasUpdate ? 'text-emerald-400' : 'text-[var(--koda-text)]'
                         }`}
                       >
                         <span>
@@ -1838,9 +1480,11 @@ export const SettingsModal: React.FC = () => {
                             : `v${APP_VERSION.replace(/^v/i, '')}`}
                         </span>
                         {updateInfo && (
-                          <CheckCircle2
-                            className={`h-4 w-4 ${updateInfo.hasUpdate ? 'text-emerald-400' : 'text-zinc-500'}`}
-                          />
+                          <span
+                            className={`material-symbols-outlined text-[16px] ${updateInfo.hasUpdate ? 'text-emerald-400' : 'text-zinc-500'}`}
+                          >
+                            check_circle
+                          </span>
                         )}
                       </p>
                     </div>
@@ -1853,10 +1497,10 @@ export const SettingsModal: React.FC = () => {
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
                         <h4 className="text-xs font-semibold text-emerald-200 flex items-center gap-1.5">
-                          <ShieldCheck className="h-4 w-4 text-emerald-400" />
+                          <span className="material-symbols-outlined text-[16px] text-emerald-400">verified_user</span>
                           <span>{updateInfo.releaseTitle || `Koda DB ${updateInfo.latestVersion}`}</span>
                         </h4>
-                        <div className="flex flex-wrap items-center gap-2 text-[10px] text-zinc-400 mt-1 font-mono">
+                        <div className="flex flex-wrap items-center gap-2 text-[10px] text-[var(--koda-text-muted)] mt-1 font-mono">
                           {updateInfo.publishedAt && (
                             <span>Published {formatPublishedDate(updateInfo.publishedAt)}</span>
                           )}
@@ -1883,33 +1527,33 @@ export const SettingsModal: React.FC = () => {
                           <span className="font-semibold text-blue-200 flex items-center gap-1.5">
                             {isInstalling ? (
                               <>
-                                <Loader2 className="h-3.5 w-3.5 animate-spin text-blue-400" />
+                                <span className="material-symbols-outlined text-[14px] animate-spin text-[var(--koda-accent)]">progress_activity</span>
                                 <span>Launching installer &amp; restarting...</span>
                               </>
                             ) : isReadyToInstall ? (
                               <>
-                                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
+                                <span className="material-symbols-outlined text-[14px] text-emerald-400">check_circle</span>
                                 <span>Download complete! Ready to install.</span>
                               </>
                             ) : (
                               <>
-                                <Loader2 className="h-3.5 w-3.5 animate-spin text-blue-400" />
+                                <span className="material-symbols-outlined text-[14px] animate-spin text-[var(--koda-accent)]">progress_activity</span>
                                 <span>Downloading update in app...</span>
                               </>
                             )}
                           </span>
-                          <span className="font-mono text-zinc-300 font-semibold">
+                          <span className="font-mono text-[var(--koda-text)] font-semibold">
                             {Math.round(downloadProgress.percent)}%
                           </span>
                         </div>
-                        <div className="h-2 w-full bg-[#1b1e28] rounded-full overflow-hidden p-0.5 border border-blue-950">
+                        <div className="h-2 w-full bg-[var(--koda-surface-alt)] rounded-full overflow-hidden p-0.5 border border-blue-950">
                           <div
                             className="h-full bg-linear-to-r from-blue-500 to-emerald-400 rounded-full transition-all duration-200"
                             style={{ width: `${Math.max(5, Math.min(100, downloadProgress.percent))}%` }}
                           />
                         </div>
                         {downloadProgress.downloaded > 0 && (
-                          <div className="text-[10px] text-zinc-400 font-mono">
+                          <div className="text-[10px] text-[var(--koda-text-muted)] font-mono">
                             {formatFileSize(downloadProgress.downloaded)} of{' '}
                             {formatFileSize(downloadProgress.total || updateInfo.assetSize)}
                           </div>
@@ -1920,11 +1564,11 @@ export const SettingsModal: React.FC = () => {
                     {/* Release Notes */}
                     {updateInfo.releaseNotes && (
                       <div className="space-y-1.5">
-                        <span className="flex items-center gap-1.5 text-[11px] text-zinc-300 font-medium">
-                          <FileCode2 className="h-3.5 w-3.5 text-zinc-400" />
+                        <span className="flex items-center gap-1.5 text-[11px] text-[var(--koda-text)] font-medium">
+                          <span className="material-symbols-outlined text-[14px] text-[var(--koda-text-muted)]">description</span>
                           <span>What&apos;s New in {updateInfo.latestVersion}</span>
                         </span>
-                        <div className="max-h-40 overflow-y-auto rounded-lg bg-[#121318] border border-[#22242c] p-3 text-[11px] text-zinc-300 whitespace-pre-wrap font-sans leading-relaxed select-text">
+                        <div className="max-h-40 overflow-y-auto rounded-lg bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] p-3 text-[11px] text-[var(--koda-text)] whitespace-pre-wrap font-sans leading-relaxed select-text">
                           {updateInfo.releaseNotes}
                         </div>
                       </div>
@@ -1933,15 +1577,15 @@ export const SettingsModal: React.FC = () => {
                     {/* Error Notice */}
                     {updateError && (
                       <div className="flex items-start gap-2 p-2.5 rounded-lg bg-rose-950/25 border border-rose-800/40 text-rose-300 text-[11px]">
-                        <AlertCircle className="h-4 w-4 text-rose-400 shrink-0 mt-0.5" />
+                        <span className="material-symbols-outlined text-[16px] text-rose-400 shrink-0 mt-0.5">error</span>
                         <div className="space-y-1">
                           <p>{updateError}</p>
                           <button
                             type="button"
                             onClick={downloadUpdate}
-                            className="text-blue-400 hover:text-blue-300 text-[10px] underline underline-offset-2 cursor-pointer flex items-center gap-1"
+                            className="text-[var(--koda-accent)] hover:text-[var(--koda-accent-hover)] text-[10px] underline underline-offset-2 cursor-pointer flex items-center gap-1"
                           >
-                            <ExternalLink className="h-3 w-3" />
+                            <span className="material-symbols-outlined text-[12px]">open_in_new</span>
                             <span>Try downloading in browser instead</span>
                           </button>
                         </div>
@@ -1954,7 +1598,7 @@ export const SettingsModal: React.FC = () => {
                         <button
                           type="button"
                           onClick={openUpdateModal}
-                          className="px-3 py-1.5 rounded-lg border border-[#313543] bg-[#1c1e26] hover:bg-[#242731] text-zinc-200 text-xs font-medium transition-colors cursor-pointer"
+                          className="px-3 py-1.5 rounded-lg border border-[var(--koda-border-strong)] bg-[#1c1e26] hover:bg-[#242731] text-[var(--koda-text)] text-xs font-medium transition-colors cursor-pointer"
                         >
                           Open Update Dialog
                         </button>
@@ -1968,12 +1612,12 @@ export const SettingsModal: React.FC = () => {
                           >
                             {isInstalling ? (
                               <>
-                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                <span className="material-symbols-outlined text-[14px] animate-spin">progress_activity</span>
                                 <span>Applying...</span>
                               </>
                             ) : (
                               <>
-                                <RefreshCw className="h-3.5 w-3.5" />
+                                <span className="material-symbols-outlined text-[14px]">refresh</span>
                                 <span>Install &amp; Restart</span>
                               </>
                             )}
@@ -1982,18 +1626,18 @@ export const SettingsModal: React.FC = () => {
                           <button
                             type="button"
                             disabled
-                            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-blue-600/60 text-white/80 text-xs font-semibold cursor-not-allowed"
+                            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[var(--koda-accent)]/60 text-white/80 text-xs font-semibold cursor-not-allowed"
                           >
-                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            <span className="material-symbols-outlined text-[14px] animate-spin">progress_activity</span>
                             <span>Downloading... ({Math.round(downloadProgress.percent)}%)</span>
                           </button>
                         ) : (
                           <button
                             type="button"
                             onClick={startInAppUpdate}
-                            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold shadow-sm transition-colors cursor-pointer"
+                            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)] text-white text-xs font-semibold shadow-sm transition-colors cursor-pointer"
                           >
-                            <Download className="h-3.5 w-3.5" />
+                            <span className="material-symbols-outlined text-[14px]">download</span>
                             <span>Update Now (In-App)</span>
                           </button>
                         )}
@@ -2003,9 +1647,9 @@ export const SettingsModal: React.FC = () => {
                 )}
 
                 {updateInfo && !updateInfo.hasUpdate && (
-                  <div className="p-3 rounded-xl bg-[#191b22] border border-[#232530] text-zinc-300 text-[11px] flex items-center justify-between gap-2">
+                  <div className="p-3 rounded-xl bg-[#191b22] border border-[#232530] text-[var(--koda-text)] text-[11px] flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+                      <span className="material-symbols-outlined text-[16px] text-emerald-400 shrink-0">check_circle</span>
                       <span>You are running the latest version of Koda DB ({updateInfo.latestVersion || `v${APP_VERSION}`}).</span>
                     </div>
                   </div>
@@ -2013,20 +1657,20 @@ export const SettingsModal: React.FC = () => {
 
                 {!updateInfo?.hasUpdate && updateError && (
                   <div className="p-3 rounded-xl bg-red-950/20 border border-red-900/30 text-red-400 text-[11px] flex items-start gap-2">
-                    <AlertCircle className="h-4 w-4 text-red-400 shrink-0 mt-0.5" />
+                    <span className="material-symbols-outlined text-[16px] text-red-400 shrink-0 mt-0.5">error</span>
                     <span>{updateError}</span>
                   </div>
                 )}
 
-                <div className="h-[1px] bg-[#272932]" />
+                <div className="h-[1px] bg-[var(--koda-elevated)]" />
 
                 {/* Startup Update Check Preference */}
-                <div className="flex items-center justify-between gap-4 p-3.5 rounded-xl bg-[#14151a] border border-[#272932]">
+                <div className="flex items-center justify-between gap-4 p-3.5 rounded-xl bg-[var(--koda-bg)] border border-[var(--koda-border)]">
                   <div>
-                    <h4 className="text-xs font-semibold text-zinc-200">
+                    <h4 className="text-xs font-semibold text-[var(--koda-text)]">
                       Check for updates automatically on startup
                     </h4>
-                    <p className="text-[11px] text-zinc-400 mt-0.5 leading-relaxed">
+                    <p className="text-[11px] text-[var(--koda-text-muted)] mt-0.5 leading-relaxed">
                       When enabled, Koda DB automatically checks for a newer version when opened and displays an update prompt modal if one is found.
                     </p>
                   </div>
@@ -2036,7 +1680,7 @@ export const SettingsModal: React.FC = () => {
                     className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer shrink-0 ${
                       checkUpdatesOnStartup
                         ? 'bg-emerald-600/20 border-emerald-500 text-emerald-300'
-                        : 'bg-[#1e2027] border-[#2b2e3a] text-zinc-400 hover:text-zinc-200'
+                        : 'bg-[var(--koda-surface)] border-[var(--koda-border-strong)] text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
                     }`}
                   >
                     {checkUpdatesOnStartup ? 'Enabled' : 'Disabled'}
@@ -2044,12 +1688,12 @@ export const SettingsModal: React.FC = () => {
                 </div>
 
                 {/* Periodic Update Check Preference */}
-                <div className="flex items-center justify-between gap-4 p-3.5 rounded-xl bg-[#14151a] border border-[#272932]">
+                <div className="flex items-center justify-between gap-4 p-3.5 rounded-xl bg-[var(--koda-bg)] border border-[var(--koda-border)]">
                   <div>
-                    <h4 className="text-xs font-semibold text-zinc-200">
+                    <h4 className="text-xs font-semibold text-[var(--koda-text)]">
                       Check for updates periodically (every 10 minutes)
                     </h4>
-                    <p className="text-[11px] text-zinc-400 mt-0.5 leading-relaxed">
+                    <p className="text-[11px] text-[var(--koda-text-muted)] mt-0.5 leading-relaxed">
                       When enabled, Koda DB checks for a newer version every 10 minutes while the app is open.
                     </p>
                   </div>
@@ -2059,7 +1703,7 @@ export const SettingsModal: React.FC = () => {
                     className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer shrink-0 ${
                       checkUpdatesPeriodically
                         ? 'bg-emerald-600/20 border-emerald-500 text-emerald-300'
-                        : 'bg-[#1e2027] border-[#2b2e3a] text-zinc-400 hover:text-zinc-200'
+                        : 'bg-[var(--koda-surface)] border-[var(--koda-border-strong)] text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
                     }`}
                   >
                     {checkUpdatesPeriodically ? 'Enabled' : 'Disabled'}
@@ -2072,18 +1716,18 @@ export const SettingsModal: React.FC = () => {
             {activeSettingsTab === 'users' && (
               <div className="space-y-5">
                 <div>
-                  <h3 className="text-sm font-semibold text-zinc-100">User Profile &amp; Account</h3>
-                  <p className="text-[11px] text-zinc-400 mt-0.5">
+                  <h3 className="text-sm font-semibold text-[var(--koda-text)]">User Profile &amp; Account</h3>
+                  <p className="text-[11px] text-[var(--koda-text-muted)] mt-0.5">
                     Manage your account profile name, email address, linked Google/GitHub login, and security credentials.
                   </p>
                 </div>
 
                 {!isSignedInAccount ? (
-                  <div className="p-6 rounded-xl bg-[#1e2027] border border-[#2b2e3a] text-center space-y-3">
-                    <div className="w-10 h-10 mx-auto rounded-xl bg-blue-500/10 border border-blue-500/25 flex items-center justify-center text-blue-400">
-                      <UserIcon className="h-5 w-5" />
+                  <div className="p-6 rounded-xl bg-[var(--koda-surface)] border border-[var(--koda-border-strong)] text-center space-y-3">
+                    <div className="w-10 h-10 mx-auto rounded-xl bg-[var(--koda-accent-hover)]/10 border border-[var(--koda-accent)]/25 flex items-center justify-center text-[var(--koda-accent)]">
+                      <span className="material-symbols-outlined text-[20px]">person</span>
                     </div>
-                    <p className="text-xs text-zinc-300 max-w-md mx-auto leading-relaxed">
+                    <p className="text-xs text-[var(--koda-text)] max-w-md mx-auto leading-relaxed">
                       Sign in with Email, Google, or GitHub to manage your profile, connected login methods, and E2EE recovery code.
                     </p>
                     <button
@@ -2092,19 +1736,19 @@ export const SettingsModal: React.FC = () => {
                         closeSettings();
                         openAuthModal('login');
                       }}
-                      className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)] text-white text-xs font-semibold transition-colors cursor-pointer"
                     >
-                      <LogIn className="h-3.5 w-3.5" />
+                      <span className="material-symbols-outlined text-[14px]">login</span>
                       <span>{t('settings.signInButton', 'Sign In')}</span>
                     </button>
                   </div>
                 ) : (
                   <>
                     {/* 0. Subscription & Plan */}
-                    <div className="p-4 rounded-xl bg-[#1e2027] border border-[#2b2e3a] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="p-4 rounded-xl bg-[var(--koda-surface)] border border-[var(--koda-border-strong)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                       <div className="space-y-1">
                         <div className="flex items-center gap-2">
-                          <h4 className="text-xs font-semibold text-zinc-200 uppercase tracking-wider">
+                          <h4 className="text-xs font-semibold text-[var(--koda-text)] uppercase tracking-wider">
                             Subscription Plan
                           </h4>
                           {isProActive ? (
@@ -2116,16 +1760,16 @@ export const SettingsModal: React.FC = () => {
                               PRO EXPIRED
                             </span>
                           ) : (
-                            <span className="px-2 py-0.5 bg-[#14151a] text-zinc-400 border border-[#2b2e3a] text-[10px] font-bold rounded">
+                            <span className="px-2 py-0.5 bg-[var(--koda-bg)] text-[var(--koda-text-muted)] border border-[var(--koda-border-strong)] text-[10px] font-bold rounded">
                               FREE
                             </span>
                           )}
                         </div>
-                        <p className="text-[11px] text-zinc-400">
+                        <p className="text-[11px] text-[var(--koda-text-muted)]">
                           {isProActive ? (
                             formattedSubscriptionEnd ? (
                               <>
-                                Valid until <span className="font-semibold text-zinc-200">{formattedSubscriptionEnd}</span>
+                                Valid until <span className="font-semibold text-[var(--koda-text)]">{formattedSubscriptionEnd}</span>
                                 {daysRemaining !== null && (
                                   <span> ({daysRemaining === 1 ? '1 day left' : `${daysRemaining} days left`})</span>
                                 )}
@@ -2156,10 +1800,10 @@ export const SettingsModal: React.FC = () => {
                         className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer shrink-0 flex items-center gap-1.5 ${
                           isProExpired
                             ? 'bg-rose-600 hover:bg-rose-500 text-white'
-                            : 'bg-blue-600 hover:bg-blue-500 text-white'
+                            : 'bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)] text-white'
                         }`}
                       >
-                        <Crown className="h-3.5 w-3.5" />
+                        <span className="material-symbols-outlined text-[14px]">workspace_premium</span>
                         <span>
                           {isProActive ? 'Extend Pro' : isProExpired ? 'Renew Pro' : 'Upgrade to Pro'}
                         </span>
@@ -2167,12 +1811,12 @@ export const SettingsModal: React.FC = () => {
                     </div>
 
                     {/* 1. Display Name */}
-                    <div className="p-4 rounded-xl bg-[#1e2027] border border-[#2b2e3a] space-y-3">
+                    <div className="p-4 rounded-xl bg-[var(--koda-surface)] border border-[var(--koda-border-strong)] space-y-3">
                       <div>
-                        <h4 className="text-xs font-semibold text-zinc-200 uppercase tracking-wider">
+                        <h4 className="text-xs font-semibold text-[var(--koda-text)] uppercase tracking-wider">
                           Display Name
                         </h4>
-                        <p className="text-[11px] text-zinc-400 mt-0.5">
+                        <p className="text-[11px] text-[var(--koda-text-muted)] mt-0.5">
                           Your public name visible across your Koda account.
                         </p>
                       </div>
@@ -2195,12 +1839,12 @@ export const SettingsModal: React.FC = () => {
                           value={profileName}
                           onChange={(e) => setProfileName(e.target.value)}
                           placeholder="Enter your full name"
-                          className="flex-1 px-3 py-1.5 rounded-lg bg-[#14151a] border border-[#2e3240] focus:border-blue-500 text-xs text-zinc-100 outline-none"
+                          className="flex-1 px-3 py-1.5 rounded-lg bg-[var(--koda-bg)] border border-[var(--koda-border-strong)] focus:border-[var(--koda-accent)] text-xs text-[var(--koda-text)] outline-none"
                         />
                         <button
                           type="submit"
                           disabled={isSavingName || !profileName.trim() || profileName.trim() === authUser?.name}
-                          className="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-semibold disabled:opacity-50 transition-colors cursor-pointer shrink-0"
+                          className="px-3.5 py-1.5 bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)] text-white rounded-lg text-xs font-semibold disabled:opacity-50 transition-colors cursor-pointer shrink-0"
                         >
                           {isSavingName ? 'Saving...' : 'Save Name'}
                         </button>
@@ -2208,24 +1852,24 @@ export const SettingsModal: React.FC = () => {
                     </div>
 
                     {/* 2. Email Address with OTP Change Workflow */}
-                    <div className="p-4 rounded-xl bg-[#1e2027] border border-[#2b2e3a] space-y-3">
+                    <div className="p-4 rounded-xl bg-[var(--koda-surface)] border border-[var(--koda-border-strong)] space-y-3">
                       <div className="flex items-center justify-between gap-2">
                         <div>
-                          <h4 className="text-xs font-semibold text-zinc-200 uppercase tracking-wider">
+                          <h4 className="text-xs font-semibold text-[var(--koda-text)] uppercase tracking-wider">
                             Email Address
                           </h4>
-                          <p className="text-[11px] text-zinc-400 mt-0.5">
+                          <p className="text-[11px] text-[var(--koda-text-muted)] mt-0.5">
                             The primary email address associated with your Koda account.
                           </p>
                         </div>
                         {authUser?.email_verified ? (
                           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/25">
-                            <CheckCircle2 className="h-3 w-3" />
+                            <span className="material-symbols-outlined text-[12px]">check_circle</span>
                             Verified
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-medium bg-amber-500/15 text-amber-300 border border-amber-500/25">
-                            <AlertTriangle className="h-3 w-3" />
+                            <span className="material-symbols-outlined text-[12px]">warning</span>
                             Unverified
                           </span>
                         )}
@@ -2248,7 +1892,7 @@ export const SettingsModal: React.FC = () => {
                           type="email"
                           disabled
                           value={authUser?.email || ''}
-                          className="flex-1 px-3 py-1.5 rounded-lg bg-[#14151a]/70 border border-[#2b2e3a] text-xs text-zinc-400 cursor-not-allowed"
+                          className="flex-1 px-3 py-1.5 rounded-lg bg-[var(--koda-bg)]/70 border border-[var(--koda-border-strong)] text-xs text-[var(--koda-text-muted)] cursor-not-allowed"
                         />
                         {!isEditingEmail && (
                           <button
@@ -2257,7 +1901,7 @@ export const SettingsModal: React.FC = () => {
                               setIsEditingEmail(true);
                               setEmailMessage(null);
                             }}
-                            className="px-3.5 py-1.5 bg-[#14151a] hover:bg-[#252834] text-zinc-200 border border-[#2e3240] rounded-lg text-xs font-semibold transition-colors cursor-pointer shrink-0"
+                            className="px-3.5 py-1.5 bg-[var(--koda-bg)] hover:bg-[var(--koda-hover)] text-[var(--koda-text)] border border-[var(--koda-border-strong)] rounded-lg text-xs font-semibold transition-colors cursor-pointer shrink-0"
                           >
                             Change Email
                           </button>
@@ -2265,9 +1909,9 @@ export const SettingsModal: React.FC = () => {
                       </div>
 
                       {isEditingEmail && !otpSent && (
-                        <form onSubmit={handleRequestEmailOtp} className="pt-2.5 border-t border-[#2b2e3a] space-y-2.5">
+                        <form onSubmit={handleRequestEmailOtp} className="pt-2.5 border-t border-[var(--koda-border-strong)] space-y-2.5">
                           <div className="flex items-center justify-between">
-                            <label className="text-[11px] font-medium text-zinc-300">
+                            <label className="text-[11px] font-medium text-[var(--koda-text)]">
                               Enter New Email Address
                             </label>
                             <button
@@ -2277,7 +1921,7 @@ export const SettingsModal: React.FC = () => {
                                 setNewEmail('');
                                 setEmailMessage(null);
                               }}
-                              className="text-[11px] text-zinc-400 hover:text-zinc-200 cursor-pointer"
+                              className="text-[11px] text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] cursor-pointer"
                             >
                               Cancel
                             </button>
@@ -2289,12 +1933,12 @@ export const SettingsModal: React.FC = () => {
                               value={newEmail}
                               onChange={(e) => setNewEmail(e.target.value)}
                               placeholder="new.email@example.com"
-                              className="flex-1 px-3 py-1.5 rounded-lg bg-[#14151a] border border-[#2e3240] focus:border-blue-500 text-xs text-zinc-100 outline-none"
+                              className="flex-1 px-3 py-1.5 rounded-lg bg-[var(--koda-bg)] border border-[var(--koda-border-strong)] focus:border-[var(--koda-accent)] text-xs text-[var(--koda-text)] outline-none"
                             />
                             <button
                               type="submit"
                               disabled={isSendingOtp || !newEmail.trim()}
-                              className="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-semibold disabled:opacity-50 transition-colors cursor-pointer shrink-0"
+                              className="px-3.5 py-1.5 bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)] text-white rounded-lg text-xs font-semibold disabled:opacity-50 transition-colors cursor-pointer shrink-0"
                             >
                               {isSendingOtp ? 'Sending Code...' : 'Send Verification OTP'}
                             </button>
@@ -2303,10 +1947,10 @@ export const SettingsModal: React.FC = () => {
                       )}
 
                       {isEditingEmail && otpSent && (
-                        <form onSubmit={handleVerifyEmailChange} className="pt-2.5 border-t border-[#2b2e3a] space-y-2.5">
+                        <form onSubmit={handleVerifyEmailChange} className="pt-2.5 border-t border-[var(--koda-border-strong)] space-y-2.5">
                           <div className="flex items-center justify-between">
-                            <label className="text-[11px] font-medium text-zinc-300">
-                              Enter 6-Digit OTP Code sent to <strong className="text-blue-300">{newEmail}</strong>
+                            <label className="text-[11px] font-medium text-[var(--koda-text)]">
+                              Enter 6-Digit OTP Code sent to <strong className="text-[var(--koda-accent-hover)]">{newEmail}</strong>
                             </label>
                             <button
                               type="button"
@@ -2315,7 +1959,7 @@ export const SettingsModal: React.FC = () => {
                                 setOtpCode('');
                                 setEmailMessage(null);
                               }}
-                              className="text-[11px] text-zinc-400 hover:text-zinc-200 cursor-pointer"
+                              className="text-[11px] text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] cursor-pointer"
                             >
                               Change Email Address
                             </button>
@@ -2328,7 +1972,7 @@ export const SettingsModal: React.FC = () => {
                               value={otpCode}
                               onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
                               placeholder="123456"
-                              className="w-36 text-center font-mono tracking-widest text-sm px-3 py-1.5 rounded-lg bg-[#14151a] border border-[#2e3240] focus:border-blue-500 text-zinc-100 outline-none"
+                              className="w-36 text-center font-mono tracking-widest text-sm px-3 py-1.5 rounded-lg bg-[var(--koda-bg)] border border-[var(--koda-border-strong)] focus:border-[var(--koda-accent)] text-[var(--koda-text)] outline-none"
                             />
                             <button
                               type="submit"
@@ -2343,12 +1987,12 @@ export const SettingsModal: React.FC = () => {
                     </div>
 
                     {/* 3. Change Password */}
-                    <div className="p-4 rounded-xl bg-[#1e2027] border border-[#2b2e3a] space-y-3">
+                    <div className="p-4 rounded-xl bg-[var(--koda-surface)] border border-[var(--koda-border-strong)] space-y-3">
                       <div>
-                        <h4 className="text-xs font-semibold text-zinc-200 uppercase tracking-wider">
+                        <h4 className="text-xs font-semibold text-[var(--koda-text)] uppercase tracking-wider">
                           Change Password
                         </h4>
-                        <p className="text-[11px] text-zinc-400 mt-0.5">
+                        <p className="text-[11px] text-[var(--koda-text-muted)] mt-0.5">
                           Ensure your account uses a strong password of at least 8 characters.
                         </p>
                       </div>
@@ -2367,7 +2011,7 @@ export const SettingsModal: React.FC = () => {
 
                       <form onSubmit={handleUpdatePassword} className="space-y-3">
                         <div>
-                          <label className="text-[11px] font-medium text-zinc-400 block mb-1">
+                          <label className="text-[11px] font-medium text-[var(--koda-text-muted)] block mb-1">
                             Current Password
                           </label>
                           <div className="relative">
@@ -2377,21 +2021,21 @@ export const SettingsModal: React.FC = () => {
                               value={oldPassword}
                               onChange={(e) => setOldPassword(e.target.value)}
                               placeholder="••••••••"
-                              className="w-full px-3 py-1.5 pr-9 rounded-lg bg-[#14151a] border border-[#2e3240] focus:border-blue-500 text-xs text-zinc-100 outline-none"
+                              className="w-full px-3 py-1.5 pr-9 rounded-lg bg-[var(--koda-bg)] border border-[var(--koda-border-strong)] focus:border-[var(--koda-accent)] text-xs text-[var(--koda-text)] outline-none"
                             />
                             <button
                               type="button"
                               onClick={() => setShowOldPass(!showOldPass)}
-                              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-200 cursor-pointer"
+                              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] cursor-pointer"
                             >
-                              {showOldPass ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                              {showOldPass ? <span className="material-symbols-outlined text-[14px]">visibility_off</span> : <span className="material-symbols-outlined text-[14px]">visibility</span>}
                             </button>
                           </div>
                         </div>
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                           <div>
-                            <label className="text-[11px] font-medium text-zinc-400 block mb-1">
+                            <label className="text-[11px] font-medium text-[var(--koda-text-muted)] block mb-1">
                               New Password
                             </label>
                             <div className="relative">
@@ -2401,20 +2045,20 @@ export const SettingsModal: React.FC = () => {
                                 value={newPassword}
                                 onChange={(e) => setNewPassword(e.target.value)}
                                 placeholder="••••••••"
-                                className="w-full px-3 py-1.5 pr-9 rounded-lg bg-[#14151a] border border-[#2e3240] focus:border-blue-500 text-xs text-zinc-100 outline-none"
+                                className="w-full px-3 py-1.5 pr-9 rounded-lg bg-[var(--koda-bg)] border border-[var(--koda-border-strong)] focus:border-[var(--koda-accent)] text-xs text-[var(--koda-text)] outline-none"
                               />
                               <button
                                 type="button"
                                 onClick={() => setShowNewPass(!showNewPass)}
-                                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-200 cursor-pointer"
+                                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] cursor-pointer"
                               >
-                                {showNewPass ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                                {showNewPass ? <span className="material-symbols-outlined text-[14px]">visibility_off</span> : <span className="material-symbols-outlined text-[14px]">visibility</span>}
                               </button>
                             </div>
                           </div>
 
                           <div>
-                            <label className="text-[11px] font-medium text-zinc-400 block mb-1">
+                            <label className="text-[11px] font-medium text-[var(--koda-text-muted)] block mb-1">
                               Confirm New Password
                             </label>
                             <div className="relative">
@@ -2424,14 +2068,14 @@ export const SettingsModal: React.FC = () => {
                                 value={confirmPassword}
                                 onChange={(e) => setConfirmPassword(e.target.value)}
                                 placeholder="••••••••"
-                                className="w-full px-3 py-1.5 pr-9 rounded-lg bg-[#14151a] border border-[#2e3240] focus:border-blue-500 text-xs text-zinc-100 outline-none"
+                                className="w-full px-3 py-1.5 pr-9 rounded-lg bg-[var(--koda-bg)] border border-[var(--koda-border-strong)] focus:border-[var(--koda-accent)] text-xs text-[var(--koda-text)] outline-none"
                               />
                               <button
                                 type="button"
                                 onClick={() => setShowConfirmPass(!showConfirmPass)}
-                                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-200 cursor-pointer"
+                                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] cursor-pointer"
                               >
-                                {showConfirmPass ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                                {showConfirmPass ? <span className="material-symbols-outlined text-[14px]">visibility_off</span> : <span className="material-symbols-outlined text-[14px]">visibility</span>}
                               </button>
                             </div>
                           </div>
@@ -2441,7 +2085,7 @@ export const SettingsModal: React.FC = () => {
                           <button
                             type="submit"
                             disabled={isUpdatingPassword || !oldPassword || !newPassword || !confirmPassword}
-                            className="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-semibold disabled:opacity-50 transition-colors cursor-pointer"
+                            className="px-3.5 py-1.5 bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)] text-white rounded-lg text-xs font-semibold disabled:opacity-50 transition-colors cursor-pointer"
                           >
                             {isUpdatingPassword ? 'Updating Password...' : 'Update Password'}
                           </button>
@@ -2456,133 +2100,30 @@ export const SettingsModal: React.FC = () => {
               </div>
             )}
 
-            {/* Sync Tab */}
-            {activeSettingsTab === 'sync' && (
-              <div className="space-y-6">
-                {/* Cloud Sync (E2E Encrypted) */}
-                <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-4 space-y-3">
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <h3 className="text-xs font-semibold text-emerald-400">
-                        Cloud Sync (E2E Encrypted)
-                      </h3>
-                      <p className="text-[11px] text-zinc-400 mt-0.5">
-                        All connections, folders, worksheets, snippets, and settings automatically sync to your Koda account using end-to-end encryption.
-                      </p>
-                    </div>
-                  </div>
-
-                  <label className="flex items-center justify-between gap-3 rounded-lg border border-[#2b2e3a] bg-[#14151a] px-3 py-2.5 cursor-pointer">
-                    <div>
-                      <div className="text-xs font-medium text-zinc-200">
-                        Sync connection passwords
-                      </div>
-                      <div className="text-[10px] text-zinc-500">
-                        Off by default. When disabled, database &amp; SSH passwords stay only on this device.
-                      </div>
-                    </div>
-                    <input
-                      type="checkbox"
-                      checked={syncPasswords}
-                      onChange={async (e) => {
-                        const next = e.target.checked;
-                        setSyncPasswords(next);
-                        try {
-                          await authApi.setSyncPasswords(next);
-                          setCloudSyncStatus(
-                            next
-                              ? 'Password sync enabled. Configs will sync E2E encrypted.'
-                              : 'Password sync disabled. Passwords stay local only.'
-                          );
-                        } catch {
-                          setCloudSyncStatus('Failed to update sync preference.');
-                        }
-                      }}
-                      className="rounded border-zinc-600 bg-[#0A0F1D] text-emerald-500 focus:ring-emerald-500"
-                    />
-                  </label>
-
-                  {authUser && !authUser.is_guest ? (
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        disabled={isSyncingCloud}
-                        onClick={async () => {
-                          setIsSyncingCloud(true);
-                          setCloudSyncStatus(null);
-                          try {
-                            await authApi.pushConfig();
-                            setCloudSyncStatus('Synced encrypted configs to server.');
-                          } catch (err) {
-                            setCloudSyncStatus(
-                              err instanceof Error ? err.message : 'Sync failed.'
-                            );
-                          } finally {
-                            setIsSyncingCloud(false);
-                          }
-                        }}
-                        className="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-[#0A0F1D] text-xs font-semibold cursor-pointer disabled:opacity-50"
-                      >
-                        {isSyncingCloud ? 'Syncing...' : 'Sync Now'}
-                      </button>
-                      <button
-                        type="button"
-                        disabled={isSyncingCloud}
-                        onClick={async () => {
-                          setIsSyncingCloud(true);
-                          setCloudSyncStatus(null);
-                          try {
-                            await useAuthStore.getState().pullAndRefreshLocalState();
-                            setCloudSyncStatus('Pulled & decrypted configs from server.');
-                          } catch (err) {
-                            setCloudSyncStatus(
-                              err instanceof Error ? err.message : 'Pull failed.'
-                            );
-                          } finally {
-                            setIsSyncingCloud(false);
-                          }
-                        }}
-                        className="px-3 py-1.5 rounded-lg border border-[#2b2e3a] bg-[#1a1b22] hover:bg-[#232530] text-zinc-200 text-xs font-medium cursor-pointer disabled:opacity-50"
-                      >
-                        Pull from Cloud
-                      </button>
-                      {cloudSyncStatus && (
-                        <span className="text-[11px] text-emerald-300">{cloudSyncStatus}</span>
-                      )}
-                    </div>
-                  ) : (
-                    <p className="text-[11px] text-amber-400">
-                      Sign in with your Koda account to enable cloud sync.
-                    </p>
-                  )}
-                </div>
-              </div>
-            )}
-
             {/* Import & Export Tab */}
             {activeSettingsTab === 'backup' && (
               <div className="space-y-6">
                 <div>
                   <div className="flex items-center justify-between mb-1">
-                    <label className="text-xs font-semibold text-zinc-200 uppercase tracking-wider">
+                    <label className="text-xs font-semibold text-[var(--koda-text)] uppercase tracking-wider">
                       Backup & Migration
                     </label>
                   </div>
-                  <p className="text-[11px] text-zinc-400">
+                  <p className="text-[11px] text-[var(--koda-text-muted)]">
                     Export your preferences and database connection profiles to a JSON file, or restore from an existing backup.
                   </p>
                 </div>
 
                 {/* Section 1: Export */}
-                <div className="rounded-xl border border-[#2b2e3a] bg-[#1a1b22] p-4 space-y-4">
+                <div className="rounded-xl border border-[var(--koda-border-strong)] bg-[var(--koda-surface)] p-4 space-y-4">
                   <div className="flex items-start justify-between">
                     <div className="flex items-center gap-2.5">
-                      <div className="p-2 rounded-lg bg-blue-600/15 border border-blue-500/30 text-blue-400">
-                        <Download className="h-4 w-4" />
+                      <div className="p-2 rounded-lg bg-[var(--koda-accent)]/15 border border-[var(--koda-accent)]/30 text-[var(--koda-accent)]">
+                        <span className="material-symbols-outlined text-[16px]">download</span>
                       </div>
                       <div>
-                        <h3 className="text-xs font-semibold text-zinc-100">Export Configuration</h3>
-                        <p className="text-[11px] text-zinc-400">
+                        <h3 className="text-xs font-semibold text-[var(--koda-text)]">Export Configuration</h3>
+                        <p className="text-[11px] text-[var(--koda-text-muted)]">
                           Package application settings and connection profiles into a portable JSON backup.
                         </p>
                       </div>
@@ -2595,9 +2136,9 @@ export const SettingsModal: React.FC = () => {
                         type="checkbox"
                         checked={exportSettings}
                         onChange={(e) => setExportSettings(e.target.checked)}
-                        className="rounded border-[#3a3d4d] bg-[#121317] text-blue-600 focus:ring-blue-500/40"
+                        className="rounded border-[#3a3d4d] bg-[var(--koda-surface-alt)] text-blue-600 focus:ring-blue-500/40"
                       />
-                      <span className="text-xs text-zinc-200">
+                      <span className="text-xs text-[var(--koda-text)]">
                         Application Settings & Preferences (Theme, Grid view, SQL editor)
                       </span>
                     </label>
@@ -2607,11 +2148,11 @@ export const SettingsModal: React.FC = () => {
                         type="checkbox"
                         checked={exportConnections}
                         onChange={(e) => setExportConnections(e.target.checked)}
-                        className="rounded border-[#3a3d4d] bg-[#121317] text-blue-600 focus:ring-blue-500/40"
+                        className="rounded border-[#3a3d4d] bg-[var(--koda-surface-alt)] text-blue-600 focus:ring-blue-500/40"
                       />
-                      <span className="text-xs text-zinc-200 flex items-center gap-2">
+                      <span className="text-xs text-[var(--koda-text)] flex items-center gap-2">
                         <span>Database Connections & Folders</span>
-                        <span className="px-1.5 py-0.2 rounded text-[10px] bg-[#282a35] text-zinc-400 border border-[#373a4a]">
+                        <span className="px-1.5 py-0.2 rounded text-[10px] bg-[var(--koda-hover)] text-[var(--koda-text-muted)] border border-[#373a4a]">
                           {connections.length} {connections.length === 1 ? 'connection' : 'connections'}, {folders.length} {folders.length === 1 ? 'folder' : 'folders'}
                         </span>
                       </span>
@@ -2624,11 +2165,11 @@ export const SettingsModal: React.FC = () => {
                             type="checkbox"
                             checked={exportPasswords}
                             onChange={(e) => setExportPasswords(e.target.checked)}
-                            className="rounded border-amber-600/40 bg-[#121317] text-amber-500 focus:ring-amber-500/40 mt-0.5"
+                            className="rounded border-amber-600/40 bg-[var(--koda-surface-alt)] text-amber-500 focus:ring-amber-500/40 mt-0.5"
                           />
                           <div className="space-y-1">
                             <span className="text-xs text-amber-300 font-medium flex items-center gap-1.5">
-                              <KeyRound className="h-3 w-3" />
+                              <span className="material-symbols-outlined text-[12px]">key</span>
                               Include passwords & SSH credentials
                             </span>
                             <p className="text-[10px] text-amber-400/80 leading-relaxed">
@@ -2645,16 +2186,16 @@ export const SettingsModal: React.FC = () => {
                       type="button"
                       onClick={handleBrowseSaveConfig}
                       disabled={isExporting || (!exportSettings && !exportConnections)}
-                      className="flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+                      className="flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)] disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
                     >
                       {isExporting ? (
                         <>
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          <span className="material-symbols-outlined text-[14px] animate-spin">progress_activity</span>
                           <span>Exporting...</span>
                         </>
                       ) : (
                         <>
-                          <Download className="h-3.5 w-3.5" />
+                          <span className="material-symbols-outlined text-[14px]">download</span>
                           <span>Export to JSON File</span>
                         </>
                       )}
@@ -2663,15 +2204,15 @@ export const SettingsModal: React.FC = () => {
                 </div>
 
                 {/* Section 2: Import */}
-                <div className="rounded-xl border border-[#2b2e3a] bg-[#1a1b22] p-4 space-y-4">
+                <div className="rounded-xl border border-[var(--koda-border-strong)] bg-[var(--koda-surface)] p-4 space-y-4">
                   <div className="flex items-start justify-between">
                     <div className="flex items-center gap-2.5">
                       <div className="p-2 rounded-lg bg-emerald-600/15 border border-emerald-500/30 text-emerald-400">
-                        <Upload className="h-4 w-4" />
+                        <span className="material-symbols-outlined text-[16px]">upload</span>
                       </div>
                       <div>
-                        <h3 className="text-xs font-semibold text-zinc-100">Import Configuration</h3>
-                        <p className="text-[11px] text-zinc-400">
+                        <h3 className="text-xs font-semibold text-[var(--koda-text)]">Import Configuration</h3>
+                        <p className="text-[11px] text-[var(--koda-text-muted)]">
                           Restore settings and connection profiles from a previously exported `.json` file.
                         </p>
                       </div>
@@ -2708,17 +2249,17 @@ export const SettingsModal: React.FC = () => {
                           }
                         }
                       }}
-                      className="border-2 border-dashed border-[#2f3242] hover:border-blue-500/70 hover:bg-blue-500/5 rounded-xl p-5 text-center cursor-pointer transition-all flex flex-col items-center justify-center gap-2"
+                      className="border-2 border-dashed border-[#2f3242] hover:border-[var(--koda-accent)]/70 hover:bg-[var(--koda-accent-hover)]/5 rounded-xl p-5 text-center cursor-pointer transition-all flex flex-col items-center justify-center gap-2"
                     >
-                      <div className="p-2.5 rounded-full bg-[#20222c] text-zinc-400">
+                      <div className="p-2.5 rounded-full bg-[#20222c] text-[var(--koda-text-muted)]">
                         {isValidating ? (
-                          <Loader2 className="h-5 w-5 animate-spin text-blue-400" />
+                          <span className="material-symbols-outlined text-[20px] animate-spin text-[var(--koda-accent)]">progress_activity</span>
                         ) : (
-                          <FileJson className="h-5 w-5" />
+                          <span className="material-symbols-outlined text-[20px]">data_object</span>
                         )}
                       </div>
                       <div>
-                        <p className="text-xs font-medium text-zinc-200">
+                        <p className="text-xs font-medium text-[var(--koda-text)]">
                           {isValidating ? 'Validating config file...' : 'Click to select or drag & drop a Koda DB config (.json) file'}
                         </p>
                         <p className="text-[10px] text-zinc-500 mt-0.5">
@@ -2727,7 +2268,7 @@ export const SettingsModal: React.FC = () => {
                       </div>
                       {validationError && (
                         <p className="text-[11px] text-rose-400 flex items-center gap-1 mt-1">
-                          <AlertTriangle className="h-3 w-3" />
+                          <span className="material-symbols-outlined text-[12px]">warning</span>
                           {validationError}
                         </p>
                       )}
@@ -2737,13 +2278,13 @@ export const SettingsModal: React.FC = () => {
                     <div className="space-y-3.5">
                       <div className="flex items-center justify-between p-3 rounded-lg bg-[#20222c] border border-[#2d303f]">
                         <div className="flex items-center gap-2.5 overflow-hidden">
-                          <FileJson className="h-4 w-4 text-emerald-400 shrink-0" />
+                          <span className="material-symbols-outlined text-[16px] text-emerald-400 shrink-0">data_object</span>
                           <div className="min-w-0">
-                            <p className="text-xs font-semibold text-zinc-100 truncate">
+                            <p className="text-xs font-semibold text-[var(--koda-text)] truncate">
                               {selectedFile.name}
                             </p>
                             <p className="text-[10px] text-emerald-400 flex items-center gap-1">
-                              <CheckCircle2 className="h-3 w-3" />
+                              <span className="material-symbols-outlined text-[12px]">check_circle</span>
                               Valid configuration file
                             </p>
                           </div>
@@ -2755,7 +2296,7 @@ export const SettingsModal: React.FC = () => {
                             setSummary(null);
                             setImportResult(null);
                           }}
-                          className="text-[11px] text-zinc-400 hover:text-zinc-200 px-2 py-1 rounded bg-[#282a36] hover:bg-[#323544] transition-colors cursor-pointer"
+                          className="text-[11px] text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] px-2 py-1 rounded bg-[var(--koda-hover)] hover:bg-[#323544] transition-colors cursor-pointer"
                         >
                           Change File
                         </button>
@@ -2764,27 +2305,27 @@ export const SettingsModal: React.FC = () => {
                       {/* Summary Badges */}
                       {summary && (
                         <div className="grid grid-cols-3 gap-2">
-                          <div className="p-2.5 rounded-lg bg-[#14151a] border border-[#272934] text-center">
+                          <div className="p-2.5 rounded-lg bg-[var(--koda-bg)] border border-[#272934] text-center">
                             <span className="text-[10px] uppercase tracking-wider text-zinc-500 font-mono">
                               Settings
                             </span>
-                            <p className="text-sm font-semibold text-zinc-200 mt-0.5">
+                            <p className="text-sm font-semibold text-[var(--koda-text)] mt-0.5">
                               {summary.settingsCount}
                             </p>
                           </div>
-                          <div className="p-2.5 rounded-lg bg-[#14151a] border border-[#272934] text-center">
+                          <div className="p-2.5 rounded-lg bg-[var(--koda-bg)] border border-[#272934] text-center">
                             <span className="text-[10px] uppercase tracking-wider text-zinc-500 font-mono">
                               Connections
                             </span>
-                            <p className="text-sm font-semibold text-zinc-200 mt-0.5">
+                            <p className="text-sm font-semibold text-[var(--koda-text)] mt-0.5">
                               {summary.connectionsCount}
                             </p>
                           </div>
-                          <div className="p-2.5 rounded-lg bg-[#14151a] border border-[#272934] text-center">
+                          <div className="p-2.5 rounded-lg bg-[var(--koda-bg)] border border-[#272934] text-center">
                             <span className="text-[10px] uppercase tracking-wider text-zinc-500 font-mono">
                               Folders
                             </span>
-                            <p className="text-sm font-semibold text-zinc-200 mt-0.5">
+                            <p className="text-sm font-semibold text-[var(--koda-text)] mt-0.5">
                               {summary.foldersCount}
                             </p>
                           </div>
@@ -2794,14 +2335,14 @@ export const SettingsModal: React.FC = () => {
                       {/* Connection Names Preview */}
                       {summary && summary.connectionNames && summary.connectionNames.length > 0 && (
                         <div>
-                          <span className="text-[10px] text-zinc-400 uppercase tracking-wider font-semibold block mb-1.5">
+                          <span className="text-[10px] text-[var(--koda-text-muted)] uppercase tracking-wider font-semibold block mb-1.5">
                             Connections in File:
                           </span>
-                          <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto p-1.5 rounded bg-[#14151a] border border-[#272934]">
+                          <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto p-1.5 rounded bg-[var(--koda-bg)] border border-[#272934]">
                             {summary.connectionNames.map((name, idx) => (
                               <span
                                 key={idx}
-                                className="px-2 py-0.5 rounded text-[11px] bg-[#22242e] text-zinc-300 border border-[#2d303f]"
+                                className="px-2 py-0.5 rounded text-[11px] bg-[#22242e] text-[var(--koda-text)] border border-[#2d303f]"
                               >
                                 {name}
                               </span>
@@ -2812,7 +2353,7 @@ export const SettingsModal: React.FC = () => {
 
                       {/* Import Choices */}
                       <div className="space-y-2 pt-1 border-t border-[#272934]">
-                        <span className="text-[10px] text-zinc-400 uppercase tracking-wider font-semibold block">
+                        <span className="text-[10px] text-[var(--koda-text-muted)] uppercase tracking-wider font-semibold block">
                           Select What to Import:
                         </span>
                         <div className="space-y-1.5">
@@ -2822,9 +2363,9 @@ export const SettingsModal: React.FC = () => {
                               checked={importSettingsOption}
                               disabled={!summary || summary.settingsCount === 0}
                               onChange={(e) => setImportSettingsOption(e.target.checked)}
-                              className="rounded border-[#3a3d4d] bg-[#121317] text-blue-600 focus:ring-blue-500/40"
+                              className="rounded border-[#3a3d4d] bg-[var(--koda-surface-alt)] text-blue-600 focus:ring-blue-500/40"
                             />
-                            <span className={`text-xs ${summary && summary.settingsCount > 0 ? 'text-zinc-200' : 'text-zinc-500'}`}>
+                            <span className={`text-xs ${summary && summary.settingsCount > 0 ? 'text-[var(--koda-text)]' : 'text-zinc-500'}`}>
                               Import Settings & Preferences ({summary?.settingsCount || 0} items)
                             </span>
                           </label>
@@ -2835,9 +2376,9 @@ export const SettingsModal: React.FC = () => {
                               checked={importConnectionsOption}
                               disabled={!summary || (summary.connectionsCount === 0 && summary.foldersCount === 0)}
                               onChange={(e) => setImportConnectionsOption(e.target.checked)}
-                              className="rounded border-[#3a3d4d] bg-[#121317] text-blue-600 focus:ring-blue-500/40"
+                              className="rounded border-[#3a3d4d] bg-[var(--koda-surface-alt)] text-blue-600 focus:ring-blue-500/40"
                             />
-                            <span className={`text-xs ${summary && (summary.connectionsCount > 0 || summary.foldersCount > 0) ? 'text-zinc-200' : 'text-zinc-500'}`}>
+                            <span className={`text-xs ${summary && (summary.connectionsCount > 0 || summary.foldersCount > 0) ? 'text-[var(--koda-text)]' : 'text-zinc-500'}`}>
                               Import Connections & Folders ({summary?.connectionsCount || 0} connections, {summary?.foldersCount || 0} folders)
                             </span>
                           </label>
@@ -2847,7 +2388,7 @@ export const SettingsModal: React.FC = () => {
                       {/* Conflict Strategy */}
                       {importConnectionsOption && summary && summary.connectionsCount > 0 && (
                         <div className="space-y-2 pt-1 border-t border-[#272934]">
-                          <span className="text-[10px] text-zinc-400 uppercase tracking-wider font-semibold block">
+                          <span className="text-[10px] text-[var(--koda-text-muted)] uppercase tracking-wider font-semibold block">
                             If Connection with Same Name Exists:
                           </span>
                           <div className="grid grid-cols-3 gap-2">
@@ -2855,15 +2396,15 @@ export const SettingsModal: React.FC = () => {
                               onClick={() => setConflictStrategy('overwrite')}
                               className={`p-2 rounded-lg border text-left cursor-pointer transition-all flex flex-col justify-between ${
                                 conflictStrategy === 'overwrite'
-                                  ? 'bg-blue-600/15 border-blue-500 text-white'
-                                  : 'bg-[#14151a] border-[#272934] text-zinc-400 hover:text-zinc-200 hover:border-zinc-500'
+                                  ? 'bg-[var(--koda-accent)]/15 border-[var(--koda-accent)] text-white'
+                                  : 'bg-[var(--koda-bg)] border-[#272934] text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] hover:border-zinc-500'
                               }`}
                             >
                               <div className="flex items-center justify-between mb-1">
                                 <span className="font-semibold text-[11px]">Overwrite</span>
-                                {conflictStrategy === 'overwrite' && <Check className="h-3 w-3 text-blue-400" />}
+                                {conflictStrategy === 'overwrite' && <span className="material-symbols-outlined text-[12px] text-[var(--koda-accent)]">check</span>}
                               </div>
-                              <span className="text-[10px] text-zinc-400 leading-tight">
+                              <span className="text-[10px] text-[var(--koda-text-muted)] leading-tight">
                                 Replace existing connection config
                               </span>
                             </label>
@@ -2872,15 +2413,15 @@ export const SettingsModal: React.FC = () => {
                               onClick={() => setConflictStrategy('skip')}
                               className={`p-2 rounded-lg border text-left cursor-pointer transition-all flex flex-col justify-between ${
                                 conflictStrategy === 'skip'
-                                  ? 'bg-blue-600/15 border-blue-500 text-white'
-                                  : 'bg-[#14151a] border-[#272934] text-zinc-400 hover:text-zinc-200 hover:border-zinc-500'
+                                  ? 'bg-[var(--koda-accent)]/15 border-[var(--koda-accent)] text-white'
+                                  : 'bg-[var(--koda-bg)] border-[#272934] text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] hover:border-zinc-500'
                               }`}
                             >
                               <div className="flex items-center justify-between mb-1">
                                 <span className="font-semibold text-[11px]">Skip</span>
-                                {conflictStrategy === 'skip' && <Check className="h-3 w-3 text-blue-400" />}
+                                {conflictStrategy === 'skip' && <span className="material-symbols-outlined text-[12px] text-[var(--koda-accent)]">check</span>}
                               </div>
-                              <span className="text-[10px] text-zinc-400 leading-tight">
+                              <span className="text-[10px] text-[var(--koda-text-muted)] leading-tight">
                                 Keep existing, only add new ones
                               </span>
                             </label>
@@ -2889,15 +2430,15 @@ export const SettingsModal: React.FC = () => {
                               onClick={() => setConflictStrategy('duplicate')}
                               className={`p-2 rounded-lg border text-left cursor-pointer transition-all flex flex-col justify-between ${
                                 conflictStrategy === 'duplicate'
-                                  ? 'bg-blue-600/15 border-blue-500 text-white'
-                                  : 'bg-[#14151a] border-[#272934] text-zinc-400 hover:text-zinc-200 hover:border-zinc-500'
+                                  ? 'bg-[var(--koda-accent)]/15 border-[var(--koda-accent)] text-white'
+                                  : 'bg-[var(--koda-bg)] border-[#272934] text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] hover:border-zinc-500'
                               }`}
                             >
                               <div className="flex items-center justify-between mb-1">
                                 <span className="font-semibold text-[11px]">Duplicate</span>
-                                {conflictStrategy === 'duplicate' && <Check className="h-3 w-3 text-blue-400" />}
+                                {conflictStrategy === 'duplicate' && <span className="material-symbols-outlined text-[12px] text-[var(--koda-accent)]">check</span>}
                               </div>
-                              <span className="text-[10px] text-zinc-400 leading-tight">
+                              <span className="text-[10px] text-[var(--koda-text-muted)] leading-tight">
                                 Create new copy with (imported) suffix
                               </span>
                             </label>
@@ -2914,7 +2455,7 @@ export const SettingsModal: React.FC = () => {
                             setSummary(null);
                             setImportResult(null);
                           }}
-                          className="px-3 py-1.5 rounded-lg border border-[#2f3242] text-zinc-400 hover:text-zinc-200 hover:bg-[#20222b] text-xs transition-colors cursor-pointer"
+                          className="px-3 py-1.5 rounded-lg border border-[#2f3242] text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] hover:bg-[var(--koda-elevated)] text-xs transition-colors cursor-pointer"
                         >
                           Cancel
                         </button>
@@ -2927,12 +2468,12 @@ export const SettingsModal: React.FC = () => {
                         >
                           {isImporting ? (
                             <>
-                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                              <span className="material-symbols-outlined text-[14px] animate-spin">progress_activity</span>
                               <span>Importing...</span>
                             </>
                           ) : (
                             <>
-                              <Upload className="h-3.5 w-3.5" />
+                              <span className="material-symbols-outlined text-[14px]">upload</span>
                               <span>Apply & Import Config</span>
                             </>
                           )}
@@ -2943,10 +2484,10 @@ export const SettingsModal: React.FC = () => {
                       {importResult && (
                         <div className="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs space-y-1">
                           <div className="flex items-center gap-1.5 font-semibold">
-                            <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+                            <span className="material-symbols-outlined text-[16px] text-emerald-400">check_circle</span>
                             <span>Import completed successfully!</span>
                           </div>
-                          <p className="text-[11px] text-zinc-300">
+                          <p className="text-[11px] text-[var(--koda-text)]">
                             Loaded: {importResult.settings} settings, {importResult.connections} connections, and {importResult.folders} folders.
                           </p>
                           {importResult.errors.length > 0 && (
@@ -2965,15 +2506,15 @@ export const SettingsModal: React.FC = () => {
         </div>
 
         {/* Footer */}
-        <div className="flex h-12 items-center justify-between border-t border-[#272932] px-5 bg-[#14151a]">
+        <div className="flex h-12 items-center justify-between border-t border-[var(--koda-border)] px-5 bg-[var(--koda-bg)]">
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={resetToDefaults}
-              className="flex items-center gap-1.5 text-zinc-400 hover:text-zinc-200 text-xs transition-colors cursor-pointer"
+              className="flex items-center gap-1.5 text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] text-xs transition-colors cursor-pointer"
               title="Reset settings to factory defaults"
             >
-              <RotateCcw className="h-3 w-3" />
+              <span className="material-symbols-outlined text-[12px]">restart_alt</span>
               <span>{t('settings.resetDefaults', 'Reset Defaults')}</span>
             </button>
 
@@ -2981,10 +2522,10 @@ export const SettingsModal: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setActiveSettingsTab('backup')}
-                className="flex items-center gap-1.5 text-zinc-400 hover:text-blue-400 text-xs transition-colors cursor-pointer"
+                className="flex items-center gap-1.5 text-[var(--koda-text-muted)] hover:text-[var(--koda-accent)] text-xs transition-colors cursor-pointer"
                 title="Open Import & Export tab"
               >
-                <ArrowDownUp className="h-3 w-3" />
+                <span className="material-symbols-outlined text-[12px]">swap_vert</span>
                 <span>{t('settings.backup', 'Import / Export')}</span>
               </button>
             )}
@@ -2993,7 +2534,7 @@ export const SettingsModal: React.FC = () => {
           <button
             type="button"
             onClick={closeSettings}
-            className="px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold shadow-sm transition-colors cursor-pointer"
+            className="px-4 py-1.5 rounded-lg bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)] text-white text-xs font-semibold shadow-sm transition-colors cursor-pointer"
           >
             {t('settings.done', 'Done')}
           </button>

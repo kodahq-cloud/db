@@ -304,8 +304,8 @@ export const ERDiagramView: React.FC<ERDiagramViewProps> = ({
 
   if (loading) {
     return (
-      <div className="flex h-full items-center justify-center bg-[#14151a] text-zinc-400 text-xs gap-2">
-        <RefreshCw className="h-4 w-4 animate-spin text-blue-400" />
+      <div className="flex h-full items-center justify-center bg-[var(--koda-bg)] text-[var(--koda-text-muted)] text-xs gap-2">
+        <RefreshCw className="h-4 w-4 animate-spin text-[var(--koda-accent)]" />
         <span>Generating Entity Relationship Diagram for [{schema || database}]...</span>
       </div>
     );
@@ -313,9 +313,9 @@ export const ERDiagramView: React.FC<ERDiagramViewProps> = ({
 
   if (nodes.length === 0) {
     return (
-      <div className="flex h-full flex-col items-center justify-center bg-[#14151a] text-zinc-500 text-xs p-6 text-center">
-        <Layers className="h-8 w-8 mb-2 opacity-40 text-blue-400" />
-        <p className="font-semibold text-zinc-300">No Tables Found</p>
+      <div className="flex h-full flex-col items-center justify-center bg-[var(--koda-bg)] text-zinc-500 text-xs p-6 text-center">
+        <Layers className="h-8 w-8 mb-2 opacity-40 text-[var(--koda-accent)]" />
+        <p className="font-semibold text-[var(--koda-text)]">No Tables Found</p>
         <p className="text-[11px] text-zinc-500 mt-1">There are no tables available to generate an ER Diagram in schema "{schema || database}".</p>
       </div>
     );
@@ -328,7 +328,7 @@ export const ERDiagramView: React.FC<ERDiagramViewProps> = ({
       onMouseMove={handleMouseMove}
       onMouseUp={handleMouseUp}
       onWheel={handleWheel}
-      className="relative flex h-full w-full select-none overflow-hidden bg-[#121317]"
+      className="relative flex h-full w-full select-none overflow-hidden bg-[var(--koda-surface-alt)]"
     >
       {/* Background Dot Grid */}
       <svg className="absolute inset-0 h-full w-full pointer-events-none opacity-20">
@@ -341,16 +341,16 @@ export const ERDiagramView: React.FC<ERDiagramViewProps> = ({
       </svg>
 
       {/* Floating Toolbar */}
-      <div className="absolute top-3 left-3 z-30 flex items-center gap-2 rounded-lg border border-[#272932] bg-[#191a20]/90 px-3 py-1.5 shadow-xl backdrop-blur-xs text-xs text-zinc-300">
+      <div className="absolute top-3 left-3 z-30 flex items-center gap-2 rounded-lg border border-[var(--koda-border)] bg-[var(--koda-surface)]/90 px-3 py-1.5 shadow-xl backdrop-blur-xs text-xs text-[var(--koda-text)]">
         <div className="flex items-center gap-1.5">
-          <Layers className="h-4 w-4 text-blue-400" />
-          <span className="font-semibold text-zinc-100">
+          <Layers className="h-4 w-4 text-[var(--koda-accent)]" />
+          <span className="font-semibold text-[var(--koda-text)]">
             {database}.{schema || 'public'}
           </span>
           <span className="text-[11px] text-zinc-500 font-mono">({nodes.length} tables, {connections.length} relations)</span>
         </div>
 
-        <div className="h-4 w-[1px] bg-[#272932] mx-1" />
+        <div className="h-4 w-[1px] bg-[var(--koda-elevated)] mx-1" />
 
         {/* Search */}
         <div className="relative flex items-center">
@@ -360,27 +360,27 @@ export const ERDiagramView: React.FC<ERDiagramViewProps> = ({
             placeholder="Find table or column..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-40 rounded border border-[#272932] bg-[#14151a] pl-7 pr-2 py-0.5 text-xs text-zinc-200 outline-none focus:border-blue-500"
+            className="w-40 rounded border border-[var(--koda-border)] bg-[var(--koda-bg)] pl-7 pr-2 py-0.5 text-xs text-[var(--koda-text)] outline-none focus:border-[var(--koda-accent)]"
           />
         </div>
 
-        <div className="h-4 w-[1px] bg-[#272932] mx-1" />
+        <div className="h-4 w-[1px] bg-[var(--koda-elevated)] mx-1" />
 
         {/* Zoom Controls */}
         <div className="flex items-center gap-1">
           <button
             onClick={() => setScale((s) => Math.min(2.5, s + 0.15))}
-            className="rounded p-1 hover:bg-[#272932] text-zinc-400 hover:text-zinc-200 transition-colors"
+            className="rounded p-1 hover:bg-[var(--koda-elevated)] text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] transition-colors"
             title="Zoom In"
           >
             <ZoomIn className="h-3.5 w-3.5" />
           </button>
-          <span className="font-mono text-[11px] text-zinc-400 w-9 text-center">
+          <span className="font-mono text-[11px] text-[var(--koda-text-muted)] w-9 text-center">
             {Math.round(scale * 100)}%
           </span>
           <button
             onClick={() => setScale((s) => Math.max(0.3, s - 0.15))}
-            className="rounded p-1 hover:bg-[#272932] text-zinc-400 hover:text-zinc-200 transition-colors"
+            className="rounded p-1 hover:bg-[var(--koda-elevated)] text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] transition-colors"
             title="Zoom Out"
           >
             <ZoomOut className="h-3.5 w-3.5" />
@@ -390,28 +390,28 @@ export const ERDiagramView: React.FC<ERDiagramViewProps> = ({
               setScale(1);
               setPan({ x: 40, y: 40 });
             }}
-            className="rounded p-1 hover:bg-[#272932] text-zinc-400 hover:text-zinc-200 transition-colors"
+            className="rounded p-1 hover:bg-[var(--koda-elevated)] text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] transition-colors"
             title="Reset Zoom & Pan"
           >
             <RotateCcw className="h-3.5 w-3.5" />
           </button>
         </div>
 
-        <div className="h-4 w-[1px] bg-[#272932] mx-1" />
+        <div className="h-4 w-[1px] bg-[var(--koda-elevated)] mx-1" />
 
         {/* Export SVG */}
         <button
           onClick={handleExportSVG}
-          className="flex items-center gap-1 rounded bg-[#22242c] px-2 py-1 text-zinc-300 hover:bg-[#2c303c] hover:text-white transition-colors"
+          className="flex items-center gap-1 rounded bg-[var(--koda-elevated)] px-2 py-1 text-[var(--koda-text)] hover:bg-[#2c303c] hover:text-white transition-colors"
           title="Export ER Diagram to SVG"
         >
-          <Download className="h-3.5 w-3.5 text-blue-400" />
+          <Download className="h-3.5 w-3.5 text-[var(--koda-accent)]" />
           <span>Export SVG</span>
         </button>
 
         <button
           onClick={() => loadSchema(true)}
-          className="rounded p-1 hover:bg-[#272932] text-zinc-400 hover:text-zinc-200 transition-colors"
+          className="rounded p-1 hover:bg-[var(--koda-elevated)] text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] transition-colors"
           title="Force Refresh Schema"
         >
           <RefreshCw className="h-3.5 w-3.5" />
@@ -501,8 +501,8 @@ export const ERDiagramView: React.FC<ERDiagramViewProps> = ({
               }}
               className={`rounded-xl border shadow-xl transition-all duration-150 overflow-hidden ${
                 isHighlighted
-                  ? 'border-blue-500 bg-[#1e2029] ring-2 ring-blue-500/20'
-                  : 'border-[#272932] bg-[#191a20] hover:border-zinc-600'
+                  ? 'border-[var(--koda-accent)] bg-[#1e2029] ring-2 ring-blue-500/20'
+                  : 'border-[var(--koda-border)] bg-[var(--koda-surface)] hover:border-zinc-600'
               }`}
             >
               {/* Card Header (Draggable) */}
@@ -513,18 +513,18 @@ export const ERDiagramView: React.FC<ERDiagramViewProps> = ({
                     setDraggingNode({ name: node.name, startX: e.clientX, startY: e.clientY });
                   }
                 }}
-                className="flex items-center justify-between border-b border-[#272932] bg-[#22242c] px-3 py-2 cursor-grab active:cursor-grabbing select-none"
+                className="flex items-center justify-between border-b border-[var(--koda-border)] bg-[var(--koda-elevated)] px-3 py-2 cursor-grab active:cursor-grabbing select-none"
               >
                 <div className="flex items-center gap-2 truncate">
                   <TableIcon className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
-                  <span className="font-semibold text-xs text-zinc-100 truncate" title={node.name}>
+                  <span className="font-semibold text-xs text-[var(--koda-text)] truncate" title={node.name}>
                     {node.name}
                   </span>
                 </div>
                 {onOpenTable && (
                   <button
                     onClick={() => onOpenTable(node.name)}
-                    className="p-1 rounded text-zinc-400 hover:text-white hover:bg-white/10 transition-colors"
+                    className="p-1 rounded text-[var(--koda-text-muted)] hover:text-white hover:bg-white/10 transition-colors"
                     title={`Open ${node.name} Data`}
                   >
                     <ExternalLink className="h-3 w-3" />
@@ -547,11 +547,11 @@ export const ERDiagramView: React.FC<ERDiagramViewProps> = ({
                         {isPK ? (
                           <Key className="h-3 w-3 text-amber-400 shrink-0" />
                         ) : isFK ? (
-                          <Link className="h-3 w-3 text-blue-400 shrink-0" />
+                          <Link className="h-3 w-3 text-[var(--koda-accent)] shrink-0" />
                         ) : (
                           <span className="w-3 shrink-0" />
                         )}
-                        <span className={`truncate ${isPK ? 'font-bold text-amber-200' : isFK ? 'text-blue-200' : 'text-zinc-300'}`}>
+                        <span className={`truncate ${isPK ? 'font-bold text-amber-200' : isFK ? 'text-blue-200' : 'text-[var(--koda-text)]'}`}>
                           {col.name}
                         </span>
                       </div>

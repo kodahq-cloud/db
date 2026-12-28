@@ -141,6 +141,15 @@ func appendLimitMySQL(stmt string, limit, offset int, dialect string) (string, b
 // normalizeScannedValue normalizes driver-specific scanned values for JSON serialization.
 // In particular, for ClickHouse it prevents JS 53-bit integer precision loss on large Int64/UInt64
 // and handles Date32 / Nullable(Date) / fmt.Stringer types (UUID, IP, Decimal, BigInt).
+const maxDisplayCellBytes = 256 * 1024 // 256 KiB preview cap per cell
+
+func formatHexCell(prefix string, b []byte) string {
+	if len(b) > maxDisplayCellBytes {
+		return fmt.Sprintf("%s%s… [truncated: %d bytes]", prefix, hex.EncodeToString(b[:maxDisplayCellBytes]), len(b))
+	}
+	return prefix + hex.EncodeToString(b)
+}
+
 func normalizeScannedValue(v any, dataType string, dialect string) any {
 	if v == nil {
 		return nil
@@ -148,17 +157,20 @@ func normalizeScannedValue(v any, dataType string, dialect string) any {
 	if b, ok := v.([]byte); ok {
 		lowerType := strings.ToLower(dataType)
 		if dialect == "postgres" && lowerType == "bytea" {
-			return `\x` + hex.EncodeToString(b)
+			return formatHexCell(`\x`, b)
 		}
 		if dialect == "mysql" || dialect == "mariadb" {
 			// Binary and BIT bytes are not valid UTF-8 text. Send them in a form the UI can show
 			// and ApplyChanges can convert back.
+			if len(b) > maxDisplayCellBytes {
+				return fmt.Sprintf("[BINARY truncated: %d bytes]", len(b))
+			}
 			if formatted, ok := mysqlmeta.FormatRead(dataType, b); ok {
 				return formatted
 			}
 		}
 		if dialect == "sqlite" {
-			return "0x" + hex.EncodeToString(b)
+			return formatHexCell("0x", b)
 		}
 		if dialect == "mssql" || dialect == "sqlserver" {
 			if lowerType == "uniqueidentifier" && len(b) == 16 {
@@ -166,7 +178,7 @@ func normalizeScannedValue(v any, dataType string, dialect string) any {
 					b[3], b[2], b[1], b[0], b[5], b[4], b[7], b[6], b[8], b[9], b[10], b[11], b[12], b[13], b[14], b[15])
 			}
 			if strings.Contains(lowerType, "binary") || lowerType == "image" || lowerType == "rowversion" || lowerType == "timestamp" {
-				return "0x" + hex.EncodeToString(b)
+				return formatHexCell("0x", b)
 			}
 		}
 		if dialect == "oracle" && strings.Contains(lowerType, "vector") {
@@ -175,7 +187,10 @@ func normalizeScannedValue(v any, dataType string, dialect string) any {
 		if dialect == "oracle" && (lowerType == "raw" || lowerType == "blob" || lowerType == "long raw" ||
 			lowerType == "longraw" || lowerType == "longvarraw" || lowerType == "varraw" ||
 			lowerType == "bfile" || lowerType == "ocibloblocator" || lowerType == "ocifilelocator") {
-			return "0x" + hex.EncodeToString(b)
+			return formatHexCell("0x", b)
+		}
+		if len(b) > maxDisplayCellBytes {
+			return fmt.Sprintf("%s… [truncated: %d bytes]", string(b[:maxDisplayCellBytes]), len(b))
 		}
 		return string(b)
 	}

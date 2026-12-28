@@ -101,9 +101,9 @@ export const QueryHistoryPanel: React.FC<QueryHistoryPanelProps> = ({
   };
 
   return (
-    <div className="flex h-full flex-col bg-[#14151a] text-zinc-300 font-sans text-xs">
+    <div className="flex h-full flex-col bg-[var(--koda-bg)] text-[var(--koda-text)] font-sans text-xs">
       {/* Top Filter Bar */}
-      <div className="flex h-9 items-center justify-between border-b border-[#272932] px-3 bg-[#181920] shrink-0 gap-3">
+      <div className="flex h-9 items-center justify-between border-b border-[var(--koda-border)] px-3 bg-[var(--koda-surface)] shrink-0 gap-3">
         <div className="flex items-center gap-2 flex-1 min-w-0">
           {/* Connection Filter */}
           <div className="flex items-center gap-1.5 shrink-0">
@@ -111,7 +111,7 @@ export const QueryHistoryPanel: React.FC<QueryHistoryPanelProps> = ({
             <select
               value={filterConnId}
               onChange={(e) => setFilterConnId(e.target.value)}
-              className="bg-[#22242c] text-zinc-200 border border-[#3b3e4f] rounded px-2 py-0.5 text-xs outline-none focus:border-blue-500 font-mono"
+              className="bg-[var(--koda-elevated)] text-[var(--koda-text)] border border-[#3b3e4f] rounded px-2 py-0.5 text-xs outline-none focus:border-[var(--koda-accent)] font-mono"
             >
               <option value="all">Active Connection</option>
               {connections.map((c) => (
@@ -128,8 +128,8 @@ export const QueryHistoryPanel: React.FC<QueryHistoryPanelProps> = ({
               onClick={() => setFilterStatus('all')}
               className={`px-2 py-0.5 rounded text-[11px] font-medium transition-colors ${
                 filterStatus === 'all'
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-[#22242c] text-zinc-400 hover:text-zinc-200'
+                  ? 'bg-[var(--koda-accent)] text-white'
+                  : 'bg-[var(--koda-elevated)] text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
               }`}
             >
               All
@@ -139,7 +139,7 @@ export const QueryHistoryPanel: React.FC<QueryHistoryPanelProps> = ({
               className={`px-2 py-0.5 rounded text-[11px] font-medium transition-colors ${
                 filterStatus === 'success'
                   ? 'bg-emerald-600 text-white'
-                  : 'bg-[#22242c] text-zinc-400 hover:text-zinc-200'
+                  : 'bg-[var(--koda-elevated)] text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
               }`}
             >
               Success
@@ -149,7 +149,7 @@ export const QueryHistoryPanel: React.FC<QueryHistoryPanelProps> = ({
               className={`px-2 py-0.5 rounded text-[11px] font-medium transition-colors ${
                 filterStatus === 'error'
                   ? 'bg-rose-600 text-white'
-                  : 'bg-[#22242c] text-zinc-400 hover:text-zinc-200'
+                  : 'bg-[var(--koda-elevated)] text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
               }`}
             >
               Error
@@ -164,7 +164,7 @@ export const QueryHistoryPanel: React.FC<QueryHistoryPanelProps> = ({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search history SQL..."
-              className="w-full bg-[#22242c] border border-[#2e313d] rounded pl-7 pr-2 py-0.5 text-xs text-zinc-200 placeholder-zinc-500 outline-none focus:border-blue-500"
+              className="w-full bg-[var(--koda-elevated)] border border-[#2e313d] rounded pl-7 pr-2 py-0.5 text-xs text-[var(--koda-text)] placeholder-zinc-500 outline-none focus:border-[var(--koda-accent)]"
             />
           </div>
         </div>
@@ -177,10 +177,10 @@ export const QueryHistoryPanel: React.FC<QueryHistoryPanelProps> = ({
           <button
             onClick={loadHistory}
             disabled={isLoading}
-            className="flex h-6 w-6 items-center justify-center rounded bg-[#22242c] hover:bg-[#2b2d37] text-zinc-400 hover:text-white transition-colors cursor-pointer"
+            className="flex h-6 w-6 items-center justify-center rounded bg-[var(--koda-elevated)] hover:bg-[#2b2d37] text-[var(--koda-text-muted)] hover:text-white transition-colors cursor-pointer"
             title="Refresh History"
           >
-            <RefreshCw className={`h-3 w-3 ${isLoading ? 'animate-spin text-blue-400' : ''}`} />
+            <RefreshCw className={`h-3 w-3 ${isLoading ? 'animate-spin text-[var(--koda-accent)]' : ''}`} />
           </button>
         </div>
       </div>
@@ -228,7 +228,7 @@ export const QueryHistoryPanel: React.FC<QueryHistoryPanelProps> = ({
 
                     {/* Database & Schema */}
                     {item.databaseName && item.databaseName !== 'default' && (
-                      <span className="text-[11px] text-zinc-400 font-mono bg-[#121317] px-1.5 py-0.2 rounded border border-[#272932]">
+                      <span className="text-[11px] text-[var(--koda-text-muted)] font-mono bg-[var(--koda-surface-alt)] px-1.5 py-0.2 rounded border border-[var(--koda-border)]">
                         db: {item.databaseName}
                       </span>
                     )}
@@ -248,7 +248,7 @@ export const QueryHistoryPanel: React.FC<QueryHistoryPanelProps> = ({
                   <div className="flex items-center gap-1 opacity-80 group-hover:opacity-100 transition-opacity">
                     <button
                       onClick={() => handleCopySql(item.id, item.sqlText)}
-                      className="flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#22242c] hover:bg-[#2e313d] text-zinc-300 hover:text-white transition-colors cursor-pointer text-[10px]"
+                      className="flex items-center gap-1 px-1.5 py-0.5 rounded bg-[var(--koda-elevated)] hover:bg-[#2e313d] text-[var(--koda-text)] hover:text-white transition-colors cursor-pointer text-[10px]"
                       title="Copy SQL to Clipboard"
                     >
                       {copiedId === item.id ? (
@@ -258,7 +258,7 @@ export const QueryHistoryPanel: React.FC<QueryHistoryPanelProps> = ({
                         </>
                       ) : (
                         <>
-                          <Copy className="h-3 w-3 text-zinc-400" />
+                          <Copy className="h-3 w-3 text-[var(--koda-text-muted)]" />
                           <span>Copy</span>
                         </>
                       )}
@@ -270,10 +270,10 @@ export const QueryHistoryPanel: React.FC<QueryHistoryPanelProps> = ({
                           onInsertToEditor(item.sqlText);
                           alertSuccess('Inserted query into active worksheet');
                         }}
-                        className="flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#22242c] hover:bg-[#2e313d] text-zinc-300 hover:text-white transition-colors cursor-pointer text-[10px]"
+                        className="flex items-center gap-1 px-1.5 py-0.5 rounded bg-[var(--koda-elevated)] hover:bg-[#2e313d] text-[var(--koda-text)] hover:text-white transition-colors cursor-pointer text-[10px]"
                         title="Insert into active worksheet"
                       >
-                        <FileCode className="h-3 w-3 text-blue-400" />
+                        <FileCode className="h-3 w-3 text-[var(--koda-accent)]" />
                         <span>Insert</span>
                       </button>
                     )}
@@ -281,7 +281,7 @@ export const QueryHistoryPanel: React.FC<QueryHistoryPanelProps> = ({
                     {onExecuteQuery && (
                       <button
                         onClick={() => onExecuteQuery(item.sqlText, item.databaseName)}
-                        className="flex items-center gap-1 px-1.5 py-0.5 rounded bg-blue-600/80 hover:bg-blue-600 text-white transition-colors cursor-pointer text-[10px]"
+                        className="flex items-center gap-1 px-1.5 py-0.5 rounded bg-[var(--koda-accent)]/80 hover:bg-[var(--koda-accent)] text-white transition-colors cursor-pointer text-[10px]"
                         title="Run query again"
                       >
                         <Play className="h-3 w-3 fill-current" />
@@ -292,7 +292,7 @@ export const QueryHistoryPanel: React.FC<QueryHistoryPanelProps> = ({
                 </div>
 
                 {/* SQL Code Block */}
-                <pre className="font-mono text-[11px] text-zinc-200 bg-[#121317] border border-[#20222a] rounded p-2 overflow-x-auto whitespace-pre-wrap break-all leading-relaxed max-h-32">
+                <pre className="font-mono text-[11px] text-[var(--koda-text)] bg-[var(--koda-surface-alt)] border border-[#20222a] rounded p-2 overflow-x-auto whitespace-pre-wrap break-all leading-relaxed max-h-32">
                   {item.sqlText}
                 </pre>
 

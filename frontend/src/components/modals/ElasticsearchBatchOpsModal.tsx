@@ -236,15 +236,15 @@ export const ElasticsearchBatchOpsModal: React.FC<ElasticsearchBatchOpsModalProp
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-[2px] p-4 select-none">
-      <div className="w-full max-w-2xl max-h-[88vh] flex flex-col rounded-xl border border-[#323542] bg-[#1b1c22] text-zinc-200 shadow-2xl overflow-hidden text-xs">
-        <div className="flex items-center justify-between px-4 py-3 border-b border-[#2b2e3a] bg-[#16171d] shrink-0">
+      <div className="w-full max-w-2xl max-h-[88vh] flex flex-col rounded-xl border border-[var(--koda-border-strong)] bg-[#1b1c22] text-[var(--koda-text)] shadow-2xl overflow-hidden text-xs">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--koda-border-strong)] bg-[var(--koda-bg)] shrink-0">
           <div className="flex items-center gap-2">
             <Layers className="h-4 w-4 text-amber-400" />
-            <span className="font-semibold text-sm text-zinc-100">
+            <span className="font-semibold text-sm text-[var(--koda-text)]">
               Batch Operations: <code className="text-amber-300 font-mono">{indexName}</code>
             </span>
           </div>
-          <button type="button" onClick={onClose} className="p-1 rounded text-zinc-400 hover:text-white cursor-pointer">
+          <button type="button" onClick={onClose} className="p-1 rounded text-[var(--koda-text-muted)] hover:text-white cursor-pointer">
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -257,8 +257,8 @@ export const ElasticsearchBatchOpsModal: React.FC<ElasticsearchBatchOpsModalProp
               onClick={() => setOpMode('update_by_query')}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-medium cursor-pointer ${
                 opMode === 'update_by_query'
-                  ? 'bg-blue-600/20 border-blue-500 text-blue-200'
-                  : 'bg-[#14151b] border-[#272934] text-zinc-400 hover:text-zinc-200'
+                  ? 'bg-[var(--koda-accent)]/20 border-[var(--koda-accent)] text-blue-200'
+                  : 'bg-[var(--koda-bg)] border-[#272934] text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
               }`}
             >
               <Edit3 className="h-3.5 w-3.5" />
@@ -270,7 +270,7 @@ export const ElasticsearchBatchOpsModal: React.FC<ElasticsearchBatchOpsModalProp
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-medium cursor-pointer ${
                 opMode === 'delete_by_query'
                   ? 'bg-rose-600/20 border-rose-500 text-rose-200'
-                  : 'bg-[#14151b] border-[#272934] text-zinc-400 hover:text-zinc-200'
+                  : 'bg-[var(--koda-bg)] border-[#272934] text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
               }`}
             >
               <Trash2 className="h-3.5 w-3.5" />
@@ -281,14 +281,14 @@ export const ElasticsearchBatchOpsModal: React.FC<ElasticsearchBatchOpsModalProp
           {/* Query DSL Filter */}
           <div>
             <div className="flex items-center justify-between mb-1">
-              <label className="text-[11px] text-zinc-400">
+              <label className="text-[11px] text-[var(--koda-text-muted)]">
                 Target Query DSL (empty defaults to <code>{"{\"match_all\": {}}"}</code>)
               </label>
               <button
                 type="button"
                 disabled={isCounting}
                 onClick={handlePreviewCount}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#242733] hover:bg-[#2e3242] text-zinc-200 border border-[#343848] text-[10px] cursor-pointer"
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#242733] hover:bg-[#2e3242] text-[var(--koda-text)] border border-[#343848] text-[10px] cursor-pointer"
               >
                 {isCounting ? <Loader2 className="h-3 w-3 animate-spin" /> : <Eye className="h-3 w-3 text-cyan-400" />}
                 <span>Preview Matched Docs (_count)</span>
@@ -299,7 +299,7 @@ export const ElasticsearchBatchOpsModal: React.FC<ElasticsearchBatchOpsModalProp
               value={queryJson}
               onChange={(e) => setQueryJson(e.target.value)}
               spellCheck={false}
-              className="w-full rounded bg-[#121317] border border-[#272932] p-2 font-mono text-[11px] text-zinc-200 focus:border-amber-500 focus:outline-none"
+              className="w-full rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] p-2 font-mono text-[11px] text-[var(--koda-text)] focus:border-amber-500 focus:outline-none"
             />
             {previewCount !== null && (
               <div className="mt-1 text-[11px] text-cyan-300 font-mono">
@@ -310,7 +310,7 @@ export const ElasticsearchBatchOpsModal: React.FC<ElasticsearchBatchOpsModalProp
 
           {/* Update Script Builder */}
           {opMode === 'update_by_query' && (
-            <div className="rounded-lg border border-[#272934] bg-[#14151b] p-3 space-y-2.5">
+            <div className="rounded-lg border border-[#272934] bg-[var(--koda-bg)] p-3 space-y-2.5">
               <div className="flex flex-wrap items-center gap-1.5">
                 {(
                   [
@@ -327,7 +327,7 @@ export const ElasticsearchBatchOpsModal: React.FC<ElasticsearchBatchOpsModalProp
                     className={`px-2.5 py-1 rounded text-[11px] cursor-pointer border ${
                       updateAction === a.id
                         ? 'bg-amber-600/20 border-amber-500/50 text-amber-200 font-medium'
-                        : 'bg-[#101116] border-[#272932] text-zinc-400 hover:text-zinc-200'
+                        : 'bg-[#101116] border-[var(--koda-border)] text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
                     }`}
                   >
                     {a.label}
@@ -338,23 +338,23 @@ export const ElasticsearchBatchOpsModal: React.FC<ElasticsearchBatchOpsModalProp
               {updateAction === 'set' && (
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="block text-[10px] text-zinc-400 mb-1">Field Name</label>
+                    <label className="block text-[10px] text-[var(--koda-text-muted)] mb-1">Field Name</label>
                     <input
                       type="text"
                       value={fieldName}
                       onChange={(e) => setFieldName(e.target.value)}
                       placeholder="status"
-                      className="w-full rounded bg-[#101116] border border-[#272932] px-2 py-1.5 font-mono text-zinc-100"
+                      className="w-full rounded bg-[#101116] border border-[var(--koda-border)] px-2 py-1.5 font-mono text-[var(--koda-text)]"
                     />
                   </div>
                   <div>
-                    <label className="block text-[10px] text-zinc-400 mb-1">New Value (JSON / number / boolean / text)</label>
+                    <label className="block text-[10px] text-[var(--koda-text-muted)] mb-1">New Value (JSON / number / boolean / text)</label>
                     <input
                       type="text"
                       value={fieldValue}
                       onChange={(e) => setFieldValue(e.target.value)}
                       placeholder="true or 42 or active"
-                      className="w-full rounded bg-[#101116] border border-[#272932] px-2 py-1.5 font-mono text-zinc-100"
+                      className="w-full rounded bg-[#101116] border border-[var(--koda-border)] px-2 py-1.5 font-mono text-[var(--koda-text)]"
                     />
                   </div>
                 </div>
@@ -362,13 +362,13 @@ export const ElasticsearchBatchOpsModal: React.FC<ElasticsearchBatchOpsModalProp
 
               {updateAction === 'remove' && (
                 <div>
-                  <label className="block text-[10px] text-zinc-400 mb-1">Field Name to Remove from _source</label>
+                  <label className="block text-[10px] text-[var(--koda-text-muted)] mb-1">Field Name to Remove from _source</label>
                   <input
                     type="text"
                     value={fieldName}
                     onChange={(e) => setFieldName(e.target.value)}
                     placeholder="legacy_field"
-                    className="w-full rounded bg-[#101116] border border-[#272932] px-2 py-1.5 font-mono text-zinc-100"
+                    className="w-full rounded bg-[#101116] border border-[var(--koda-border)] px-2 py-1.5 font-mono text-[var(--koda-text)]"
                   />
                 </div>
               )}
@@ -376,23 +376,23 @@ export const ElasticsearchBatchOpsModal: React.FC<ElasticsearchBatchOpsModalProp
               {updateAction === 'rename' && (
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="block text-[10px] text-zinc-400 mb-1">Current Field Name</label>
+                    <label className="block text-[10px] text-[var(--koda-text-muted)] mb-1">Current Field Name</label>
                     <input
                       type="text"
                       value={fieldName}
                       onChange={(e) => setFieldName(e.target.value)}
                       placeholder="old_name"
-                      className="w-full rounded bg-[#101116] border border-[#272932] px-2 py-1.5 font-mono text-zinc-100"
+                      className="w-full rounded bg-[#101116] border border-[var(--koda-border)] px-2 py-1.5 font-mono text-[var(--koda-text)]"
                     />
                   </div>
                   <div>
-                    <label className="block text-[10px] text-zinc-400 mb-1">New Field Name</label>
+                    <label className="block text-[10px] text-[var(--koda-text-muted)] mb-1">New Field Name</label>
                     <input
                       type="text"
                       value={renameTo}
                       onChange={(e) => setRenameTo(e.target.value)}
                       placeholder="new_name"
-                      className="w-full rounded bg-[#101116] border border-[#272932] px-2 py-1.5 font-mono text-zinc-100"
+                      className="w-full rounded bg-[#101116] border border-[var(--koda-border)] px-2 py-1.5 font-mono text-[var(--koda-text)]"
                     />
                   </div>
                 </div>
@@ -400,20 +400,20 @@ export const ElasticsearchBatchOpsModal: React.FC<ElasticsearchBatchOpsModalProp
 
               {updateAction === 'custom' && (
                 <div>
-                  <label className="block text-[10px] text-zinc-400 mb-1">Painless Script Source</label>
+                  <label className="block text-[10px] text-[var(--koda-text-muted)] mb-1">Painless Script Source</label>
                   <textarea
                     rows={3}
                     value={customScript}
                     onChange={(e) => setCustomScript(e.target.value)}
                     spellCheck={false}
-                    className="w-full rounded bg-[#101116] border border-[#272932] p-2 font-mono text-[11px] text-zinc-100"
+                    className="w-full rounded bg-[#101116] border border-[var(--koda-border)] p-2 font-mono text-[11px] text-[var(--koda-text)]"
                   />
                 </div>
               )}
             </div>
           )}
 
-          <div className="flex items-center gap-4 text-[11px] text-zinc-300">
+          <div className="flex items-center gap-4 text-[11px] text-[var(--koda-text)]">
             <label className="flex items-center gap-1.5 cursor-pointer">
               <input
                 type="checkbox"
@@ -432,11 +432,11 @@ export const ElasticsearchBatchOpsModal: React.FC<ElasticsearchBatchOpsModalProp
             </label>
           </div>
 
-          <details className="rounded-lg border border-[#272934] bg-[#121317] p-2">
-            <summary className="cursor-pointer text-[11px] text-zinc-400 hover:text-zinc-200">
+          <details className="rounded-lg border border-[#272934] bg-[var(--koda-surface-alt)] p-2">
+            <summary className="cursor-pointer text-[11px] text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]">
               REST Request Preview
             </summary>
-            <pre className="mt-2 text-[10px] font-mono text-zinc-300 whitespace-pre-wrap break-all">
+            <pre className="mt-2 text-[10px] font-mono text-[var(--koda-text)] whitespace-pre-wrap break-all">
               {previewRest}
             </pre>
           </details>
@@ -447,11 +447,11 @@ export const ElasticsearchBatchOpsModal: React.FC<ElasticsearchBatchOpsModalProp
             </div>
           )}
 
-          <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#2b2e3a]">
+          <div className="flex items-center justify-end gap-2 pt-2 border-t border-[var(--koda-border-strong)]">
             <button
               type="button"
               onClick={onClose}
-              className="px-3 py-1.5 rounded bg-[#242733] hover:bg-[#2d3140] text-zinc-300 cursor-pointer"
+              className="px-3 py-1.5 rounded bg-[#242733] hover:bg-[#2d3140] text-[var(--koda-text)] cursor-pointer"
             >
               Cancel
             </button>

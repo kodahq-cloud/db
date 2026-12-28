@@ -157,7 +157,7 @@ func openPool(connStr string, sink *noticeSink) (*sql.DB, error) {
 }
 
 func openTabPool(connStr string, sink *noticeSink) (*sql.DB, error) {
-	return openDBWithNotices(connStr, sink, 0, 0)
+	return openDBWithNotices(connStr, sink, 12, 1)
 }
 
 func NewPostgresDriver(connStr string) (*PostgresDriver, error) {

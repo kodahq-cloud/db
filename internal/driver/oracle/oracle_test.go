@@ -211,11 +211,11 @@ func TestOracleDriverSeparateMetadataAndTabPools(t *testing.T) {
 	if drv.db == drv.tabDB {
 		t.Fatalf("expected metadata db and tabDB to be separate *sql.DB pools")
 	}
-	if got := drv.db.Stats().MaxOpenConnections; got < 10 {
-		t.Fatalf("expected metadata pool MaxOpenConnections >= 10, got %d", got)
+	if got := drv.db.Stats().MaxOpenConnections; got != 6 {
+		t.Fatalf("expected metadata pool MaxOpenConnections = 6, got %d", got)
 	}
-	if got := drv.tabDB.Stats().MaxOpenConnections; got < 32 {
-		t.Fatalf("expected tabDB pool MaxOpenConnections >= 32, got %d", got)
+	if got := drv.tabDB.Stats().MaxOpenConnections; got != 12 {
+		t.Fatalf("expected tabDB pool MaxOpenConnections = 12, got %d", got)
 	}
 }
 

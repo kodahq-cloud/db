@@ -94,12 +94,12 @@ export const MongoBatchOpsModal: React.FC<MongoBatchOpsModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs p-4">
-      <div className="w-full max-w-xl rounded-xl border border-[#282b36] bg-[#14161d] shadow-2xl flex flex-col">
+      <div className="w-full max-w-xl rounded-xl border border-[var(--koda-border)] bg-[#14161d] shadow-2xl flex flex-col">
         <div className="flex items-center justify-between px-4 py-3 border-b border-[#222530]">
-          <h3 className="text-sm font-semibold text-zinc-100">
+          <h3 className="text-sm font-semibold text-[var(--koda-text)]">
             Batch Update / Delete — {database}.{collectionName}
           </h3>
-          <button type="button" onClick={onClose} className="p-1 rounded hover:bg-[#232633] text-zinc-400 hover:text-white cursor-pointer">
+          <button type="button" onClick={onClose} className="p-1 rounded hover:bg-[#232633] text-[var(--koda-text-muted)] hover:text-white cursor-pointer">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -116,7 +116,7 @@ export const MongoBatchOpsModal: React.FC<MongoBatchOpsModalProps> = ({
                     ? m === 'deleteMany'
                       ? 'bg-rose-500/20 border-rose-500/50 text-rose-300'
                       : 'bg-emerald-500/20 border-emerald-500/50 text-emerald-300'
-                    : 'bg-[#1a1d26] border-[#292c38] text-zinc-400'
+                    : 'bg-[#1a1d26] border-[#292c38] text-[var(--koda-text-muted)]'
                 }`}
               >
                 {m}
@@ -125,7 +125,7 @@ export const MongoBatchOpsModal: React.FC<MongoBatchOpsModalProps> = ({
           </div>
 
           <div>
-            <label className="block text-zinc-400 mb-1">Filter Query (JSON/MQL)</label>
+            <label className="block text-[var(--koda-text-muted)] mb-1">Filter Query (JSON/MQL)</label>
             <textarea
               rows={4}
               value={filterText}
@@ -133,20 +133,20 @@ export const MongoBatchOpsModal: React.FC<MongoBatchOpsModalProps> = ({
                 setFilterText(e.target.value);
                 setDryRunCount(null);
               }}
-              className="w-full rounded-lg border border-[#282b36] bg-[#0b0c10] p-2.5 font-mono text-zinc-100 outline-none"
+              className="w-full rounded-lg border border-[var(--koda-border)] bg-[#0b0c10] p-2.5 font-mono text-[var(--koda-text)] outline-none"
             />
           </div>
 
           {opMode === 'updateMany' && (
             <div>
-              <label className="block text-zinc-400 mb-1">
+              <label className="block text-[var(--koda-text-muted)] mb-1">
                 Update Document ($set, $unset, $inc, $rename, $push, $pull)
               </label>
               <textarea
                 rows={4}
                 value={updateText}
                 onChange={(e) => setUpdateText(e.target.value)}
-                className="w-full rounded-lg border border-[#282b36] bg-[#0b0c10] p-2.5 font-mono text-zinc-100 outline-none"
+                className="w-full rounded-lg border border-[var(--koda-border)] bg-[#0b0c10] p-2.5 font-mono text-[var(--koda-text)] outline-none"
               />
             </div>
           )}
@@ -163,7 +163,7 @@ export const MongoBatchOpsModal: React.FC<MongoBatchOpsModalProps> = ({
               type="button"
               onClick={handleDryRun}
               disabled={isChecking}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#1f232e] hover:bg-[#2a2f3d] text-zinc-200 border border-[#2e3342] cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#1f232e] hover:bg-[#2a2f3d] text-[var(--koda-text)] border border-[#2e3342] cursor-pointer"
             >
               {isChecking ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Search className="w-3.5 h-3.5" />}
               Dry-Run Count
@@ -177,7 +177,7 @@ export const MongoBatchOpsModal: React.FC<MongoBatchOpsModalProps> = ({
         </div>
 
         <div className="flex justify-end gap-2 px-4 py-3 border-t border-[#222530]">
-          <button type="button" onClick={onClose} className="px-3 py-1.5 rounded-md text-xs bg-[#1e212b] hover:bg-[#282c3a] text-zinc-300 cursor-pointer">
+          <button type="button" onClick={onClose} className="px-3 py-1.5 rounded-md text-xs bg-[#1e212b] hover:bg-[#282c3a] text-[var(--koda-text)] cursor-pointer">
             Cancel
           </button>
           <button

@@ -131,17 +131,17 @@ export const CopyFormatSelector: React.FC<{
         className={`flex items-center gap-1 h-6 px-2 rounded-md text-[11px] font-sans font-medium transition-colors cursor-pointer select-none ${
           isOpen
             ? 'bg-[#2b2d38] text-white'
-            : 'bg-transparent hover:bg-[#2b2d38] text-zinc-300 hover:text-white'
+            : 'bg-transparent hover:bg-[#2b2d38] text-[var(--koda-text)] hover:text-white'
         }`}
         title="Format used when copying cells (Ctrl+C)"
       >
         <span>{COPY_FORMAT_LABELS[copyFormat] || 'CSV'}</span>
-        <ChevronDown className="h-3 w-3 text-zinc-400" />
+        <ChevronDown className="h-3 w-3 text-[var(--koda-text-muted)]" />
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 top-full mt-1 min-w-[140px] rounded-lg border border-[#2e313d] bg-[#181920]/95 backdrop-blur-md p-1 shadow-2xl z-50 text-[11px] text-zinc-300 animate-in fade-in zoom-in-95 duration-100">
-          <div className="px-2 py-1 text-[9px] font-semibold uppercase tracking-wider text-zinc-500 border-b border-[#272932] mb-1">
+        <div className="absolute right-0 top-full mt-1 min-w-[140px] rounded-lg border border-[#2e313d] bg-[var(--koda-surface)]/95 backdrop-blur-md p-1 shadow-2xl z-50 text-[11px] text-[var(--koda-text)] animate-in fade-in zoom-in-95 duration-100">
+          <div className="px-2 py-1 text-[9px] font-semibold uppercase tracking-wider text-zinc-500 border-b border-[var(--koda-border)] mb-1">
             Copy Format
           </div>
           {filterCopyFormatOptions(isQdrant, isElasticsearch, isMongo).map((opt) => (
@@ -154,8 +154,8 @@ export const CopyFormatSelector: React.FC<{
               }}
               className={`w-full flex items-center justify-between px-2 py-1.5 rounded-md text-left transition-colors cursor-pointer ${
                 copyFormat === opt.id
-                  ? 'bg-blue-600 text-white font-medium'
-                  : 'hover:bg-zinc-800 text-zinc-300'
+                  ? 'bg-[var(--koda-accent)] text-white font-medium'
+                  : 'hover:bg-zinc-800 text-[var(--koda-text)]'
               }`}
             >
               <span>{opt.label}</span>

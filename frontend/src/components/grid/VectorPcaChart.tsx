@@ -417,9 +417,9 @@ export const VectorPcaChart: React.FC<VectorPcaChartProps> = ({ columns, rows, t
   const hovered = hoveredPointIdx !== null ? projected[hoveredPointIdx] : null;
 
   return (
-    <div className="flex flex-col h-full bg-[#111216] text-xs select-none">
+    <div className="flex flex-col h-full bg-[var(--koda-surface-alt)] text-xs select-none">
       {/* Controls */}
-      <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-b border-[#22242c] bg-[#16171d]">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-b border-[var(--koda-border)] bg-[var(--koda-bg)]">
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-1 text-violet-300 font-medium">
             <Sparkles className="h-3.5 w-3.5" />
@@ -429,7 +429,7 @@ export const VectorPcaChart: React.FC<VectorPcaChartProps> = ({ columns, rows, t
           <select
             value={activeVecIdx}
             onChange={(e) => setSelectedVecIdx(Number(e.target.value))}
-            className="rounded bg-[#101115] border border-[#272932] px-2 py-1 text-[11px] text-zinc-200 font-mono"
+            className="rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] px-2 py-1 text-[11px] text-[var(--koda-text)] font-mono"
             title="Vector column"
           >
             {vectorCols.map((v) => (
@@ -444,7 +444,7 @@ export const VectorPcaChart: React.FC<VectorPcaChartProps> = ({ columns, rows, t
             <select
               value={labelColIdx}
               onChange={(e) => setLabelColIdx(Number(e.target.value))}
-              className="rounded bg-[#101115] border border-[#272932] px-2 py-1 text-[11px] text-zinc-200"
+              className="rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] px-2 py-1 text-[11px] text-[var(--koda-text)]"
             >
               {labelCols.map((c) => (
                 <option key={c.idx} value={c.idx}>
@@ -459,7 +459,7 @@ export const VectorPcaChart: React.FC<VectorPcaChartProps> = ({ columns, rows, t
             <select
               value={colorColIdx}
               onChange={(e) => setColorColIdx(Number(e.target.value))}
-              className="rounded bg-[#101115] border border-[#272932] px-2 py-1 text-[11px] text-zinc-200"
+              className="rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] px-2 py-1 text-[11px] text-[var(--koda-text)]"
             >
               <option value={-1}>Single color</option>
               {labelCols.map((c) => (
@@ -475,7 +475,7 @@ export const VectorPcaChart: React.FC<VectorPcaChartProps> = ({ columns, rows, t
             <select
               value={maxPoints}
               onChange={(e) => setMaxPoints(Number(e.target.value))}
-              className="rounded bg-[#101115] border border-[#272932] px-2 py-1 text-[11px] text-zinc-200"
+              className="rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] px-2 py-1 text-[11px] text-[var(--koda-text)]"
             >
               <option value={50}>50</option>
               <option value={100}>100</option>
@@ -486,12 +486,12 @@ export const VectorPcaChart: React.FC<VectorPcaChartProps> = ({ columns, rows, t
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="inline-flex rounded bg-[#101115] border border-[#272932] p-0.5">
+          <div className="inline-flex rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] p-0.5">
             <button
               type="button"
               onClick={() => setDimMode('2d')}
               className={`px-2 py-0.5 rounded text-[11px] cursor-pointer ${
-                dimMode === '2d' ? 'bg-violet-600 text-white font-medium' : 'text-zinc-400 hover:text-zinc-200'
+                dimMode === '2d' ? 'bg-violet-600 text-white font-medium' : 'text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
               }`}
             >
               2D
@@ -500,7 +500,7 @@ export const VectorPcaChart: React.FC<VectorPcaChartProps> = ({ columns, rows, t
               type="button"
               onClick={() => setDimMode('3d')}
               className={`px-2 py-0.5 rounded text-[11px] cursor-pointer ${
-                dimMode === '3d' ? 'bg-violet-600 text-white font-medium' : 'text-zinc-400 hover:text-zinc-200'
+                dimMode === '3d' ? 'bg-violet-600 text-white font-medium' : 'text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
               }`}
             >
               3D
@@ -508,14 +508,14 @@ export const VectorPcaChart: React.FC<VectorPcaChartProps> = ({ columns, rows, t
           </div>
 
           {projected.length > 0 && (
-            <span className="text-[11px] text-zinc-400">
+            <span className="text-[11px] text-[var(--koda-text-muted)]">
               {projected.length} vectors ({projected[0].dims}d → {dimMode})
             </span>
           )}
           <button
             type="button"
             onClick={handleExportSvg}
-            className="inline-flex items-center gap-1 px-2 py-1 rounded bg-[#1e2028] hover:bg-[#272a35] text-zinc-300 border border-[#2d303c] text-[11px] cursor-pointer"
+            className="inline-flex items-center gap-1 px-2 py-1 rounded bg-[#1e2028] hover:bg-[#272a35] text-[var(--koda-text)] border border-[#2d303c] text-[11px] cursor-pointer"
           >
             <Download className="h-3 w-3" />
             <span>SVG</span>
@@ -643,7 +643,7 @@ export const VectorPcaChart: React.FC<VectorPcaChartProps> = ({ columns, rows, t
 
         {/* Selected Points Inspector / Distance Comparison */}
         {selectedIndices.length > 0 && (
-          <div className="absolute bottom-3 left-3 rounded bg-[#181920]/95 border border-sky-500/40 px-3 py-2 text-[11px] shadow-xl max-w-sm space-y-1">
+          <div className="absolute bottom-3 left-3 rounded bg-[var(--koda-surface)]/95 border border-sky-500/40 px-3 py-2 text-[11px] shadow-xl max-w-sm space-y-1">
             <div className="flex items-center justify-between gap-3">
               <span className="font-semibold text-sky-300">
                 {selectedIndices.length === 2 ? 'Point Comparison (2 selected)' : 'Selected Point'}
@@ -651,7 +651,7 @@ export const VectorPcaChart: React.FC<VectorPcaChartProps> = ({ columns, rows, t
               <button
                 type="button"
                 onClick={() => setSelectedIndices([])}
-                className="text-[10px] text-zinc-400 hover:text-white cursor-pointer"
+                className="text-[10px] text-[var(--koda-text-muted)] hover:text-white cursor-pointer"
               >
                 Clear
               </button>
@@ -660,9 +660,9 @@ export const VectorPcaChart: React.FC<VectorPcaChartProps> = ({ columns, rows, t
               const pt = projected[idx];
               if (!pt) return null;
               return (
-                <div key={idx} className="text-zinc-300 truncate">
+                <div key={idx} className="text-[var(--koda-text)] truncate">
                   <span className="text-zinc-500 font-mono mr-1">#{pos + 1}</span>
-                  <span className="font-medium text-zinc-100">{pt.label}</span>
+                  <span className="font-medium text-[var(--koda-text)]">{pt.label}</span>
                   {pt.score !== undefined && (
                     <span className="ml-2 text-emerald-300 font-mono text-[10px]">
                       score={pt.score.toFixed(4)}
@@ -687,7 +687,7 @@ export const VectorPcaChart: React.FC<VectorPcaChartProps> = ({ columns, rows, t
                 const cosSim = na && nb ? dot / (Math.sqrt(na) * Math.sqrt(nb)) : 0;
                 const euclid = Math.sqrt(sqDist);
                 return (
-                  <div className="pt-1 border-t border-[#272932] flex items-center gap-3 font-mono text-[10px] text-cyan-300">
+                  <div className="pt-1 border-t border-[var(--koda-border)] flex items-center gap-3 font-mono text-[10px] text-cyan-300">
                     <span>Cosine: {cosSim.toFixed(4)}</span>
                     <span>L2 Dist: {euclid.toFixed(4)}</span>
                   </div>
@@ -697,7 +697,7 @@ export const VectorPcaChart: React.FC<VectorPcaChartProps> = ({ columns, rows, t
         )}
 
         {numericColorStats && (
-          <div className="pointer-events-none absolute top-4 left-4 rounded bg-[#181920]/90 border border-[#272932] px-2 py-1 text-[10px] font-mono text-zinc-400">
+          <div className="pointer-events-none absolute top-4 left-4 rounded bg-[var(--koda-surface)]/90 border border-[var(--koda-border)] px-2 py-1 text-[10px] font-mono text-[var(--koda-text-muted)]">
             <span>{numericColorStats.min.toFixed(3)}</span>
             <span className="mx-1.5 inline-block h-2 w-14 rounded-sm align-middle" style={{ background: 'linear-gradient(to right, hsl(240,82%,58%), hsl(140,82%,58%), hsl(40,82%,58%))' }} />
             <span>{numericColorStats.max.toFixed(3)}</span>
@@ -707,10 +707,10 @@ export const VectorPcaChart: React.FC<VectorPcaChartProps> = ({ columns, rows, t
         {/* Floating Tooltip */}
         {hovered && (
           <div className="pointer-events-none absolute top-4 right-4 rounded bg-[#1a1c23]/95 border border-[#2f3342] px-3 py-2 text-[11px] shadow-xl max-w-xs space-y-0.5">
-            <div className="font-semibold text-zinc-100 truncate">{hovered.label}</div>
+            <div className="font-semibold text-[var(--koda-text)] truncate">{hovered.label}</div>
             {colorColIdx >= 0 && (
-              <div className="text-zinc-400">
-                Group: <span className="text-zinc-200">{hovered.colorGroup}</span>
+              <div className="text-[var(--koda-text-muted)]">
+                Group: <span className="text-[var(--koda-text)]">{hovered.colorGroup}</span>
               </div>
             )}
             {hovered.score !== undefined && (

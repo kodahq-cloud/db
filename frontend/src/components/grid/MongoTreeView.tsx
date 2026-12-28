@@ -82,7 +82,7 @@ const TreeNodeRow: React.FC<{
             <button
               type="button"
               onClick={() => setExpanded((p) => !p)}
-              className="text-zinc-500 hover:text-zinc-200 cursor-pointer shrink-0"
+              className="text-zinc-500 hover:text-[var(--koda-text)] cursor-pointer shrink-0"
             >
               {expanded ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
             </button>
@@ -92,20 +92,20 @@ const TreeNodeRow: React.FC<{
           <span className="text-indigo-300 truncate">{label}</span>
         </div>
 
-        <div className="py-1.5 pr-3 truncate text-zinc-200">
+        <div className="py-1.5 pr-3 truncate text-[var(--koda-text)]">
           {value === null || value === undefined ? (
             <span className="text-zinc-500 italic">null</span>
           ) : isContainer ? (
             <span className="text-zinc-500">{valuePreview}</span>
           ) : (
-            <span className={typeof value === 'number' ? 'text-sky-400' : typeof value === 'boolean' ? 'text-amber-400' : 'text-zinc-200'}>
+            <span className={typeof value === 'number' ? 'text-sky-400' : typeof value === 'boolean' ? 'text-amber-400' : 'text-[var(--koda-text)]'}>
               {valuePreview}
             </span>
           )}
         </div>
 
         <div className="py-1.5 px-2">
-          <span className="text-[10px] px-1.5 py-0.5 rounded bg-zinc-800/80 text-zinc-400 border border-zinc-700/60">
+          <span className="text-[10px] px-1.5 py-0.5 rounded bg-zinc-800/80 text-[var(--koda-text-muted)] border border-zinc-700/60">
             {typeLabel}
           </span>
         </div>
@@ -119,7 +119,7 @@ const TreeNodeRow: React.FC<{
               setCopied(true);
               setTimeout(() => setCopied(false), 1200);
             }}
-            className="p-1 rounded hover:bg-zinc-700/60 text-zinc-400 hover:text-white cursor-pointer"
+            className="p-1 rounded hover:bg-zinc-700/60 text-[var(--koda-text-muted)] hover:text-white cursor-pointer"
             title="Copy value"
           >
             {copied ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
@@ -152,7 +152,7 @@ export const MongoTreeView: React.FC<MongoTreeViewProps> = ({
 
   return (
     <div className="h-full overflow-auto bg-[#0f1014]">
-      <div className="sticky top-0 z-10 grid grid-cols-[minmax(220px,36%)_1fr_110px_48px] bg-[#161820] border-b border-[#262934] text-[10px] font-semibold uppercase tracking-wider text-zinc-400 px-3 py-1.5">
+      <div className="sticky top-0 z-10 grid grid-cols-[minmax(220px,36%)_1fr_110px_48px] bg-[#161820] border-b border-[#262934] text-[10px] font-semibold uppercase tracking-wider text-[var(--koda-text-muted)] px-3 py-1.5">
         <div>Key</div>
         <div>Value</div>
         <div>BSON Type</div>
@@ -162,17 +162,17 @@ export const MongoTreeView: React.FC<MongoTreeViewProps> = ({
         const doc = parseDocFromRow(columns, row);
         const idStr = doc._id !== undefined ? String(doc._id) : `#${rIdx + 1}`;
         return (
-          <div key={rIdx} className="border-b border-[#252834]">
-            <div className="flex items-center justify-between px-3 py-1 bg-[#14161d] text-[11px] font-mono text-zinc-400">
+          <div key={rIdx} className="border-b border-[var(--koda-border)]">
+            <div className="flex items-center justify-between px-3 py-1 bg-[#14161d] text-[11px] font-mono text-[var(--koda-text-muted)]">
               <span>
                 Document <span className="text-emerald-400">#{rIdx + 1}</span> — _id:{' '}
-                <span className="text-zinc-200">{idStr}</span>
+                <span className="text-[var(--koda-text)]">{idStr}</span>
               </span>
               {!isReadOnly && (
                 <button
                   type="button"
                   onClick={() => onEditDocument(rIdx, doc)}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] bg-[#20232e] hover:bg-[#2a2e3c] text-zinc-300 cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] bg-[#20232e] hover:bg-[#2a2e3c] text-[var(--koda-text)] cursor-pointer"
                 >
                   <Edit3 className="w-3 h-3" /> Edit JSON
                 </button>

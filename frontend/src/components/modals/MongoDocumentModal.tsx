@@ -215,16 +215,16 @@ export const MongoDocumentModal: React.FC<MongoDocumentModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs p-4">
-      <div className="w-full max-w-2xl rounded-xl border border-[#282b36] bg-[#14161d] shadow-2xl flex flex-col max-h-[88vh]">
+      <div className="w-full max-w-2xl rounded-xl border border-[var(--koda-border)] bg-[#14161d] shadow-2xl flex flex-col max-h-[88vh]">
         <div className="flex items-center justify-between px-4 py-3 border-b border-[#222530]">
           <div className="flex items-center gap-2">
             <Braces className="w-4 h-4 text-emerald-400" />
-            <h3 className="text-sm font-semibold text-zinc-100">{title}</h3>
+            <h3 className="text-sm font-semibold text-[var(--koda-text)]">{title}</h3>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1 rounded hover:bg-[#232633] text-zinc-400 hover:text-white cursor-pointer"
+            className="p-1 rounded hover:bg-[#232633] text-[var(--koda-text-muted)] hover:text-white cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -251,14 +251,14 @@ export const MongoDocumentModal: React.FC<MongoDocumentModalProps> = ({
           <button
             type="button"
             onClick={handleFormat}
-            className="ml-auto inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#1d202b] hover:bg-[#272b3a] border border-[#2c3040] text-zinc-300 cursor-pointer"
+            className="ml-auto inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#1d202b] hover:bg-[#272b3a] border border-[#2c3040] text-[var(--koda-text)] cursor-pointer"
           >
             <Sparkles className="w-3 h-3" /> Format JSON
           </button>
         </div>
 
         <div className="p-4 flex-1 overflow-y-auto space-y-2">
-          <p className="text-[11px] text-zinc-400">
+          <p className="text-[11px] text-[var(--koda-text-muted)]">
             {mode === 'insert'
               ? 'Enter a single JSON/MQL document {...} or an array of documents [{...}, {...}] for insertMany.'
               : mode === 'clone'
@@ -270,7 +270,7 @@ export const MongoDocumentModal: React.FC<MongoDocumentModalProps> = ({
             onChange={(e) => setDocText(e.target.value)}
             spellCheck={false}
             rows={16}
-            className="w-full rounded-lg border border-[#282b36] bg-[#0b0c10] p-3 text-xs font-mono text-zinc-100 focus:border-emerald-500/60 outline-none resize-y"
+            className="w-full rounded-lg border border-[var(--koda-border)] bg-[#0b0c10] p-3 text-xs font-mono text-[var(--koda-text)] focus:border-emerald-500/60 outline-none resize-y"
           />
           {errorMsg && (
             <div className="rounded-md border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-300 font-mono">
@@ -283,7 +283,7 @@ export const MongoDocumentModal: React.FC<MongoDocumentModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="px-3 py-1.5 rounded-md text-xs bg-[#1e212b] hover:bg-[#282c3a] text-zinc-300 cursor-pointer"
+            className="px-3 py-1.5 rounded-md text-xs bg-[#1e212b] hover:bg-[#282c3a] text-[var(--koda-text)] cursor-pointer"
           >
             Cancel
           </button>

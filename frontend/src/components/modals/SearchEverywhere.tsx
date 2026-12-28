@@ -604,11 +604,11 @@ export const SearchEverywhere: React.FC = () => {
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-[640px] rounded-lg bg-[#191a20] border border-[#272932] shadow-2xl overflow-hidden text-xs"
+        className="w-[640px] rounded-lg bg-[var(--koda-surface)] border border-[var(--koda-border)] shadow-2xl overflow-hidden text-xs"
       >
         {/* Search Input Bar */}
-        <div className="flex items-center gap-2 border-b border-[#272932] px-3.5 py-2.5 bg-[#14151a]">
-          <Search className="h-4 w-4 text-zinc-400 shrink-0" />
+        <div className="flex items-center gap-2 border-b border-[var(--koda-border)] px-3.5 py-2.5 bg-[var(--koda-bg)]">
+          <Search className="h-4 w-4 text-[var(--koda-text-muted)] shrink-0" />
           <input
             ref={inputRef}
             type="text"
@@ -619,14 +619,14 @@ export const SearchEverywhere: React.FC = () => {
             }
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className="flex-1 bg-transparent text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none"
+            className="flex-1 bg-transparent text-sm text-[var(--koda-text)] placeholder-zinc-500 focus:outline-none"
           />
           <span className="text-[10px] text-zinc-500 font-mono">
             {isAllSelected
               ? `${connections.length} ${connections.length === 1 ? 'connection' : 'connections'}`
               : `${validSelectedConnIds.length}/${connections.length} connections`}
           </span>
-          <kbd className="rounded bg-[#22242c] px-1.5 py-0.5 text-[10px] text-zinc-400 font-mono">
+          <kbd className="rounded bg-[var(--koda-elevated)] px-1.5 py-0.5 text-[10px] text-[var(--koda-text-muted)] font-mono">
             ESC
           </kbd>
         </div>
@@ -639,14 +639,14 @@ export const SearchEverywhere: React.FC = () => {
                 setSearchEverywhereOpen(false);
                 useSettingsStore.getState().openSettings();
               }}
-              className="flex items-center justify-between rounded px-3 py-2 hover:bg-[#22242c] cursor-pointer text-zinc-300 hover:text-white border-b border-[#272932] mb-1"
+              className="flex items-center justify-between rounded px-3 py-2 hover:bg-[var(--koda-elevated)] cursor-pointer text-[var(--koda-text)] hover:text-white border-b border-[var(--koda-border)] mb-1"
             >
               <div className="flex items-center gap-2">
-                <SettingsIcon className="h-3.5 w-3.5 text-zinc-400" />
-                <span className="font-semibold text-zinc-200">Open Settings & Preferences</span>
+                <SettingsIcon className="h-3.5 w-3.5 text-[var(--koda-text-muted)]" />
+                <span className="font-semibold text-[var(--koda-text)]">Open Settings & Preferences</span>
                 <span className="text-zinc-500 text-[11px]">Configure Lazy Load, Pagination & Batch size</span>
               </div>
-              <span className="text-[10px] uppercase tracking-wider text-zinc-300 bg-[#22242c] px-1.5 py-0.5 rounded border border-[#272932]">
+              <span className="text-[10px] uppercase tracking-wider text-[var(--koda-text)] bg-[var(--koda-elevated)] px-1.5 py-0.5 rounded border border-[var(--koda-border)]">
                 Action
               </span>
             </div>
@@ -658,14 +658,14 @@ export const SearchEverywhere: React.FC = () => {
                 setSearchEverywhereOpen(false);
                 useSettingsStore.getState().openSettings('backup');
               }}
-              className="flex items-center justify-between rounded px-3 py-2 hover:bg-[#22242c] cursor-pointer text-zinc-300 hover:text-white border-b border-[#272932] mb-1"
+              className="flex items-center justify-between rounded px-3 py-2 hover:bg-[var(--koda-elevated)] cursor-pointer text-[var(--koda-text)] hover:text-white border-b border-[var(--koda-border)] mb-1"
             >
               <div className="flex items-center gap-2">
-                <ArrowDownUp className="h-3.5 w-3.5 text-blue-400" />
-                <span className="font-semibold text-zinc-200">Import & Export Config / Settings</span>
+                <ArrowDownUp className="h-3.5 w-3.5 text-[var(--koda-accent)]" />
+                <span className="font-semibold text-[var(--koda-text)]">Import & Export Config / Settings</span>
                 <span className="text-zinc-500 text-[11px]">Backup, export, or import preferences & database connections</span>
               </div>
-              <span className="text-[10px] uppercase tracking-wider text-zinc-300 bg-[#22242c] px-1.5 py-0.5 rounded border border-[#272932]">
+              <span className="text-[10px] uppercase tracking-wider text-[var(--koda-text)] bg-[var(--koda-elevated)] px-1.5 py-0.5 rounded border border-[var(--koda-border)]">
                 Action
               </span>
             </div>
@@ -677,16 +677,16 @@ export const SearchEverywhere: React.FC = () => {
                 setSearchEverywhereOpen(false);
                 useWorkbenchStore.getState().openHelpModal(matchedHelpTab);
               }}
-              className="flex items-center justify-between rounded px-3 py-2 hover:bg-[#22242c] cursor-pointer text-zinc-300 hover:text-white border-b border-[#272932] mb-1"
+              className="flex items-center justify-between rounded px-3 py-2 hover:bg-[var(--koda-elevated)] cursor-pointer text-[var(--koda-text)] hover:text-white border-b border-[var(--koda-border)] mb-1"
             >
               <div className="flex items-center gap-2">
-                <BookOpen className="h-3.5 w-3.5 text-blue-400" />
-                <span className="font-semibold text-zinc-200">Open Help &amp; User Guide (Ctrl+H / ⌘H)</span>
+                <BookOpen className="h-3.5 w-3.5 text-[var(--koda-accent)]" />
+                <span className="font-semibold text-[var(--koda-text)]">Open Help &amp; User Guide (Ctrl+H / ⌘H)</span>
                 <span className="text-zinc-500 text-[11px]">
                   Documentation, MongoDB &amp; Redis syntax, shortcuts &amp; FAQ
                 </span>
               </div>
-              <span className="text-[10px] uppercase tracking-wider text-zinc-300 bg-[#22242c] px-1.5 py-0.5 rounded border border-[#272932]">
+              <span className="text-[10px] uppercase tracking-wider text-[var(--koda-text)] bg-[var(--koda-elevated)] px-1.5 py-0.5 rounded border border-[var(--koda-border)]">
                 Action
               </span>
             </div>
@@ -707,7 +707,7 @@ export const SearchEverywhere: React.FC = () => {
                   onClick={() => handleSelectItem(item)}
                   onMouseEnter={() => setSelectedIndex(idx)}
                   className={`flex items-center justify-between rounded px-3 py-2 cursor-pointer transition-colors ${
-                    isSelected ? 'bg-[#22242c] text-white ring-1 ring-zinc-700/60' : 'text-zinc-300 hover:bg-[#1f2026]'
+                    isSelected ? 'bg-[var(--koda-elevated)] text-white ring-1 ring-zinc-700/60' : 'text-[var(--koda-text)] hover:bg-[#1f2026]'
                   }`}
                 >
                   <div className="flex items-center gap-2.5 min-w-0 flex-1 mr-2">
@@ -716,15 +716,15 @@ export const SearchEverywhere: React.FC = () => {
                     {item.kind === 'console' && <FileCode className="h-3.5 w-3.5 text-amber-400 shrink-0" />}
                     {item.kind === 'connection' && <DbDriverIcon driver={conn?.driver} className="h-3.5 w-3.5 shrink-0" />}
 
-                    <span className="font-medium text-zinc-100 truncate">{item.title}</span>
+                    <span className="font-medium text-[var(--koda-text)] truncate">{item.title}</span>
 
                     {conn && item.kind !== 'connection' && (
-                      <span className="flex items-center gap-1 text-[11px] text-zinc-400 font-mono shrink-0">
+                      <span className="flex items-center gap-1 text-[11px] text-[var(--koda-text-muted)] font-mono shrink-0">
                         <span
                           className="h-1.5 w-1.5 rounded-full"
                           style={{ backgroundColor: conn.colorTag || '#71717a' }}
                         />
-                        <span className="text-zinc-400">{conn.name}</span>
+                        <span className="text-[var(--koda-text-muted)]">{conn.name}</span>
                       </span>
                     )}
 
@@ -733,7 +733,7 @@ export const SearchEverywhere: React.FC = () => {
                     </span>
                   </div>
 
-                  <span className="text-[9px] uppercase tracking-wider text-zinc-400 bg-[#121317] px-1.5 py-0.5 rounded border border-[#272932] shrink-0 font-mono">
+                  <span className="text-[9px] uppercase tracking-wider text-[var(--koda-text-muted)] bg-[var(--koda-surface-alt)] px-1.5 py-0.5 rounded border border-[var(--koda-border)] shrink-0 font-mono">
                     {item.badge}
                   </span>
                 </div>
@@ -743,7 +743,7 @@ export const SearchEverywhere: React.FC = () => {
         </div>
 
         {/* Footer shortcuts hint & connection filter */}
-        <div className="flex items-center justify-between border-t border-[#272932] px-3 py-1.5 bg-[#14151a] text-[10px] text-zinc-500 font-mono">
+        <div className="flex items-center justify-between border-t border-[var(--koda-border)] px-3 py-1.5 bg-[var(--koda-bg)] text-[10px] text-zinc-500 font-mono">
           <div className="flex items-center gap-3">
             <span>↑↓ Navigate</span>
             <span>↵ Select</span>
@@ -756,8 +756,8 @@ export const SearchEverywhere: React.FC = () => {
               onClick={() => setIsFilterOpen((prev) => !prev)}
               className={`flex items-center gap-1.5 px-2 py-0.5 rounded cursor-pointer transition-colors border select-none ${
                 !isAllSelected
-                  ? 'bg-blue-600/20 text-blue-400 border-blue-500/40 hover:bg-blue-600/30'
-                  : 'text-zinc-400 hover:text-zinc-200 border-transparent hover:border-[#272932] hover:bg-[#1f2026]'
+                  ? 'bg-[var(--koda-accent)]/20 text-[var(--koda-accent)] border-[var(--koda-accent)]/40 hover:bg-[var(--koda-accent)]/30'
+                  : 'text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] border-transparent hover:border-[var(--koda-border)] hover:bg-[#1f2026]'
               }`}
               title="Filter search by specific connections"
             >
@@ -775,12 +775,12 @@ export const SearchEverywhere: React.FC = () => {
             {/* Filter Popover (upward dropdown) */}
             {isFilterOpen && (
               <div
-                className="absolute bottom-full right-0 mb-1.5 w-72 rounded-lg bg-[#181920] border border-[#272932] shadow-2xl p-2 z-50 text-xs font-sans text-zinc-300"
+                className="absolute bottom-full right-0 mb-1.5 w-72 rounded-lg bg-[var(--koda-surface)] border border-[var(--koda-border)] shadow-2xl p-2 z-50 text-xs font-sans text-[var(--koda-text)]"
                 onClick={(e) => e.stopPropagation()}
               >
-                <div className="flex items-center justify-between pb-1.5 mb-1.5 border-b border-[#272932] px-1">
-                  <div className="flex items-center gap-1.5 font-semibold text-zinc-200 text-[11px]">
-                    <Filter className="h-3 w-3 text-blue-400" />
+                <div className="flex items-center justify-between pb-1.5 mb-1.5 border-b border-[var(--koda-border)] px-1">
+                  <div className="flex items-center gap-1.5 font-semibold text-[var(--koda-text)] text-[11px]">
+                    <Filter className="h-3 w-3 text-[var(--koda-accent)]" />
                     <span>Filter Connections</span>
                   </div>
                   <button
@@ -789,7 +789,7 @@ export const SearchEverywhere: React.FC = () => {
                     className={`text-[10px] px-1.5 py-0.5 rounded transition-colors ${
                       isAllSelected
                         ? 'text-zinc-500 cursor-default'
-                        : 'text-blue-400 hover:text-blue-300 hover:bg-blue-950/40 cursor-pointer font-medium'
+                        : 'text-[var(--koda-accent)] hover:text-[var(--koda-accent-hover)] hover:bg-blue-950/40 cursor-pointer font-medium'
                     }`}
                   >
                     Select All
@@ -802,16 +802,16 @@ export const SearchEverywhere: React.FC = () => {
                     onClick={handleSelectAll}
                     className={`group flex items-center justify-between px-2 py-1.5 rounded cursor-pointer transition-colors ${
                       isAllSelected
-                        ? 'bg-blue-600/15 text-blue-300 font-medium'
-                        : 'hover:bg-[#22242c] text-zinc-300'
+                        ? 'bg-[var(--koda-accent)]/15 text-[var(--koda-accent-hover)] font-medium'
+                        : 'hover:bg-[var(--koda-elevated)] text-[var(--koda-text)]'
                     }`}
                   >
                     <div className="flex items-center gap-2 min-w-0">
                       <div
                         className={`h-3.5 w-3.5 rounded flex items-center justify-center border transition-colors ${
                           isAllSelected
-                            ? 'bg-blue-600 border-blue-500 text-white'
-                            : 'border-zinc-600 bg-[#121317]'
+                            ? 'bg-[var(--koda-accent)] border-[var(--koda-accent)] text-white'
+                            : 'border-zinc-600 bg-[var(--koda-surface-alt)]'
                         }`}
                       >
                         {isAllSelected && <Check className="h-2.5 w-2.5 stroke-[3]" />}
@@ -834,16 +834,16 @@ export const SearchEverywhere: React.FC = () => {
                         onClick={() => handleToggleConnection(c.id)}
                         className={`group flex items-center justify-between px-2 py-1.5 rounded cursor-pointer transition-colors ${
                           !isAllSelected && validSelectedConnIds.includes(c.id)
-                            ? 'bg-blue-600/15 text-blue-300 font-medium'
-                            : 'hover:bg-[#22242c] text-zinc-300'
+                            ? 'bg-[var(--koda-accent)]/15 text-[var(--koda-accent-hover)] font-medium'
+                            : 'hover:bg-[var(--koda-elevated)] text-[var(--koda-text)]'
                         }`}
                       >
                         <div className="flex items-center gap-2 min-w-0 flex-1 mr-1">
                           <div
                             className={`h-3.5 w-3.5 rounded flex items-center justify-center border transition-colors shrink-0 ${
                               isChecked
-                                ? 'bg-blue-600 border-blue-500 text-white'
-                                : 'border-zinc-600 bg-[#121317]'
+                                ? 'bg-[var(--koda-accent)] border-[var(--koda-accent)] text-white'
+                                : 'border-zinc-600 bg-[var(--koda-surface-alt)]'
                             }`}
                           >
                             {isChecked && <Check className="h-2.5 w-2.5 stroke-[3]" />}
@@ -854,7 +854,7 @@ export const SearchEverywhere: React.FC = () => {
                             style={{ backgroundColor: c.colorTag || '#71717a' }}
                           />
 
-                          <DbDriverIcon driver={c.driver} className="h-3 w-3 shrink-0 text-zinc-400" />
+                          <DbDriverIcon driver={c.driver} className="h-3 w-3 shrink-0 text-[var(--koda-text-muted)]" />
 
                           <span className="truncate text-xs">{c.name}</span>
                         </div>
@@ -866,7 +866,7 @@ export const SearchEverywhere: React.FC = () => {
                           <button
                             type="button"
                             onClick={(e) => handleSelectOnly(c.id, e)}
-                            className="opacity-0 group-hover:opacity-100 px-1 py-0.2 rounded text-[9px] text-zinc-400 hover:text-white hover:bg-[#2c2f3a] transition-opacity cursor-pointer uppercase font-mono tracking-wider"
+                            className="opacity-0 group-hover:opacity-100 px-1 py-0.2 rounded text-[9px] text-[var(--koda-text-muted)] hover:text-white hover:bg-[#2c2f3a] transition-opacity cursor-pointer uppercase font-mono tracking-wider"
                             title={`Filter ONLY "${c.name}"`}
                           >
                             Only

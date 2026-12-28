@@ -232,8 +232,8 @@ func TestSeparateMetadataAndTabPools(t *testing.T) {
 	if got := metaDefault.Stats().MaxOpenConnections; got != 4 {
 		t.Fatalf("metadata pool MaxOpenConnections = %d, want 4", got)
 	}
-	if got := tabDefault.Stats().MaxOpenConnections; got != 0 {
-		t.Fatalf("tab pool MaxOpenConnections = %d, want 0 (unlimited)", got)
+	if got := tabDefault.Stats().MaxOpenConnections; got != 12 {
+		t.Fatalf("tab pool MaxOpenConnections = %d, want 12", got)
 	}
 
 	metaOther, err := drv.dbFor("analytics")
@@ -250,8 +250,8 @@ func TestSeparateMetadataAndTabPools(t *testing.T) {
 	if got := metaOther.Stats().MaxOpenConnections; got != 4 {
 		t.Fatalf("extra metadata pool MaxOpenConnections = %d, want 4", got)
 	}
-	if got := tabOther.Stats().MaxOpenConnections; got != 0 {
-		t.Fatalf("extra tab pool MaxOpenConnections = %d, want 0", got)
+	if got := tabOther.Stats().MaxOpenConnections; got != 12 {
+		t.Fatalf("extra tab pool MaxOpenConnections = %d, want 12", got)
 	}
 }
 

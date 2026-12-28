@@ -529,7 +529,7 @@ export const ValueViewerPanel: React.FC<ValueViewerPanelProps> = ({
     return (
       <div className="flex flex-col items-center justify-center h-full text-zinc-500 select-none p-6 text-center">
         <PanelRight className="h-10 w-10 text-zinc-600 mb-3" />
-        <span className="text-sm font-medium text-zinc-300">No Cell Selected</span>
+        <span className="text-sm font-medium text-[var(--koda-text)]">No Cell Selected</span>
         <span className="text-xs text-zinc-500 mt-1 max-w-[240px]">
           Select any cell in a table or query result to view and edit its value.
         </span>
@@ -586,8 +586,8 @@ export const ValueViewerPanel: React.FC<ValueViewerPanelProps> = ({
     <div
       className={
         inSidebar
-          ? 'relative flex flex-col h-full w-full bg-[#14151a] select-none overflow-hidden'
-          : 'relative flex flex-col h-full bg-[#14151a] border-l border-[#272932] shadow-2xl z-20 shrink-0 select-none'
+          ? 'relative flex flex-col h-full w-full bg-[var(--koda-bg)] select-none overflow-hidden'
+          : 'relative flex flex-col h-full bg-[var(--koda-bg)] border-l border-[var(--koda-border)] shadow-2xl z-20 shrink-0 select-none'
       }
       style={inSidebar ? undefined : { width }}
     >
@@ -607,7 +607,7 @@ export const ValueViewerPanel: React.FC<ValueViewerPanelProps> = ({
             onWidthChange(450);
             setIsExpanded(false);
           }}
-          className="absolute left-0 top-0 bottom-0 w-3 -ml-1.5 cursor-col-resize hover:bg-blue-500/20 active:bg-blue-500/30 transition-colors z-40 group flex items-center justify-center select-none"
+          className="absolute left-0 top-0 bottom-0 w-3 -ml-1.5 cursor-col-resize hover:bg-[var(--koda-accent-hover)]/20 active:bg-[var(--koda-accent-hover)]/30 transition-colors z-40 group flex items-center justify-center select-none"
           title="Drag to resize panel (Double-click to reset width to 450px)"
         >
           <div className={`w-[2px] h-full transition-colors ${isResizing ? 'bg-blue-400' : 'bg-transparent group-hover:bg-blue-400/80'}`} />
@@ -615,18 +615,18 @@ export const ValueViewerPanel: React.FC<ValueViewerPanelProps> = ({
       )}
 
       {/* Panel Header */}
-      <div className="flex h-9 items-center justify-between border-b border-[#272932] px-2.5 bg-[#181920] shrink-0">
+      <div className="flex h-9 items-center justify-between border-b border-[var(--koda-border)] px-2.5 bg-[var(--koda-surface)] shrink-0">
         <div className="flex items-center gap-1.5 min-w-0">
           {!inSidebar && (
-            <div className="flex items-center gap-1.5 px-2 py-0.5 rounded bg-[#20222b] text-zinc-200 text-xs font-medium border border-[#2b2e3a]">
-              <Globe className="h-3.5 w-3.5 text-blue-400" />
+            <div className="flex items-center gap-1.5 px-2 py-0.5 rounded bg-[var(--koda-elevated)] text-[var(--koda-text)] text-xs font-medium border border-[var(--koda-border-strong)]">
+              <Globe className="h-3.5 w-3.5 text-[var(--koda-accent)]" />
               <span className="font-semibold">View As</span>
             </div>
           )}
 
           {tableName && (
             <span
-              className="text-[11px] font-mono text-zinc-400 truncate max-w-[100px] px-1.5 py-0.5 rounded bg-[#101114] border border-[#23252e]"
+              className="text-[11px] font-mono text-[var(--koda-text-muted)] truncate max-w-[100px] px-1.5 py-0.5 rounded bg-[#101114] border border-[#23252e]"
               title={`Table: ${tableName}`}
             >
               {tableName}
@@ -635,7 +635,7 @@ export const ValueViewerPanel: React.FC<ValueViewerPanelProps> = ({
 
           {columnName && (
             <span
-              className="text-[11px] font-mono text-blue-300 font-medium truncate max-w-[130px] px-1.5 py-0.5 rounded bg-[#101114] border border-[#23252e]"
+              className="text-[11px] font-mono text-[var(--koda-accent-hover)] font-medium truncate max-w-[130px] px-1.5 py-0.5 rounded bg-[#101114] border border-[#23252e]"
               title={`Column: ${columnName}${columnType ? ` (${columnType})` : ''}`}
             >
               {columnName}
@@ -657,7 +657,7 @@ export const ValueViewerPanel: React.FC<ValueViewerPanelProps> = ({
           )}
 
           {!onSave && (
-            <span className="text-[9px] font-semibold uppercase px-1.5 py-0.5 rounded bg-zinc-800/80 text-zinc-400 border border-zinc-700/60 shrink-0">
+            <span className="text-[9px] font-semibold uppercase px-1.5 py-0.5 rounded bg-zinc-800/80 text-[var(--koda-text-muted)] border border-zinc-700/60 shrink-0">
               Read-Only
             </span>
           )}
@@ -672,7 +672,7 @@ export const ValueViewerPanel: React.FC<ValueViewerPanelProps> = ({
             className={`flex items-center gap-1 px-1.5 py-1 rounded text-xs transition-colors cursor-pointer ${
               copied
                 ? 'bg-emerald-600/30 text-emerald-300 border border-emerald-500/40'
-                : 'text-zinc-400 hover:text-white hover:bg-[#23252e]'
+                : 'text-[var(--koda-text-muted)] hover:text-white hover:bg-[#23252e]'
             } disabled:opacity-40 disabled:cursor-not-allowed`}
             title="Copy formatted value to clipboard"
           >
@@ -684,7 +684,7 @@ export const ValueViewerPanel: React.FC<ValueViewerPanelProps> = ({
             type="button"
             onClick={handleDownload}
             disabled={stringValue === null}
-            className="p-1 rounded text-zinc-400 hover:text-white hover:bg-[#23252e] transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+            className="p-1 rounded text-[var(--koda-text-muted)] hover:text-white hover:bg-[#23252e] transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
             title="Download value as file"
           >
             <Download className="h-3.5 w-3.5" />
@@ -695,20 +695,20 @@ export const ValueViewerPanel: React.FC<ValueViewerPanelProps> = ({
             <button
               type="button"
               onClick={handleToggleExpand}
-              className="p-1 rounded text-zinc-400 hover:text-white hover:bg-[#23252e] transition-colors cursor-pointer"
+              className="p-1 rounded text-[var(--koda-text-muted)] hover:text-white hover:bg-[#23252e] transition-colors cursor-pointer"
               title={isExpanded ? 'Restore width' : 'Expand / Maximize width'}
             >
-              {isExpanded ? <Minimize2 className="h-3.5 w-3.5 text-blue-400" /> : <Maximize2 className="h-3.5 w-3.5" />}
+              {isExpanded ? <Minimize2 className="h-3.5 w-3.5 text-[var(--koda-accent)]" /> : <Maximize2 className="h-3.5 w-3.5" />}
             </button>
           )}
 
           {!inSidebar && onClose && (
             <>
-              <div className="h-3.5 w-[1px] bg-[#272932] mx-0.5" />
+              <div className="h-3.5 w-[1px] bg-[var(--koda-elevated)] mx-0.5" />
               <button
                 type="button"
                 onClick={onClose}
-                className="p-1 rounded text-zinc-400 hover:text-white hover:bg-rose-950/40 hover:text-rose-300 transition-colors cursor-pointer"
+                className="p-1 rounded text-[var(--koda-text-muted)] hover:text-white hover:bg-rose-950/40 hover:text-rose-300 transition-colors cursor-pointer"
                 title="Close View (Ctrl+T / ⌘T)"
               >
                 <X className="h-3.5 w-3.5" />
@@ -719,9 +719,9 @@ export const ValueViewerPanel: React.FC<ValueViewerPanelProps> = ({
       </div>
 
       {/* Format Selector Toolbar */}
-      <div className="flex items-center justify-between border-b border-[#22242c] px-2.5 py-1.5 bg-[#121317] shrink-0 text-xs">
+      <div className="flex items-center justify-between border-b border-[var(--koda-border)] px-2.5 py-1.5 bg-[var(--koda-surface-alt)] shrink-0 text-xs">
         {/* Left: Format switcher tabs */}
-        <div className="flex items-center gap-1 bg-[#1a1b22] p-0.5 rounded-md border border-[#272932]">
+        <div className="flex items-center gap-1 bg-[var(--koda-surface)] p-0.5 rounded-md border border-[var(--koda-border)]">
           {(['auto', ...(parsedVector || parsedSparseVec || parsedBitVec ? (['vector'] as const) : []), 'html', 'json', 'xml', 'text'] as const).map((fmt) => {
             const isSelected = selectedFormat === fmt;
             const labels: Record<ValueFormat, { label: string; icon: any }> = {
@@ -741,8 +741,8 @@ export const ValueViewerPanel: React.FC<ValueViewerPanelProps> = ({
                 onClick={() => setSelectedFormat(fmt)}
                 className={`flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium transition-all cursor-pointer ${
                   isSelected
-                    ? 'bg-blue-600 text-white shadow-xs font-semibold'
-                    : 'text-zinc-400 hover:text-zinc-200 hover:bg-[#242630]'
+                    ? 'bg-[var(--koda-accent)] text-white shadow-xs font-semibold'
+                    : 'text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] hover:bg-[#242630]'
                 }`}
                 title={
                   fmt === 'auto'
@@ -758,17 +758,17 @@ export const ValueViewerPanel: React.FC<ValueViewerPanelProps> = ({
         </div>
 
         {/* Right: Format-specific toggles */}
-        <div className="flex items-center gap-1 text-zinc-400">
+        <div className="flex items-center gap-1 text-[var(--koda-text-muted)]">
           {/* Beauty vs Minified toggle for JSON, XML and HTML source */}
           {(activeFormat === 'json' || activeFormat === 'xml' || (activeFormat === 'html' && htmlViewMode === 'source')) && (
-            <div className="flex items-center bg-[#1a1b22] p-0.5 rounded border border-[#272932]">
+            <div className="flex items-center bg-[var(--koda-surface)] p-0.5 rounded border border-[var(--koda-border)]">
               <button
                 type="button"
                 onClick={() => setIsPretty(true)}
                 className={`flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] cursor-pointer transition-colors ${
                   isPretty
-                    ? 'bg-blue-600/30 text-blue-300 font-semibold border border-blue-500/40'
-                    : 'text-zinc-400 hover:text-zinc-200'
+                    ? 'bg-[var(--koda-accent)]/30 text-[var(--koda-accent-hover)] font-semibold border border-[var(--koda-accent)]/40'
+                    : 'text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
                 }`}
                 title="Beauty Format (Indented with syntax highlighting)"
               >
@@ -780,8 +780,8 @@ export const ValueViewerPanel: React.FC<ValueViewerPanelProps> = ({
                 onClick={() => setIsPretty(false)}
                 className={`flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] cursor-pointer transition-colors ${
                   !isPretty
-                    ? 'bg-blue-600/30 text-blue-300 font-semibold border border-blue-500/40'
-                    : 'text-zinc-400 hover:text-zinc-200'
+                    ? 'bg-[var(--koda-accent)]/30 text-[var(--koda-accent-hover)] font-semibold border border-[var(--koda-accent)]/40'
+                    : 'text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
                 }`}
                 title="Minify / Compact into one line"
               >
@@ -794,14 +794,14 @@ export const ValueViewerPanel: React.FC<ValueViewerPanelProps> = ({
           {activeFormat === 'html' && (
             <>
               {/* Preview vs Source */}
-              <div className="flex items-center bg-[#1a1b22] p-0.5 rounded border border-[#272932]">
+              <div className="flex items-center bg-[var(--koda-surface)] p-0.5 rounded border border-[var(--koda-border)]">
                 <button
                   type="button"
                   onClick={() => setHtmlViewMode('preview')}
                   className={`flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] cursor-pointer ${
                     htmlViewMode === 'preview'
                       ? 'bg-[#2b2e3b] text-white font-medium'
-                      : 'text-zinc-400 hover:text-zinc-200'
+                      : 'text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
                   }`}
                   title="Render HTML Preview"
                 >
@@ -814,7 +814,7 @@ export const ValueViewerPanel: React.FC<ValueViewerPanelProps> = ({
                   className={`flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] cursor-pointer ${
                     htmlViewMode === 'source'
                       ? 'bg-[#2b2e3b] text-white font-medium'
-                      : 'text-zinc-400 hover:text-zinc-200'
+                      : 'text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
                   }`}
                   title="View & Edit HTML Source Code"
                 >
@@ -828,7 +828,7 @@ export const ValueViewerPanel: React.FC<ValueViewerPanelProps> = ({
                 <button
                   type="button"
                   onClick={() => setHtmlTheme((prev) => (prev === 'light' ? 'dark' : 'light'))}
-                  className="p-1 rounded hover:bg-[#20222b] text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer"
+                  className="p-1 rounded hover:bg-[var(--koda-elevated)] text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] transition-colors cursor-pointer"
                   title={`Switch to ${htmlTheme === 'light' ? 'Dark' : 'Light'} background`}
                 >
                   {htmlTheme === 'light' ? <Moon className="h-3.5 w-3.5" /> : <Sun className="h-3.5 w-3.5" />}
@@ -843,8 +843,8 @@ export const ValueViewerPanel: React.FC<ValueViewerPanelProps> = ({
               onClick={() => setWordWrap((prev) => !prev)}
               className={`flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] border transition-colors cursor-pointer ${
                 wordWrap
-                  ? 'bg-blue-600/20 text-blue-300 border-blue-500/40'
-                  : 'bg-[#1a1b22] text-zinc-400 hover:text-white border-[#272932]'
+                  ? 'bg-[var(--koda-accent)]/20 text-[var(--koda-accent-hover)] border-[var(--koda-accent)]/40'
+                  : 'bg-[var(--koda-surface)] text-[var(--koda-text-muted)] hover:text-white border-[var(--koda-border)]'
               }`}
               title="Toggle Word Wrap"
             >
@@ -876,7 +876,7 @@ export const ValueViewerPanel: React.FC<ValueViewerPanelProps> = ({
             )}
           </div>
           <div className="flex items-center gap-2">
-            <span className="text-[9px] text-zinc-400 flex items-center gap-1">
+            <span className="text-[9px] text-[var(--koda-text-muted)] flex items-center gap-1">
               <Edit3 className="h-2.5 w-2.5 text-zinc-500" />
               <span>Editable</span>
             </span>
@@ -890,13 +890,13 @@ export const ValueViewerPanel: React.FC<ValueViewerPanelProps> = ({
         {stringValue === null && !editorText ? (
           <div className="flex flex-col items-center justify-center h-full text-zinc-500 select-none p-4 text-center">
             <Info className="h-8 w-8 text-zinc-600 mb-2" />
-            <span className="font-mono text-sm text-zinc-400 italic">NULL</span>
+            <span className="font-mono text-sm text-[var(--koda-text-muted)] italic">NULL</span>
             <span className="text-xs text-zinc-600 mt-1">This cell has no value</span>
             {onSave && (
               <button
                 type="button"
                 onClick={() => setEditorText('')}
-                className="mt-3 px-2.5 py-1 rounded bg-[#20222b] hover:bg-[#2b2e3a] text-zinc-300 text-xs transition-colors cursor-pointer border border-[#2b2e3a]"
+                className="mt-3 px-2.5 py-1 rounded bg-[var(--koda-elevated)] hover:bg-[var(--koda-elevated)] text-[var(--koda-text)] text-xs transition-colors cursor-pointer border border-[var(--koda-border-strong)]"
               >
                 Set Value
               </button>
@@ -905,41 +905,41 @@ export const ValueViewerPanel: React.FC<ValueViewerPanelProps> = ({
         ) : activeFormat === 'vector' && parsedVector && vectorStats ? (
           <div className="h-full overflow-y-auto p-3 space-y-3 text-xs">
             <div className="grid grid-cols-3 gap-2">
-              <div className="rounded bg-[#16171d] border border-[#272932] p-2">
+              <div className="rounded bg-[var(--koda-bg)] border border-[var(--koda-border)] p-2">
                 <div className="text-[10px] text-zinc-500">Dimensions</div>
                 <div className="font-mono text-sm font-semibold text-violet-300">{vectorStats.dims}</div>
               </div>
-              <div className="rounded bg-[#16171d] border border-[#272932] p-2">
+              <div className="rounded bg-[var(--koda-bg)] border border-[var(--koda-border)] p-2">
                 <div className="text-[10px] text-zinc-500">L2 Norm</div>
                 <div className="font-mono text-sm font-semibold text-emerald-300">{vectorStats.norm.toFixed(4)}</div>
               </div>
-              <div className="rounded bg-[#16171d] border border-[#272932] p-2">
+              <div className="rounded bg-[var(--koda-bg)] border border-[var(--koda-border)] p-2">
                 <div className="text-[10px] text-zinc-500">Sparsity (0s)</div>
-                <div className="font-mono text-sm font-semibold text-zinc-200">{vectorStats.sparsityPct.toFixed(1)}%</div>
+                <div className="font-mono text-sm font-semibold text-[var(--koda-text)]">{vectorStats.sparsityPct.toFixed(1)}%</div>
               </div>
-              <div className="rounded bg-[#16171d] border border-[#272932] p-2">
+              <div className="rounded bg-[var(--koda-bg)] border border-[var(--koda-border)] p-2">
                 <div className="text-[10px] text-zinc-500">Min</div>
-                <div className="font-mono text-xs text-zinc-200">{vectorStats.min.toFixed(5)}</div>
+                <div className="font-mono text-xs text-[var(--koda-text)]">{vectorStats.min.toFixed(5)}</div>
               </div>
-              <div className="rounded bg-[#16171d] border border-[#272932] p-2">
+              <div className="rounded bg-[var(--koda-bg)] border border-[var(--koda-border)] p-2">
                 <div className="text-[10px] text-zinc-500">Max</div>
-                <div className="font-mono text-xs text-zinc-200">{vectorStats.max.toFixed(5)}</div>
+                <div className="font-mono text-xs text-[var(--koda-text)]">{vectorStats.max.toFixed(5)}</div>
               </div>
-              <div className="rounded bg-[#16171d] border border-[#272932] p-2">
+              <div className="rounded bg-[var(--koda-bg)] border border-[var(--koda-border)] p-2">
                 <div className="text-[10px] text-zinc-500">Mean</div>
-                <div className="font-mono text-xs text-zinc-200">{vectorStats.mean.toFixed(5)}</div>
+                <div className="font-mono text-xs text-[var(--koda-text)]">{vectorStats.mean.toFixed(5)}</div>
               </div>
             </div>
 
             {/* Sparkline of first 128 dimensions */}
-            <div className="rounded bg-[#16171d] border border-[#272932] p-2.5 space-y-1.5">
-              <div className="flex items-center justify-between text-[10px] text-zinc-400">
+            <div className="rounded bg-[var(--koda-bg)] border border-[var(--koda-border)] p-2.5 space-y-1.5">
+              <div className="flex items-center justify-between text-[10px] text-[var(--koda-text-muted)]">
                 <span>Value Distribution (first {Math.min(128, parsedVector.length)} dims)</span>
                 <span className="font-mono text-zinc-500">
                   [{vectorStats.min.toFixed(2)}, {vectorStats.max.toFixed(2)}]
                 </span>
               </div>
-              <svg viewBox="0 0 256 48" className="w-full h-12 bg-[#101114] rounded border border-[#22242c]">
+              <svg viewBox="0 0 256 48" className="w-full h-12 bg-[#101114] rounded border border-[var(--koda-border)]">
                 {(() => {
                   const sample = parsedVector.slice(0, 128);
                   const span = vectorStats.max - vectorStats.min || 1;
@@ -1024,22 +1024,22 @@ export const ValueViewerPanel: React.FC<ValueViewerPanelProps> = ({
                 </div>
                 <div>
                   <div className="text-[10px] text-zinc-500">L2 Distance</div>
-                  <div className="font-mono text-xs text-zinc-200">{clipboardCompare.l2Dist.toFixed(6)}</div>
+                  <div className="font-mono text-xs text-[var(--koda-text)]">{clipboardCompare.l2Dist.toFixed(6)}</div>
                 </div>
                 <div>
                   <div className="text-[10px] text-zinc-500">Inner Product</div>
-                  <div className="font-mono text-xs text-zinc-200">{clipboardCompare.innerProd.toFixed(6)}</div>
+                  <div className="font-mono text-xs text-[var(--koda-text)]">{clipboardCompare.innerProd.toFixed(6)}</div>
                 </div>
                 <div>
                   <div className="text-[10px] text-zinc-500">L1 Distance</div>
-                  <div className="font-mono text-xs text-zinc-200">{clipboardCompare.l1Dist.toFixed(6)}</div>
+                  <div className="font-mono text-xs text-[var(--koda-text)]">{clipboardCompare.l1Dist.toFixed(6)}</div>
                 </div>
               </div>
             )}
 
-            <div className="rounded bg-[#16171d] border border-[#272932] p-2.5">
+            <div className="rounded bg-[var(--koda-bg)] border border-[var(--koda-border)] p-2.5">
               <div className="text-[10px] text-zinc-500 mb-1">First 32 Values</div>
-              <div className="font-mono text-[11px] text-zinc-300 break-all leading-relaxed">
+              <div className="font-mono text-[11px] text-[var(--koda-text)] break-all leading-relaxed">
                 [{parsedVector.slice(0, 32).map((v) => Number(v.toFixed(5))).join(', ')}
                 {parsedVector.length > 32 ? `, … (+${parsedVector.length - 32} more)` : ''}]
               </div>
@@ -1057,35 +1057,35 @@ export const ValueViewerPanel: React.FC<ValueViewerPanelProps> = ({
               return (
                 <>
                   <div className="grid grid-cols-4 gap-2">
-                    <div className="rounded bg-[#16171d] border border-[#272932] p-2">
+                    <div className="rounded bg-[var(--koda-bg)] border border-[var(--koda-border)] p-2">
                       <div className="text-[10px] text-zinc-500">NNZ</div>
                       <div className="font-mono text-sm font-semibold text-violet-300">{parsedSparseVec.nnz}</div>
                     </div>
-                    <div className="rounded bg-[#16171d] border border-[#272932] p-2">
+                    <div className="rounded bg-[var(--koda-bg)] border border-[var(--koda-border)] p-2">
                       <div className="text-[10px] text-zinc-500">Total Dims</div>
-                      <div className="font-mono text-sm font-semibold text-zinc-200">{parsedSparseVec.dims}</div>
+                      <div className="font-mono text-sm font-semibold text-[var(--koda-text)]">{parsedSparseVec.dims}</div>
                     </div>
-                    <div className="rounded bg-[#16171d] border border-[#272932] p-2">
+                    <div className="rounded bg-[var(--koda-bg)] border border-[var(--koda-border)] p-2">
                       <div className="text-[10px] text-zinc-500">Density</div>
                       <div className="font-mono text-sm font-semibold text-cyan-300">{density.toFixed(2)}%</div>
                     </div>
-                    <div className="rounded bg-[#16171d] border border-[#272932] p-2">
+                    <div className="rounded bg-[var(--koda-bg)] border border-[var(--koda-border)] p-2">
                       <div className="text-[10px] text-zinc-500">L2 Norm</div>
                       <div className="font-mono text-sm font-semibold text-emerald-300">{l2.toFixed(4)}</div>
                     </div>
                   </div>
-                  <div className="rounded bg-[#16171d] border border-[#272932] p-2.5 space-y-1.5">
-                    <div className="text-[10px] text-zinc-400">Top {top20.length} Non-Zero Weights</div>
+                  <div className="rounded bg-[var(--koda-bg)] border border-[var(--koda-border)] p-2.5 space-y-1.5">
+                    <div className="text-[10px] text-[var(--koda-text-muted)]">Top {top20.length} Non-Zero Weights</div>
                     {top20.map((e) => (
                       <div key={e.index} className="flex items-center gap-2 font-mono text-[11px]">
-                        <span className="w-16 text-right text-zinc-400">#{e.index}</span>
+                        <span className="w-16 text-right text-[var(--koda-text-muted)]">#{e.index}</span>
                         <div className="flex-1 h-2 rounded bg-[#101114] overflow-hidden">
                           <div
                             className={`h-full ${e.value >= 0 ? 'bg-violet-500' : 'bg-rose-500'}`}
                             style={{ width: `${Math.min(100, (Math.abs(e.value) / maxAbs) * 100)}%` }}
                           />
                         </div>
-                        <span className="w-20 text-right text-zinc-200">{e.value.toFixed(4)}</span>
+                        <span className="w-20 text-right text-[var(--koda-text)]">{e.value.toFixed(4)}</span>
                       </div>
                     ))}
                   </div>
@@ -1107,7 +1107,7 @@ export const ValueViewerPanel: React.FC<ValueViewerPanelProps> = ({
                           })
                         )
                       }
-                      className="px-2.5 py-1.5 rounded bg-[#1e2028] hover:bg-[#272a35] border border-[#2d303c] text-zinc-200 text-[11px] cursor-pointer"
+                      className="px-2.5 py-1.5 rounded bg-[#1e2028] hover:bg-[#272a35] border border-[#2d303c] text-[var(--koda-text)] text-[11px] cursor-pointer"
                     >
                       Copy JSON {'{indices, values}'}
                     </button>
@@ -1128,25 +1128,25 @@ export const ValueViewerPanel: React.FC<ValueViewerPanelProps> = ({
               return (
                 <>
                   <div className="grid grid-cols-4 gap-2">
-                    <div className="rounded bg-[#16171d] border border-[#272932] p-2">
+                    <div className="rounded bg-[var(--koda-bg)] border border-[var(--koda-border)] p-2">
                       <div className="text-[10px] text-zinc-500">Bit Length</div>
                       <div className="font-mono text-sm font-semibold text-violet-300">{parsedBitVec.dims}</div>
                     </div>
-                    <div className="rounded bg-[#16171d] border border-[#272932] p-2">
+                    <div className="rounded bg-[var(--koda-bg)] border border-[var(--koda-border)] p-2">
                       <div className="text-[10px] text-zinc-500">Popcount (1s)</div>
                       <div className="font-mono text-sm font-semibold text-emerald-300">{parsedBitVec.ones}</div>
                     </div>
-                    <div className="rounded bg-[#16171d] border border-[#272932] p-2">
+                    <div className="rounded bg-[var(--koda-bg)] border border-[var(--koda-border)] p-2">
                       <div className="text-[10px] text-zinc-500">0s</div>
-                      <div className="font-mono text-sm font-semibold text-zinc-300">{parsedBitVec.zeros}</div>
+                      <div className="font-mono text-sm font-semibold text-[var(--koda-text)]">{parsedBitVec.zeros}</div>
                     </div>
-                    <div className="rounded bg-[#16171d] border border-[#272932] p-2">
+                    <div className="rounded bg-[var(--koda-bg)] border border-[var(--koda-border)] p-2">
                       <div className="text-[10px] text-zinc-500">Density</div>
                       <div className="font-mono text-sm font-semibold text-cyan-300">{(parsedBitVec.density * 100).toFixed(1)}%</div>
                     </div>
                   </div>
-                  <div className="rounded bg-[#16171d] border border-[#272932] p-2.5 space-y-1.5">
-                    <div className="text-[10px] text-zinc-400">Binary Strip (first {sample.length} bits)</div>
+                  <div className="rounded bg-[var(--koda-bg)] border border-[var(--koda-border)] p-2.5 space-y-1.5">
+                    <div className="text-[10px] text-[var(--koda-text-muted)]">Binary Strip (first {sample.length} bits)</div>
                     <div className="grid gap-0.5" style={{ gridTemplateColumns: 'repeat(32, minmax(0, 1fr))' }}>
                       {Array.from(sample).map((b, idx) => (
                         <div
@@ -1168,7 +1168,7 @@ export const ValueViewerPanel: React.FC<ValueViewerPanelProps> = ({
                     <button
                       type="button"
                       onClick={() => navigator.clipboard?.writeText('0x' + hexChunks.join(''))}
-                      className="px-2.5 py-1.5 rounded bg-[#1e2028] hover:bg-[#272a35] border border-[#2d303c] text-zinc-200 text-[11px] cursor-pointer"
+                      className="px-2.5 py-1.5 rounded bg-[#1e2028] hover:bg-[#272a35] border border-[#2d303c] text-[var(--koda-text)] text-[11px] cursor-pointer"
                     >
                       Copy Hex
                     </button>
@@ -1189,7 +1189,7 @@ export const ValueViewerPanel: React.FC<ValueViewerPanelProps> = ({
             <button
               type="button"
               onClick={() => setHtmlViewMode('source')}
-              className="absolute bottom-3 right-3 flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#181920]/90 backdrop-blur-md border border-[#2e313d] text-zinc-300 hover:text-white hover:bg-[#242630] text-xs font-sans shadow-lg transition-all cursor-pointer"
+              className="absolute bottom-3 right-3 flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[var(--koda-surface)]/90 backdrop-blur-md border border-[#2e313d] text-[var(--koda-text)] hover:text-white hover:bg-[#242630] text-xs font-sans shadow-lg transition-all cursor-pointer"
               title="Switch to HTML Source code to edit"
             >
               <Code2 className="h-3.5 w-3.5 text-amber-400" />
@@ -1234,9 +1234,9 @@ export const ValueViewerPanel: React.FC<ValueViewerPanelProps> = ({
       </div>
 
       {/* Footer Info Status Bar */}
-      <div className="flex h-7 items-center justify-between border-t border-[#22242c] px-3 bg-[#14151a] text-[10px] text-zinc-500 shrink-0 font-mono">
+      <div className="flex h-7 items-center justify-between border-t border-[var(--koda-border)] px-3 bg-[var(--koda-bg)] text-[10px] text-zinc-500 shrink-0 font-mono">
         <div className="flex items-center gap-2 truncate">
-          <span>Format: <span className="text-zinc-300 font-medium uppercase">{activeFormat}</span></span>
+          <span>Format: <span className="text-[var(--koda-text)] font-medium uppercase">{activeFormat}</span></span>
           {selectedFormat === 'auto' && <span className="text-zinc-500">(detected)</span>}
           {editorText !== null && (
             <>
@@ -1248,7 +1248,7 @@ export const ValueViewerPanel: React.FC<ValueViewerPanelProps> = ({
           )}
         </div>
 
-        <div className="flex items-center gap-2 shrink-0 text-zinc-400">
+        <div className="flex items-center gap-2 shrink-0 text-[var(--koda-text-muted)]">
           <span className="text-zinc-500">Live sync with grid</span>
           {rowIndex !== undefined && columnIndex !== undefined && (
             <>

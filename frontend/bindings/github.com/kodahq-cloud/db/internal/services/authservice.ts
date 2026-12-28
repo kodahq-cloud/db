@@ -60,6 +60,10 @@ export function GetCurrentUser(): $CancellablePromise<platform$0.User | null> {
     return $Call.ByID(4277508487);
 }
 
+export function GetGoogleWebClientID(): $CancellablePromise<string> {
+    return $Call.ByID(2529862284);
+}
+
 export function GetKeyStatus(): $CancellablePromise<string> {
     return $Call.ByID(3550977772);
 }
@@ -121,16 +125,16 @@ export function Login(email: string, password: string): $CancellablePromise<plat
     return $Call.ByID(2874740638, email, password);
 }
 
-export function LoginGuest(): $CancellablePromise<platform$0.AuthResponse | null> {
-    return $Call.ByID(3020336314);
-}
-
 export function Logout(): $CancellablePromise<void> {
     return $Call.ByID(3160720735);
 }
 
 export function OAuthLogin(provider: string): $CancellablePromise<platform$0.AuthResponse | null> {
     return $Call.ByID(1298132933, provider);
+}
+
+export function OAuthLoginWithIDToken(provider: string, idToken: string): $CancellablePromise<platform$0.AuthResponse | null> {
+    return $Call.ByID(3705331113, provider, idToken);
 }
 
 export function PollDeviceApproval(requestID: string): $CancellablePromise<platform$0.DeviceApprovalInfo | null> {
@@ -214,6 +218,27 @@ export function SetSyncPasswords(enabled: boolean): $CancellablePromise<void> {
 
 export function SetupEncryptionKeys(): $CancellablePromise<string> {
     return $Call.ByID(1593026823);
+}
+
+/**
+ * StartAutoSync uses the shared core/autosync worker:
+ *  1. Initial catch-up PullConfig on startup/login (Pro only — no guest tier)
+ *  2. 5-minute heartbeat safety net
+ *  3. Live EventService.StreamEvents subscription with targeted per-event handling
+ */
+export function StartAutoSync(): $CancellablePromise<void> {
+    return $Call.ByID(1973279899);
+}
+
+export function StartDeviceApproval(): $CancellablePromise<platform$0.DeviceApprovalInfo | null> {
+    return $Call.ByID(1058802810);
+}
+
+/**
+ * StopAutoSync stops the background auto-sync worker and any pending push debounce timer.
+ */
+export function StopAutoSync(): $CancellablePromise<void> {
+    return $Call.ByID(3013160569);
 }
 
 /**

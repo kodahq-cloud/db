@@ -377,8 +377,13 @@ export const ActivityMonitor: React.FC<ActivityMonitorProps> = ({ connection }) 
 
   useEffect(() => {
     if (!autoRefresh) return;
+    let inFlight = false;
     const timer = setInterval(() => {
-      loadProcesses();
+      if (document.hidden || inFlight) return;
+      inFlight = true;
+      Promise.resolve(loadProcesses()).finally(() => {
+        inFlight = false;
+      });
     }, 3000);
     return () => clearInterval(timer);
   }, [autoRefresh, loadProcesses]);
@@ -529,7 +534,7 @@ export const ActivityMonitor: React.FC<ActivityMonitorProps> = ({ connection }) 
 
   if (!connection) {
     return (
-      <div className="flex-1 flex items-center justify-center bg-[#191a20] text-zinc-500 text-sm">
+      <div className="flex-1 flex items-center justify-center bg-[var(--koda-surface)] text-zinc-500 text-sm">
         Connection not found.
       </div>
     );
@@ -537,9 +542,9 @@ export const ActivityMonitor: React.FC<ActivityMonitorProps> = ({ connection }) 
 
   if (connection.driver === 'sqlite') {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center bg-[#191a20] text-zinc-400 text-xs p-6 text-center">
+      <div className="flex-1 flex flex-col items-center justify-center bg-[var(--koda-surface)] text-[var(--koda-text-muted)] text-xs p-6 text-center">
         <Activity className="h-8 w-8 text-zinc-500 mb-2" />
-        <p className="font-semibold text-zinc-200">SQLite Activity Monitor</p>
+        <p className="font-semibold text-[var(--koda-text)]">SQLite Activity Monitor</p>
         <p className="text-zinc-500 mt-1">SQLite is an embedded file database and does not run a server process list.</p>
       </div>
     );
@@ -548,9 +553,9 @@ export const ActivityMonitor: React.FC<ActivityMonitorProps> = ({ connection }) 
   const connEnv = resolveConnectionEnv(connection);
 
   return (
-    <div className="flex-1 flex flex-col bg-[#191a20] text-zinc-200 min-h-0 select-none">
+    <div className="flex-1 flex flex-col bg-[var(--koda-surface)] text-[var(--koda-text)] min-h-0 select-none">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 border-b border-[#272932] bg-[#14151a]">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 border-b border-[var(--koda-border)] bg-[var(--koda-bg)]">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="p-1.5 rounded-lg bg-cyan-500/15 border border-cyan-500/30 text-cyan-400">
             <Activity className="h-4 w-4" />
@@ -559,7 +564,7 @@ export const ActivityMonitor: React.FC<ActivityMonitorProps> = ({ connection }) 
             <h2 className="text-xs font-semibold text-white truncate">
               {connection.name} — Activity Monitor
             </h2>
-            <span className="text-[10px] font-mono uppercase bg-[#22242c] text-zinc-400 px-1.5 py-0.5 rounded border border-[#2e313d]">
+            <span className="text-[10px] font-mono uppercase bg-[var(--koda-elevated)] text-[var(--koda-text-muted)] px-1.5 py-0.5 rounded border border-[#2e313d]">
               {connection.driver}
             </span>
             {connEnv !== 'local' && (
@@ -573,7 +578,7 @@ export const ActivityMonitor: React.FC<ActivityMonitorProps> = ({ connection }) 
                 {connEnv}
               </span>
             )}
-            <span className="text-[11px] text-zinc-400 font-mono">
+            <span className="text-[11px] text-[var(--koda-text-muted)] font-mono">
               • {processes.length} active
             </span>
           </div>
@@ -581,7 +586,7 @@ export const ActivityMonitor: React.FC<ActivityMonitorProps> = ({ connection }) 
 
         <div className="flex items-center gap-2">
           {(connection.driver === 'mysql' || connection.driver === 'mariadb') && (
-            <div className="flex items-center rounded bg-[#191a20] border border-[#272932] p-0.5 text-[11px]">
+            <div className="flex items-center rounded bg-[var(--koda-surface)] border border-[var(--koda-border)] p-0.5 text-[11px]">
               {(
                 [
                   { id: 'processes', label: 'Processes' },
@@ -598,7 +603,7 @@ export const ActivityMonitor: React.FC<ActivityMonitorProps> = ({ connection }) 
                   type="button"
                   onClick={() => setMysqlTab(t.id)}
                   className={`px-2 py-0.5 rounded transition-colors cursor-pointer ${
-                    mysqlTab === t.id ? 'bg-blue-600 text-white font-medium' : 'text-zinc-400 hover:text-zinc-200'
+                    mysqlTab === t.id ? 'bg-[var(--koda-accent)] text-white font-medium' : 'text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
                   }`}
                 >
                   {t.label}
@@ -607,7 +612,7 @@ export const ActivityMonitor: React.FC<ActivityMonitorProps> = ({ connection }) 
             </div>
           )}
           {connection.driver === 'postgres' && (
-            <div className="flex items-center rounded bg-[#191a20] border border-[#272932] p-0.5 text-[11px]">
+            <div className="flex items-center rounded bg-[var(--koda-surface)] border border-[var(--koda-border)] p-0.5 text-[11px]">
               {(
                 [
                   { id: 'sessions', label: 'Sessions' },
@@ -623,8 +628,8 @@ export const ActivityMonitor: React.FC<ActivityMonitorProps> = ({ connection }) 
                   onClick={() => setPgTab(t.id)}
                   className={`px-2 py-0.5 rounded transition-colors cursor-pointer ${
                     pgTab === t.id
-                      ? 'bg-blue-600 text-white font-medium'
-                      : 'text-zinc-400 hover:text-zinc-200'
+                      ? 'bg-[var(--koda-accent)] text-white font-medium'
+                      : 'text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
                   }`}
                 >
                   {t.label}
@@ -633,7 +638,7 @@ export const ActivityMonitor: React.FC<ActivityMonitorProps> = ({ connection }) 
             </div>
           )}
           {connection.driver === 'clickhouse' && (
-            <div className="flex items-center rounded bg-[#191a20] border border-[#272932] p-0.5 text-[11px]">
+            <div className="flex items-center rounded bg-[var(--koda-surface)] border border-[var(--koda-border)] p-0.5 text-[11px]">
               {(
                 [
                   { id: 'queries', label: 'Queries' },
@@ -648,8 +653,8 @@ export const ActivityMonitor: React.FC<ActivityMonitorProps> = ({ connection }) 
                   onClick={() => setChTab(t.id)}
                   className={`px-2 py-0.5 rounded transition-colors cursor-pointer ${
                     chTab === t.id
-                      ? 'bg-blue-600 text-white font-medium'
-                      : 'text-zinc-400 hover:text-zinc-200'
+                      ? 'bg-[var(--koda-accent)] text-white font-medium'
+                      : 'text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
                   }`}
                 >
                   {t.label}
@@ -663,8 +668,8 @@ export const ActivityMonitor: React.FC<ActivityMonitorProps> = ({ connection }) 
               onClick={() => setMssqlShowIdle((v) => !v)}
               className={`px-2.5 py-1 rounded text-xs border transition-colors cursor-pointer ${
                 mssqlShowIdle
-                  ? 'bg-blue-600/20 border-blue-500/40 text-blue-300'
-                  : 'bg-[#22242c] hover:bg-[#2c303c] border-[#272932] text-zinc-300'
+                  ? 'bg-[var(--koda-accent)]/20 border-[var(--koda-accent)]/40 text-[var(--koda-accent-hover)]'
+                  : 'bg-[var(--koda-elevated)] hover:bg-[#2c303c] border-[var(--koda-border)] text-[var(--koda-text)]'
               }`}
               title="Toggle idle user sessions (sessions with open transactions are always shown)"
             >
@@ -678,7 +683,7 @@ export const ActivityMonitor: React.FC<ActivityMonitorProps> = ({ connection }) 
               placeholder="Filter PID, user, query..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="bg-[#191a20] pl-8 pr-3 py-1 rounded text-xs text-zinc-200 placeholder-zinc-500 border border-[#272932] focus:border-blue-500 focus:outline-none w-52"
+              className="bg-[var(--koda-surface)] pl-8 pr-3 py-1 rounded text-xs text-[var(--koda-text)] placeholder-zinc-500 border border-[var(--koda-border)] focus:border-[var(--koda-accent)] focus:outline-none w-52"
             />
           </div>
 
@@ -688,7 +693,7 @@ export const ActivityMonitor: React.FC<ActivityMonitorProps> = ({ connection }) 
             className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-xs border transition-colors cursor-pointer ${
               autoRefresh
                 ? 'bg-emerald-600/20 border-emerald-500/40 text-emerald-300'
-                : 'bg-[#22242c] hover:bg-[#2c303c] border-[#272932] text-zinc-300'
+                : 'bg-[var(--koda-elevated)] hover:bg-[#2c303c] border-[var(--koda-border)] text-[var(--koda-text)]'
             }`}
             title="Toggle 3s Auto-Refresh"
           >
@@ -700,9 +705,9 @@ export const ActivityMonitor: React.FC<ActivityMonitorProps> = ({ connection }) 
             type="button"
             onClick={loadProcesses}
             disabled={isLoading}
-            className="flex items-center gap-1.5 px-2.5 py-1 rounded text-xs bg-[#22242c] hover:bg-[#2c303c] text-zinc-300 border border-[#272932] transition-colors cursor-pointer disabled:opacity-50"
+            className="flex items-center gap-1.5 px-2.5 py-1 rounded text-xs bg-[var(--koda-elevated)] hover:bg-[#2c303c] text-[var(--koda-text)] border border-[var(--koda-border)] transition-colors cursor-pointer disabled:opacity-50"
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin text-blue-400' : ''}`} />
+            <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin text-[var(--koda-accent)]' : ''}`} />
             <span>Refresh</span>
           </button>
         </div>
@@ -745,9 +750,9 @@ export const ActivityMonitor: React.FC<ActivityMonitorProps> = ({ connection }) 
             const hasTrxSection = fullReport.includes('TRANSACTIONS');
 
             return (
-              <div className="flex-1 flex flex-col min-h-0 rounded-lg border border-[#272932] bg-[#14151a] overflow-hidden shadow-sm">
-                <div className="flex items-center justify-between px-3 py-2 border-b border-[#272932] bg-[#191a20] shrink-0 gap-2 flex-wrap">
-                  <div className="flex items-center gap-2 text-xs text-zinc-300 font-medium">
+              <div className="flex-1 flex flex-col min-h-0 rounded-lg border border-[var(--koda-border)] bg-[var(--koda-bg)] overflow-hidden shadow-sm">
+                <div className="flex items-center justify-between px-3 py-2 border-b border-[var(--koda-border)] bg-[var(--koda-surface)] shrink-0 gap-2 flex-wrap">
+                  <div className="flex items-center gap-2 text-xs text-[var(--koda-text)] font-medium">
                     <span>InnoDB Engine Status</span>
                     {fullReport && (
                       <span className="text-[11px] text-zinc-500 font-mono">
@@ -769,7 +774,7 @@ export const ActivityMonitor: React.FC<ActivityMonitorProps> = ({ connection }) 
                       <button
                         type="button"
                         onClick={() => jumpToSection('TRANSACTIONS')}
-                        className="px-2 py-1 rounded bg-[#232631] hover:bg-[#2d3140] text-zinc-300 border border-[#343846] text-[11px] font-sans transition-colors cursor-pointer"
+                        className="px-2 py-1 rounded bg-[#232631] hover:bg-[#2d3140] text-[var(--koda-text)] border border-[var(--koda-border-strong)] text-[11px] font-sans transition-colors cursor-pointer"
                       >
                         Jump to Transactions
                       </button>
@@ -778,7 +783,7 @@ export const ActivityMonitor: React.FC<ActivityMonitorProps> = ({ connection }) 
                       type="button"
                       onClick={handleCopyInnodb}
                       disabled={!fullReport}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-blue-600/20 hover:bg-blue-600 text-blue-300 hover:text-white border border-blue-500/30 disabled:opacity-40 disabled:pointer-events-none text-[11px] font-sans transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[var(--koda-accent)]/20 hover:bg-[var(--koda-accent)] text-[var(--koda-accent-hover)] hover:text-white border border-[var(--koda-accent)]/30 disabled:opacity-40 disabled:pointer-events-none text-[11px] font-sans transition-colors cursor-pointer"
                     >
                       {copiedInnodb ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
                       <span>{copiedInnodb ? 'Copied!' : 'Copy Full Report'}</span>
@@ -788,7 +793,7 @@ export const ActivityMonitor: React.FC<ActivityMonitorProps> = ({ connection }) 
                 {fullReport ? (
                   <pre
                     ref={innodbPreRef}
-                    className="flex-1 min-h-0 p-4 whitespace-pre-wrap font-mono text-xs text-zinc-200 overflow-auto select-text leading-relaxed"
+                    className="flex-1 min-h-0 p-4 whitespace-pre-wrap font-mono text-xs text-[var(--koda-text)] overflow-auto select-text leading-relaxed"
                   >
                     {fullReport}
                   </pre>
@@ -801,10 +806,10 @@ export const ActivityMonitor: React.FC<ActivityMonitorProps> = ({ connection }) 
             );
           })()
         ) : (
-        <div className="rounded-lg border border-[#272932] bg-[#14151a] overflow-hidden shadow-sm">
+        <div className="rounded-lg border border-[var(--koda-border)] bg-[var(--koda-bg)] overflow-hidden shadow-sm">
           <table className="w-full text-left text-xs border-collapse font-mono">
             <thead>
-              <tr className="border-b border-[#272932] bg-[#191a20] text-zinc-400 font-sans font-medium">
+              <tr className="border-b border-[var(--koda-border)] bg-[var(--koda-surface)] text-[var(--koda-text-muted)] font-sans font-medium">
                 <th className="py-2 px-3">PID / ID</th>
                 <th className="py-2 px-3">User</th>
                 <th className="py-2 px-3">Database</th>
@@ -825,11 +830,11 @@ export const ActivityMonitor: React.FC<ActivityMonitorProps> = ({ connection }) 
                 filteredProcesses.map((p, i) => (
                   <tr key={`${p.id}-${i}`} className="hover:bg-[#1d1f27] transition-colors">
                     <td className="py-2 px-3 text-cyan-300 font-semibold whitespace-nowrap">{p.id}</td>
-                    <td className="py-2 px-3 text-zinc-200 whitespace-nowrap">{p.user || '-'}</td>
-                    <td className="py-2 px-3 text-zinc-300 whitespace-nowrap">{p.database || '-'}</td>
+                    <td className="py-2 px-3 text-[var(--koda-text)] whitespace-nowrap">{p.user || '-'}</td>
+                    <td className="py-2 px-3 text-[var(--koda-text)] whitespace-nowrap">{p.database || '-'}</td>
                     <td className="py-2 px-3 text-amber-300 whitespace-nowrap">{p.time}</td>
-                    <td className="py-2 px-3 text-zinc-400 whitespace-nowrap">{p.state || p.command || '-'}</td>
-                    <td className="py-2 px-3 text-zinc-300 max-w-md truncate select-text" title={p.info}>
+                    <td className="py-2 px-3 text-[var(--koda-text-muted)] whitespace-nowrap">{p.state || p.command || '-'}</td>
+                    <td className="py-2 px-3 text-[var(--koda-text)] max-w-md truncate select-text" title={p.info}>
                       {p.info || '-'}
                     </td>
                     <td className="py-2 px-3 text-right whitespace-nowrap">

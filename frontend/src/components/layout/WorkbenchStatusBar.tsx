@@ -23,9 +23,9 @@ export const WorkbenchStatusBar: React.FC<WorkbenchStatusBarProps> = ({
   onOpenHelp,
 }) => {
   return (
-    <footer className="flex h-6 items-center justify-between border-t border-[#272932] px-3 text-[11px] bg-[#121317] text-zinc-500 font-mono">
+    <footer className="flex h-6 items-center justify-between border-t border-[var(--koda-border)] px-3 text-[11px] bg-[var(--koda-surface-alt)] text-zinc-500 font-mono">
       <div className="flex items-center gap-3">
-        <span className="flex items-center gap-1 text-zinc-400">
+        <span className="flex items-center gap-1 text-[var(--koda-text-muted)]">
           <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
           {statusMessage}
         </span>
@@ -42,7 +42,7 @@ export const WorkbenchStatusBar: React.FC<WorkbenchStatusBarProps> = ({
                 <span>Tx: MANUAL (ACTIVE: {currentTx.count})</span>
               </span>
             ) : (
-              <span className="text-zinc-400">Tx: MANUAL (IDLE)</span>
+              <span className="text-[var(--koda-text-muted)]">Tx: MANUAL (IDLE)</span>
             )
           ) : (
             <span>Tx: AUTO</span>
@@ -61,10 +61,10 @@ export const WorkbenchStatusBar: React.FC<WorkbenchStatusBarProps> = ({
         <button
           type="button"
           onClick={() => onOpenHelp('quickstart')}
-          className="flex items-center gap-1 text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer"
+          className="flex items-center gap-1 text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] transition-colors cursor-pointer"
           title={`Open Help & User Guide (${isMac ? '⌘H' : 'Ctrl+H'})`}
         >
-          <HelpCircle className="h-3 w-3 text-blue-400" />
+          <HelpCircle className="h-3 w-3 text-[var(--koda-accent)]" />
           <span>Help ({isMac ? '⌘H' : 'Ctrl+H'})</span>
         </button>
         <span>Koda DB v{APP_VERSION}</span>

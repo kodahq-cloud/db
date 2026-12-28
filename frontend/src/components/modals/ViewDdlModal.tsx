@@ -205,7 +205,7 @@ export const ViewDdlModal: React.FC<ViewDdlModalProps> = ({
       ? 'bg-rose-950/75 border-rose-800/70'
       : env === 'dev'
       ? 'bg-emerald-950/75 border-emerald-800/70'
-      : 'bg-[#14151a] border-[#272932]';
+      : 'bg-[var(--koda-bg)] border-[var(--koda-border)]';
 
   const viewCaps = getDriverCapabilities(connection?.driver);
   const isQdrant = viewCaps.category === 'vector';
@@ -314,24 +314,24 @@ export const ViewDdlModal: React.FC<ViewDdlModalProps> = ({
       onClick={onClose}
     >
       <div
-        className={`w-full max-w-4xl max-h-[88vh] rounded-2xl border bg-[#191a20] shadow-2xl animate-in zoom-in-95 duration-150 flex flex-col overflow-hidden text-xs text-zinc-300 ${
+        className={`w-full max-w-4xl max-h-[88vh] rounded-2xl border bg-[var(--koda-surface)] shadow-2xl animate-in zoom-in-95 duration-150 flex flex-col overflow-hidden text-xs text-[var(--koda-text)] ${
           env === 'prod'
             ? 'border-rose-700/60'
             : env === 'dev'
             ? 'border-emerald-700/60'
-            : 'border-[#2b2e3a]'
+            : 'border-[var(--koda-border-strong)]'
         }`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
         <div className={`flex items-center justify-between border-b px-5 py-3.5 shrink-0 ${headerClass}`}>
           <div className="flex items-center gap-3 min-w-0">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-500/15 border border-blue-500/30 text-blue-400">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--koda-accent-hover)]/15 border border-[var(--koda-accent)]/30 text-[var(--koda-accent)]">
               <Eye className="h-4 w-4" />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <h3 className="font-semibold text-sm text-zinc-100 truncate">{title}</h3>
+                <h3 className="font-semibold text-sm text-[var(--koda-text)] truncate">{title}</h3>
                 {env !== 'local' && (
                   <span
                     className={`px-1.5 py-0.2 rounded text-[10px] font-bold uppercase font-mono border ${
@@ -344,14 +344,14 @@ export const ViewDdlModal: React.FC<ViewDdlModalProps> = ({
                   </span>
                 )}
               </div>
-              <p className="text-[11px] text-zinc-400 font-mono truncate">{subtitle}</p>
+              <p className="text-[11px] text-[var(--koda-text-muted)] font-mono truncate">{subtitle}</p>
             </div>
           </div>
 
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0"
+            className="p-1.5 rounded-lg text-[var(--koda-text-muted)] hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0"
             title="Close (Esc)"
           >
             <X className="h-4 w-4" />
@@ -361,8 +361,8 @@ export const ViewDdlModal: React.FC<ViewDdlModalProps> = ({
         {/* Body */}
         <div className="flex-1 min-h-0 p-4 flex flex-col gap-3 overflow-hidden">
           {isLoading ? (
-            <div className="flex flex-col items-center justify-center py-16 gap-3 text-zinc-400">
-              <RefreshCw className="h-6 w-6 animate-spin text-blue-400" />
+            <div className="flex flex-col items-center justify-center py-16 gap-3 text-[var(--koda-text-muted)]">
+              <RefreshCw className="h-6 w-6 animate-spin text-[var(--koda-accent)]" />
               <span className="text-xs">
                 {scope === 'table'
                   ? `Loading DDL for "${tableName}"...`
@@ -375,21 +375,21 @@ export const ViewDdlModal: React.FC<ViewDdlModalProps> = ({
                 <AlertCircle className="h-5 w-5" />
                 <span className="font-medium text-sm">Failed to Load DDL</span>
               </div>
-              <p className="text-xs text-zinc-400 max-w-md font-mono">{error}</p>
+              <p className="text-xs text-[var(--koda-text-muted)] max-w-md font-mono">{error}</p>
               <button
                 type="button"
                 onClick={loadDdl}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#22242c] hover:bg-[#2c2f3b] border border-[#323544] text-zinc-200 text-xs cursor-pointer transition-colors"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--koda-elevated)] hover:bg-[#2c2f3b] border border-[#323544] text-[var(--koda-text)] text-xs cursor-pointer transition-colors"
               >
                 <RefreshCw className="h-3.5 w-3.5" />
                 <span>Retry</span>
               </button>
             </div>
           ) : (
-            <div className="flex-1 min-h-0 flex flex-col rounded-xl border border-[#272932] bg-[#121317] overflow-hidden">
-              <div className="flex items-center justify-between px-3 py-1.5 border-b border-[#232530] bg-[#16171d] text-[11px] text-zinc-400 shrink-0">
+            <div className="flex-1 min-h-0 flex flex-col rounded-xl border border-[var(--koda-border)] bg-[var(--koda-surface-alt)] overflow-hidden">
+              <div className="flex items-center justify-between px-3 py-1.5 border-b border-[#232530] bg-[var(--koda-bg)] text-[11px] text-[var(--koda-text-muted)] shrink-0">
                 <div className="flex items-center gap-1.5 font-mono">
-                  <FileCode className="h-3.5 w-3.5 text-blue-400" />
+                  <FileCode className="h-3.5 w-3.5 text-[var(--koda-accent)]" />
                   <span>{defaultFileName}</span>
                 </div>
                 <span className="font-mono text-zinc-500">{lineCount} lines</span>
@@ -402,13 +402,13 @@ export const ViewDdlModal: React.FC<ViewDdlModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between gap-2 border-t border-[#272932] px-5 py-3 bg-[#14151a] shrink-0">
+        <div className="flex items-center justify-between gap-2 border-t border-[var(--koda-border)] px-5 py-3 bg-[var(--koda-bg)] shrink-0">
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={loadDdl}
               disabled={isLoading}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#272932] bg-[#1c1d24] hover:bg-[#252730] text-zinc-300 hover:text-white transition-colors cursor-pointer disabled:opacity-50"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--koda-border)] bg-[var(--koda-surface)] hover:bg-[var(--koda-elevated)] text-[var(--koda-text)] hover:text-white transition-colors cursor-pointer disabled:opacity-50"
               title="Refresh DDL"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin' : ''}`} />
@@ -421,7 +421,7 @@ export const ViewDdlModal: React.FC<ViewDdlModalProps> = ({
               type="button"
               onClick={handleCopy}
               disabled={isLoading || !ddl}
-              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-[#2d303f] bg-[#20222a] hover:bg-[#2b2d38] text-zinc-200 hover:text-white font-medium transition-colors cursor-pointer disabled:opacity-40"
+              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-[#2d303f] bg-[#20222a] hover:bg-[#2b2d38] text-[var(--koda-text)] hover:text-white font-medium transition-colors cursor-pointer disabled:opacity-40"
             >
               {copied ? (
                 <>
@@ -440,7 +440,7 @@ export const ViewDdlModal: React.FC<ViewDdlModalProps> = ({
               type="button"
               onClick={handleDownload}
               disabled={isLoading || !ddl || isSaving}
-              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-medium shadow-sm transition-colors cursor-pointer disabled:opacity-40"
+              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)] text-white font-medium shadow-sm transition-colors cursor-pointer disabled:opacity-40"
             >
               <Download className="h-3.5 w-3.5" />
               <span>{isSaving ? 'Saving...' : 'Download .sql'}</span>
@@ -449,7 +449,7 @@ export const ViewDdlModal: React.FC<ViewDdlModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="px-3.5 py-1.5 rounded-lg border border-[#272932] hover:bg-[#22242c] text-zinc-300 transition-colors cursor-pointer"
+              className="px-3.5 py-1.5 rounded-lg border border-[var(--koda-border)] hover:bg-[var(--koda-elevated)] text-[var(--koda-text)] transition-colors cursor-pointer"
             >
               Close
             </button>

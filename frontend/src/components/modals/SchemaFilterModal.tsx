@@ -269,17 +269,17 @@ export const SchemaFilterModal: React.FC<SchemaFilterModalProps> = ({
       <div
         ref={containerRef}
         style={popoverStyle}
-        className="bg-[#1b1c23] border border-[#2e313d] rounded-lg shadow-2xl flex flex-col text-xs text-zinc-200 select-none overflow-hidden animate-in fade-in zoom-in-95 duration-100"
+        className="bg-[#1b1c23] border border-[#2e313d] rounded-lg shadow-2xl flex flex-col text-xs text-[var(--koda-text)] select-none overflow-hidden animate-in fade-in zoom-in-95 duration-100"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Header */}
-        <div className="flex items-center justify-between px-3 py-2 border-b border-[#282a36] bg-[#16171d]">
+        <div className="flex items-center justify-between px-3 py-2 border-b border-[var(--koda-border)] bg-[var(--koda-bg)]">
           <div className="flex items-center gap-1.5 min-w-0">
-            <Database className="h-3.5 w-3.5 text-blue-400 shrink-0" />
-            <span className="font-semibold text-[11px] truncate text-zinc-200">
+            <Database className="h-3.5 w-3.5 text-[var(--koda-accent)] shrink-0" />
+            <span className="font-semibold text-[11px] truncate text-[var(--koda-text)]">
               {connection.name}
             </span>
-            <span className="text-[10px] font-mono text-zinc-400 bg-[#22242c] px-1.5 py-0.2 rounded border border-[#2e313d] shrink-0">
+            <span className="text-[10px] font-mono text-[var(--koda-text-muted)] bg-[var(--koda-elevated)] px-1.5 py-0.2 rounded border border-[#2e313d] shrink-0">
               {selectedDatabases.length} of {allDatabases.length}
             </span>
           </div>
@@ -288,7 +288,7 @@ export const SchemaFilterModal: React.FC<SchemaFilterModalProps> = ({
             <button
               type="button"
               onClick={handleRefresh}
-              className="p-1 rounded text-zinc-400 hover:text-white hover:bg-[#282a36] transition-colors"
+              className="p-1 rounded text-[var(--koda-text-muted)] hover:text-white hover:bg-[var(--koda-elevated)] transition-colors"
               title="Refresh databases from server"
             >
               <RefreshCw
@@ -298,7 +298,7 @@ export const SchemaFilterModal: React.FC<SchemaFilterModalProps> = ({
             <button
               type="button"
               onClick={handleApply}
-              className="p-1 rounded text-zinc-400 hover:text-white hover:bg-[#282a36] transition-colors"
+              className="p-1 rounded text-[var(--koda-text-muted)] hover:text-white hover:bg-[var(--koda-elevated)] transition-colors"
               title="Apply & Close"
             >
               <X className="h-3.5 w-3.5" />
@@ -315,14 +315,14 @@ export const SchemaFilterModal: React.FC<SchemaFilterModalProps> = ({
               placeholder={getDriverCapabilities(connection.driver).hasSeparateSchemas ? 'Search databases...' : 'Search schemas...'}
               value={filterText}
               onChange={(e) => setFilterText(e.target.value)}
-              className="w-full bg-[#131419] pl-7 pr-2 py-1 rounded text-[11px] text-zinc-200 placeholder-zinc-500 border border-[#2b2d38] focus:border-blue-500 focus:outline-none"
+              className="w-full bg-[#131419] pl-7 pr-2 py-1 rounded text-[11px] text-[var(--koda-text)] placeholder-zinc-500 border border-[#2b2d38] focus:border-[var(--koda-accent)] focus:outline-none"
               autoFocus
             />
           </div>
         </div>
 
         {/* Top Preset Checkboxes: All schemas & Default schema */}
-        <div className="px-2.5 py-1 space-y-0.5 border-b border-[#282a36]">
+        <div className="px-2.5 py-1 space-y-0.5 border-b border-[var(--koda-border)]">
           {/* All schemas row */}
           <div
             onClick={handleToggleAll}
@@ -332,9 +332,9 @@ export const SchemaFilterModal: React.FC<SchemaFilterModalProps> = ({
               <div
                 className={`w-3.5 h-3.5 rounded flex items-center justify-center transition-colors shrink-0 ${
                   isAllSelected
-                    ? 'bg-blue-600 text-white'
+                    ? 'bg-[var(--koda-accent)] text-white'
                     : isPartiallySelected
-                    ? 'bg-blue-600/80 text-white'
+                    ? 'bg-[var(--koda-accent)]/80 text-white'
                     : 'border border-zinc-600 bg-[#131419] group-hover:border-zinc-400'
                 }`}
               >
@@ -344,7 +344,7 @@ export const SchemaFilterModal: React.FC<SchemaFilterModalProps> = ({
                   <Minus className="h-2.5 w-2.5 stroke-[3]" />
                 ) : null}
               </div>
-              <span className="text-[11px] font-medium text-zinc-200 truncate">
+              <span className="text-[11px] font-medium text-[var(--koda-text)] truncate">
                 {getDriverCapabilities(connection.driver).hasSeparateSchemas ? 'All databases' : 'All schemas'}
               </span>
             </div>
@@ -355,7 +355,7 @@ export const SchemaFilterModal: React.FC<SchemaFilterModalProps> = ({
                 e.stopPropagation();
                 setShowPatternInput(!showPatternInput);
               }}
-              className="text-[10px] text-blue-400 hover:text-blue-300 hover:underline cursor-pointer"
+              className="text-[10px] text-[var(--koda-accent)] hover:text-[var(--koda-accent-hover)] hover:underline cursor-pointer"
             >
               add pattern
             </button>
@@ -378,12 +378,12 @@ export const SchemaFilterModal: React.FC<SchemaFilterModalProps> = ({
                     handleApplyPattern();
                   }
                 }}
-                className="flex-1 bg-transparent text-[11px] text-zinc-200 outline-none placeholder-zinc-500"
+                className="flex-1 bg-transparent text-[11px] text-[var(--koda-text)] outline-none placeholder-zinc-500"
               />
               <button
                 type="button"
                 onClick={handleApplyPattern}
-                className="px-2 py-0.5 bg-blue-600 hover:bg-blue-500 text-white rounded text-[10px] font-medium cursor-pointer"
+                className="px-2 py-0.5 bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)] text-white rounded text-[10px] font-medium cursor-pointer"
               >
                 Add
               </button>
@@ -400,13 +400,13 @@ export const SchemaFilterModal: React.FC<SchemaFilterModalProps> = ({
                 <div
                   className={`w-3.5 h-3.5 rounded flex items-center justify-center transition-colors shrink-0 ${
                     isDefaultSelected
-                      ? 'bg-blue-600 text-white'
+                      ? 'bg-[var(--koda-accent)] text-white'
                       : 'border border-zinc-600 bg-[#131419] group-hover:border-zinc-400'
                   }`}
                 >
                   {isDefaultSelected && <Check className="h-2.5 w-2.5 stroke-[3]" />}
                 </div>
-                <span className="text-[11px] text-zinc-200 truncate">
+                <span className="text-[11px] text-[var(--koda-text)] truncate">
                   {getDriverCapabilities(connection.driver).hasSeparateSchemas ? 'Default database' : 'Default schema'}
                 </span>
               </div>
@@ -420,8 +420,8 @@ export const SchemaFilterModal: React.FC<SchemaFilterModalProps> = ({
         {/* Database Checklist (Scrollable) */}
         <div className="flex-1 max-h-60 overflow-y-auto px-2 py-1 space-y-0.5">
           {isLoading ? (
-            <div className="py-8 flex flex-col items-center justify-center gap-2 text-zinc-400">
-              <RefreshCw className="h-5 w-5 animate-spin text-blue-400" />
+            <div className="py-8 flex flex-col items-center justify-center gap-2 text-[var(--koda-text-muted)]">
+              <RefreshCw className="h-5 w-5 animate-spin text-[var(--koda-accent)]" />
               <span className="text-[11px]">
                 {getDriverCapabilities(connection.driver).hasSeparateSchemas ? 'Connecting and loading databases...' : 'Connecting and loading schemas...'}
               </span>
@@ -443,15 +443,15 @@ export const SchemaFilterModal: React.FC<SchemaFilterModalProps> = ({
                   onClick={() => toggleDatabase(db)}
                   className={`group flex items-center justify-between px-2 py-1 rounded cursor-pointer transition-colors ${
                     isChecked
-                      ? 'bg-[#21232e] text-zinc-100 hover:bg-[#282a38]'
-                      : 'hover:bg-[#252733] text-zinc-300'
+                      ? 'bg-[#21232e] text-[var(--koda-text)] hover:bg-[#282a38]'
+                      : 'hover:bg-[#252733] text-[var(--koda-text)]'
                   }`}
                 >
                   <div className="flex items-center gap-2 min-w-0 flex-1">
                     <div
                       className={`w-3.5 h-3.5 rounded flex items-center justify-center transition-colors shrink-0 ${
                         isChecked
-                          ? 'bg-blue-600 text-white'
+                          ? 'bg-[var(--koda-accent)] text-white'
                           : 'border border-zinc-600 bg-[#131419] group-hover:border-zinc-400'
                       }`}
                     >
@@ -474,7 +474,7 @@ export const SchemaFilterModal: React.FC<SchemaFilterModalProps> = ({
         </div>
 
         {/* Footer: DataGrip style hint & Action Buttons */}
-        <div className="border-t border-[#282a36] bg-[#16171d] px-3 py-1.5 flex flex-col gap-1.5">
+        <div className="border-t border-[var(--koda-border)] bg-[var(--koda-bg)] px-3 py-1.5 flex flex-col gap-1.5">
           <div className="text-[10px] text-zinc-500 tracking-tight">
             Press Enter or click outside the list to apply
           </div>
@@ -484,7 +484,7 @@ export const SchemaFilterModal: React.FC<SchemaFilterModalProps> = ({
               <button
                 type="button"
                 onClick={() => setSelectedDatabases([...allDatabases])}
-                className="text-[10px] text-blue-400 hover:text-blue-300 hover:underline cursor-pointer"
+                className="text-[10px] text-[var(--koda-accent)] hover:text-[var(--koda-accent-hover)] hover:underline cursor-pointer"
               >
                 Select all
               </button>
@@ -492,7 +492,7 @@ export const SchemaFilterModal: React.FC<SchemaFilterModalProps> = ({
               <button
                 type="button"
                 onClick={() => setSelectedDatabases([])}
-                className="text-[10px] text-zinc-400 hover:text-zinc-300 hover:underline cursor-pointer"
+                className="text-[10px] text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] hover:underline cursor-pointer"
               >
                 Clear
               </button>
@@ -502,14 +502,14 @@ export const SchemaFilterModal: React.FC<SchemaFilterModalProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="px-2 py-0.5 rounded text-[11px] text-zinc-400 hover:text-white hover:bg-[#252733] cursor-pointer"
+                className="px-2 py-0.5 rounded text-[11px] text-[var(--koda-text-muted)] hover:text-white hover:bg-[#252733] cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={handleApply}
-                className="px-2.5 py-0.5 rounded bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-medium shadow cursor-pointer transition-colors"
+                className="px-2.5 py-0.5 rounded bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)] text-white text-[11px] font-medium shadow cursor-pointer transition-colors"
               >
                 Apply
               </button>

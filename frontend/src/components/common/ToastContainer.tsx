@@ -46,8 +46,8 @@ const ToastItem: React.FC<{
       case 'info':
       default:
         return {
-          border: 'border-blue-500/40',
-          iconBg: 'bg-blue-500/15 text-blue-400 border-blue-500/30',
+          border: 'border-[var(--koda-accent)]/40',
+          iconBg: 'bg-[var(--koda-accent-hover)]/15 text-[var(--koda-accent)] border-[var(--koda-accent)]/30',
           icon: <Info className="h-4 w-4 stroke-[2.2]" />,
           glow: 'shadow-[0_4px_20px_rgba(59,130,246,0.15)]',
         };
@@ -67,11 +67,11 @@ const ToastItem: React.FC<{
 
       <div className="flex-1 min-w-0 pt-0.5">
         {toast.title && (
-          <h4 className="text-xs font-semibold text-zinc-100 tracking-tight mb-0.5 truncate">
+          <h4 className="text-xs font-semibold text-[var(--koda-text)] tracking-tight mb-0.5 truncate">
             {toast.title}
           </h4>
         )}
-        <p className="text-xs text-zinc-300 leading-snug break-words">
+        <p className="text-xs text-[var(--koda-text)] leading-snug break-words">
           {toast.message}
         </p>
       </div>
@@ -79,7 +79,7 @@ const ToastItem: React.FC<{
       <button
         type="button"
         onClick={() => onDismiss(toast.id)}
-        className="shrink-0 p-1 rounded-md text-zinc-500 hover:text-zinc-200 hover:bg-[#20222a] transition-colors cursor-pointer"
+        className="shrink-0 p-1 rounded-md text-zinc-500 hover:text-[var(--koda-text)] hover:bg-[#20222a] transition-colors cursor-pointer"
         title="Dismiss"
       >
         <X className="h-3.5 w-3.5" />

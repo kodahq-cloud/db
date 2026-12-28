@@ -300,9 +300,9 @@ export const SqliteInfoModal: React.FC<SqliteInfoModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-      <div className="w-full max-w-3xl max-h-[88vh] flex flex-col rounded-xl bg-[#181a20] border border-[#2b2d36] shadow-2xl overflow-hidden text-zinc-200">
+      <div className="w-full max-w-3xl max-h-[88vh] flex flex-col rounded-xl bg-[#181a20] border border-[#2b2d36] shadow-2xl overflow-hidden text-[var(--koda-text)]">
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#272932] bg-[#1e2028]">
+        <div className="flex items-center justify-between px-5 py-3.5 border-b border-[var(--koda-border)] bg-[#1e2028]">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="p-1.5 rounded-lg bg-cyan-500/15 border border-cyan-500/30 text-cyan-400">
               <Database className="w-4 h-4" />
@@ -312,7 +312,7 @@ export const SqliteInfoModal: React.FC<SqliteInfoModalProps> = ({
                 <h2 className="text-sm font-semibold text-white truncate">
                   SQLite Info &amp; PRAGMAs
                 </h2>
-                <span className="px-1.5 py-0.5 text-[10px] font-mono rounded bg-[#272932] text-zinc-300 border border-[#353844]">
+                <span className="px-1.5 py-0.5 text-[10px] font-mono rounded bg-[var(--koda-elevated)] text-[var(--koda-text)] border border-[#353844]">
                   {targetDb}
                 </span>
                 {isReadOnly && (
@@ -322,7 +322,7 @@ export const SqliteInfoModal: React.FC<SqliteInfoModalProps> = ({
                   </span>
                 )}
               </div>
-              <p className="text-[11px] text-zinc-400 truncate">{connectionName}</p>
+              <p className="text-[11px] text-[var(--koda-text-muted)] truncate">{connectionName}</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -330,7 +330,7 @@ export const SqliteInfoModal: React.FC<SqliteInfoModalProps> = ({
               type="button"
               onClick={loadAll}
               disabled={loading}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#252730] hover:bg-[#2f323d] text-zinc-200 border border-[#343744] disabled:opacity-50 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[var(--koda-elevated)] hover:bg-[#2f323d] text-[var(--koda-text)] border border-[#343744] disabled:opacity-50 transition-colors cursor-pointer"
               title="Refresh PRAGMAs"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
@@ -339,7 +339,7 @@ export const SqliteInfoModal: React.FC<SqliteInfoModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-[#272932] transition-colors cursor-pointer"
+              className="p-1.5 rounded-lg text-[var(--koda-text-muted)] hover:text-white hover:bg-[var(--koda-elevated)] transition-colors cursor-pointer"
               aria-label="Close modal"
             >
               <X className="w-4 h-4" />
@@ -368,33 +368,33 @@ export const SqliteInfoModal: React.FC<SqliteInfoModalProps> = ({
 
           {/* Storage & File Overview */}
           <section className="space-y-2.5">
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-zinc-400">
+            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--koda-text-muted)]">
               <HardDrive className="w-3.5 h-3.5 text-cyan-400" />
               <span>Database Overview</span>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
               <div className="p-3 rounded-lg bg-[#1e2028] border border-[#2b2d36]">
-                <div className="text-[11px] text-zinc-400">SQLite Version</div>
+                <div className="text-[11px] text-[var(--koda-text-muted)]">SQLite Version</div>
                 <div className="mt-1 text-sm font-mono font-semibold text-white">
                   {info.sqliteVersion || (loading ? '...' : 'N/A')}
                 </div>
               </div>
               <div className="p-3 rounded-lg bg-[#1e2028] border border-[#2b2d36]">
-                <div className="text-[11px] text-zinc-400">Estimated Size</div>
+                <div className="text-[11px] text-[var(--koda-text-muted)]">Estimated Size</div>
                 <div className="mt-1 text-sm font-mono font-semibold text-cyan-300">
                   {formatBytes(totalBytes)}
                 </div>
               </div>
               <div className="p-3 rounded-lg bg-[#1e2028] border border-[#2b2d36]">
-                <div className="text-[11px] text-zinc-400">Page Size / Count</div>
+                <div className="text-[11px] text-[var(--koda-text-muted)]">Page Size / Count</div>
                 <div className="mt-1 text-sm font-mono font-semibold text-white">
                   {info.pageSize != null ? `${info.pageSize} B` : 'N/A'} /{' '}
                   {info.pageCount != null ? info.pageCount.toLocaleString() : 'N/A'}
                 </div>
               </div>
               <div className="p-3 rounded-lg bg-[#1e2028] border border-[#2b2d36]">
-                <div className="text-[11px] text-zinc-400">Freelist Pages</div>
+                <div className="text-[11px] text-[var(--koda-text-muted)]">Freelist Pages</div>
                 <div className="mt-1 text-sm font-mono font-semibold text-amber-300">
                   {info.freelistCount != null
                     ? `${info.freelistCount.toLocaleString()} (${formatBytes(freeBytes)})`
@@ -405,17 +405,17 @@ export const SqliteInfoModal: React.FC<SqliteInfoModalProps> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
               <div className="sm:col-span-2 p-2.5 rounded-lg bg-[#1e2028] border border-[#2b2d36] flex items-center justify-between gap-2">
-                <span className="text-zinc-400 shrink-0">File Path</span>
+                <span className="text-[var(--koda-text-muted)] shrink-0">File Path</span>
                 <span
-                  className="font-mono text-zinc-200 truncate text-right"
+                  className="font-mono text-[var(--koda-text)] truncate text-right"
                   title={info.filePath || 'N/A'}
                 >
                   {info.filePath || (loading ? '...' : 'N/A')}
                 </span>
               </div>
               <div className="p-2.5 rounded-lg bg-[#1e2028] border border-[#2b2d36] flex items-center justify-between gap-2">
-                <span className="text-zinc-400">Encoding</span>
-                <span className="font-mono text-zinc-200">
+                <span className="text-[var(--koda-text-muted)]">Encoding</span>
+                <span className="font-mono text-[var(--koda-text)]">
                   {info.encoding || (loading ? '...' : 'N/A')}
                 </span>
               </div>
@@ -425,7 +425,7 @@ export const SqliteInfoModal: React.FC<SqliteInfoModalProps> = ({
           {/* PRAGMA Editor */}
           <section className="space-y-2.5">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-zinc-400">
+              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--koda-text-muted)]">
                 <Sliders className="w-3.5 h-3.5 text-emerald-400" />
                 <span>PRAGMA Inspector &amp; Editor</span>
               </div>
@@ -434,7 +434,7 @@ export const SqliteInfoModal: React.FC<SqliteInfoModalProps> = ({
                   type="button"
                   onClick={handleRunVacuum}
                   disabled={applyingKey !== null}
-                  className="px-2.5 py-1 rounded-md text-[11px] font-medium bg-[#252730] hover:bg-[#2f323d] text-amber-300 border border-[#343744] disabled:opacity-50 transition-colors cursor-pointer"
+                  className="px-2.5 py-1 rounded-md text-[11px] font-medium bg-[var(--koda-elevated)] hover:bg-[#2f323d] text-amber-300 border border-[#343744] disabled:opacity-50 transition-colors cursor-pointer"
                 >
                   {applyingKey === 'vacuum' ? 'Running VACUUM...' : 'Run VACUUM'}
                 </button>
@@ -582,11 +582,11 @@ export const SqliteInfoModal: React.FC<SqliteInfoModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-end px-5 py-3 border-t border-[#272932] bg-[#1e2028]">
+        <div className="flex items-center justify-end px-5 py-3 border-t border-[var(--koda-border)] bg-[#1e2028]">
           <button
             type="button"
             onClick={onClose}
-            className="px-3.5 py-1.5 rounded-lg text-xs font-medium bg-[#252730] hover:bg-[#2f323d] text-zinc-200 border border-[#343744] transition-colors cursor-pointer"
+            className="px-3.5 py-1.5 rounded-lg text-xs font-medium bg-[var(--koda-elevated)] hover:bg-[#2f323d] text-[var(--koda-text)] border border-[#343744] transition-colors cursor-pointer"
           >
             Close
           </button>
@@ -626,19 +626,19 @@ const PragmaSelectRow: React.FC<PragmaSelectRowProps> = ({
         <div className="flex items-center gap-2">
           <span className="font-mono text-xs font-semibold text-white">{name}</span>
           {originalValue && (
-            <span className="text-[10px] font-mono text-zinc-400">
+            <span className="text-[10px] font-mono text-[var(--koda-text-muted)]">
               current: {originalValue}
             </span>
           )}
         </div>
-        <p className="text-[11px] text-zinc-400 mt-0.5">{description}</p>
+        <p className="text-[11px] text-[var(--koda-text-muted)] mt-0.5">{description}</p>
       </div>
       <div className="flex items-center gap-2 shrink-0">
         <select
           value={value}
           onChange={(e) => onChange(e.target.value)}
           disabled={disabled || applying}
-          className="h-7 px-2 rounded bg-[#14161b] border border-[#343744] text-xs font-mono text-zinc-100 focus:border-cyan-500 focus:outline-none disabled:opacity-50"
+          className="h-7 px-2 rounded bg-[#14161b] border border-[#343744] text-xs font-mono text-[var(--koda-text)] focus:border-cyan-500 focus:outline-none disabled:opacity-50"
         >
           {value && !options.some((o) => o.value === value) && (
             <option value={value}>{value}</option>
@@ -653,7 +653,7 @@ const PragmaSelectRow: React.FC<PragmaSelectRowProps> = ({
           type="button"
           onClick={onApply}
           disabled={disabled || applying || !isDirty}
-          className="inline-flex items-center gap-1 h-7 px-2.5 rounded text-xs font-medium bg-cyan-600 hover:bg-cyan-500 text-white disabled:bg-[#252730] disabled:text-zinc-500 transition-colors cursor-pointer disabled:cursor-not-allowed"
+          className="inline-flex items-center gap-1 h-7 px-2.5 rounded text-xs font-medium bg-cyan-600 hover:bg-cyan-500 text-white disabled:bg-[var(--koda-elevated)] disabled:text-zinc-500 transition-colors cursor-pointer disabled:cursor-not-allowed"
         >
           {applying ? <Loader2 className="w-3 h-3 animate-spin" /> : <Check className="w-3 h-3" />}
           <span>Apply</span>
@@ -691,12 +691,12 @@ const PragmaInputRow: React.FC<PragmaInputRowProps> = ({
         <div className="flex items-center gap-2">
           <span className="font-mono text-xs font-semibold text-white">{name}</span>
           {originalValue !== '' && (
-            <span className="text-[10px] font-mono text-zinc-400">
+            <span className="text-[10px] font-mono text-[var(--koda-text-muted)]">
               current: {originalValue}
             </span>
           )}
         </div>
-        <p className="text-[11px] text-zinc-400 mt-0.5">{description}</p>
+        <p className="text-[11px] text-[var(--koda-text-muted)] mt-0.5">{description}</p>
       </div>
       <div className="flex items-center gap-2 shrink-0">
         <input
@@ -704,13 +704,13 @@ const PragmaInputRow: React.FC<PragmaInputRowProps> = ({
           value={value}
           onChange={(e) => onChange(e.target.value)}
           disabled={disabled || applying}
-          className="w-28 h-7 px-2 rounded bg-[#14161b] border border-[#343744] text-xs font-mono text-zinc-100 focus:border-cyan-500 focus:outline-none disabled:opacity-50"
+          className="w-28 h-7 px-2 rounded bg-[#14161b] border border-[#343744] text-xs font-mono text-[var(--koda-text)] focus:border-cyan-500 focus:outline-none disabled:opacity-50"
         />
         <button
           type="button"
           onClick={onApply}
           disabled={disabled || applying || !isDirty}
-          className="inline-flex items-center gap-1 h-7 px-2.5 rounded text-xs font-medium bg-cyan-600 hover:bg-cyan-500 text-white disabled:bg-[#252730] disabled:text-zinc-500 transition-colors cursor-pointer disabled:cursor-not-allowed"
+          className="inline-flex items-center gap-1 h-7 px-2.5 rounded text-xs font-medium bg-cyan-600 hover:bg-cyan-500 text-white disabled:bg-[var(--koda-elevated)] disabled:text-zinc-500 transition-colors cursor-pointer disabled:cursor-not-allowed"
         >
           {applying ? <Loader2 className="w-3 h-3 animate-spin" /> : <Check className="w-3 h-3" />}
           <span>Apply</span>

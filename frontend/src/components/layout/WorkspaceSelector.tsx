@@ -96,25 +96,25 @@ export const WorkspaceSelector: React.FC = () => {
       <button
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
-        className={`flex items-center gap-1.5 rounded-md px-2 py-1 text-xs text-zinc-200 hover:bg-white/[0.06] hover:text-white cursor-pointer transition-colors group max-w-[220px] ${
+        className={`flex items-center gap-1.5 rounded-md px-2 py-1 text-xs text-[var(--koda-text)] hover:bg-white/[0.06] hover:text-white cursor-pointer transition-colors group max-w-[220px] ${
           isOpen ? 'bg-white/[0.08] text-white' : ''
         }`}
         title="Active Workspace — Click to switch or create new"
       >
-        <Briefcase className="h-3.5 w-3.5 text-zinc-400 group-hover:text-blue-400 transition-colors shrink-0" />
-        <span className="truncate font-medium text-xs text-zinc-200 group-hover:text-white">
+        <Briefcase className="h-3.5 w-3.5 text-[var(--koda-text-muted)] group-hover:text-[var(--koda-accent)] transition-colors shrink-0" />
+        <span className="truncate font-medium text-xs text-[var(--koda-text)] group-hover:text-white">
           {displayName}
         </span>
         <ChevronDown
-          className={`h-3 w-3 text-zinc-400 group-hover:text-zinc-200 transition-transform duration-150 shrink-0 ${
-            isOpen ? 'rotate-180 text-zinc-200' : ''
+          className={`h-3 w-3 text-[var(--koda-text-muted)] group-hover:text-[var(--koda-text)] transition-transform duration-150 shrink-0 ${
+            isOpen ? 'rotate-180 text-[var(--koda-text)]' : ''
           }`}
         />
       </button>
 
       {isOpen && (
-        <div className="absolute left-0 top-full mt-1 z-50 w-64 rounded-md border border-[#373946] bg-[#1a1b22] shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-100">
-          <div className="px-3 py-1.5 border-b border-[#292b36] flex items-center justify-between text-[11px] font-semibold text-zinc-400 uppercase tracking-wider bg-[#14151a]">
+        <div className="absolute left-0 top-full mt-1 z-50 w-64 rounded-md border border-[#373946] bg-[var(--koda-surface)] shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-100">
+          <div className="px-3 py-1.5 border-b border-[#292b36] flex items-center justify-between text-[11px] font-semibold text-[var(--koda-text-muted)] uppercase tracking-wider bg-[var(--koda-bg)]">
             <span>Workspaces</span>
             <span className="text-[10px] text-zinc-500 font-normal lowercase">
               {workspaces.length} saved
@@ -136,13 +136,13 @@ export const WorkspaceSelector: React.FC = () => {
                   key={ws.id}
                   onClick={() => handleSelectWorkspace(ws.id)}
                   className={`w-full flex items-center justify-between px-3 py-2 text-left hover:bg-[#232530] transition-colors cursor-pointer group ${
-                    isActive ? 'bg-blue-600/10 text-white' : 'text-zinc-300'
+                    isActive ? 'bg-[var(--koda-accent)]/10 text-white' : 'text-[var(--koda-text)]'
                   }`}
                 >
                   <div className="flex items-center gap-2 min-w-0">
                     <Briefcase
                       className={`h-3.5 w-3.5 shrink-0 ${
-                        isActive ? 'text-blue-400' : 'text-zinc-500 group-hover:text-zinc-300'
+                        isActive ? 'text-[var(--koda-accent)]' : 'text-zinc-500 group-hover:text-[var(--koda-text)]'
                       }`}
                     />
                     <div className="min-w-0">
@@ -155,7 +155,7 @@ export const WorkspaceSelector: React.FC = () => {
                           <span>{tabCount} tabs</span>
                         </span>
                         {isFiltered && (
-                          <span className="text-blue-400 font-medium">
+                          <span className="text-[var(--koda-accent)] font-medium">
                             • {allowedIds.length}/{totalConnectionsCount} conns
                           </span>
                         )}
@@ -173,15 +173,15 @@ export const WorkspaceSelector: React.FC = () => {
                       }}
                       className={`p-1 rounded transition-colors cursor-pointer ${
                         isFiltered
-                          ? 'text-blue-400 hover:bg-blue-500/20'
-                          : 'text-zinc-500 opacity-0 group-hover:opacity-100 hover:text-zinc-200 hover:bg-[#2d303d]'
+                          ? 'text-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)]/20'
+                          : 'text-zinc-500 opacity-0 group-hover:opacity-100 hover:text-[var(--koda-text)] hover:bg-[var(--koda-elevated)]'
                       }`}
                       title="Filter connections in this workspace"
                     >
                       <Filter className="h-3 w-3" />
                     </button>
                     {isActive && (
-                      <Check className="h-3.5 w-3.5 text-blue-400 shrink-0" />
+                      <Check className="h-3.5 w-3.5 text-[var(--koda-accent)] shrink-0" />
                     )}
                   </div>
                 </div>
@@ -190,7 +190,7 @@ export const WorkspaceSelector: React.FC = () => {
           </div>
 
           {/* Create New Workspace */}
-          <div className="p-2 border-t border-[#292b36] bg-[#14151a]">
+          <div className="p-2 border-t border-[#292b36] bg-[var(--koda-bg)]">
             {isCreating ? (
               <form onSubmit={handleCreateNew} className="flex flex-col gap-1.5">
                 <input
@@ -199,7 +199,7 @@ export const WorkspaceSelector: React.FC = () => {
                   value={newWsName}
                   onChange={(e) => setNewWsName(e.target.value)}
                   placeholder="New workspace name..."
-                  className="w-full px-2 py-1 rounded bg-[#1e2027] border border-[#3b3e4f] text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-blue-500"
+                  className="w-full px-2 py-1 rounded bg-[var(--koda-surface)] border border-[#3b3e4f] text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-[var(--koda-accent)]"
                 />
                 <div className="flex items-center justify-end gap-1.5">
                   <button
@@ -208,14 +208,14 @@ export const WorkspaceSelector: React.FC = () => {
                       setIsCreating(false);
                       setNewWsName('');
                     }}
-                    className="px-2 py-0.5 rounded text-[11px] text-zinc-400 hover:text-zinc-200 cursor-pointer"
+                    className="px-2 py-0.5 rounded text-[11px] text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] cursor-pointer"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={!newWsName.trim()}
-                    className="px-2 py-0.5 rounded bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-[11px] font-medium text-white cursor-pointer shadow-xs"
+                    className="px-2 py-0.5 rounded bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)] disabled:opacity-50 text-[11px] font-medium text-white cursor-pointer shadow-xs"
                   >
                     Create
                   </button>
@@ -225,7 +225,7 @@ export const WorkspaceSelector: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsCreating(true)}
-                className="w-full flex items-center justify-center gap-1.5 py-1 rounded hover:bg-[#232530] text-[11px] font-medium text-blue-400 hover:text-blue-300 transition-colors cursor-pointer"
+                className="w-full flex items-center justify-center gap-1.5 py-1 rounded hover:bg-[#232530] text-[11px] font-medium text-[var(--koda-accent)] hover:text-[var(--koda-accent-hover)] transition-colors cursor-pointer"
               >
                 <Plus className="h-3 w-3" />
                 <span>New Blank Workspace</span>

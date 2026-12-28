@@ -105,7 +105,9 @@ export const WorkbenchHeader: React.FC<WorkbenchHeaderProps> = ({
       return;
     }
     checkServerStatus();
-    const interval = setInterval(checkServerStatus, 5000);
+    const interval = setInterval(() => {
+      if (!document.hidden) checkServerStatus();
+    }, 30000);
     const handleFocus = () => checkServerStatus();
     window.addEventListener('focus', handleFocus);
     return () => {
@@ -174,7 +176,7 @@ export const WorkbenchHeader: React.FC<WorkbenchHeaderProps> = ({
           handleToggleMaximize();
         }
       }}
-      className={`flex h-10 items-center justify-between border-b border-[#272932] bg-[#14151a] select-none ${
+      className={`flex h-10 items-center justify-between border-b border-[var(--koda-border)] bg-[var(--koda-bg)] select-none ${
         controlsOnLeft ? 'px-3' : 'pl-3 pr-0'
       }`}
     >
@@ -219,12 +221,12 @@ export const WorkbenchHeader: React.FC<WorkbenchHeaderProps> = ({
                   <Maximize2 className="h-1.5 w-1.5 stroke-[3] opacity-0 group-hover/traffic:opacity-100 transition-opacity" />
                 </button>
               </div>
-              <div className="h-4 w-px bg-[#272932]" />
+              <div className="h-4 w-px bg-[var(--koda-elevated)]" />
             </>
           )}
 
           <KodaDBLogo variant="full" size={24} />
-          <div className="h-4 w-px bg-[#272932]" />
+          <div className="h-4 w-px bg-[var(--koda-elevated)]" />
           <WorkspaceSelector />
         </div>
       </div>
@@ -235,7 +237,7 @@ export const WorkbenchHeader: React.FC<WorkbenchHeaderProps> = ({
         <button
           type="button"
           onClick={() => useWorkbenchStore.getState().setSearchEverywhereOpen(true)}
-          className="flex items-center justify-center rounded-md p-1.5 text-zinc-400 hover:bg-white/[0.06] hover:text-zinc-200 transition-colors cursor-pointer"
+          className="flex items-center justify-center rounded-md p-1.5 text-[var(--koda-text-muted)] hover:bg-white/[0.06] hover:text-[var(--koda-text)] transition-colors cursor-pointer"
           title={`Search Everywhere (${isMac ? '⌘P' : 'Ctrl+P'})`}
           aria-label="Search Everywhere"
         >
@@ -246,7 +248,7 @@ export const WorkbenchHeader: React.FC<WorkbenchHeaderProps> = ({
         <button
           type="button"
           onClick={onOpenSnippets}
-          className="flex items-center justify-center rounded-md p-1.5 text-zinc-400 hover:bg-white/[0.06] hover:text-zinc-200 transition-colors cursor-pointer"
+          className="flex items-center justify-center rounded-md p-1.5 text-[var(--koda-text-muted)] hover:bg-white/[0.06] hover:text-[var(--koda-text)] transition-colors cursor-pointer"
           title="Snippets"
           aria-label="Snippets"
         >
@@ -257,7 +259,7 @@ export const WorkbenchHeader: React.FC<WorkbenchHeaderProps> = ({
         <button
           type="button"
           onClick={onOpenSchemaDiff}
-          className="flex items-center justify-center rounded-md p-1.5 text-zinc-400 hover:bg-white/[0.06] hover:text-zinc-200 transition-colors cursor-pointer"
+          className="flex items-center justify-center rounded-md p-1.5 text-[var(--koda-text-muted)] hover:bg-white/[0.06] hover:text-[var(--koda-text)] transition-colors cursor-pointer"
           title="Schema Diff"
           aria-label="Schema Diff"
         >
@@ -268,7 +270,7 @@ export const WorkbenchHeader: React.FC<WorkbenchHeaderProps> = ({
         <button
           type="button"
           onClick={onOpenDataDiff}
-          className="flex items-center justify-center rounded-md p-1.5 text-zinc-400 hover:bg-white/[0.06] hover:text-zinc-200 transition-colors cursor-pointer"
+          className="flex items-center justify-center rounded-md p-1.5 text-[var(--koda-text-muted)] hover:bg-white/[0.06] hover:text-[var(--koda-text)] transition-colors cursor-pointer"
           title="Data Compare & Sync"
           aria-label="Data Compare & Sync"
         >
@@ -293,11 +295,11 @@ export const WorkbenchHeader: React.FC<WorkbenchHeaderProps> = ({
             <button
               type="button"
               onClick={onOpenUpdateModal}
-              className="flex items-center gap-1.5 rounded-full bg-blue-600/20 hover:bg-blue-600/30 border border-blue-500/40 px-2.5 py-0.5 text-[11px] font-medium text-blue-300 hover:text-blue-200 transition-colors cursor-pointer shadow-xs"
+              className="flex items-center gap-1.5 rounded-full bg-[var(--koda-accent)]/20 hover:bg-[var(--koda-accent)]/30 border border-[var(--koda-accent)]/40 px-2.5 py-0.5 text-[11px] font-medium text-[var(--koda-accent-hover)] hover:text-blue-200 transition-colors cursor-pointer shadow-xs"
               title={`Update ${updateInfo.latestVersion} available — Click to open update menu`}
               aria-label={`Update ${updateInfo.latestVersion} available`}
             >
-              <Sparkles className="h-3 w-3 text-blue-400" />
+              <Sparkles className="h-3 w-3 text-[var(--koda-accent)]" />
               <span>Update Koda DB</span>
             </button>
           )}
@@ -381,7 +383,7 @@ export const WorkbenchHeader: React.FC<WorkbenchHeaderProps> = ({
               className="flex items-center gap-1.5 px-1.5 py-1 rounded-lg hover:bg-white/[0.06] transition-colors cursor-pointer shrink-0"
               aria-label="User menu"
             >
-              <span className="hidden sm:inline-block text-xs font-semibold text-zinc-200 truncate max-w-[100px]">
+              <span className="hidden sm:inline-block text-xs font-semibold text-[var(--koda-text)] truncate max-w-[100px]">
                 {user?.name ? user.name.trim().split(' ')[0] : 'Developer'}
               </span>
               <div className="relative w-6 h-6 rounded-full bg-emerald-500/15 flex items-center justify-center border border-emerald-500/30 text-emerald-400 font-bold text-[11px] shrink-0">
@@ -390,12 +392,12 @@ export const WorkbenchHeader: React.FC<WorkbenchHeaderProps> = ({
                   <span className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
                 )}
               </div>
-              <ChevronDown className="h-3.5 w-3.5 text-zinc-400" />
+              <ChevronDown className="h-3.5 w-3.5 text-[var(--koda-text-muted)]" />
             </button>
 
             {showUserDropdown && (
-              <div className="absolute right-0 top-full mt-2 w-56 rounded-xl border border-[#242E42] bg-[#1A2234] shadow-2xl z-50 py-1.5 text-xs text-zinc-200">
-                <div className="px-3.5 py-2 border-b border-[#242E42]">
+              <div className="absolute right-0 top-full mt-2 w-56 rounded-xl border border-[var(--koda-border)] bg-[#1A2234] shadow-2xl z-50 py-1.5 text-xs text-[var(--koda-text)]">
+                <div className="px-3.5 py-2 border-b border-[var(--koda-border)]">
                   <div className="flex items-center justify-between gap-1.5">
                     <p className="font-semibold text-white truncate">
                       {user?.name || 'Developer'}
@@ -409,12 +411,12 @@ export const WorkbenchHeader: React.FC<WorkbenchHeaderProps> = ({
                         PRO
                       </span>
                     ) : (
-                      <span className="px-1.5 py-0.5 bg-zinc-700/60 text-zinc-300 text-[9px] font-bold rounded">
+                      <span className="px-1.5 py-0.5 bg-zinc-700/60 text-[var(--koda-text)] text-[9px] font-bold rounded">
                         FREE
                       </span>
                     )}
                   </div>
-                  <p className="text-[11px] text-zinc-400 truncate mt-0.5">
+                  <p className="text-[11px] text-[var(--koda-text-muted)] truncate mt-0.5">
                     {user?.email || 'guest@local'}
                   </p>
                 </div>
@@ -425,9 +427,9 @@ export const WorkbenchHeader: React.FC<WorkbenchHeaderProps> = ({
                     setShowUserDropdown(false);
                     openInvoicesModal();
                   }}
-                  className="w-full flex items-center gap-2.5 px-3.5 py-2 text-zinc-200 hover:bg-white/[0.06] transition-colors text-left cursor-pointer"
+                  className="w-full flex items-center gap-2.5 px-3.5 py-2 text-[var(--koda-text)] hover:bg-white/[0.06] transition-colors text-left cursor-pointer"
                 >
-                  <Receipt className="h-4 w-4 text-zinc-400" />
+                  <Receipt className="h-4 w-4 text-[var(--koda-text-muted)]" />
                   <span>{t('header.invoices', 'Invoices')}</span>
                 </button>
 
@@ -437,9 +439,9 @@ export const WorkbenchHeader: React.FC<WorkbenchHeaderProps> = ({
                     setShowUserDropdown(false);
                     useSettingsStore.getState().openSettings();
                   }}
-                  className="w-full flex items-center gap-2.5 px-3.5 py-2 text-zinc-200 hover:bg-white/[0.06] transition-colors text-left cursor-pointer"
+                  className="w-full flex items-center gap-2.5 px-3.5 py-2 text-[var(--koda-text)] hover:bg-white/[0.06] transition-colors text-left cursor-pointer"
                 >
-                  <SettingsIcon className="h-4 w-4 text-zinc-400" />
+                  <SettingsIcon className="h-4 w-4 text-[var(--koda-text-muted)]" />
                   <span>{t('header.settings', 'Settings')}</span>
                   {updateInfo?.hasUpdate && (
                     <span className="ml-auto h-1.5 w-1.5 rounded-full bg-emerald-400" />
@@ -452,13 +454,13 @@ export const WorkbenchHeader: React.FC<WorkbenchHeaderProps> = ({
                     setShowUserDropdown(false);
                     onOpenHelp('quickstart');
                   }}
-                  className="w-full flex items-center gap-2.5 px-3.5 py-2 text-zinc-200 hover:bg-white/[0.06] transition-colors text-left cursor-pointer"
+                  className="w-full flex items-center gap-2.5 px-3.5 py-2 text-[var(--koda-text)] hover:bg-white/[0.06] transition-colors text-left cursor-pointer"
                 >
-                  <HelpCircle className="h-4 w-4 text-zinc-400" />
+                  <HelpCircle className="h-4 w-4 text-[var(--koda-text-muted)]" />
                   <span>{t('header.help', 'Help')}</span>
                 </button>
 
-                <div className="border-t border-[#242E42] my-1" />
+                <div className="border-t border-[var(--koda-border)] my-1" />
 
                 {!user || user.is_guest ? (
                   <button
@@ -496,7 +498,7 @@ export const WorkbenchHeader: React.FC<WorkbenchHeaderProps> = ({
             <button
               type="button"
               onClick={handleMinimize}
-              className="flex h-full w-11 items-center justify-center text-zinc-400 hover:bg-white/[0.07] hover:text-zinc-100 transition-colors cursor-pointer"
+              className="flex h-full w-11 items-center justify-center text-[var(--koda-text-muted)] hover:bg-white/[0.07] hover:text-[var(--koda-text)] transition-colors cursor-pointer"
               title="Minimize"
               aria-label="Minimize window"
             >
@@ -506,7 +508,7 @@ export const WorkbenchHeader: React.FC<WorkbenchHeaderProps> = ({
             <button
               type="button"
               onClick={handleToggleMaximize}
-              className="flex h-full w-11 items-center justify-center text-zinc-400 hover:bg-white/[0.07] hover:text-zinc-100 transition-colors cursor-pointer"
+              className="flex h-full w-11 items-center justify-center text-[var(--koda-text-muted)] hover:bg-white/[0.07] hover:text-[var(--koda-text)] transition-colors cursor-pointer"
               title={isMaximised ? 'Restore' : 'Maximize'}
               aria-label={isMaximised ? 'Restore window' : 'Maximize window'}
             >
@@ -520,7 +522,7 @@ export const WorkbenchHeader: React.FC<WorkbenchHeaderProps> = ({
             <button
               type="button"
               onClick={handleCloseWindow}
-              className="flex h-full w-11 items-center justify-center text-zinc-400 hover:bg-rose-600 hover:text-white transition-colors cursor-pointer"
+              className="flex h-full w-11 items-center justify-center text-[var(--koda-text-muted)] hover:bg-rose-600 hover:text-white transition-colors cursor-pointer"
               title="Close"
               aria-label="Close window"
             >

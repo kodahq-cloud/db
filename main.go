@@ -45,9 +45,10 @@ func init() {
 }
 
 func main() {
-	// Tune Go runtime for low-memory desktop environments unless overridden by env vars.
+	// Tune Go runtime for desktop environments unless overridden by env vars.
+	// GOMEMLIMIT enforces the soft cap so GOGC=80 avoids excessive CPU churn under load.
 	if os.Getenv("GOGC") == "" {
-		debug.SetGCPercent(40)
+		debug.SetGCPercent(80)
 	}
 	if os.Getenv("GOMEMLIMIT") == "" {
 		debug.SetMemoryLimit(512 << 20) // 512 MiB soft limit

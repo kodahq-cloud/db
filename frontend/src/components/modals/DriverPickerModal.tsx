@@ -133,7 +133,7 @@ export const DRIVER_OPTIONS: DriverOption[] = [
 export const getDriverTagStyle = (tag: DriverTag): string => {
   switch (tag) {
     case 'SQL':
-      return 'bg-blue-500/15 text-blue-300 border-blue-500/30';
+      return 'bg-[var(--koda-accent-hover)]/15 text-[var(--koda-accent-hover)] border-[var(--koda-accent)]/30';
     case 'OLAP':
       return 'bg-amber-500/15 text-amber-300 border-amber-500/30';
     case 'Document':
@@ -145,7 +145,7 @@ export const getDriverTagStyle = (tag: DriverTag): string => {
     case 'Search':
       return 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30';
     default:
-      return 'bg-zinc-800/80 text-zinc-400 border-zinc-700/50';
+      return 'bg-zinc-800/80 text-[var(--koda-text-muted)] border-zinc-700/50';
   }
 };
 
@@ -236,25 +236,25 @@ export const DriverPickerModal: React.FC<DriverPickerModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="flex w-full max-w-2xl flex-col rounded-xl bg-[#191a20] border border-[#2e313d] shadow-2xl overflow-hidden text-xs text-zinc-300"
+        className="flex w-full max-w-2xl flex-col rounded-xl bg-[var(--koda-surface)] border border-[#2e313d] shadow-2xl overflow-hidden text-xs text-[var(--koda-text)]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#272932] px-5 py-3.5 bg-[#14151a]">
+        <div className="flex items-center justify-between border-b border-[var(--koda-border)] px-5 py-3.5 bg-[var(--koda-bg)]">
           <div className="flex items-center gap-2.5">
-            <div className="p-1.5 rounded-lg bg-blue-500/10 border border-blue-500/30 text-blue-400">
+            <div className="p-1.5 rounded-lg bg-[var(--koda-accent-hover)]/10 border border-[var(--koda-accent)]/30 text-[var(--koda-accent)]">
               <Database className="h-4 w-4" />
             </div>
             <div>
-              <h3 className="font-semibold text-sm text-zinc-100">Select Database Driver</h3>
-              <p className="text-[11px] text-zinc-400">
+              <h3 className="font-semibold text-sm text-[var(--koda-text)]">Select Database Driver</h3>
+              <p className="text-[11px] text-[var(--koda-text-muted)]">
                 Choose the database engine you want to connect with
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="rounded-lg p-1.5 text-zinc-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+            className="rounded-lg p-1.5 text-[var(--koda-text-muted)] hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
             title="Close"
           >
             <X className="h-4 w-4" />
@@ -271,13 +271,13 @@ export const DriverPickerModal: React.FC<DriverPickerModalProps> = ({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Filter drivers (e.g. postgres, olap, vector, document, key-value)..."
-              className="w-full pl-9 pr-8 py-2 rounded-lg bg-[#14151a] border border-[#2e313d] text-zinc-200 placeholder-zinc-500 text-xs focus:outline-none focus:border-blue-500 transition-colors"
+              className="w-full pl-9 pr-8 py-2 rounded-lg bg-[var(--koda-bg)] border border-[#2e313d] text-[var(--koda-text)] placeholder-zinc-500 text-xs focus:outline-none focus:border-[var(--koda-accent)] transition-colors"
             />
             {search && (
               <button
                 type="button"
                 onClick={() => setSearch('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-300 p-0.5 rounded cursor-pointer"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-[var(--koda-text)] p-0.5 rounded cursor-pointer"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -298,14 +298,14 @@ export const DriverPickerModal: React.FC<DriverPickerModalProps> = ({
                   onClick={() => setActiveGroup(grp)}
                   className={`px-2.5 py-1 rounded-md text-[11px] font-medium border transition-colors cursor-pointer flex items-center gap-1.5 ${
                     isActive
-                      ? 'bg-blue-500/15 border-blue-500/50 text-blue-300'
-                      : 'bg-[#14151a] border-[#272932] text-zinc-400 hover:text-zinc-200 hover:border-zinc-600'
+                      ? 'bg-[var(--koda-accent-hover)]/15 border-[var(--koda-accent)]/50 text-[var(--koda-accent-hover)]'
+                      : 'bg-[var(--koda-bg)] border-[var(--koda-border)] text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] hover:border-zinc-600'
                   }`}
                 >
                   <span>{grp}</span>
                   <span
                     className={`text-[9px] font-mono px-1 rounded ${
-                      isActive ? 'bg-blue-500/25 text-blue-200' : 'bg-zinc-800 text-zinc-500'
+                      isActive ? 'bg-[var(--koda-accent-hover)]/25 text-blue-200' : 'bg-zinc-800 text-zinc-500'
                     }`}
                   >
                     {count}
@@ -330,7 +330,7 @@ export const DriverPickerModal: React.FC<DriverPickerModalProps> = ({
               return (
                 <div key={grp} className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+                    <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--koda-text-muted)]">
                       {grp}
                     </span>
                     <span className="text-[10px] text-zinc-600 font-mono">
@@ -358,10 +358,10 @@ export const DriverPickerModal: React.FC<DriverPickerModalProps> = ({
                           }}
                           className={`group relative flex flex-col items-center justify-between p-3 rounded-xl border text-center transition-all cursor-pointer min-h-[104px] ${
                             isLocked
-                              ? 'border-[#272932] bg-[#14151a]/70 opacity-75 hover:opacity-100 hover:border-amber-500/40'
+                              ? 'border-[var(--koda-border)] bg-[var(--koda-bg)]/70 opacity-75 hover:opacity-100 hover:border-amber-500/40'
                               : isSelected
-                                ? 'border-blue-500 bg-blue-500/15 shadow-sm shadow-blue-500/20 ring-1 ring-blue-500/60'
-                                : 'border-[#272932] bg-[#14151a] hover:bg-[#1f212a] hover:border-zinc-500 hover:shadow-md'
+                                ? 'border-[var(--koda-accent)] bg-[var(--koda-accent-hover)]/15 shadow-sm shadow-blue-500/20 ring-1 ring-blue-500/60'
+                                : 'border-[var(--koda-border)] bg-[var(--koda-bg)] hover:bg-[#1f212a] hover:border-zinc-500 hover:shadow-md'
                           }`}
                         >
                           {/* Selected or Pro Lock Badge */}
@@ -375,7 +375,7 @@ export const DriverPickerModal: React.FC<DriverPickerModalProps> = ({
                             </div>
                           ) : (
                             isSelected && (
-                              <div className="absolute top-2 right-2 flex items-center justify-center h-4 w-4 rounded-full bg-blue-500 text-white">
+                              <div className="absolute top-2 right-2 flex items-center justify-center h-4 w-4 rounded-full bg-[var(--koda-accent-hover)] text-white">
                                 <Check className="h-2.5 w-2.5 stroke-[3]" />
                               </div>
                             )
@@ -388,7 +388,7 @@ export const DriverPickerModal: React.FC<DriverPickerModalProps> = ({
 
                           {/* Name & Specific Tag */}
                           <div className="w-full mt-1">
-                            <div className="font-semibold text-xs text-zinc-200 group-hover:text-white truncate">
+                            <div className="font-semibold text-xs text-[var(--koda-text)] group-hover:text-white truncate">
                               {d.name}
                             </div>
                             <div className="flex items-center justify-center gap-1 mt-1">
@@ -412,12 +412,12 @@ export const DriverPickerModal: React.FC<DriverPickerModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between border-t border-[#272932] px-5 py-3 bg-[#14151a] text-zinc-500 text-[11px]">
+        <div className="flex items-center justify-between border-t border-[var(--koda-border)] px-5 py-3 bg-[var(--koda-bg)] text-zinc-500 text-[11px]">
           <span>{DRIVER_OPTIONS.length} database engines supported</span>
           <button
             type="button"
             onClick={onClose}
-            className="px-3 py-1.5 rounded-lg border border-[#272932] hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200 cursor-pointer transition-colors"
+            className="px-3 py-1.5 rounded-lg border border-[var(--koda-border)] hover:bg-zinc-800 text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] cursor-pointer transition-colors"
           >
             Cancel
           </button>

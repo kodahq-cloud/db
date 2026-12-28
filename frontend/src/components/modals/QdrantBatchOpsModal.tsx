@@ -184,13 +184,13 @@ export const QdrantBatchOpsModal: React.FC<QdrantBatchOpsModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-[2px] p-4 select-none">
-      <div className="w-full max-w-xl rounded-xl border border-[#323542] bg-[#1b1c22] text-zinc-200 shadow-2xl overflow-hidden text-xs">
-        <div className="flex items-center justify-between px-4 py-3 border-b border-[#2b2e3a] bg-[#16171d]">
+      <div className="w-full max-w-xl rounded-xl border border-[var(--koda-border-strong)] bg-[#1b1c22] text-[var(--koda-text)] shadow-2xl overflow-hidden text-xs">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--koda-border-strong)] bg-[var(--koda-bg)]">
           <div className="flex items-center gap-2">
             <Filter className="h-4 w-4 text-amber-400" />
-            <span className="font-semibold text-sm text-zinc-100">Batch Operations — {collectionName}</span>
+            <span className="font-semibold text-sm text-[var(--koda-text)]">Batch Operations — {collectionName}</span>
           </div>
-          <button type="button" onClick={onClose} className="p-1 rounded text-zinc-400 hover:text-white cursor-pointer">
+          <button type="button" onClick={onClose} className="p-1 rounded text-[var(--koda-text-muted)] hover:text-white cursor-pointer">
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -214,8 +214,8 @@ export const QdrantBatchOpsModal: React.FC<QdrantBatchOpsModalProps> = ({
                     opType === opt.id
                       ? opt.id === 'delete_points'
                         ? 'bg-rose-600/20 border-rose-500 text-rose-200'
-                        : 'bg-blue-600/20 border-blue-500 text-blue-200'
-                      : 'bg-[#14151b] border-[#282b36] text-zinc-400 hover:text-zinc-200'
+                        : 'bg-[var(--koda-accent)]/20 border-[var(--koda-accent)] text-blue-200'
+                      : 'bg-[var(--koda-bg)] border-[var(--koda-border)] text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
                   }`}
                 >
                   <Icon className="h-3.5 w-3.5" />
@@ -227,7 +227,7 @@ export const QdrantBatchOpsModal: React.FC<QdrantBatchOpsModalProps> = ({
 
           <div>
             <div className="flex items-center justify-between mb-1">
-              <label className="font-medium text-zinc-300">Qdrant Filter JSON</label>
+              <label className="font-medium text-[var(--koda-text)]">Qdrant Filter JSON</label>
               <button
                 type="button"
                 disabled={isCounting}
@@ -245,7 +245,7 @@ export const QdrantBatchOpsModal: React.FC<QdrantBatchOpsModalProps> = ({
                 setFilterJson(e.target.value);
                 setPreviewCount(null);
               }}
-              className="w-full rounded-lg border border-[#2f3240] bg-[#121318] px-3 py-2 font-mono text-[11px] text-zinc-200 focus:border-blue-500 focus:outline-none"
+              className="w-full rounded-lg border border-[var(--koda-border-strong)] bg-[var(--koda-surface-alt)] px-3 py-2 font-mono text-[11px] text-[var(--koda-text)] focus:border-[var(--koda-accent)] focus:outline-none"
             />
             {previewCount !== null && (
               <div className="mt-1 text-[11px] text-cyan-300 font-mono">
@@ -256,25 +256,25 @@ export const QdrantBatchOpsModal: React.FC<QdrantBatchOpsModalProps> = ({
 
           {opType === 'set_payload' && (
             <div>
-              <label className="block font-medium text-zinc-300 mb-1">Payload JSON to Merge/Set</label>
+              <label className="block font-medium text-[var(--koda-text)] mb-1">Payload JSON to Merge/Set</label>
               <textarea
                 rows={4}
                 value={payloadJson}
                 onChange={(e) => setPayloadJson(e.target.value)}
-                className="w-full rounded-lg border border-[#2f3240] bg-[#121318] px-3 py-2 font-mono text-[11px] text-zinc-200 focus:border-blue-500 focus:outline-none"
+                className="w-full rounded-lg border border-[var(--koda-border-strong)] bg-[var(--koda-surface-alt)] px-3 py-2 font-mono text-[11px] text-[var(--koda-text)] focus:border-[var(--koda-accent)] focus:outline-none"
               />
             </div>
           )}
 
           {opType === 'delete_keys' && (
             <div>
-              <label className="block font-medium text-zinc-300 mb-1">Payload Keys to Remove (comma-separated)</label>
+              <label className="block font-medium text-[var(--koda-text)] mb-1">Payload Keys to Remove (comma-separated)</label>
               <input
                 type="text"
                 placeholder="e.g. legacy_tag, temp_flag"
                 value={keysInput}
                 onChange={(e) => setKeysInput(e.target.value)}
-                className="w-full rounded-lg border border-[#2f3240] bg-[#121318] px-3 py-1.5 font-mono text-zinc-200 focus:border-blue-500 focus:outline-none"
+                className="w-full rounded-lg border border-[var(--koda-border-strong)] bg-[var(--koda-surface-alt)] px-3 py-1.5 font-mono text-[var(--koda-text)] focus:border-[var(--koda-accent)] focus:outline-none"
               />
             </div>
           )}
@@ -286,14 +286,14 @@ export const QdrantBatchOpsModal: React.FC<QdrantBatchOpsModalProps> = ({
           )}
 
           <div className="flex justify-end gap-2 pt-2 border-t border-[#272934]">
-            <button type="button" onClick={onClose} className="px-3 py-1.5 rounded-lg bg-[#23252f] text-zinc-300 cursor-pointer">
+            <button type="button" onClick={onClose} className="px-3 py-1.5 rounded-lg bg-[#23252f] text-[var(--koda-text)] cursor-pointer">
               Cancel
             </button>
             <button
               type="submit"
               disabled={isExecuting}
               className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-white font-medium cursor-pointer disabled:opacity-50 ${
-                opType === 'delete_points' ? 'bg-rose-600 hover:bg-rose-500' : 'bg-blue-600 hover:bg-blue-500'
+                opType === 'delete_points' ? 'bg-rose-600 hover:bg-rose-500' : 'bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)]'
               }`}
             >
               {isExecuting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}

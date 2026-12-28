@@ -22,11 +22,14 @@ export const UnlockDeviceModal: React.FC<UnlockDeviceModalProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [approvalReq, setApprovalReq] = useState<DeviceApprovalInfo | null>(null);
 
+  const approvalId = approvalReq?.id;
+
   useEffect(() => {
-    if (!isOpen || tab !== 'device' || !approvalReq) return;
+    if (!isOpen || tab !== 'device' || !approvalId) return;
     const timer = setInterval(async () => {
+      if (document.hidden) return;
       try {
-        const res = await authApi.pollDeviceApproval(approvalReq.id);
+        const res = await authApi.pollDeviceApproval(approvalId);
         setApprovalReq(res);
         if (res.status?.toLowerCase() === 'approved') {
           clearInterval(timer);
@@ -40,7 +43,7 @@ export const UnlockDeviceModal: React.FC<UnlockDeviceModalProps> = ({
       }
     }, 3000);
     return () => clearInterval(timer);
-  }, [isOpen, tab, approvalReq, onUnlocked]);
+  }, [isOpen, tab, approvalId, onUnlocked]);
 
   if (!isOpen) return null;
 
@@ -92,23 +95,23 @@ export const UnlockDeviceModal: React.FC<UnlockDeviceModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-60 flex items-center justify-center bg-black/80 backdrop-blur-xs p-4">
-      <div className="w-full max-w-md rounded-2xl border border-[#242E42] bg-[#111827] p-6 shadow-2xl text-zinc-100">
+      <div className="w-full max-w-md rounded-2xl border border-[var(--koda-border)] bg-[var(--koda-surface)] p-6 shadow-2xl text-[var(--koda-text)]">
         <div className="flex items-center gap-3 mb-4">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400">
             <Lock className="h-5 w-5" />
           </div>
           <div>
             <h2 className="text-sm font-semibold text-white">Unlock E2E Encryption</h2>
-            <p className="text-xs text-zinc-400 truncate max-w-[280px]">{email}</p>
+            <p className="text-xs text-[var(--koda-text-muted)] truncate max-w-[280px]">{email}</p>
           </div>
         </div>
 
-        <p className="text-xs text-zinc-400 mb-4">
+        <p className="text-xs text-[var(--koda-text-muted)] mb-4">
           Your Koda account uses end-to-end encryption. Unlock your private key on this device using
           your Recovery Code, Password, or another signed-in Koda device.
         </p>
 
-        <div className="grid grid-cols-3 gap-1.5 rounded-lg bg-[#0A0F1D] p-1 mb-4 border border-[#242E42]">
+        <div className="grid grid-cols-3 gap-1.5 rounded-lg bg-[var(--koda-surface-alt)] p-1 mb-4 border border-[var(--koda-border)]">
           <button
             type="button"
             onClick={() => {
@@ -116,7 +119,7 @@ export const UnlockDeviceModal: React.FC<UnlockDeviceModalProps> = ({
               setError(null);
             }}
             className={`py-1.5 rounded-md text-[11px] font-medium cursor-pointer transition-colors ${
-              tab === 'recovery' ? 'bg-[#1A2234] text-emerald-400' : 'text-zinc-400 hover:text-zinc-200'
+              tab === 'recovery' ? 'bg-[#1A2234] text-emerald-400' : 'text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
             }`}
           >
             Recovery Code
@@ -128,7 +131,7 @@ export const UnlockDeviceModal: React.FC<UnlockDeviceModalProps> = ({
               setError(null);
             }}
             className={`py-1.5 rounded-md text-[11px] font-medium cursor-pointer transition-colors ${
-              tab === 'device' ? 'bg-[#1A2234] text-emerald-400' : 'text-zinc-400 hover:text-zinc-200'
+              tab === 'device' ? 'bg-[#1A2234] text-emerald-400' : 'text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
             }`}
           >
             Approve Device
@@ -140,7 +143,7 @@ export const UnlockDeviceModal: React.FC<UnlockDeviceModalProps> = ({
               setError(null);
             }}
             className={`py-1.5 rounded-md text-[11px] font-medium cursor-pointer transition-colors ${
-              tab === 'password' ? 'bg-[#1A2234] text-emerald-400' : 'text-zinc-400 hover:text-zinc-200'
+              tab === 'password' ? 'bg-[#1A2234] text-emerald-400' : 'text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
             }`}
           >
             Password
@@ -162,7 +165,7 @@ export const UnlockDeviceModal: React.FC<UnlockDeviceModalProps> = ({
                 value={recoveryCode}
                 onChange={(e) => setRecoveryCode(e.target.value)}
                 placeholder="XXXX-XXXX-XXXX-XXXX"
-                className="w-full rounded-lg border border-[#242E42] bg-[#0A0F1D] pl-9 pr-3 py-2 font-mono text-xs text-white focus:border-emerald-500 focus:outline-none"
+                className="w-full rounded-lg border border-[var(--koda-border)] bg-[var(--koda-surface-alt)] pl-9 pr-3 py-2 font-mono text-xs text-white focus:border-emerald-500 focus:outline-none"
                 autoFocus
               />
             </div>
@@ -184,7 +187,7 @@ export const UnlockDeviceModal: React.FC<UnlockDeviceModalProps> = ({
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Account password"
-              className="w-full rounded-lg border border-[#242E42] bg-[#0A0F1D] px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"
+              className="w-full rounded-lg border border-[var(--koda-border)] bg-[var(--koda-surface-alt)] px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"
               autoFocus
             />
             <button
@@ -211,8 +214,8 @@ export const UnlockDeviceModal: React.FC<UnlockDeviceModalProps> = ({
                 Request Approval from Another Device
               </button>
             ) : (
-              <div className="rounded-xl border border-[#242E42] bg-[#0A0F1D] p-4 text-center space-y-2">
-                <p className="text-xs text-zinc-400">
+              <div className="rounded-xl border border-[var(--koda-border)] bg-[var(--koda-surface-alt)] p-4 text-center space-y-2">
+                <p className="text-xs text-[var(--koda-text-muted)]">
                   Approve this request on your other signed-in Koda API or Koda DB device. Verification code:
                 </p>
                 <div className="inline-block px-3 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 font-mono text-base font-bold tracking-widest text-emerald-400">
@@ -227,7 +230,7 @@ export const UnlockDeviceModal: React.FC<UnlockDeviceModalProps> = ({
           </div>
         )}
 
-        <div className="mt-4 pt-3 border-t border-[#242E42] flex justify-end">
+        <div className="mt-4 pt-3 border-t border-[var(--koda-border)] flex justify-end">
           <button
             type="button"
             onClick={onLogout}

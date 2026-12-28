@@ -52,20 +52,20 @@ export const DmlPreviewModal: React.FC<DmlPreviewModalProps> = ({
       ? 'bg-rose-950/75 border-rose-800/70'
       : env === 'dev'
       ? 'bg-emerald-950/75 border-emerald-800/70'
-      : 'bg-[#14151a] border-[#272932]';
+      : 'bg-[var(--koda-bg)] border-[var(--koda-border)]';
 
   const caps = getDriverCapabilities(connection?.driver);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs">
-      <div className="w-[600px] rounded-lg bg-[#191a20] border border-[#272932] overflow-hidden text-xs text-zinc-300 shadow-2xl">
+      <div className="w-[600px] rounded-lg bg-[var(--koda-surface)] border border-[var(--koda-border)] overflow-hidden text-xs text-[var(--koda-text)] shadow-2xl">
         <div className={`flex items-center justify-between border-b px-4 py-3 ${headerClass}`}>
-          <span className="font-semibold text-sm text-zinc-100">
+          <span className="font-semibold text-sm text-[var(--koda-text)]">
             {caps.supportsSqlDmlCopy
               ? 'Pending DML Statements'
               : `Pending ${caps.queryLanguageLabel} Operations`}
           </span>
-          <button onClick={onClose} className="text-zinc-400 hover:text-white cursor-pointer">
+          <button onClick={onClose} className="text-[var(--koda-text-muted)] hover:text-white cursor-pointer">
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -79,7 +79,7 @@ export const DmlPreviewModal: React.FC<DmlPreviewModalProps> = ({
                 <code className="font-mono">WHERE</code> clause before applying.
               </div>
             )}
-          <pre className="p-3 bg-[#121317] rounded border border-[#272932] font-mono text-xs text-emerald-400 max-h-60 overflow-auto">
+          <pre className="p-3 bg-[var(--koda-surface-alt)] rounded border border-[var(--koda-border)] font-mono text-xs text-emerald-400 max-h-60 overflow-auto">
             {sqlText}
           </pre>
           <div className="flex items-center justify-between gap-2 mt-4">
@@ -87,7 +87,7 @@ export const DmlPreviewModal: React.FC<DmlPreviewModalProps> = ({
               type="button"
               onClick={handleCopy}
               disabled={!sqlText}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded border border-[#272932] hover:bg-[#22242c] text-zinc-200 cursor-pointer disabled:opacity-40"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded border border-[var(--koda-border)] hover:bg-[var(--koda-elevated)] text-[var(--koda-text)] cursor-pointer disabled:opacity-40"
             >
               {copied ? (
                 <>
@@ -107,7 +107,7 @@ export const DmlPreviewModal: React.FC<DmlPreviewModalProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="px-3 py-1.5 rounded border border-[#272932] hover:bg-[#22242c] cursor-pointer"
+                className="px-3 py-1.5 rounded border border-[var(--koda-border)] hover:bg-[var(--koda-elevated)] cursor-pointer"
               >
                 Close
               </button>

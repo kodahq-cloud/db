@@ -70,8 +70,8 @@ func NewOracleDriverWithOptions(connStr, defaultDB string, readOnly bool) (*Orac
 	if err != nil {
 		return nil, err
 	}
-	db.SetMaxOpenConns(10)
-	db.SetMaxIdleConns(4)
+	db.SetMaxOpenConns(6)
+	db.SetMaxIdleConns(1)
 	db.SetConnMaxIdleTime(2 * time.Minute)
 	db.SetConnMaxLifetime(30 * time.Minute)
 
@@ -80,8 +80,8 @@ func NewOracleDriverWithOptions(connStr, defaultDB string, readOnly bool) (*Orac
 		_ = db.Close()
 		return nil, err
 	}
-	tabDB.SetMaxOpenConns(32)
-	tabDB.SetMaxIdleConns(4)
+	tabDB.SetMaxOpenConns(12)
+	tabDB.SetMaxIdleConns(0)
 	tabDB.SetConnMaxIdleTime(2 * time.Minute)
 	tabDB.SetConnMaxLifetime(30 * time.Minute)
 

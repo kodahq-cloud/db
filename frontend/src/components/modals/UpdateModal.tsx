@@ -1,16 +1,4 @@
 import React from 'react';
-import {
-  X,
-  Sparkles,
-  Download,
-  ExternalLink,
-  CheckCircle2,
-  ShieldCheck,
-  FileCode2,
-  Loader2,
-  RefreshCw,
-  AlertCircle,
-} from 'lucide-react';
 import { useUpdateStore } from '../../stores/useUpdateStore';
 
 export const UpdateModal: React.FC = () => {
@@ -27,6 +15,7 @@ export const UpdateModal: React.FC = () => {
     startInAppUpdate,
     applyUpdate,
     downloadUpdate,
+    cancelUpdate,
   } = useUpdateStore();
 
   if (!isUpdateModalOpen || !updateInfo || !updateInfo.hasUpdate) {
@@ -58,23 +47,23 @@ export const UpdateModal: React.FC = () => {
       onClick={isDownloading || isInstalling ? undefined : closeUpdateModal}
     >
       <div
-        className="w-full max-w-lg rounded-2xl bg-[#181920] border border-[#2b2e3a] shadow-2xl overflow-hidden flex flex-col max-h-[85vh]"
+        className="w-full max-w-lg rounded-2xl bg-[var(--koda-surface)] border border-[var(--koda-border-strong)] shadow-2xl overflow-hidden flex flex-col max-h-[85vh]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#272932] px-6 py-4 bg-[#14151a]">
+        <div className="flex items-center justify-between border-b border-[var(--koda-border)] px-6 py-4 bg-[var(--koda-bg)]">
           <div className="flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-blue-600/15 border border-blue-500/30 text-blue-400">
-              <Sparkles className="h-5 w-5" />
+            <div className="p-2 rounded-xl bg-[var(--koda-accent)]/15 border border-[var(--koda-accent)]/30 text-[var(--koda-accent)] flex items-center justify-center">
+              <span className="material-symbols-outlined text-[20px]">auto_awesome</span>
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-sm font-semibold text-zinc-100">Update Available</h2>
+                <h2 className="text-sm font-semibold text-[var(--koda-text)]">Update Available</h2>
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
                   {updateInfo.latestVersion}
                 </span>
               </div>
-              <p className="text-[11px] text-zinc-400">
+              <p className="text-[11px] text-[var(--koda-text-muted)]">
                 A newer version of Koda DB was found. Would you like to update now?
               </p>
             </div>
@@ -82,9 +71,9 @@ export const UpdateModal: React.FC = () => {
           {!isDownloading && !isInstalling && (
             <button
               onClick={closeUpdateModal}
-              className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-[#252834] transition-colors cursor-pointer"
+              className="p-1.5 rounded-lg text-[var(--koda-text-muted)] hover:text-white hover:bg-[var(--koda-hover)] transition-colors cursor-pointer flex items-center justify-center"
             >
-              <X className="h-4 w-4" />
+              <span className="material-symbols-outlined text-[18px]">close</span>
             </button>
           )}
         </div>
@@ -92,12 +81,12 @@ export const UpdateModal: React.FC = () => {
         {/* Content Body */}
         <div className="p-6 overflow-y-auto space-y-4 text-xs">
           {/* Version comparison card */}
-          <div className="grid grid-cols-2 gap-3 p-3.5 rounded-xl bg-[#14151a] border border-[#272932]">
+          <div className="grid grid-cols-2 gap-3 p-3.5 rounded-xl bg-[var(--koda-bg)] border border-[var(--koda-border)]">
             <div>
-              <span className="text-[10px] text-zinc-400 uppercase font-medium tracking-wider">
+              <span className="text-[10px] text-[var(--koda-text-muted)] uppercase font-medium tracking-wider">
                 Current Version
               </span>
-              <p className="text-sm font-semibold text-zinc-300 font-mono mt-0.5">
+              <p className="text-sm font-semibold text-[var(--koda-text)] font-mono mt-0.5">
                 v{updateInfo.currentVersion.replace(/^v/i, '')}
               </p>
             </div>
@@ -107,7 +96,7 @@ export const UpdateModal: React.FC = () => {
               </span>
               <p className="text-sm font-bold text-emerald-400 font-mono mt-0.5 flex items-center gap-1.5">
                 {updateInfo.latestVersion}
-                <CheckCircle2 className="h-4 w-4" />
+                <span className="material-symbols-outlined text-[16px]">check_circle</span>
               </p>
             </div>
           </div>
@@ -119,35 +108,40 @@ export const UpdateModal: React.FC = () => {
                 <span className="font-semibold text-blue-200 flex items-center gap-1.5">
                   {isInstalling ? (
                     <>
-                      <Loader2 className="h-3.5 w-3.5 animate-spin text-blue-400" />
+                      <span className="material-symbols-outlined text-[15px] animate-spin text-[var(--koda-accent)]">progress_activity</span>
                       Launching installer & restarting...
                     </>
                   ) : isReadyToInstall ? (
                     <>
-                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
+                      <span className="material-symbols-outlined text-[15px] text-emerald-400">check_circle</span>
                       Download Complete! Ready to apply.
+                    </>
+                  ) : downloadProgress.status === 'verifying' ? (
+                    <>
+                      <span className="material-symbols-outlined text-[15px] animate-spin text-[var(--koda-accent)]">progress_activity</span>
+                      Verifying package checksum...
                     </>
                   ) : (
                     <>
-                      <Loader2 className="h-3.5 w-3.5 animate-spin text-blue-400" />
+                      <span className="material-symbols-outlined text-[15px] animate-spin text-[var(--koda-accent)]">progress_activity</span>
                       Downloading update directly in app...
                     </>
                   )}
                 </span>
-                <span className="font-mono text-zinc-300 font-semibold">
+                <span className="font-mono text-[var(--koda-text)] font-semibold">
                   {Math.round(downloadProgress.percent)}%
                 </span>
               </div>
 
               {/* Progress bar */}
-              <div className="h-2 w-full bg-[#1b1e28] rounded-full overflow-hidden p-0.5 border border-blue-950">
+              <div className="h-2 w-full bg-[var(--koda-surface-alt)] rounded-full overflow-hidden p-0.5 border border-blue-950">
                 <div
                   className="h-full bg-linear-to-r from-blue-500 to-emerald-400 rounded-full transition-all duration-200"
                   style={{ width: `${Math.max(5, Math.min(100, downloadProgress.percent))}%` }}
                 />
               </div>
 
-              <div className="flex items-center justify-between text-[10px] text-zinc-400">
+              <div className="flex items-center justify-between text-[10px] text-[var(--koda-text-muted)]">
                 <span>
                   {downloadProgress.downloaded > 0
                     ? `${formatFileSize(downloadProgress.downloaded)} of ${formatFileSize(downloadProgress.total || updateInfo.assetSize)}`
@@ -163,16 +157,16 @@ export const UpdateModal: React.FC = () => {
           {/* Error Message if any */}
           {error && (
             <div className="flex items-start gap-2.5 p-3 rounded-xl bg-rose-950/20 border border-rose-800/40 text-rose-300 text-[11px]">
-              <AlertCircle className="h-4 w-4 text-rose-400 shrink-0 mt-0.5" />
+              <span className="material-symbols-outlined text-[16px] text-rose-400 shrink-0 mt-0.5">error</span>
               <div className="space-y-1">
                 <span className="font-semibold text-rose-200">Update Error</span>
-                <p className="text-zinc-400 text-[10px]">{error}</p>
+                <p className="text-[var(--koda-text-muted)] text-[10px]">{error}</p>
                 <button
                   type="button"
                   onClick={downloadUpdate}
-                  className="mt-1 text-blue-400 hover:text-blue-300 text-[10px] underline underline-offset-2 cursor-pointer flex items-center gap-1"
+                  className="mt-1 text-[var(--koda-accent)] hover:text-[var(--koda-accent-hover)] text-[10px] underline underline-offset-2 cursor-pointer flex items-center gap-1"
                 >
-                  <ExternalLink className="h-3 w-3" />
+                  <span className="material-symbols-outlined text-[12px]">open_in_new</span>
                   Try downloading in browser instead
                 </button>
               </div>
@@ -181,14 +175,14 @@ export const UpdateModal: React.FC = () => {
 
           {/* Platform note */}
           {!isDownloading && !isReadyToInstall && (
-            <div className="flex items-start gap-2.5 p-3 rounded-xl bg-[#14151a] border border-[#272932] text-zinc-300">
-              <ShieldCheck className="h-4 w-4 text-blue-400 shrink-0 mt-0.5" />
+            <div className="flex items-start gap-2.5 p-3 rounded-xl bg-[var(--koda-bg)] border border-[var(--koda-border)] text-[var(--koda-text)]">
+              <span className="material-symbols-outlined text-[16px] text-[var(--koda-accent)] shrink-0 mt-0.5">verified_user</span>
               <div className="text-[11px] leading-relaxed">
-                <span className="font-semibold text-zinc-200">
+                <span className="font-semibold text-[var(--koda-text)]">
                   {getPlatformLabel(updateInfo.platformOS)}
                 </span>
-                <p className="text-zinc-400 text-[10px] mt-0.5">
-                  Update will be downloaded directly inside Koda DB and applied seamlessly without requiring browser intervention. If you choose <span className="text-zinc-200 font-medium">Update Later</span>, you can still view release details and install anytime in <span className="text-blue-400 font-medium">Settings → Version</span>.
+                <p className="text-[var(--koda-text-muted)] text-[10px] mt-0.5">
+                  Update will be downloaded directly inside Koda DB and applied seamlessly without requiring browser intervention. If you choose <span className="text-[var(--koda-text)] font-medium">Update Later</span>, you can still view release details and install anytime in <span className="text-[var(--koda-accent)] font-medium">Settings → Version</span>.
                 </p>
               </div>
             </div>
@@ -197,18 +191,18 @@ export const UpdateModal: React.FC = () => {
           {/* Release Notes */}
           {updateInfo.releaseNotes ? (
             <div className="space-y-1.5">
-              <div className="flex items-center justify-between text-[11px] text-zinc-400 font-medium">
+              <div className="flex items-center justify-between text-[11px] text-[var(--koda-text-muted)] font-medium">
                 <span className="flex items-center gap-1.5">
-                  <FileCode2 className="h-3.5 w-3.5 text-zinc-400" />
+                  <span className="material-symbols-outlined text-[14px] text-[var(--koda-text-muted)]">description</span>
                   What's New in {updateInfo.latestVersion}
                 </span>
                 {updateInfo.assetSize > 0 && (
-                  <span className="text-[10px] text-zinc-400 font-mono">
+                  <span className="text-[10px] text-[var(--koda-text-muted)] font-mono">
                     Size: {formatFileSize(updateInfo.assetSize)}
                   </span>
                 )}
               </div>
-              <div className="max-h-40 overflow-y-auto rounded-xl bg-[#121318] border border-[#22242c] p-3 text-[11px] text-zinc-300 whitespace-pre-wrap font-sans leading-relaxed select-text scrollbar-thin">
+              <div className="max-h-40 overflow-y-auto rounded-xl bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] p-3 text-[11px] text-[var(--koda-text)] whitespace-pre-wrap font-sans leading-relaxed select-text scrollbar-thin">
                 {updateInfo.releaseNotes}
               </div>
             </div>
@@ -216,13 +210,23 @@ export const UpdateModal: React.FC = () => {
         </div>
 
         {/* Footer */}
-        <div className="flex h-14 items-center justify-end border-t border-[#272932] px-6 bg-[#14151a]">
+        <div className="flex h-14 items-center justify-end border-t border-[var(--koda-border)] px-6 bg-[var(--koda-bg)]">
           <div className="flex items-center gap-2.5">
+            {isDownloading && (
+              <button
+                type="button"
+                onClick={cancelUpdate}
+                className="px-3.5 py-1.5 rounded-lg border border-[var(--koda-border-strong)] text-[var(--koda-text)] hover:bg-[var(--koda-elevated)] text-xs font-medium transition-colors cursor-pointer"
+              >
+                Cancel
+              </button>
+            )}
+
             {!isDownloading && !isInstalling && (
               <button
                 type="button"
                 onClick={dismissUpdate}
-                className="px-3.5 py-1.5 rounded-lg border border-[#313543] text-zinc-300 hover:bg-[#20222b] text-xs font-medium transition-colors cursor-pointer"
+                className="px-3.5 py-1.5 rounded-lg border border-[var(--koda-border-strong)] text-[var(--koda-text)] hover:bg-[var(--koda-elevated)] text-xs font-medium transition-colors cursor-pointer"
               >
                 Update Later
               </button>
@@ -237,12 +241,12 @@ export const UpdateModal: React.FC = () => {
               >
                 {isInstalling ? (
                   <>
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    <span className="material-symbols-outlined text-[15px] animate-spin">progress_activity</span>
                     <span>Applying...</span>
                   </>
                 ) : (
                   <>
-                    <RefreshCw className="h-3.5 w-3.5" />
+                    <span className="material-symbols-outlined text-[15px]">refresh</span>
                     <span>Install & Restart</span>
                   </>
                 )}
@@ -251,18 +255,18 @@ export const UpdateModal: React.FC = () => {
               <button
                 type="button"
                 disabled
-                className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-blue-600/60 text-white/80 text-xs font-semibold cursor-not-allowed"
+                className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-[var(--koda-accent)]/60 text-white/80 text-xs font-semibold cursor-not-allowed"
               >
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <span className="material-symbols-outlined text-[15px] animate-spin">progress_activity</span>
                 <span>Downloading... ({Math.round(downloadProgress.percent)}%)</span>
               </button>
             ) : (
               <button
                 type="button"
                 onClick={startInAppUpdate}
-                className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold shadow-md shadow-blue-600/20 transition-all cursor-pointer"
+                className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)] text-white text-xs font-semibold shadow-md shadow-blue-600/20 transition-all cursor-pointer"
               >
-                <Download className="h-3.5 w-3.5" />
+                <span className="material-symbols-outlined text-[15px]">download</span>
                 <span>Update Now (In-App)</span>
               </button>
             )}

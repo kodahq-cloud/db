@@ -19,21 +19,21 @@
     --font-ui: "Inter", "Inter Local", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-    --bg-canvas: #0A0F1D;
-    --bg-island: #111827;
-    --bg-island-hover: #1A2234;
-    --border-island: #242E42;
-    --border-focus: #374151;
-    --accent-emerald: #10B981;
+    --bg-canvas: var(--koda-bg, #14151a);
+    --bg-island: var(--koda-surface, #181920);
+    --bg-island-hover: var(--koda-hover, #252834);
+    --border-island: var(--koda-border, #272932);
+    --border-focus: var(--koda-border-strong, #313543);
+    --accent-emerald: var(--koda-success, #10B981);
     --accent-emerald-hover: #059669;
     --accent-emerald-soft: rgba(16, 185, 129, 0.12);
     --accent-emerald-border: rgba(16, 185, 129, 0.35);
-    --accent-blue: #38BDF8;
-    --accent-rose: #EF4444;
-    --accent-amber: #F59E0B;
-    --text-primary: #F9FAFB;
-    --text-secondary: #9CA3AF;
-    --text-muted: #6B7280;
+    --accent-blue: var(--koda-accent, #2563eb);
+    --accent-rose: var(--koda-danger, #EF4444);
+    --accent-amber: var(--koda-warning, #F59E0B);
+    --text-primary: var(--koda-text, #F9FAFB);
+    --text-secondary: var(--koda-text-muted, #9CA3AF);
+    --text-muted: var(--koda-text-muted, #6B7280);
   }
 
   html, body, #root {

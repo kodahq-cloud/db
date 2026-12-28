@@ -136,9 +136,9 @@ export const WorkspaceList: React.FC = () => {
   );
 
   return (
-    <div className="flex h-full flex-col bg-[#191a20] text-xs select-none relative">
+    <div className="flex h-full flex-col bg-[var(--koda-surface)] text-xs select-none relative">
       {/* Search & Actions Bar */}
-      <div className="p-2 border-b border-[#272932] flex items-center gap-1.5">
+      <div className="p-2 border-b border-[var(--koda-border)] flex items-center gap-1.5">
         <div className="relative flex-1">
           <Search className="h-3 w-3 text-zinc-500 absolute left-2 top-2 pointer-events-none" />
           <input
@@ -146,7 +146,7 @@ export const WorkspaceList: React.FC = () => {
             placeholder="Filter workspaces..."
             value={filterText}
             onChange={(e) => setFilterText(e.target.value)}
-            className="w-full rounded bg-[#121317] pl-6 pr-2 py-1 text-[11px] text-zinc-200 border border-[#272932] focus:border-blue-500 focus:outline-none"
+            className="w-full rounded bg-[var(--koda-surface-alt)] pl-6 pr-2 py-1 text-[11px] text-[var(--koda-text)] border border-[var(--koda-border)] focus:border-[var(--koda-accent)] focus:outline-none"
           />
         </div>
         <button
@@ -155,7 +155,7 @@ export const WorkspaceList: React.FC = () => {
             setIsCreating(true);
             setNewWorkspaceName(`Workspace ${workspaces.length + 1}`);
           }}
-          className="flex items-center gap-1 h-6 px-2 rounded bg-blue-600 hover:bg-blue-500 text-white font-medium text-[11px] cursor-pointer transition-colors shrink-0 shadow-xs"
+          className="flex items-center gap-1 h-6 px-2 rounded bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)] text-white font-medium text-[11px] cursor-pointer transition-colors shrink-0 shadow-xs"
           title="Create New Blank Workspace"
         >
           <Plus className="h-3 w-3 stroke-[2.5]" />
@@ -167,17 +167,17 @@ export const WorkspaceList: React.FC = () => {
       {isCreating && (
         <form
           onSubmit={handleCreateSubmit}
-          className="p-3 bg-[#14151a] border-b border-[#272932] flex flex-col gap-2.5 animate-in fade-in slide-in-from-top-2 duration-150"
+          className="p-3 bg-[var(--koda-bg)] border-b border-[var(--koda-border)] flex flex-col gap-2.5 animate-in fade-in slide-in-from-top-2 duration-150"
         >
           <div className="flex items-center justify-between">
-            <span className="font-semibold text-zinc-200 text-[11px] flex items-center gap-1.5">
-              <Sparkles className="h-3.5 w-3.5 text-blue-400" />
+            <span className="font-semibold text-[var(--koda-text)] text-[11px] flex items-center gap-1.5">
+              <Sparkles className="h-3.5 w-3.5 text-[var(--koda-accent)]" />
               New Blank Workspace
             </span>
             <button
               type="button"
               onClick={() => setIsCreating(false)}
-              className="p-0.5 text-zinc-400 hover:text-white rounded hover:bg-[#22242c]"
+              className="p-0.5 text-[var(--koda-text-muted)] hover:text-white rounded hover:bg-[var(--koda-elevated)]"
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -189,20 +189,20 @@ export const WorkspaceList: React.FC = () => {
             value={newWorkspaceName}
             onChange={(e) => setNewWorkspaceName(e.target.value)}
             placeholder="Workspace name..."
-            className="w-full rounded bg-[#121317] px-2.5 py-1 text-xs text-white border border-blue-500/50 focus:border-blue-500 focus:outline-none"
+            className="w-full rounded bg-[var(--koda-surface-alt)] px-2.5 py-1 text-xs text-white border border-[var(--koda-accent)]/50 focus:border-[var(--koda-accent)] focus:outline-none"
           />
 
           <div className="flex items-center justify-end gap-1.5">
             <button
               type="button"
               onClick={() => setIsCreating(false)}
-              className="px-2 py-0.5 rounded text-[11px] text-zinc-400 hover:text-white hover:bg-[#22242c]"
+              className="px-2 py-0.5 rounded text-[11px] text-[var(--koda-text-muted)] hover:text-white hover:bg-[var(--koda-elevated)]"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="px-2.5 py-0.5 rounded bg-blue-600 hover:bg-blue-500 text-white font-medium text-[11px] shadow-xs"
+              className="px-2.5 py-0.5 rounded bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)] text-white font-medium text-[11px] shadow-xs"
             >
               Create
             </button>
@@ -221,7 +221,7 @@ export const WorkspaceList: React.FC = () => {
                 setIsCreating(true);
                 setNewWorkspaceName(`Workspace ${workspaces.length + 1}`);
               }}
-              className="mt-2 text-blue-400 hover:underline cursor-pointer text-[11px]"
+              className="mt-2 text-[var(--koda-accent)] hover:underline cursor-pointer text-[11px]"
             >
               + Create Blank Workspace
             </button>
@@ -247,13 +247,13 @@ export const WorkspaceList: React.FC = () => {
                 onClick={() => handleSwitch(ws.id)}
                 className={`group relative rounded-lg border p-2.5 cursor-pointer transition-all ${
                   isActive
-                    ? 'bg-[#1e222d] border-blue-500/60 shadow-sm'
-                    : 'bg-[#15161c] border-[#272932] hover:bg-[#1a1b24] hover:border-[#383b49]'
+                    ? 'bg-[#1e222d] border-[var(--koda-accent)]/60 shadow-sm'
+                    : 'bg-[var(--koda-bg)] border-[var(--koda-border)] hover:bg-[#1a1b24] hover:border-[#383b49]'
                 }`}
               >
                 {/* Active Indicator Strip */}
                 <div
-                  className={`absolute left-0 top-2 bottom-2 w-1 rounded-r bg-blue-500 ${
+                  className={`absolute left-0 top-2 bottom-2 w-1 rounded-r bg-[var(--koda-accent-hover)] ${
                     isActive ? 'opacity-100' : 'opacity-0 group-hover:opacity-40'
                   }`}
                 />
@@ -274,7 +274,7 @@ export const WorkspaceList: React.FC = () => {
                             if (e.key === 'Enter') handleConfirmRename(ws.id);
                             if (e.key === 'Escape') setEditingWorkspaceId(null);
                           }}
-                          className="w-full bg-[#101115] border border-blue-500 rounded px-1.5 py-0.5 text-xs text-white outline-none"
+                          className="w-full bg-[var(--koda-surface-alt)] border border-[var(--koda-accent)] rounded px-1.5 py-0.5 text-xs text-white outline-none"
                         />
                         <button
                           type="button"
@@ -286,7 +286,7 @@ export const WorkspaceList: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => setEditingWorkspaceId(null)}
-                          className="p-1 rounded text-zinc-400 hover:bg-[#22242c]"
+                          className="p-1 rounded text-[var(--koda-text-muted)] hover:bg-[var(--koda-elevated)]"
                         >
                           <X className="h-3.5 w-3.5" />
                         </button>
@@ -296,21 +296,21 @@ export const WorkspaceList: React.FC = () => {
                         <span
                           onDoubleClick={(e) => handleStartRename(ws.id, ws.name, e)}
                           className={`font-semibold truncate text-[12px] ${
-                            isActive ? 'text-white' : 'text-zinc-200'
+                            isActive ? 'text-white' : 'text-[var(--koda-text)]'
                           }`}
                           title="Double-click to rename"
                         >
                           {ws.name}
                         </span>
                         {isActive && (
-                          <span className="px-1.5 py-0.2 rounded bg-blue-500/20 text-blue-300 border border-blue-500/30 font-mono text-[9px] font-bold uppercase tracking-wider shrink-0">
+                          <span className="px-1.5 py-0.2 rounded bg-[var(--koda-accent-hover)]/20 text-[var(--koda-accent-hover)] border border-[var(--koda-accent)]/30 font-mono text-[9px] font-bold uppercase tracking-wider shrink-0">
                             Active
                           </span>
                         )}
                       </div>
                     )}
 
-                    <div className="flex items-center gap-2 mt-1 text-[10.5px] text-zinc-400 font-mono flex-wrap">
+                    <div className="flex items-center gap-2 mt-1 text-[10.5px] text-[var(--koda-text-muted)] font-mono flex-wrap">
                       <span className="flex items-center gap-1">
                         <Layers className="h-3 w-3 text-zinc-500" />
                         {tabCount} tab{tabCount !== 1 ? 's' : ''}
@@ -323,8 +323,8 @@ export const WorkspaceList: React.FC = () => {
                         }}
                         className={`inline-flex items-center gap-1 px-1.5 py-0.2 rounded text-[9.5px] font-sans transition-colors cursor-pointer ${
                           isFiltered
-                            ? 'bg-blue-500/15 text-blue-300 border border-blue-500/30 hover:bg-blue-500/25'
-                            : 'bg-[#101115] text-zinc-400 border border-[#272932] hover:text-zinc-200 hover:border-[#383b49]'
+                            ? 'bg-[var(--koda-accent-hover)]/15 text-[var(--koda-accent-hover)] border border-[var(--koda-accent)]/30 hover:bg-[var(--koda-accent-hover)]/25'
+                            : 'bg-[var(--koda-surface-alt)] text-[var(--koda-text-muted)] border border-[var(--koda-border)] hover:text-[var(--koda-text)] hover:border-[#383b49]'
                         }`}
                         title="Filter which connections appear in this workspace"
                       >
@@ -349,10 +349,10 @@ export const WorkspaceList: React.FC = () => {
                         {tabPreviews.map((t, idx) => (
                           <span
                             key={idx}
-                            className="inline-flex items-center gap-1 max-w-[120px] px-1.5 py-0.5 rounded bg-[#101115] border border-[#272932] text-[9.5px] text-zinc-400 truncate"
+                            className="inline-flex items-center gap-1 max-w-[120px] px-1.5 py-0.5 rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] text-[9.5px] text-[var(--koda-text-muted)] truncate"
                           >
                             {t.type === 'worksheet' ? (
-                              <FileCode className="h-2.5 w-2.5 text-blue-400 shrink-0" />
+                              <FileCode className="h-2.5 w-2.5 text-[var(--koda-accent)] shrink-0" />
                             ) : (
                               <Table className="h-2.5 w-2.5 text-emerald-400 shrink-0" />
                             )}
@@ -379,8 +379,8 @@ export const WorkspaceList: React.FC = () => {
                         }}
                         className={`p-1 rounded transition-colors ${
                           isFiltered
-                            ? 'text-blue-400 hover:text-blue-300 hover:bg-[#2c303c]'
-                            : 'text-zinc-400 hover:text-white hover:bg-[#2c303c]'
+                            ? 'text-[var(--koda-accent)] hover:text-[var(--koda-accent-hover)] hover:bg-[#2c303c]'
+                            : 'text-[var(--koda-text-muted)] hover:text-white hover:bg-[#2c303c]'
                         }`}
                         title="Filter Connections"
                       >
@@ -389,7 +389,7 @@ export const WorkspaceList: React.FC = () => {
                       <button
                         type="button"
                         onClick={(e) => handleStartRename(ws.id, ws.name, e)}
-                        className="p-1 rounded text-zinc-400 hover:text-white hover:bg-[#2c303c] transition-colors"
+                        className="p-1 rounded text-[var(--koda-text-muted)] hover:text-white hover:bg-[#2c303c] transition-colors"
                         title="Rename Workspace"
                       >
                         <Pencil className="h-3 w-3" />
@@ -397,7 +397,7 @@ export const WorkspaceList: React.FC = () => {
                       <button
                         type="button"
                         onClick={(e) => handleDelete(ws.id, ws.name, e)}
-                        className="p-1 rounded text-zinc-400 hover:text-rose-400 hover:bg-[#2c303c] transition-colors"
+                        className="p-1 rounded text-[var(--koda-text-muted)] hover:text-rose-400 hover:bg-[#2c303c] transition-colors"
                         title="Delete Workspace"
                       >
                         <Trash2 className="h-3 w-3" />

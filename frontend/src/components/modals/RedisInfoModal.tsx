@@ -840,21 +840,21 @@ export const RedisInfoModal: React.FC<RedisInfoModalProps> = ({
       }}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs p-4 animate-in fade-in duration-150"
     >
-      <div className="w-full max-w-4xl h-[85vh] rounded-xl border border-[#2b2e3a] bg-[#191a20] shadow-2xl flex flex-col overflow-hidden text-zinc-100">
+      <div className="w-full max-w-4xl h-[85vh] rounded-xl border border-[var(--koda-border-strong)] bg-[var(--koda-surface)] shadow-2xl flex flex-col overflow-hidden text-[var(--koda-text)]">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#272932] px-5 py-3.5 bg-[#1e2029]">
+        <div className="flex items-center justify-between border-b border-[var(--koda-border)] px-5 py-3.5 bg-[#1e2029]">
           <div className="flex items-center gap-2.5">
             <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-red-500/15 text-red-400">
               <Activity className="h-4 w-4" />
             </div>
             <div>
-              <h3 className="text-sm font-semibold text-zinc-100 flex items-center gap-2">
+              <h3 className="text-sm font-semibold text-[var(--koda-text)] flex items-center gap-2">
                 <span>Redis Server Info & Stats</span>
                 <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-red-500/15 text-red-300 font-semibold border border-red-500/30">
                   v{stats.version}
                 </span>
               </h3>
-              <p className="text-[11px] text-zinc-400 font-mono">
+              <p className="text-[11px] text-[var(--koda-text-muted)] font-mono">
                 Connection: {connectionName} ({stats.mode}, port {stats.port})
               </p>
             </div>
@@ -864,17 +864,17 @@ export const RedisInfoModal: React.FC<RedisInfoModalProps> = ({
               type="button"
               onClick={handleHeaderRefresh}
               disabled={isHeaderRefreshing}
-              className="p-1.5 rounded-lg border border-[#2b2e3a] bg-[#14151b] hover:bg-[#20222a] text-zinc-300 text-xs font-medium cursor-pointer transition-colors"
+              className="p-1.5 rounded-lg border border-[var(--koda-border-strong)] bg-[var(--koda-bg)] hover:bg-[#20222a] text-[var(--koda-text)] text-xs font-medium cursor-pointer transition-colors"
               title={`Refresh ${selectedSection}`}
             >
               <RefreshCw
-                className={`h-3.5 w-3.5 ${isHeaderRefreshing ? 'animate-spin text-blue-400' : ''}`}
+                className={`h-3.5 w-3.5 ${isHeaderRefreshing ? 'animate-spin text-[var(--koda-accent)]' : ''}`}
               />
             </button>
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg p-1 text-zinc-400 hover:bg-[#272932] hover:text-zinc-200 transition-colors"
+              className="rounded-lg p-1 text-[var(--koda-text-muted)] hover:bg-[var(--koda-elevated)] hover:text-[var(--koda-text)] transition-colors"
             >
               <X className="h-4 w-4" />
             </button>
@@ -884,7 +884,7 @@ export const RedisInfoModal: React.FC<RedisInfoModalProps> = ({
         {/* Content with Sidebar Tabs */}
         <div className="flex-1 flex overflow-hidden">
           {/* Left Navigation */}
-          <div className="w-48 border-r border-[#272932] bg-[#14151b] p-2 space-y-0.5 overflow-y-auto">
+          <div className="w-48 border-r border-[var(--koda-border)] bg-[var(--koda-bg)] p-2 space-y-0.5 overflow-y-auto">
             {DIAGNOSTIC_TABS.map((tab) => (
               <button
                 key={tab}
@@ -892,8 +892,8 @@ export const RedisInfoModal: React.FC<RedisInfoModalProps> = ({
                 onClick={() => setSelectedSection(tab)}
                 className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer text-left ${
                   selectedSection === tab
-                    ? 'bg-blue-600/20 text-blue-400 border border-blue-500/30'
-                    : 'text-zinc-400 hover:text-zinc-200 hover:bg-[#1e2029]'
+                    ? 'bg-[var(--koda-accent)]/20 text-[var(--koda-accent)] border border-[var(--koda-accent)]/30'
+                    : 'text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] hover:bg-[#1e2029]'
                 }`}
               >
                 <span className="flex items-center gap-1.5 truncate">
@@ -928,8 +928,8 @@ export const RedisInfoModal: React.FC<RedisInfoModalProps> = ({
                 onClick={() => setSelectedSection(sec)}
                 className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer text-left ${
                   selectedSection === sec
-                    ? 'bg-blue-600/20 text-blue-400 border border-blue-500/30'
-                    : 'text-zinc-400 hover:text-zinc-200 hover:bg-[#1e2029]'
+                    ? 'bg-[var(--koda-accent)]/20 text-[var(--koda-accent)] border border-[var(--koda-accent)]/30'
+                    : 'text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] hover:bg-[#1e2029]'
                 }`}
               >
                 <span>{sec}</span>
@@ -948,17 +948,17 @@ export const RedisInfoModal: React.FC<RedisInfoModalProps> = ({
               <>
                 {/* Metric Cards Grid */}
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                  <div className="rounded-lg border border-[#272932] bg-[#121318] p-3 space-y-1">
-                    <span className="text-[11px] text-zinc-400 uppercase font-semibold flex items-center gap-1.5">
-                      <HardDrive className="h-3.5 w-3.5 text-blue-400" />
+                  <div className="rounded-lg border border-[var(--koda-border)] bg-[var(--koda-surface-alt)] p-3 space-y-1">
+                    <span className="text-[11px] text-[var(--koda-text-muted)] uppercase font-semibold flex items-center gap-1.5">
+                      <HardDrive className="h-3.5 w-3.5 text-[var(--koda-accent)]" />
                       <span>Used Memory</span>
                     </span>
                     <div className="text-lg font-bold text-white font-mono">{stats.usedMemory}</div>
                     <div className="text-[10px] text-zinc-500 font-mono">Peak: {stats.peakMemory}</div>
                   </div>
 
-                  <div className="rounded-lg border border-[#272932] bg-[#121318] p-3 space-y-1">
-                    <span className="text-[11px] text-zinc-400 uppercase font-semibold flex items-center gap-1.5">
+                  <div className="rounded-lg border border-[var(--koda-border)] bg-[var(--koda-surface-alt)] p-3 space-y-1">
+                    <span className="text-[11px] text-[var(--koda-text-muted)] uppercase font-semibold flex items-center gap-1.5">
                       <Users className="h-3.5 w-3.5 text-emerald-400" />
                       <span>Clients</span>
                     </span>
@@ -966,8 +966,8 @@ export const RedisInfoModal: React.FC<RedisInfoModalProps> = ({
                     <div className="text-[10px] text-zinc-500 font-mono">Blocked: {stats.blockedClients}</div>
                   </div>
 
-                  <div className="rounded-lg border border-[#272932] bg-[#121318] p-3 space-y-1">
-                    <span className="text-[11px] text-zinc-400 uppercase font-semibold flex items-center gap-1.5">
+                  <div className="rounded-lg border border-[var(--koda-border)] bg-[var(--koda-surface-alt)] p-3 space-y-1">
+                    <span className="text-[11px] text-[var(--koda-text-muted)] uppercase font-semibold flex items-center gap-1.5">
                       <Zap className="h-3.5 w-3.5 text-amber-400" />
                       <span>Throughput</span>
                     </span>
@@ -975,8 +975,8 @@ export const RedisInfoModal: React.FC<RedisInfoModalProps> = ({
                     <div className="text-[10px] text-zinc-500 font-mono">Total: {Number(stats.totalCommands).toLocaleString()}</div>
                   </div>
 
-                  <div className="rounded-lg border border-[#272932] bg-[#121318] p-3 space-y-1">
-                    <span className="text-[11px] text-zinc-400 uppercase font-semibold flex items-center gap-1.5">
+                  <div className="rounded-lg border border-[var(--koda-border)] bg-[var(--koda-surface-alt)] p-3 space-y-1">
+                    <span className="text-[11px] text-[var(--koda-text-muted)] uppercase font-semibold flex items-center gap-1.5">
                       <Database className="h-3.5 w-3.5 text-purple-400" />
                       <span>Total Keys</span>
                     </span>
@@ -986,10 +986,10 @@ export const RedisInfoModal: React.FC<RedisInfoModalProps> = ({
                 </div>
 
                 {/* Databases Keyspace Table */}
-                <div className="rounded-lg border border-[#272932] bg-[#121318] overflow-hidden">
-                  <div className="px-4 py-2.5 border-b border-[#272932] bg-[#16171f] flex items-center justify-between">
-                    <span className="text-xs font-semibold text-zinc-200">Active Databases Keyspace</span>
-                    <span className="text-[11px] text-zinc-400 font-mono">{stats.dbKeysList.length} db(s) populated</span>
+                <div className="rounded-lg border border-[var(--koda-border)] bg-[var(--koda-surface-alt)] overflow-hidden">
+                  <div className="px-4 py-2.5 border-b border-[var(--koda-border)] bg-[#16171f] flex items-center justify-between">
+                    <span className="text-xs font-semibold text-[var(--koda-text)]">Active Databases Keyspace</span>
+                    <span className="text-[11px] text-[var(--koda-text-muted)] font-mono">{stats.dbKeysList.length} db(s) populated</span>
                   </div>
                   <div className="p-3">
                     {stats.dbKeysList.length === 0 ? (
@@ -999,7 +999,7 @@ export const RedisInfoModal: React.FC<RedisInfoModalProps> = ({
                         {stats.dbKeysList.map((dbInfo) => (
                           <div key={dbInfo.db} className="rounded border border-[#242630] bg-[#0f1015] p-2.5">
                             <span className="font-mono text-xs font-bold text-amber-300">{dbInfo.db}</span>
-                            <div className="mt-1 flex items-center justify-between text-xs text-zinc-400">
+                            <div className="mt-1 flex items-center justify-between text-xs text-[var(--koda-text-muted)]">
                               <span>Keys:</span>
                               <span className="font-mono font-medium text-white">{dbInfo.keys}</span>
                             </div>
@@ -1015,20 +1015,20 @@ export const RedisInfoModal: React.FC<RedisInfoModalProps> = ({
                 </div>
 
                 {/* Quick Server Info Grid */}
-                <div className="rounded-lg border border-[#272932] bg-[#121318] p-4 space-y-3">
-                  <span className="text-xs font-semibold text-zinc-200">Server Environment</span>
+                <div className="rounded-lg border border-[var(--koda-border)] bg-[var(--koda-surface-alt)] p-4 space-y-3">
+                  <span className="text-xs font-semibold text-[var(--koda-text)]">Server Environment</span>
                   <div className="grid grid-cols-2 md:grid-cols-3 gap-3 text-xs">
                     <div>
                       <span className="text-zinc-500 block text-[10px] uppercase">Redis Version</span>
-                      <span className="font-mono font-medium text-zinc-200">{stats.version}</span>
+                      <span className="font-mono font-medium text-[var(--koda-text)]">{stats.version}</span>
                     </div>
                     <div>
                       <span className="text-zinc-500 block text-[10px] uppercase">OS Platform</span>
-                      <span className="font-mono font-medium text-zinc-200">{stats.os}</span>
+                      <span className="font-mono font-medium text-[var(--koda-text)]">{stats.os}</span>
                     </div>
                     <div>
                       <span className="text-zinc-500 block text-[10px] uppercase">Process Uptime</span>
-                      <span className="font-mono font-medium text-zinc-200">{stats.uptime}</span>
+                      <span className="font-mono font-medium text-[var(--koda-text)]">{stats.uptime}</span>
                     </div>
                   </div>
                 </div>
@@ -1037,10 +1037,10 @@ export const RedisInfoModal: React.FC<RedisInfoModalProps> = ({
               <div className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <h4 className="text-xs font-semibold text-zinc-200 uppercase tracking-wider">
+                    <h4 className="text-xs font-semibold text-[var(--koda-text)] uppercase tracking-wider">
                       Slow Query Log
                     </h4>
-                    <span className="px-2 py-0.5 rounded bg-[#121318] border border-[#272932] text-[11px] font-mono text-zinc-400">
+                    <span className="px-2 py-0.5 rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] text-[11px] font-mono text-[var(--koda-text-muted)]">
                       {slowlogEntries.length}
                       {slowlogTotalLen !== null ? ` / ${slowlogTotalLen}` : ''} entries
                     </span>
@@ -1054,17 +1054,17 @@ export const RedisInfoModal: React.FC<RedisInfoModalProps> = ({
                         placeholder="Filter command or client..."
                         value={slowlogFilter}
                         onChange={(e) => setSlowlogFilter(e.target.value)}
-                        className="w-full bg-[#101115] border border-[#272932] focus:border-blue-500 pl-8 pr-2.5 py-1 text-xs text-white rounded-lg outline-none font-mono"
+                        className="w-full bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] focus:border-[var(--koda-accent)] pl-8 pr-2.5 py-1 text-xs text-white rounded-lg outline-none font-mono"
                       />
                     </div>
                     <button
                       type="button"
                       onClick={fetchSlowlog}
                       disabled={slowlogLoading}
-                      className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[#2b2e3a] bg-[#14151b] hover:bg-[#20222a] text-zinc-200 text-xs font-medium cursor-pointer transition-colors disabled:opacity-50"
+                      className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[var(--koda-border-strong)] bg-[var(--koda-bg)] hover:bg-[#20222a] text-[var(--koda-text)] text-xs font-medium cursor-pointer transition-colors disabled:opacity-50"
                     >
                       <RefreshCw
-                        className={`h-3.5 w-3.5 ${slowlogLoading ? 'animate-spin text-blue-400' : ''}`}
+                        className={`h-3.5 w-3.5 ${slowlogLoading ? 'animate-spin text-[var(--koda-accent)]' : ''}`}
                       />
                       <span>Refresh</span>
                     </button>
@@ -1089,10 +1089,10 @@ export const RedisInfoModal: React.FC<RedisInfoModalProps> = ({
                   </div>
                 )}
 
-                <div className="rounded-lg border border-[#272932] bg-[#121318] overflow-hidden">
+                <div className="rounded-lg border border-[var(--koda-border)] bg-[var(--koda-surface-alt)] overflow-hidden">
                   <div className="overflow-x-auto">
                     <table className="w-full text-xs text-left">
-                      <thead className="bg-[#16171f] border-b border-[#272932] text-zinc-400 font-semibold">
+                      <thead className="bg-[#16171f] border-b border-[var(--koda-border)] text-[var(--koda-text-muted)] font-semibold">
                         <tr>
                           <th className="px-3 py-2 w-16">ID</th>
                           <th className="px-3 py-2 w-40">Timestamp</th>
@@ -1130,8 +1130,8 @@ export const RedisInfoModal: React.FC<RedisInfoModalProps> = ({
                               : '-';
                             return (
                               <tr key={entry.id} className="hover:bg-[#181922] transition-colors">
-                                <td className="px-3 py-2 text-zinc-400">#{entry.id}</td>
-                                <td className="px-3 py-2 text-zinc-400 text-[11px] whitespace-nowrap">
+                                <td className="px-3 py-2 text-[var(--koda-text-muted)]">#{entry.id}</td>
+                                <td className="px-3 py-2 text-[var(--koda-text-muted)] text-[11px] whitespace-nowrap">
                                   {tsText}
                                 </td>
                                 <td className={`px-3 py-2 font-semibold whitespace-nowrap ${durClass}`}>
@@ -1140,13 +1140,13 @@ export const RedisInfoModal: React.FC<RedisInfoModalProps> = ({
                                     {entry.durationUs.toLocaleString()} µs
                                   </span>
                                 </td>
-                                <td className="px-3 py-2 text-zinc-100 break-all select-all">
+                                <td className="px-3 py-2 text-[var(--koda-text)] break-all select-all">
                                   {entry.command || '-'}
                                 </td>
-                                <td className="px-3 py-2 text-zinc-400 whitespace-nowrap">
+                                <td className="px-3 py-2 text-[var(--koda-text-muted)] whitespace-nowrap">
                                   {entry.clientAddr || '-'}
                                 </td>
-                                <td className="px-3 py-2 text-zinc-400 truncate max-w-[140px]">
+                                <td className="px-3 py-2 text-[var(--koda-text-muted)] truncate max-w-[140px]">
                                   {entry.clientName || '-'}
                                 </td>
                               </tr>
@@ -1162,10 +1162,10 @@ export const RedisInfoModal: React.FC<RedisInfoModalProps> = ({
               <div className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <h4 className="text-xs font-semibold text-zinc-200 uppercase tracking-wider">
+                    <h4 className="text-xs font-semibold text-[var(--koda-text)] uppercase tracking-wider">
                       Memory & Big Keys Analyzer
                     </h4>
-                    <span className="px-2 py-0.5 rounded bg-[#121318] border border-[#272932] text-[11px] font-mono text-zinc-400">
+                    <span className="px-2 py-0.5 rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] text-[11px] font-mono text-[var(--koda-text-muted)]">
                       {memorySamples.length} keys · {formatBytes(memoryAnalysis.grandTotalBytes)}
                     </span>
                   </div>
@@ -1175,7 +1175,7 @@ export const RedisInfoModal: React.FC<RedisInfoModalProps> = ({
                       value={memoryDb}
                       onChange={(e) => setMemoryDb(e.target.value)}
                       disabled={memoryScanning}
-                      className="bg-[#101115] border border-[#272932] rounded-lg px-2 py-1 text-xs font-mono text-zinc-200 outline-none focus:border-blue-500"
+                      className="bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] rounded-lg px-2 py-1 text-xs font-mono text-[var(--koda-text)] outline-none focus:border-[var(--koda-accent)]"
                     >
                       {(stats.dbKeysList.length > 0
                         ? stats.dbKeysList.map((d) => d.db)
@@ -1208,7 +1208,7 @@ export const RedisInfoModal: React.FC<RedisInfoModalProps> = ({
                         <button
                           type="button"
                           onClick={() => scanMemoryKeys('0', false)}
-                          className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-blue-500/30 bg-blue-600/20 hover:bg-blue-600/30 text-blue-300 text-xs font-medium cursor-pointer transition-colors"
+                          className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[var(--koda-accent)]/30 bg-[var(--koda-accent)]/20 hover:bg-[var(--koda-accent)]/30 text-[var(--koda-accent-hover)] text-xs font-medium cursor-pointer transition-colors"
                         >
                           <Play className="h-3 w-3" />
                           <span>Scan Sample (200)</span>
@@ -1217,7 +1217,7 @@ export const RedisInfoModal: React.FC<RedisInfoModalProps> = ({
                           <button
                             type="button"
                             onClick={() => scanMemoryKeys(memoryNextCursor, true)}
-                            className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[#2b2e3a] bg-[#14151b] hover:bg-[#20222a] text-zinc-200 text-xs font-medium cursor-pointer transition-colors"
+                            className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[var(--koda-border-strong)] bg-[var(--koda-bg)] hover:bg-[#20222a] text-[var(--koda-text)] text-xs font-medium cursor-pointer transition-colors"
                           >
                             <RefreshCw className="h-3 w-3" />
                             <span>Scan Next 200</span>
@@ -1236,18 +1236,18 @@ export const RedisInfoModal: React.FC<RedisInfoModalProps> = ({
                 )}
 
                 {/* Prefix Memory Aggregation */}
-                <div className="rounded-lg border border-[#272932] bg-[#121318] overflow-hidden">
-                  <div className="px-4 py-2.5 border-b border-[#272932] bg-[#16171f] flex items-center justify-between">
-                    <span className="text-xs font-semibold text-zinc-200">
+                <div className="rounded-lg border border-[var(--koda-border)] bg-[var(--koda-surface-alt)] overflow-hidden">
+                  <div className="px-4 py-2.5 border-b border-[var(--koda-border)] bg-[#16171f] flex items-center justify-between">
+                    <span className="text-xs font-semibold text-[var(--koda-text)]">
                       Memory by Key Prefix (split on `:`)
                     </span>
-                    <span className="text-[11px] text-zinc-400 font-mono">
+                    <span className="text-[11px] text-[var(--koda-text-muted)] font-mono">
                       {memoryAnalysis.prefixes.length} prefix(es)
                     </span>
                   </div>
                   <div className="overflow-x-auto max-h-60 overflow-y-auto">
                     <table className="w-full text-xs text-left">
-                      <thead className="bg-[#16171f] border-b border-[#272932] text-zinc-400 font-semibold sticky top-0">
+                      <thead className="bg-[#16171f] border-b border-[var(--koda-border)] text-[var(--koda-text-muted)] font-semibold sticky top-0">
                         <tr>
                           <th className="px-3 py-2">Prefix</th>
                           <th className="px-3 py-2 text-right">Keys</th>
@@ -1274,25 +1274,25 @@ export const RedisInfoModal: React.FC<RedisInfoModalProps> = ({
                           memoryAnalysis.prefixes.map((p) => (
                             <tr key={p.prefix} className="hover:bg-[#181922] transition-colors">
                               <td className="px-3 py-2 text-amber-300 font-semibold">{p.prefix}</td>
-                              <td className="px-3 py-2 text-right text-zinc-300">{p.count}</td>
-                              <td className="px-3 py-2 text-right text-zinc-100 font-semibold">
+                              <td className="px-3 py-2 text-right text-[var(--koda-text)]">{p.count}</td>
+                              <td className="px-3 py-2 text-right text-[var(--koda-text)] font-semibold">
                                 {formatBytes(p.totalBytes)}
                               </td>
-                              <td className="px-3 py-2 text-right text-zinc-400">
+                              <td className="px-3 py-2 text-right text-[var(--koda-text-muted)]">
                                 {formatBytes(p.avgBytes)}
                               </td>
-                              <td className="px-3 py-2 text-right text-zinc-300">
+                              <td className="px-3 py-2 text-right text-[var(--koda-text)]">
                                 {formatBytes(p.maxBytes)}
                               </td>
                               <td className="px-3 py-2">
                                 <div className="flex items-center gap-2">
                                   <div className="flex-1 h-1.5 rounded-full bg-[#1e2029] overflow-hidden">
                                     <div
-                                      className="h-full bg-blue-500 rounded-full"
+                                      className="h-full bg-[var(--koda-accent-hover)] rounded-full"
                                       style={{ width: `${Math.min(100, Math.max(2, p.sharePct))}%` }}
                                     />
                                   </div>
-                                  <span className="text-[10px] text-zinc-400 w-10 text-right">
+                                  <span className="text-[10px] text-[var(--koda-text-muted)] w-10 text-right">
                                     {p.sharePct.toFixed(1)}%
                                   </span>
                                 </div>
@@ -1306,9 +1306,9 @@ export const RedisInfoModal: React.FC<RedisInfoModalProps> = ({
                 </div>
 
                 {/* Largest Keys Table */}
-                <div className="rounded-lg border border-[#272932] bg-[#121318] overflow-hidden">
-                  <div className="px-4 py-2.5 border-b border-[#272932] bg-[#16171f] flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-zinc-200">
+                <div className="rounded-lg border border-[var(--koda-border)] bg-[var(--koda-surface-alt)] overflow-hidden">
+                  <div className="px-4 py-2.5 border-b border-[var(--koda-border)] bg-[#16171f] flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-[var(--koda-text)]">
                       Largest Sampled Keys (Top {memoryAnalysis.largestKeys.length})
                     </span>
                     <div className="relative w-56">
@@ -1318,13 +1318,13 @@ export const RedisInfoModal: React.FC<RedisInfoModalProps> = ({
                         placeholder="Filter keys or type..."
                         value={memoryFilter}
                         onChange={(e) => setMemoryFilter(e.target.value)}
-                        className="w-full bg-[#101115] border border-[#272932] focus:border-blue-500 pl-8 pr-2.5 py-1 text-xs text-white rounded-lg outline-none font-mono"
+                        className="w-full bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] focus:border-[var(--koda-accent)] pl-8 pr-2.5 py-1 text-xs text-white rounded-lg outline-none font-mono"
                       />
                     </div>
                   </div>
                   <div className="overflow-x-auto">
                     <table className="w-full text-xs text-left">
-                      <thead className="bg-[#16171f] border-b border-[#272932] text-zinc-400 font-semibold">
+                      <thead className="bg-[#16171f] border-b border-[var(--koda-border)] text-[var(--koda-text-muted)] font-semibold">
                         <tr>
                           <th className="px-3 py-2 w-12">#</th>
                           <th className="px-3 py-2">Key</th>
@@ -1344,18 +1344,18 @@ export const RedisInfoModal: React.FC<RedisInfoModalProps> = ({
                           memoryAnalysis.largestKeys.map((item, idx) => (
                             <tr key={item.key} className="hover:bg-[#181922] transition-colors">
                               <td className="px-3 py-2 text-zinc-500">{idx + 1}</td>
-                              <td className="px-3 py-2 text-zinc-100 break-all select-all">
+                              <td className="px-3 py-2 text-[var(--koda-text)] break-all select-all">
                                 {item.key}
                               </td>
                               <td className="px-3 py-2">
-                                <span className="px-1.5 py-0.5 rounded bg-[#1e2029] text-zinc-300 text-[10px] uppercase">
+                                <span className="px-1.5 py-0.5 rounded bg-[#1e2029] text-[var(--koda-text)] text-[10px] uppercase">
                                   {item.type}
                                 </span>
                               </td>
-                              <td className="px-3 py-2 text-zinc-400 truncate max-w-[140px]">
+                              <td className="px-3 py-2 text-[var(--koda-text-muted)] truncate max-w-[140px]">
                                 {item.prefix}
                               </td>
-                              <td className="px-3 py-2 text-right font-semibold text-blue-300 whitespace-nowrap">
+                              <td className="px-3 py-2 text-right font-semibold text-[var(--koda-accent-hover)] whitespace-nowrap">
                                 {formatBytes(item.bytes)}
                                 {item.bytes != null && (
                                   <span className="block text-[10px] text-zinc-500 font-normal">
@@ -1375,7 +1375,7 @@ export const RedisInfoModal: React.FC<RedisInfoModalProps> = ({
               <div className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h4 className="text-xs font-semibold text-zinc-200 uppercase tracking-wider flex items-center gap-2">
+                    <h4 className="text-xs font-semibold text-[var(--koda-text)] uppercase tracking-wider flex items-center gap-2">
                       <span>Redis 7+ Lua Functions &amp; Libraries</span>
                       {functionStats &&
                         Object.entries(functionStats.engines).map(([eng, st]) => (
@@ -1388,8 +1388,8 @@ export const RedisInfoModal: React.FC<RedisInfoModalProps> = ({
                         ))}
                     </h4>
                     <p className="text-[11px] text-zinc-500 mt-0.5">
-                      Inspected via <span className="font-mono text-zinc-400">FUNCTION LIST WITHCODE</span> &amp;{' '}
-                      <span className="font-mono text-zinc-400">FUNCTION STATS</span>
+                      Inspected via <span className="font-mono text-[var(--koda-text-muted)]">FUNCTION LIST WITHCODE</span> &amp;{' '}
+                      <span className="font-mono text-[var(--koda-text-muted)]">FUNCTION STATS</span>
                     </p>
                   </div>
 
@@ -1401,20 +1401,20 @@ export const RedisInfoModal: React.FC<RedisInfoModalProps> = ({
                         placeholder="Filter libraries/funcs..."
                         value={functionFilter}
                         onChange={(e) => setFunctionFilter(e.target.value)}
-                        className="w-full bg-[#101115] border border-[#272932] focus:border-blue-500 pl-8 pr-2.5 py-1 text-xs text-white rounded-lg outline-none font-mono"
+                        className="w-full bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] focus:border-[var(--koda-accent)] pl-8 pr-2.5 py-1 text-xs text-white rounded-lg outline-none font-mono"
                       />
                     </div>
                     {!isReadOnly ? (
                       <button
                         type="button"
                         onClick={() => setShowLoadFunctionForm((v) => !v)}
-                        className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-600/20 hover:bg-blue-600/30 text-blue-300 border border-blue-500/30 text-xs font-medium cursor-pointer transition-colors"
+                        className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--koda-accent)]/20 hover:bg-[var(--koda-accent)]/30 text-[var(--koda-accent-hover)] border border-[var(--koda-accent)]/30 text-xs font-medium cursor-pointer transition-colors"
                       >
                         <Upload className="h-3.5 w-3.5" />
                         <span>{showLoadFunctionForm ? 'Cancel Load' : 'Load Library'}</span>
                       </button>
                     ) : (
-                      <span className="px-2 py-1 rounded bg-zinc-800/80 text-zinc-400 text-[10px] font-mono border border-zinc-700/60">
+                      <span className="px-2 py-1 rounded bg-zinc-800/80 text-[var(--koda-text-muted)] text-[10px] font-mono border border-zinc-700/60">
                         Read-Only
                       </span>
                     )}
@@ -1430,13 +1430,13 @@ export const RedisInfoModal: React.FC<RedisInfoModalProps> = ({
                 {showLoadFunctionForm && !isReadOnly && (
                   <form
                     onSubmit={handleLoadFunctionLibrary}
-                    className="rounded-lg border border-blue-500/30 bg-[#121318] p-3.5 space-y-3"
+                    className="rounded-lg border border-[var(--koda-accent)]/30 bg-[var(--koda-surface-alt)] p-3.5 space-y-3"
                   >
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-semibold text-zinc-200">
-                        Load Lua Library (<span className="font-mono text-blue-300">FUNCTION LOAD</span>)
+                      <span className="text-xs font-semibold text-[var(--koda-text)]">
+                        Load Lua Library (<span className="font-mono text-[var(--koda-accent-hover)]">FUNCTION LOAD</span>)
                       </span>
-                      <label className="flex items-center gap-1.5 text-[11px] text-zinc-300 cursor-pointer">
+                      <label className="flex items-center gap-1.5 text-[11px] text-[var(--koda-text)] cursor-pointer">
                         <input
                           type="checkbox"
                           checked={loadFunctionReplace}
@@ -1451,21 +1451,21 @@ export const RedisInfoModal: React.FC<RedisInfoModalProps> = ({
                       value={loadFunctionCode}
                       onChange={(e) => setLoadFunctionCode(e.target.value)}
                       placeholder="#!lua name=mylib&#10;redis.register_function('myfunc', function(keys, args) return 'ok' end)"
-                      className="w-full bg-[#0d0e12] border border-[#272932] focus:border-blue-500 rounded-lg p-2.5 text-xs text-zinc-100 font-mono outline-none resize-y"
+                      className="w-full bg-[#0d0e12] border border-[var(--koda-border)] focus:border-[var(--koda-accent)] rounded-lg p-2.5 text-xs text-[var(--koda-text)] font-mono outline-none resize-y"
                       spellCheck={false}
                     />
                     <div className="flex items-center justify-end gap-2">
                       <button
                         type="button"
                         onClick={() => setShowLoadFunctionForm(false)}
-                        className="px-3 py-1 rounded text-xs text-zinc-400 hover:text-zinc-200 cursor-pointer"
+                        className="px-3 py-1 rounded text-xs text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] cursor-pointer"
                       >
                         Cancel
                       </button>
                       <button
                         type="submit"
                         disabled={isLoadingFunction}
-                        className="flex items-center gap-1.5 px-3 py-1 rounded bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white text-xs font-medium cursor-pointer"
+                        className="flex items-center gap-1.5 px-3 py-1 rounded bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)] disabled:opacity-50 text-white text-xs font-medium cursor-pointer"
                       >
                         <Upload className="h-3.5 w-3.5" />
                         <span>{isLoadingFunction ? 'Loading...' : 'Execute FUNCTION LOAD'}</span>
@@ -1480,7 +1480,7 @@ export const RedisInfoModal: React.FC<RedisInfoModalProps> = ({
                     <div>
                       <div className="font-semibold">Unable to load Redis Functions</div>
                       <div className="text-[11px] text-rose-300/80 font-mono mt-0.5">{functionsError}</div>
-                      <div className="text-[11px] text-zinc-400 mt-1">
+                      <div className="text-[11px] text-[var(--koda-text-muted)] mt-1">
                         Requires Redis 7.0+ / Valkey with Functions support.
                       </div>
                     </div>
@@ -1499,7 +1499,7 @@ export const RedisInfoModal: React.FC<RedisInfoModalProps> = ({
                   );
                   if (filteredLibs.length === 0) {
                     return (
-                      <div className="py-10 text-center text-xs text-zinc-500 border border-[#272932] rounded-lg bg-[#121318]">
+                      <div className="py-10 text-center text-xs text-zinc-500 border border-[var(--koda-border)] rounded-lg bg-[var(--koda-surface-alt)]">
                         {functionLibraries.length === 0
                           ? 'No Lua function libraries registered on this server.'
                           : `No libraries matching "${functionFilter}".`}
@@ -1519,19 +1519,19 @@ export const RedisInfoModal: React.FC<RedisInfoModalProps> = ({
                               onClick={() => setSelectedLibraryName(lib.libraryName)}
                               className={`p-2.5 rounded-lg border cursor-pointer transition-colors ${
                                 isSelected
-                                  ? 'border-blue-500/50 bg-blue-500/10'
-                                  : 'border-[#272932] bg-[#121318] hover:bg-[#181922]'
+                                  ? 'border-[var(--koda-accent)]/50 bg-[var(--koda-accent-hover)]/10'
+                                  : 'border-[var(--koda-border)] bg-[var(--koda-surface-alt)] hover:bg-[#181922]'
                               }`}
                             >
                               <div className="flex items-center justify-between gap-2">
-                                <span className="font-mono text-xs font-semibold text-zinc-100 truncate">
+                                <span className="font-mono text-xs font-semibold text-[var(--koda-text)] truncate">
                                   {lib.libraryName}
                                 </span>
                                 <span className="px-1.5 py-0.5 rounded bg-[#1e2029] text-[10px] font-mono text-purple-300 shrink-0">
                                   {lib.engine}
                                 </span>
                               </div>
-                              <div className="flex items-center justify-between mt-1.5 text-[10px] text-zinc-400 font-mono">
+                              <div className="flex items-center justify-between mt-1.5 text-[10px] text-[var(--koda-text-muted)] font-mono">
                                 <span>{lib.functions.length} function(s)</span>
                                 {!isReadOnly && (
                                   <button
@@ -1555,8 +1555,8 @@ export const RedisInfoModal: React.FC<RedisInfoModalProps> = ({
 
                       {activeLib && (
                         <div className="md:col-span-2 space-y-3">
-                          <div className="rounded-lg border border-[#272932] bg-[#121318] p-3 space-y-2">
-                            <div className="text-xs font-semibold text-zinc-200 flex items-center justify-between">
+                          <div className="rounded-lg border border-[var(--koda-border)] bg-[var(--koda-surface-alt)] p-3 space-y-2">
+                            <div className="text-xs font-semibold text-[var(--koda-text)] flex items-center justify-between">
                               <span className="font-mono">{activeLib.libraryName} — Registered Functions</span>
                               <span className="text-[10px] text-zinc-500 font-mono">
                                 {activeLib.functions.length} total
@@ -1573,14 +1573,14 @@ export const RedisInfoModal: React.FC<RedisInfoModalProps> = ({
                                         {fn.name}
                                       </div>
                                       {fn.description && (
-                                        <div className="text-[11px] text-zinc-400 mt-0.5">{fn.description}</div>
+                                        <div className="text-[11px] text-[var(--koda-text-muted)] mt-0.5">{fn.description}</div>
                                       )}
                                     </div>
                                     <div className="flex flex-wrap gap-1 justify-end">
                                       {fn.flags.map((fl) => (
                                         <span
                                           key={fl}
-                                          className="px-1.5 py-0.5 rounded bg-blue-500/15 text-blue-300 border border-blue-500/30 font-mono text-[10px]"
+                                          className="px-1.5 py-0.5 rounded bg-[var(--koda-accent-hover)]/15 text-[var(--koda-accent-hover)] border border-[var(--koda-accent)]/30 font-mono text-[10px]"
                                         >
                                           {fl}
                                         </span>
@@ -1592,9 +1592,9 @@ export const RedisInfoModal: React.FC<RedisInfoModalProps> = ({
                             )}
                           </div>
 
-                          <div className="rounded-lg border border-[#272932] bg-[#121318] overflow-hidden">
-                            <div className="px-3 py-2 border-b border-[#272932] bg-[#16171f] flex items-center justify-between">
-                              <span className="text-[11px] font-semibold text-zinc-300 font-mono">
+                          <div className="rounded-lg border border-[var(--koda-border)] bg-[var(--koda-surface-alt)] overflow-hidden">
+                            <div className="px-3 py-2 border-b border-[var(--koda-border)] bg-[#16171f] flex items-center justify-between">
+                              <span className="text-[11px] font-semibold text-[var(--koda-text)] font-mono">
                                 Library Source Code (WITHCODE)
                               </span>
                               {activeLib.libraryCode && (
@@ -1604,13 +1604,13 @@ export const RedisInfoModal: React.FC<RedisInfoModalProps> = ({
                                     navigator.clipboard?.writeText(activeLib.libraryCode);
                                     alertSuccess('Library code copied to clipboard.');
                                   }}
-                                  className="text-[10px] text-blue-400 hover:text-blue-300 font-medium cursor-pointer"
+                                  className="text-[10px] text-[var(--koda-accent)] hover:text-[var(--koda-accent-hover)] font-medium cursor-pointer"
                                 >
                                   Copy Code
                                 </button>
                               )}
                             </div>
-                            <pre className="p-3 text-[11px] font-mono text-zinc-200 overflow-x-auto max-h-72 whitespace-pre-wrap break-words">
+                            <pre className="p-3 text-[11px] font-mono text-[var(--koda-text)] overflow-x-auto max-h-72 whitespace-pre-wrap break-words">
                               {activeLib.libraryCode || '-- (no source code returned)'}
                             </pre>
                           </div>
@@ -1624,7 +1624,7 @@ export const RedisInfoModal: React.FC<RedisInfoModalProps> = ({
               /* Specific Section Key-Value Table */
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <h4 className="text-xs font-semibold text-zinc-200 uppercase tracking-wider">
+                  <h4 className="text-xs font-semibold text-[var(--koda-text)] uppercase tracking-wider">
                     {selectedSection} Properties
                   </h4>
                   <div className="relative w-64">
@@ -1634,14 +1634,14 @@ export const RedisInfoModal: React.FC<RedisInfoModalProps> = ({
                       placeholder="Filter properties..."
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      className="w-full bg-[#101115] border border-[#272932] focus:border-blue-500 pl-8 pr-2.5 py-1 text-xs text-white rounded-lg outline-none font-mono"
+                      className="w-full bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] focus:border-[var(--koda-accent)] pl-8 pr-2.5 py-1 text-xs text-white rounded-lg outline-none font-mono"
                     />
                   </div>
                 </div>
 
-                <div className="rounded-lg border border-[#272932] bg-[#121318] overflow-hidden">
+                <div className="rounded-lg border border-[var(--koda-border)] bg-[var(--koda-surface-alt)] overflow-hidden">
                   <table className="w-full text-xs text-left">
-                    <thead className="bg-[#16171f] border-b border-[#272932] text-zinc-400 font-semibold">
+                    <thead className="bg-[#16171f] border-b border-[var(--koda-border)] text-[var(--koda-text-muted)] font-semibold">
                       <tr>
                         <th className="px-4 py-2 w-1/3">Property</th>
                         <th className="px-4 py-2">Value</th>
@@ -1654,8 +1654,8 @@ export const RedisInfoModal: React.FC<RedisInfoModalProps> = ({
                         )
                         .map(([k, v]) => (
                           <tr key={k} className="hover:bg-[#181922] transition-colors">
-                            <td className="px-4 py-2 text-zinc-400 select-all">{k}</td>
-                            <td className="px-4 py-2 text-zinc-200 font-semibold select-all break-all">{v}</td>
+                            <td className="px-4 py-2 text-[var(--koda-text-muted)] select-all">{k}</td>
+                            <td className="px-4 py-2 text-[var(--koda-text)] font-semibold select-all break-all">{v}</td>
                           </tr>
                         ))}
                     </tbody>

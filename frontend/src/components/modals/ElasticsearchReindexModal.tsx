@@ -315,19 +315,19 @@ export const ElasticsearchReindexModal: React.FC<ElasticsearchReindexModalProps>
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-[2px] p-4 select-none">
-      <div className="w-full max-w-2xl max-h-[88vh] flex flex-col rounded-xl border border-[#323542] bg-[#1b1c22] text-zinc-200 shadow-2xl overflow-hidden text-xs">
-        <div className="flex items-center justify-between px-4 py-3 border-b border-[#2b2e3a] bg-[#16171d] shrink-0">
+      <div className="w-full max-w-2xl max-h-[88vh] flex flex-col rounded-xl border border-[var(--koda-border-strong)] bg-[#1b1c22] text-[var(--koda-text)] shadow-2xl overflow-hidden text-xs">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--koda-border-strong)] bg-[var(--koda-bg)] shrink-0">
           <div className="flex items-center gap-2">
-            <Copy className="h-4 w-4 text-blue-400" />
-            <span className="font-semibold text-sm text-zinc-100">
-              Reindex / Clone Index: <code className="text-blue-300 font-mono">{sourceIndex}</code>
+            <Copy className="h-4 w-4 text-[var(--koda-accent)]" />
+            <span className="font-semibold text-sm text-[var(--koda-text)]">
+              Reindex / Clone Index: <code className="text-[var(--koda-accent-hover)] font-mono">{sourceIndex}</code>
             </span>
           </div>
           <button
             type="button"
             onClick={onClose}
             disabled={isRunning}
-            className="p-1 rounded text-zinc-400 hover:text-white cursor-pointer disabled:opacity-40"
+            className="p-1 rounded text-[var(--koda-text-muted)] hover:text-white cursor-pointer disabled:opacity-40"
           >
             <X className="h-4 w-4" />
           </button>
@@ -335,13 +335,13 @@ export const ElasticsearchReindexModal: React.FC<ElasticsearchReindexModalProps>
 
         <form onSubmit={handleStart} className="flex-1 overflow-y-auto p-4 space-y-3">
           {/* Mode Tabs */}
-          <div className="inline-flex rounded-lg bg-[#121318] border border-[#272934] p-0.5">
+          <div className="inline-flex rounded-lg bg-[var(--koda-surface-alt)] border border-[#272934] p-0.5">
             <button
               type="button"
               disabled={isRunning}
               onClick={() => setMode('reindex')}
               className={`px-3 py-1 rounded-md text-xs font-medium cursor-pointer transition-colors ${
-                mode === 'reindex' ? 'bg-blue-600 text-white' : 'text-zinc-400 hover:text-zinc-200'
+                mode === 'reindex' ? 'bg-[var(--koda-accent)] text-white' : 'text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
               }`}
             >
               Reindex (_reindex)
@@ -351,7 +351,7 @@ export const ElasticsearchReindexModal: React.FC<ElasticsearchReindexModalProps>
               disabled={isRunning}
               onClick={() => setMode('clone')}
               className={`px-3 py-1 rounded-md text-xs font-medium cursor-pointer transition-colors ${
-                mode === 'clone' ? 'bg-blue-600 text-white' : 'text-zinc-400 hover:text-zinc-200'
+                mode === 'clone' ? 'bg-[var(--koda-accent)] text-white' : 'text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
               }`}
             >
               Instant Clone (_clone)
@@ -360,7 +360,7 @@ export const ElasticsearchReindexModal: React.FC<ElasticsearchReindexModalProps>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div>
-              <label className="block text-[11px] text-zinc-400 mb-1">Target Index Name</label>
+              <label className="block text-[11px] text-[var(--koda-text-muted)] mb-1">Target Index Name</label>
               <input
                 type="text"
                 required
@@ -368,11 +368,11 @@ export const ElasticsearchReindexModal: React.FC<ElasticsearchReindexModalProps>
                 value={targetIndex}
                 onChange={(e) => setTargetIndex(e.target.value.toLowerCase())}
                 placeholder={`${sourceIndex}_v2`}
-                className="w-full rounded bg-[#121317] border border-[#272932] px-2.5 py-1.5 font-mono text-zinc-100 focus:border-blue-500 focus:outline-none"
+                className="w-full rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] px-2.5 py-1.5 font-mono text-[var(--koda-text)] focus:border-[var(--koda-accent)] focus:outline-none"
               />
             </div>
             <div>
-              <label className="block text-[11px] text-zinc-400 mb-1">
+              <label className="block text-[11px] text-[var(--koda-text-muted)] mb-1">
                 Post-Completion Atomic Alias Cutover (optional)
               </label>
               <div className="flex items-center gap-1.5">
@@ -383,18 +383,18 @@ export const ElasticsearchReindexModal: React.FC<ElasticsearchReindexModalProps>
                   value={swapAlias}
                   onChange={(e) => setSwapAlias(e.target.value)}
                   placeholder="e.g. products_live"
-                  className="w-full rounded bg-[#121317] border border-[#272932] px-2.5 py-1.5 font-mono text-zinc-100 focus:border-blue-500 focus:outline-none"
+                  className="w-full rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] px-2.5 py-1.5 font-mono text-[var(--koda-text)] focus:border-[var(--koda-accent)] focus:outline-none"
                 />
               </div>
             </div>
           </div>
 
           {mode === 'clone' ? (
-            <div className="rounded-lg border border-[#272934] bg-[#14151b] p-3 space-y-2">
-              <div className="text-[11px] text-zinc-300">
+            <div className="rounded-lg border border-[#272934] bg-[var(--koda-bg)] p-3 space-y-2">
+              <div className="text-[11px] text-[var(--koda-text)]">
                 <code>POST /{sourceIndex}/_clone/{targetIndex || '<target>'}</code> clones segments directly inside the cluster without re-parsing documents.
               </div>
-              <label className="flex items-center gap-2 text-[11px] text-zinc-300 cursor-pointer">
+              <label className="flex items-center gap-2 text-[11px] text-[var(--koda-text)] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={autoToggleWriteBlock}
@@ -405,9 +405,9 @@ export const ElasticsearchReindexModal: React.FC<ElasticsearchReindexModalProps>
             </div>
           ) : (
             <>
-              <div className="rounded-lg border border-[#272934] bg-[#14151b] p-3 space-y-2">
+              <div className="rounded-lg border border-[#272934] bg-[var(--koda-bg)] p-3 space-y-2">
                 <label className="flex items-center justify-between cursor-pointer">
-                  <div className="flex items-center gap-2 text-zinc-200 font-medium">
+                  <div className="flex items-center gap-2 text-[var(--koda-text)] font-medium">
                     <input
                       type="checkbox"
                       disabled={isRunning}
@@ -416,7 +416,7 @@ export const ElasticsearchReindexModal: React.FC<ElasticsearchReindexModalProps>
                     />
                     <span>Create target index first with editable settings &amp; mappings</span>
                   </div>
-                  {loadingConfig && <Loader2 className="h-3.5 w-3.5 animate-spin text-zinc-400" />}
+                  {loadingConfig && <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--koda-text-muted)]" />}
                 </label>
                 {createTargetFirst && (
                   <textarea
@@ -425,14 +425,14 @@ export const ElasticsearchReindexModal: React.FC<ElasticsearchReindexModalProps>
                     value={targetConfigJson}
                     onChange={(e) => setTargetConfigJson(e.target.value)}
                     spellCheck={false}
-                    className="w-full rounded bg-[#101116] border border-[#272932] p-2 font-mono text-[11px] text-zinc-200 focus:border-blue-500 focus:outline-none"
+                    className="w-full rounded bg-[#101116] border border-[var(--koda-border)] p-2 font-mono text-[11px] text-[var(--koda-text)] focus:border-[var(--koda-accent)] focus:outline-none"
                   />
                 )}
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] text-zinc-400 mb-1">
+                  <label className="block text-[11px] text-[var(--koda-text-muted)] mb-1">
                     Source Filter Query JSON (optional)
                   </label>
                   <textarea
@@ -442,11 +442,11 @@ export const ElasticsearchReindexModal: React.FC<ElasticsearchReindexModalProps>
                     onChange={(e) => setFilterQueryJson(e.target.value)}
                     placeholder={'{\n  "range": { "created_at": { "gte": "2026-01-01" } }\n}'}
                     spellCheck={false}
-                    className="w-full rounded bg-[#121317] border border-[#272932] p-2 font-mono text-[11px] text-zinc-200 focus:border-blue-500 focus:outline-none"
+                    className="w-full rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] p-2 font-mono text-[11px] text-[var(--koda-text)] focus:border-[var(--koda-accent)] focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] text-zinc-400 mb-1">
+                  <label className="block text-[11px] text-[var(--koda-text-muted)] mb-1">
                     Painless Transform Script (optional)
                   </label>
                   <textarea
@@ -456,12 +456,12 @@ export const ElasticsearchReindexModal: React.FC<ElasticsearchReindexModalProps>
                     onChange={(e) => setPainlessScript(e.target.value)}
                     placeholder={'ctx._source.migrated = true;'}
                     spellCheck={false}
-                    className="w-full rounded bg-[#121317] border border-[#272932] p-2 font-mono text-[11px] text-zinc-200 focus:border-blue-500 focus:outline-none"
+                    className="w-full rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] p-2 font-mono text-[11px] text-[var(--koda-text)] focus:border-[var(--koda-accent)] focus:outline-none"
                   />
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-4 text-[11px] text-zinc-300 pt-1">
+              <div className="flex flex-wrap items-center gap-4 text-[11px] text-[var(--koda-text)] pt-1">
                 <label className="flex items-center gap-1.5 cursor-pointer">
                   <input
                     type="checkbox"
@@ -494,22 +494,22 @@ export const ElasticsearchReindexModal: React.FC<ElasticsearchReindexModalProps>
           )}
 
           {(isRunning || progressMsg) && (
-            <div className="rounded-lg border border-blue-500/30 bg-blue-950/20 p-3 space-y-2">
+            <div className="rounded-lg border border-[var(--koda-accent)]/30 bg-blue-950/20 p-3 space-y-2">
               <div className="flex items-center justify-between text-[11px]">
                 <span className="text-blue-200 font-medium flex items-center gap-1.5">
-                  {isRunning && <Loader2 className="h-3.5 w-3.5 animate-spin text-blue-400" />}
+                  {isRunning && <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--koda-accent)]" />}
                   {progressMsg}
                 </span>
                 {taskStats && (
-                  <span className="font-mono text-zinc-300">
+                  <span className="font-mono text-[var(--koda-text)]">
                     {processedCount.toLocaleString()} / {taskStats.total.toLocaleString()} ({pct}%)
                   </span>
                 )}
               </div>
               {taskStats && (
-                <div className="w-full h-1.5 rounded-full bg-[#121317] overflow-hidden">
+                <div className="w-full h-1.5 rounded-full bg-[var(--koda-surface-alt)] overflow-hidden">
                   <div
-                    className="h-full bg-blue-500 transition-all duration-300"
+                    className="h-full bg-[var(--koda-accent-hover)] transition-all duration-300"
                     style={{ width: `${Math.max(4, pct)}%` }}
                   />
                 </div>
@@ -523,7 +523,7 @@ export const ElasticsearchReindexModal: React.FC<ElasticsearchReindexModalProps>
             </div>
           )}
 
-          <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#2b2e3a]">
+          <div className="flex items-center justify-end gap-2 pt-2 border-t border-[var(--koda-border-strong)]">
             {isRunning && activeTaskId ? (
               <button
                 type="button"
@@ -539,14 +539,14 @@ export const ElasticsearchReindexModal: React.FC<ElasticsearchReindexModalProps>
                   type="button"
                   disabled={isRunning}
                   onClick={onClose}
-                  className="px-3 py-1.5 rounded bg-[#242733] hover:bg-[#2d3140] text-zinc-300 cursor-pointer disabled:opacity-40"
+                  className="px-3 py-1.5 rounded bg-[#242733] hover:bg-[#2d3140] text-[var(--koda-text)] cursor-pointer disabled:opacity-40"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isRunning}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white font-medium cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)] disabled:opacity-50 text-white font-medium cursor-pointer"
                 >
                   {isRunning ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Play className="h-3.5 w-3.5" />}
                   <span>{mode === 'clone' ? 'Clone Index' : 'Start Reindex'}</span>

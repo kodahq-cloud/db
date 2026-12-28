@@ -144,7 +144,7 @@ export const KodaDBLogo: React.FC<KodaDBLogoProps> = ({
           </span>
         </div>
         {showSubtitle && (
-          <span className="text-[9px] font-semibold text-zinc-400 tracking-widest uppercase mt-0.5">
+          <span className="text-[9px] font-semibold text-[var(--koda-text-muted)] tracking-widest uppercase mt-0.5">
             Database Studio
           </span>
         )}

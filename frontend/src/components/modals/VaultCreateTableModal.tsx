@@ -74,16 +74,16 @@ export const VaultCreateTableModal: React.FC<VaultCreateTableModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs">
-      <div className="w-full max-w-md rounded-xl border border-[#2b2d38] bg-[#181920] shadow-2xl overflow-hidden">
+      <div className="w-full max-w-md rounded-xl border border-[#2b2d38] bg-[var(--koda-surface)] shadow-2xl overflow-hidden">
         <div className="flex items-center justify-between px-4 py-3 border-b border-[#252732] bg-[#1c1d25]">
           <div className="flex items-center gap-2">
             <Lock className="h-4 w-4 text-emerald-400" />
-            <h2 className="text-sm font-semibold text-zinc-100">New Vault Table</h2>
+            <h2 className="text-sm font-semibold text-[var(--koda-text)]">New Vault Table</h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded p-1 text-zinc-400 hover:bg-[#2a2c38] hover:text-zinc-100 transition-colors cursor-pointer"
+            className="rounded p-1 text-[var(--koda-text-muted)] hover:bg-[#2a2c38] hover:text-[var(--koda-text)] transition-colors cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
@@ -91,7 +91,7 @@ export const VaultCreateTableModal: React.FC<VaultCreateTableModalProps> = ({
 
         <form onSubmit={handleSubmit} className="p-4 space-y-4">
           <div>
-            <label className="block text-[11px] font-medium text-zinc-300 mb-1.5">
+            <label className="block text-[11px] font-medium text-[var(--koda-text)] mb-1.5">
               Table Name
             </label>
             <input
@@ -103,10 +103,10 @@ export const VaultCreateTableModal: React.FC<VaultCreateTableModalProps> = ({
                 if (error) setError('');
               }}
               placeholder="e.g. api_keys, env_prod, secrets"
-              className="w-full rounded-lg border border-[#2f3240] bg-[#121319] px-3 py-2 text-xs text-zinc-100 placeholder-zinc-500 focus:border-emerald-500 focus:outline-none"
+              className="w-full rounded-lg border border-[var(--koda-border-strong)] bg-[#121319] px-3 py-2 text-xs text-[var(--koda-text)] placeholder-zinc-500 focus:border-emerald-500 focus:outline-none"
             />
             <p className="mt-1.5 text-[10px] text-zinc-500">
-              Every table stores encrypted <span className="font-mono text-zinc-400">key</span> / <span className="font-mono text-zinc-400">value</span> pairs automatically (AES-256-GCM).
+              Every table stores encrypted <span className="font-mono text-[var(--koda-text-muted)]">key</span> / <span className="font-mono text-[var(--koda-text-muted)]">value</span> pairs automatically (AES-256-GCM).
             </p>
             {error && <p className="mt-1.5 text-[11px] text-red-400">{error}</p>}
           </div>
@@ -116,7 +116,7 @@ export const VaultCreateTableModal: React.FC<VaultCreateTableModalProps> = ({
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className="rounded-lg border border-[#323544] bg-[#22242e] px-3 py-1.5 text-xs text-zinc-300 hover:bg-[#2c2f3c] hover:text-white transition-colors cursor-pointer"
+              className="rounded-lg border border-[#323544] bg-[#22242e] px-3 py-1.5 text-xs text-[var(--koda-text)] hover:bg-[#2c2f3c] hover:text-white transition-colors cursor-pointer"
             >
               Cancel
             </button>

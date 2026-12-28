@@ -312,7 +312,7 @@ const JsonTreeNode: React.FC<JsonTreeNodeProps> = ({
       const preview = v.length > 120 ? `${v.slice(0, 120)}…` : v;
       return <span className="text-emerald-400">"{preview}"</span>;
     }
-    return <span className="text-zinc-300">{String(v)}</span>;
+    return <span className="text-[var(--koda-text)]">{String(v)}</span>;
   };
 
   return (
@@ -320,8 +320,8 @@ const JsonTreeNode: React.FC<JsonTreeNodeProps> = ({
       <div
         className={`group flex items-center gap-1.5 px-2 py-0.5 rounded text-xs font-mono cursor-pointer transition-colors ${
           isSelected
-            ? 'bg-emerald-500/15 border border-emerald-500/30 text-zinc-100'
-            : 'hover:bg-zinc-800/70 text-zinc-300 border border-transparent'
+            ? 'bg-emerald-500/15 border border-emerald-500/30 text-[var(--koda-text)]'
+            : 'hover:bg-zinc-800/70 text-[var(--koda-text)] border border-transparent'
         }`}
         style={{ paddingLeft: `${depth * 14 + 6}px` }}
         onClick={() => onSelectPath(path, value)}
@@ -333,7 +333,7 @@ const JsonTreeNode: React.FC<JsonTreeNodeProps> = ({
               e.stopPropagation();
               setExpanded((prev) => !prev);
             }}
-            className="p-0.5 text-zinc-500 hover:text-zinc-200 shrink-0"
+            className="p-0.5 text-zinc-500 hover:text-[var(--koda-text)] shrink-0"
             title={expanded ? 'Collapse' : 'Expand'}
           >
             {expanded ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
@@ -346,7 +346,7 @@ const JsonTreeNode: React.FC<JsonTreeNodeProps> = ({
         <span className="text-zinc-500">:</span>
 
         {isObject ? (
-          <span className="text-zinc-400">
+          <span className="text-[var(--koda-text-muted)]">
             {isArray ? `Array(${entries.length})` : `Object(${entries.length})`}
           </span>
         ) : (
@@ -852,7 +852,7 @@ export const RedisStreamJsonModal: React.FC<RedisStreamJsonModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-      <div className="w-full max-w-6xl h-[86vh] bg-zinc-950 border border-zinc-800 rounded-xl shadow-2xl flex flex-col overflow-hidden text-zinc-100">
+      <div className="w-full max-w-6xl h-[86vh] bg-zinc-950 border border-zinc-800 rounded-xl shadow-2xl flex flex-col overflow-hidden text-[var(--koda-text)]">
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-zinc-800 bg-zinc-900/60 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
@@ -867,11 +867,11 @@ export const RedisStreamJsonModal: React.FC<RedisStreamJsonModalProps> = ({
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <h2 className="text-sm font-semibold text-zinc-100 truncate font-mono">{keyName}</h2>
+                <h2 className="text-sm font-semibold text-[var(--koda-text)] truncate font-mono">{keyName}</h2>
                 <button
                   type="button"
                   onClick={() => copyText(keyName)}
-                  className="p-1 text-zinc-500 hover:text-zinc-200 rounded"
+                  className="p-1 text-zinc-500 hover:text-[var(--koda-text)] rounded"
                   title="Copy key name"
                 >
                   {copiedKey ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
@@ -885,7 +885,7 @@ export const RedisStreamJsonModal: React.FC<RedisStreamJsonModalProps> = ({
                 >
                   {isJsonMode ? 'RedisJSON' : isStreamMode ? 'Redis Stream' : keyType}
                 </span>
-                <span className="text-[10px] font-mono text-zinc-400 bg-zinc-900 border border-zinc-800 px-2 py-0.5 rounded">
+                <span className="text-[10px] font-mono text-[var(--koda-text-muted)] bg-zinc-900 border border-zinc-800 px-2 py-0.5 rounded">
                   DB {database || '0'}
                 </span>
                 {isReadOnly && (
@@ -895,16 +895,16 @@ export const RedisStreamJsonModal: React.FC<RedisStreamJsonModalProps> = ({
                 )}
               </div>
               {isStreamMode && (
-                <div className="flex items-center gap-3 mt-1 text-xs text-zinc-400">
+                <div className="flex items-center gap-3 mt-1 text-xs text-[var(--koda-text-muted)]">
                   <span>
-                    Length: <strong className="text-zinc-200 font-mono">{String(streamLength)}</strong>
+                    Length: <strong className="text-[var(--koda-text)] font-mono">{String(streamLength)}</strong>
                   </span>
                   <span>
-                    Groups: <strong className="text-zinc-200 font-mono">{String(streamGroupsCount)}</strong>
+                    Groups: <strong className="text-[var(--koda-text)] font-mono">{String(streamGroupsCount)}</strong>
                   </span>
                   {lastGeneratedId !== undefined && (
                     <span className="truncate">
-                      Last ID: <strong className="text-zinc-200 font-mono">{String(lastGeneratedId)}</strong>
+                      Last ID: <strong className="text-[var(--koda-text)] font-mono">{String(lastGeneratedId)}</strong>
                     </span>
                   )}
                 </div>
@@ -917,7 +917,7 @@ export const RedisStreamJsonModal: React.FC<RedisStreamJsonModalProps> = ({
               type="button"
               onClick={() => (isJsonMode ? loadJsonDocument(jsonPath) : loadStreamData())}
               disabled={jsonLoading || streamLoading}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-zinc-800 hover:bg-zinc-700 text-[var(--koda-text)] border border-zinc-700 disabled:opacity-50"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${jsonLoading || streamLoading ? 'animate-spin' : ''}`} />
               Refresh
@@ -925,7 +925,7 @@ export const RedisStreamJsonModal: React.FC<RedisStreamJsonModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="p-1.5 text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800 rounded-lg"
+              className="p-1.5 text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] hover:bg-zinc-800 rounded-lg"
             >
               <X className="w-4 h-4" />
             </button>
@@ -938,7 +938,7 @@ export const RedisStreamJsonModal: React.FC<RedisStreamJsonModalProps> = ({
             {/* JSONPath Toolbar */}
             <div className="px-5 py-2.5 border-b border-zinc-800 bg-zinc-900/30 flex flex-wrap items-center gap-2 shrink-0">
               <div className="flex items-center gap-1.5 flex-1 min-w-[240px]">
-                <span className="text-xs font-medium text-zinc-400 shrink-0">JSONPath:</span>
+                <span className="text-xs font-medium text-[var(--koda-text-muted)] shrink-0">JSONPath:</span>
                 <div className="relative flex-1">
                   <Search className="w-3.5 h-3.5 text-zinc-500 absolute left-2.5 top-1/2 -translate-y-1/2" />
                   <input
@@ -949,7 +949,7 @@ export const RedisStreamJsonModal: React.FC<RedisStreamJsonModalProps> = ({
                       if (e.key === 'Enter') loadJsonDocument(jsonPath);
                     }}
                     placeholder="$ or $.users[0]"
-                    className="w-full pl-8 pr-3 py-1.5 text-xs font-mono bg-zinc-900 border border-zinc-700 rounded-lg text-zinc-100 focus:outline-none focus:border-emerald-500"
+                    className="w-full pl-8 pr-3 py-1.5 text-xs font-mono bg-zinc-900 border border-zinc-700 rounded-lg text-[var(--koda-text)] focus:outline-none focus:border-emerald-500"
                   />
                 </div>
                 <button
@@ -966,7 +966,7 @@ export const RedisStreamJsonModal: React.FC<RedisStreamJsonModalProps> = ({
                     setJsonPath('$');
                     loadJsonDocument('$');
                   }}
-                  className="px-2 py-1.5 text-xs font-mono rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700"
+                  className="px-2 py-1.5 text-xs font-mono rounded-lg bg-zinc-800 hover:bg-zinc-700 text-[var(--koda-text)] border border-zinc-700"
                   title="Reset to root $"
                 >
                   $
@@ -981,8 +981,8 @@ export const RedisStreamJsonModal: React.FC<RedisStreamJsonModalProps> = ({
                     onClick={() => setJsonViewMode(mode)}
                     className={`px-2.5 py-1 text-xs rounded-md capitalize transition-colors ${
                       jsonViewMode === mode
-                        ? 'bg-zinc-800 text-zinc-100 font-medium'
-                        : 'text-zinc-400 hover:text-zinc-200'
+                        ? 'bg-zinc-800 text-[var(--koda-text)] font-medium'
+                        : 'text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
                     }`}
                   >
                     {mode}
@@ -1006,8 +1006,8 @@ export const RedisStreamJsonModal: React.FC<RedisStreamJsonModalProps> = ({
                     jsonViewMode === 'tree' ? 'col-span-12' : 'col-span-5'
                   } flex flex-col min-h-0 bg-zinc-950`}
                 >
-                  <div className="px-4 py-2 border-b border-zinc-800/80 flex items-center justify-between text-xs text-zinc-400 bg-zinc-900/20 shrink-0">
-                    <span className="font-medium text-zinc-300">JSON Tree</span>
+                  <div className="px-4 py-2 border-b border-zinc-800/80 flex items-center justify-between text-xs text-[var(--koda-text-muted)] bg-zinc-900/20 shrink-0">
+                    <span className="font-medium text-[var(--koda-text)]">JSON Tree</span>
                     {jsonUnwrappedRoot && (
                       <span className="text-[10px] text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-500/20">
                         Root `$` unwrapped
@@ -1043,7 +1043,7 @@ export const RedisStreamJsonModal: React.FC<RedisStreamJsonModalProps> = ({
                 >
                   <div className="px-4 py-2 border-b border-zinc-800/80 flex flex-wrap items-center justify-between gap-2 bg-zinc-900/20 shrink-0">
                     <div className="flex items-center gap-2 min-w-0">
-                      <span className="text-xs text-zinc-400">Target Path:</span>
+                      <span className="text-xs text-[var(--koda-text-muted)]">Target Path:</span>
                       <input
                         type="text"
                         value={activeEditPath}
@@ -1066,7 +1066,7 @@ export const RedisStreamJsonModal: React.FC<RedisStreamJsonModalProps> = ({
                         type="button"
                         onClick={handlePrettifyJson}
                         disabled={!jsonValidation.valid}
-                        className="inline-flex items-center gap-1 px-2 py-1 text-xs rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300 disabled:opacity-40"
+                        className="inline-flex items-center gap-1 px-2 py-1 text-xs rounded bg-zinc-800 hover:bg-zinc-700 text-[var(--koda-text)] disabled:opacity-40"
                       >
                         <Sparkles className="w-3 h-3" /> Prettify
                       </button>
@@ -1074,7 +1074,7 @@ export const RedisStreamJsonModal: React.FC<RedisStreamJsonModalProps> = ({
                         type="button"
                         onClick={handleMinifyJson}
                         disabled={!jsonValidation.valid}
-                        className="px-2 py-1 text-xs rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300 disabled:opacity-40"
+                        className="px-2 py-1 text-xs rounded bg-zinc-800 hover:bg-zinc-700 text-[var(--koda-text)] disabled:opacity-40"
                       >
                         Minify
                       </button>
@@ -1108,7 +1108,7 @@ export const RedisStreamJsonModal: React.FC<RedisStreamJsonModalProps> = ({
                     onChange={(e) => setJsonEditorText(e.target.value)}
                     readOnly={isReadOnly}
                     spellCheck={false}
-                    className="flex-1 w-full p-4 bg-zinc-950 text-zinc-100 font-mono text-xs leading-relaxed resize-none focus:outline-none"
+                    className="flex-1 w-full p-4 bg-zinc-950 text-[var(--koda-text)] font-mono text-xs leading-relaxed resize-none focus:outline-none"
                     placeholder="Enter valid JSON..."
                   />
                 </div>
@@ -1129,7 +1129,7 @@ export const RedisStreamJsonModal: React.FC<RedisStreamJsonModalProps> = ({
                   className={`inline-flex items-center gap-1.5 px-3.5 py-2.5 text-xs font-medium border-b-2 transition-colors ${
                     streamTab === 'entries'
                       ? 'border-sky-400 text-sky-300'
-                      : 'border-transparent text-zinc-400 hover:text-zinc-200'
+                      : 'border-transparent text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
                   }`}
                 >
                   <Layers className="w-3.5 h-3.5" />
@@ -1141,7 +1141,7 @@ export const RedisStreamJsonModal: React.FC<RedisStreamJsonModalProps> = ({
                   className={`inline-flex items-center gap-1.5 px-3.5 py-2.5 text-xs font-medium border-b-2 transition-colors ${
                     streamTab === 'groups'
                       ? 'border-sky-400 text-sky-300'
-                      : 'border-transparent text-zinc-400 hover:text-zinc-200'
+                      : 'border-transparent text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
                   }`}
                 >
                   <Users className="w-3.5 h-3.5" />
@@ -1153,7 +1153,7 @@ export const RedisStreamJsonModal: React.FC<RedisStreamJsonModalProps> = ({
                   className={`inline-flex items-center gap-1.5 px-3.5 py-2.5 text-xs font-medium border-b-2 transition-colors ${
                     streamTab === 'info'
                       ? 'border-sky-400 text-sky-300'
-                      : 'border-transparent text-zinc-400 hover:text-zinc-200'
+                      : 'border-transparent text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
                   }`}
                 >
                   <Info className="w-3.5 h-3.5" />
@@ -1178,7 +1178,7 @@ export const RedisStreamJsonModal: React.FC<RedisStreamJsonModalProps> = ({
                     <button
                       type="button"
                       onClick={() => setRangeDirection((d) => (d === 'rev' ? 'fwd' : 'rev'))}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs rounded-lg bg-zinc-800 hover:bg-zinc-700 text-[var(--koda-text)] border border-zinc-700"
                       title="Toggle XREVRANGE vs XRANGE"
                     >
                       <ArrowUpDown className="w-3.5 h-3.5 text-sky-400" />
@@ -1189,7 +1189,7 @@ export const RedisStreamJsonModal: React.FC<RedisStreamJsonModalProps> = ({
                       value={rangeStart}
                       onChange={(e) => setRangeStart(e.target.value)}
                       placeholder="Start (-)"
-                      className="w-28 px-2.5 py-1.5 text-xs font-mono bg-zinc-900 border border-zinc-700 rounded-lg text-zinc-100 focus:outline-none focus:border-sky-500"
+                      className="w-28 px-2.5 py-1.5 text-xs font-mono bg-zinc-900 border border-zinc-700 rounded-lg text-[var(--koda-text)] focus:outline-none focus:border-sky-500"
                       title="Start ID (- for min)"
                     />
                     <span className="text-zinc-500 text-xs">→</span>
@@ -1198,13 +1198,13 @@ export const RedisStreamJsonModal: React.FC<RedisStreamJsonModalProps> = ({
                       value={rangeEnd}
                       onChange={(e) => setRangeEnd(e.target.value)}
                       placeholder="End (+)"
-                      className="w-28 px-2.5 py-1.5 text-xs font-mono bg-zinc-900 border border-zinc-700 rounded-lg text-zinc-100 focus:outline-none focus:border-sky-500"
+                      className="w-28 px-2.5 py-1.5 text-xs font-mono bg-zinc-900 border border-zinc-700 rounded-lg text-[var(--koda-text)] focus:outline-none focus:border-sky-500"
                       title="End ID (+ for max)"
                     />
                     <select
                       value={rangeCount}
                       onChange={(e) => setRangeCount(Number(e.target.value))}
-                      className="px-2 py-1.5 text-xs bg-zinc-900 border border-zinc-700 rounded-lg text-zinc-200 focus:outline-none focus:border-sky-500"
+                      className="px-2 py-1.5 text-xs bg-zinc-900 border border-zinc-700 rounded-lg text-[var(--koda-text)] focus:outline-none focus:border-sky-500"
                     >
                       <option value={25}>25</option>
                       <option value={50}>50</option>
@@ -1215,7 +1215,7 @@ export const RedisStreamJsonModal: React.FC<RedisStreamJsonModalProps> = ({
                       type="button"
                       onClick={loadStreamData}
                       disabled={streamLoading}
-                      className="px-3 py-1.5 text-xs font-medium rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-100 border border-zinc-700 disabled:opacity-50"
+                      className="px-3 py-1.5 text-xs font-medium rounded-lg bg-zinc-800 hover:bg-zinc-700 text-[var(--koda-text)] border border-zinc-700 disabled:opacity-50"
                     >
                       Query
                     </button>
@@ -1238,13 +1238,13 @@ export const RedisStreamJsonModal: React.FC<RedisStreamJsonModalProps> = ({
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-semibold text-sky-300">New Stream Entry (XADD)</span>
                       <div className="flex items-center gap-2">
-                        <span className="text-xs text-zinc-400">Entry ID:</span>
+                        <span className="text-xs text-[var(--koda-text-muted)]">Entry ID:</span>
                         <input
                           type="text"
                           value={newEntryId}
                           onChange={(e) => setNewEntryId(e.target.value)}
                           placeholder="* (auto)"
-                          className="w-36 px-2.5 py-1 text-xs font-mono bg-zinc-950 border border-zinc-700 rounded text-zinc-100 focus:outline-none focus:border-sky-500"
+                          className="w-36 px-2.5 py-1 text-xs font-mono bg-zinc-950 border border-zinc-700 rounded text-[var(--koda-text)] focus:outline-none focus:border-sky-500"
                         />
                       </div>
                     </div>
@@ -1261,7 +1261,7 @@ export const RedisStreamJsonModal: React.FC<RedisStreamJsonModalProps> = ({
                               setNewEntryFields(next);
                             }}
                             placeholder="field"
-                            className="w-1/3 px-2.5 py-1.5 text-xs font-mono bg-zinc-950 border border-zinc-700 rounded text-zinc-100 focus:outline-none focus:border-sky-500"
+                            className="w-1/3 px-2.5 py-1.5 text-xs font-mono bg-zinc-950 border border-zinc-700 rounded text-[var(--koda-text)] focus:outline-none focus:border-sky-500"
                           />
                           <input
                             type="text"
@@ -1272,7 +1272,7 @@ export const RedisStreamJsonModal: React.FC<RedisStreamJsonModalProps> = ({
                               setNewEntryFields(next);
                             }}
                             placeholder="value"
-                            className="flex-1 px-2.5 py-1.5 text-xs font-mono bg-zinc-950 border border-zinc-700 rounded text-zinc-100 focus:outline-none focus:border-sky-500"
+                            className="flex-1 px-2.5 py-1.5 text-xs font-mono bg-zinc-950 border border-zinc-700 rounded text-[var(--koda-text)] focus:outline-none focus:border-sky-500"
                           />
                           {newEntryFields.length > 1 && (
                             <button
@@ -1301,7 +1301,7 @@ export const RedisStreamJsonModal: React.FC<RedisStreamJsonModalProps> = ({
                         <button
                           type="button"
                           onClick={() => setShowAddEntry(false)}
-                          className="px-3 py-1 text-xs rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300"
+                          className="px-3 py-1 text-xs rounded bg-zinc-800 hover:bg-zinc-700 text-[var(--koda-text)]"
                         >
                           Cancel
                         </button>
@@ -1326,7 +1326,7 @@ export const RedisStreamJsonModal: React.FC<RedisStreamJsonModalProps> = ({
                     </div>
                   ) : (
                     <table className="w-full text-left border-collapse">
-                      <thead className="sticky top-0 bg-zinc-900 border-b border-zinc-800 text-[11px] uppercase text-zinc-400">
+                      <thead className="sticky top-0 bg-zinc-900 border-b border-zinc-800 text-[11px] uppercase text-[var(--koda-text-muted)]">
                         <tr>
                           <th className="px-4 py-2 font-medium w-56">Entry ID</th>
                           <th className="px-4 py-2 font-medium">Fields</th>
@@ -1350,7 +1350,7 @@ export const RedisStreamJsonModal: React.FC<RedisStreamJsonModalProps> = ({
                                       className="inline-flex items-baseline gap-1.5 px-2 py-1 rounded bg-zinc-900 border border-zinc-800 font-mono text-[11px] max-w-full"
                                     >
                                       <span className="text-amber-300 shrink-0">{kv.field}:</span>
-                                      <span className="text-zinc-200 break-all">{kv.value}</span>
+                                      <span className="text-[var(--koda-text)] break-all">{kv.value}</span>
                                     </div>
                                   ))}
                                 </div>
@@ -1360,7 +1360,7 @@ export const RedisStreamJsonModal: React.FC<RedisStreamJsonModalProps> = ({
                                   <button
                                     type="button"
                                     onClick={() => copyText(entry.id, entry.id)}
-                                    className="p-1 text-zinc-500 hover:text-zinc-200 rounded"
+                                    className="p-1 text-zinc-500 hover:text-[var(--koda-text)] rounded"
                                     title="Copy Entry ID"
                                   >
                                     {copiedId === entry.id ? (
@@ -1397,23 +1397,23 @@ export const RedisStreamJsonModal: React.FC<RedisStreamJsonModalProps> = ({
                 {/* Create Group Bar */}
                 {!isReadOnly && (
                   <div className="p-3.5 rounded-xl bg-zinc-900/50 border border-zinc-800 flex flex-wrap items-center gap-2.5">
-                    <span className="text-xs font-semibold text-zinc-300 mr-1">Create Group (XGROUP CREATE):</span>
+                    <span className="text-xs font-semibold text-[var(--koda-text)] mr-1">Create Group (XGROUP CREATE):</span>
                     <input
                       type="text"
                       value={newGroupName}
                       onChange={(e) => setNewGroupName(e.target.value)}
                       placeholder="Group name"
-                      className="w-44 px-2.5 py-1.5 text-xs font-mono bg-zinc-950 border border-zinc-700 rounded-lg text-zinc-100 focus:outline-none focus:border-sky-500"
+                      className="w-44 px-2.5 py-1.5 text-xs font-mono bg-zinc-950 border border-zinc-700 rounded-lg text-[var(--koda-text)] focus:outline-none focus:border-sky-500"
                     />
                     <input
                       type="text"
                       value={newGroupStartId}
                       onChange={(e) => setNewGroupStartId(e.target.value)}
                       placeholder="$ or 0"
-                      className="w-24 px-2.5 py-1.5 text-xs font-mono bg-zinc-950 border border-zinc-700 rounded-lg text-zinc-100 focus:outline-none focus:border-sky-500"
+                      className="w-24 px-2.5 py-1.5 text-xs font-mono bg-zinc-950 border border-zinc-700 rounded-lg text-[var(--koda-text)] focus:outline-none focus:border-sky-500"
                       title="Start ID ($ = new messages, 0 = from beginning)"
                     />
-                    <label className="inline-flex items-center gap-1.5 text-xs text-zinc-300 cursor-pointer select-none">
+                    <label className="inline-flex items-center gap-1.5 text-xs text-[var(--koda-text)] cursor-pointer select-none">
                       <input
                         type="checkbox"
                         checked={newGroupMkstream}
@@ -1437,7 +1437,7 @@ export const RedisStreamJsonModal: React.FC<RedisStreamJsonModalProps> = ({
                 {/* Groups Table */}
                 <div className="rounded-xl border border-zinc-800 overflow-hidden">
                   <div className="px-4 py-2.5 bg-zinc-900/60 border-b border-zinc-800 flex items-center justify-between">
-                    <span className="text-xs font-semibold text-zinc-200">Consumer Groups (XINFO GROUPS)</span>
+                    <span className="text-xs font-semibold text-[var(--koda-text)]">Consumer Groups (XINFO GROUPS)</span>
                   </div>
                   {streamGroups.length === 0 ? (
                     <div className="p-6 text-center text-xs text-zinc-500">
@@ -1445,7 +1445,7 @@ export const RedisStreamJsonModal: React.FC<RedisStreamJsonModalProps> = ({
                     </div>
                   ) : (
                     <table className="w-full text-left border-collapse text-xs">
-                      <thead className="bg-zinc-900/40 border-b border-zinc-800 text-[11px] uppercase text-zinc-400">
+                      <thead className="bg-zinc-900/40 border-b border-zinc-800 text-[11px] uppercase text-[var(--koda-text-muted)]">
                         <tr>
                           <th className="px-4 py-2 font-medium">Group</th>
                           <th className="px-4 py-2 font-medium">Consumers</th>
@@ -1474,16 +1474,16 @@ export const RedisStreamJsonModal: React.FC<RedisStreamJsonModalProps> = ({
                               <td className="px-4 py-2.5 font-mono">
                                 <span
                                   className={
-                                    g.pending > 0 ? 'text-amber-400 font-semibold' : 'text-zinc-300'
+                                    g.pending > 0 ? 'text-amber-400 font-semibold' : 'text-[var(--koda-text)]'
                                   }
                                 >
                                   {g.pending}
                                 </span>
                               </td>
-                              <td className="px-4 py-2.5 font-mono text-zinc-300">
+                              <td className="px-4 py-2.5 font-mono text-[var(--koda-text)]">
                                 {g.lag !== null && g.lag !== undefined ? g.lag : '—'}
                               </td>
-                              <td className="px-4 py-2.5 font-mono text-zinc-400">{g.lastDeliveredId}</td>
+                              <td className="px-4 py-2.5 font-mono text-[var(--koda-text-muted)]">{g.lastDeliveredId}</td>
                               <td className="px-4 py-2.5 text-right" onClick={(e) => e.stopPropagation()}>
                                 {!isReadOnly && (
                                   <button
@@ -1510,7 +1510,7 @@ export const RedisStreamJsonModal: React.FC<RedisStreamJsonModalProps> = ({
                     {/* XINFO CONSUMERS */}
                     <div className="rounded-xl border border-zinc-800 overflow-hidden">
                       <div className="px-4 py-2.5 bg-zinc-900/60 border-b border-zinc-800 flex items-center justify-between">
-                        <span className="text-xs font-semibold text-zinc-200">
+                        <span className="text-xs font-semibold text-[var(--koda-text)]">
                           Consumers in <span className="font-mono text-sky-300">{selectedGroupName}</span> (XINFO CONSUMERS)
                         </span>
                       </div>
@@ -1520,7 +1520,7 @@ export const RedisStreamJsonModal: React.FC<RedisStreamJsonModalProps> = ({
                         </div>
                       ) : (
                         <table className="w-full text-left border-collapse text-xs">
-                          <thead className="bg-zinc-900/40 border-b border-zinc-800 text-[11px] uppercase text-zinc-400">
+                          <thead className="bg-zinc-900/40 border-b border-zinc-800 text-[11px] uppercase text-[var(--koda-text-muted)]">
                             <tr>
                               <th className="px-3 py-2 font-medium">Consumer</th>
                               <th className="px-3 py-2 font-medium">Pending</th>
@@ -1530,9 +1530,9 @@ export const RedisStreamJsonModal: React.FC<RedisStreamJsonModalProps> = ({
                           <tbody className="divide-y divide-zinc-800/70">
                             {groupConsumers.map((c) => (
                               <tr key={c.name} className="hover:bg-zinc-900/40">
-                                <td className="px-3 py-2 font-mono text-zinc-200">{c.name}</td>
+                                <td className="px-3 py-2 font-mono text-[var(--koda-text)]">{c.name}</td>
                                 <td className="px-3 py-2 font-mono text-amber-300">{c.pending}</td>
-                                <td className="px-3 py-2 font-mono text-zinc-400">{formatDurationMs(c.idle)}</td>
+                                <td className="px-3 py-2 font-mono text-[var(--koda-text-muted)]">{formatDurationMs(c.idle)}</td>
                               </tr>
                             ))}
                           </tbody>
@@ -1543,7 +1543,7 @@ export const RedisStreamJsonModal: React.FC<RedisStreamJsonModalProps> = ({
                     {/* Pending & XACK */}
                     <div className="rounded-xl border border-zinc-800 overflow-hidden flex flex-col">
                       <div className="px-4 py-2.5 bg-zinc-900/60 border-b border-zinc-800 flex items-center justify-between gap-2">
-                        <span className="text-xs font-semibold text-zinc-200">
+                        <span className="text-xs font-semibold text-[var(--koda-text)]">
                           Pending Entries &amp; XACK
                         </span>
                         {!isReadOnly && (
@@ -1553,7 +1553,7 @@ export const RedisStreamJsonModal: React.FC<RedisStreamJsonModalProps> = ({
                               value={manualAckId}
                               onChange={(e) => setManualAckId(e.target.value)}
                               placeholder="Entry ID to XACK"
-                              className="w-36 px-2 py-1 text-[11px] font-mono bg-zinc-950 border border-zinc-700 rounded text-zinc-100 focus:outline-none focus:border-emerald-500"
+                              className="w-36 px-2 py-1 text-[11px] font-mono bg-zinc-950 border border-zinc-700 rounded text-[var(--koda-text)] focus:outline-none focus:border-emerald-500"
                             />
                             <button
                               type="button"
@@ -1572,7 +1572,7 @@ export const RedisStreamJsonModal: React.FC<RedisStreamJsonModalProps> = ({
                         </div>
                       ) : (
                         <table className="w-full text-left border-collapse text-xs">
-                          <thead className="bg-zinc-900/40 border-b border-zinc-800 text-[11px] uppercase text-zinc-400">
+                          <thead className="bg-zinc-900/40 border-b border-zinc-800 text-[11px] uppercase text-[var(--koda-text-muted)]">
                             <tr>
                               <th className="px-3 py-2 font-medium">Entry ID</th>
                               <th className="px-3 py-2 font-medium">Consumer</th>
@@ -1584,8 +1584,8 @@ export const RedisStreamJsonModal: React.FC<RedisStreamJsonModalProps> = ({
                             {groupPending.map((p) => (
                               <tr key={p.id} className="hover:bg-zinc-900/40">
                                 <td className="px-3 py-2 font-mono text-sky-300">{p.id}</td>
-                                <td className="px-3 py-2 font-mono text-zinc-300">{p.consumer}</td>
-                                <td className="px-3 py-2 font-mono text-zinc-400">
+                                <td className="px-3 py-2 font-mono text-[var(--koda-text)]">{p.consumer}</td>
+                                <td className="px-3 py-2 font-mono text-[var(--koda-text-muted)]">
                                   {formatDurationMs(p.idleMs)} / {p.deliveries}x
                                 </td>
                                 <td className="px-3 py-2 text-right">
@@ -1614,7 +1614,7 @@ export const RedisStreamJsonModal: React.FC<RedisStreamJsonModalProps> = ({
             {streamTab === 'info' && (
               <div className="flex-1 overflow-auto p-5">
                 <div className="rounded-xl border border-zinc-800 overflow-hidden">
-                  <div className="px-4 py-2.5 bg-zinc-900/60 border-b border-zinc-800 text-xs font-semibold text-zinc-200">
+                  <div className="px-4 py-2.5 bg-zinc-900/60 border-b border-zinc-800 text-xs font-semibold text-[var(--koda-text)]">
                     XINFO STREAM Metadata
                   </div>
                   <table className="w-full text-left border-collapse text-xs">
@@ -1622,7 +1622,7 @@ export const RedisStreamJsonModal: React.FC<RedisStreamJsonModalProps> = ({
                       {Object.entries(streamInfo).map(([k, v]) => (
                         <tr key={k} className="hover:bg-zinc-900/40">
                           <td className="px-4 py-2.5 font-mono text-sky-300 w-64 align-top">{k}</td>
-                          <td className="px-4 py-2.5 font-mono text-zinc-200 break-all">
+                          <td className="px-4 py-2.5 font-mono text-[var(--koda-text)] break-all">
                             {formatDisplayValue(v)}
                           </td>
                         </tr>
@@ -1644,8 +1644,8 @@ export const RedisStreamJsonModal: React.FC<RedisStreamJsonModalProps> = ({
 
         {/* Fallback if unsupported type */}
         {!isJsonMode && !isStreamMode && (
-          <div className="flex-1 flex items-center justify-center p-8 text-sm text-zinc-400">
-            Unsupported key type <span className="font-mono text-zinc-200 mx-1.5">{keyType}</span> for
+          <div className="flex-1 flex items-center justify-center p-8 text-sm text-[var(--koda-text-muted)]">
+            Unsupported key type <span className="font-mono text-[var(--koda-text)] mx-1.5">{keyType}</span> for
             RedisStreamJsonModal.
           </div>
         )}

@@ -79,9 +79,9 @@ export const RedisFlushModal: React.FC<RedisFlushModalProps> = ({
       }}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs p-4 animate-in fade-in duration-150"
     >
-      <div className="w-full max-w-md rounded-xl border border-rose-500/40 bg-[#191a20] shadow-2xl flex flex-col overflow-hidden text-zinc-100">
+      <div className="w-full max-w-md rounded-xl border border-rose-500/40 bg-[var(--koda-surface)] shadow-2xl flex flex-col overflow-hidden text-[var(--koda-text)]">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#272932] px-5 py-3.5 bg-rose-950/20">
+        <div className="flex items-center justify-between border-b border-[var(--koda-border)] px-5 py-3.5 bg-rose-950/20">
           <div className="flex items-center gap-2.5">
             <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-rose-500/20 text-rose-400">
               <AlertTriangle className="h-4 w-4" />
@@ -90,13 +90,13 @@ export const RedisFlushModal: React.FC<RedisFlushModalProps> = ({
               <h3 className="text-sm font-semibold text-rose-200">
                 {mode === 'FLUSHALL' ? 'Flush Entire Redis Server' : `Flush Database "${database}"`}
               </h3>
-              <p className="text-[11px] text-zinc-400">Irreversible data removal</p>
+              <p className="text-[11px] text-[var(--koda-text-muted)]">Irreversible data removal</p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1 text-zinc-400 hover:bg-[#272932] hover:text-zinc-200 transition-colors"
+            className="rounded-lg p-1 text-[var(--koda-text-muted)] hover:bg-[var(--koda-elevated)] hover:text-[var(--koda-text)] transition-colors"
           >
             <X className="h-4 w-4" />
           </button>
@@ -114,8 +114,8 @@ export const RedisFlushModal: React.FC<RedisFlushModalProps> = ({
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-[11px] font-medium text-zinc-300">
-              Type <code className="px-1.5 py-0.5 rounded bg-[#101115] text-amber-300 font-mono text-xs">{expectedConfirm}</code> to confirm:
+            <label className="text-[11px] font-medium text-[var(--koda-text)]">
+              Type <code className="px-1.5 py-0.5 rounded bg-[var(--koda-surface-alt)] text-amber-300 font-mono text-xs">{expectedConfirm}</code> to confirm:
             </label>
             <input
               type="text"
@@ -123,27 +123,27 @@ export const RedisFlushModal: React.FC<RedisFlushModalProps> = ({
               value={confirmText}
               onChange={(e) => setConfirmText(e.target.value)}
               placeholder={`Type "${expectedConfirm}" here`}
-              className="w-full bg-[#101115] border border-[#2b2e3a] focus:border-rose-500 px-3 py-1.5 text-xs text-white outline-none rounded-lg font-mono"
+              className="w-full bg-[var(--koda-surface-alt)] border border-[var(--koda-border-strong)] focus:border-rose-500 px-3 py-1.5 text-xs text-white outline-none rounded-lg font-mono"
             />
           </div>
 
-          <label className="flex items-center gap-2 text-xs text-zinc-300 cursor-pointer select-none">
+          <label className="flex items-center gap-2 text-xs text-[var(--koda-text)] cursor-pointer select-none">
             <input
               type="checkbox"
               checked={flushAsync}
               onChange={(e) => setFlushAsync(e.target.checked)}
-              className="rounded border-[#2b2e3a] bg-[#101115] text-rose-500 focus:ring-0"
+              className="rounded border-[var(--koda-border-strong)] bg-[var(--koda-surface-alt)] text-rose-500 focus:ring-0"
             />
             <span>Flush asynchronously (ASYNC — non-blocking, recommended)</span>
           </label>
 
           {/* Footer */}
-          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[#272932]">
+          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[var(--koda-border)]">
             <button
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className="px-3.5 py-1.5 rounded-lg border border-[#2b2e3a] bg-[#14151b] hover:bg-[#20222a] text-zinc-300 text-xs font-medium cursor-pointer transition-colors"
+              className="px-3.5 py-1.5 rounded-lg border border-[var(--koda-border-strong)] bg-[var(--koda-bg)] hover:bg-[#20222a] text-[var(--koda-text)] text-xs font-medium cursor-pointer transition-colors"
             >
               Cancel
             </button>

@@ -70,8 +70,8 @@ export const GridCellEditor: React.FC<GridCellEditorProps> = ({
 }) => {
   const variantClasses =
     variant === 'insert'
-      ? 'bg-[#101115] border-emerald-500 font-mono text-xs shadow-inner'
-      : 'bg-[#121317] border-blue-500';
+      ? 'bg-[var(--koda-surface-alt)] border-emerald-500 font-mono text-xs shadow-inner'
+      : 'bg-[var(--koda-surface-alt)] border-[var(--koda-accent)]';
 
   const enumValues = column?.enumValues?.filter(Boolean) || [];
   const dataTypeLower = (column?.dataType || '').toLowerCase().trim();

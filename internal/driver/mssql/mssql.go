@@ -71,7 +71,7 @@ func NewMSSQLDriver(connStr string) (*MSSQLDriver, error) {
 	if err != nil {
 		return nil, err
 	}
-	tabDB, err := openPoolWithLimits(connStr, 0, 0)
+	tabDB, err := openPoolWithLimits(connStr, 12, 1)
 	if err != nil {
 		_ = db.Close()
 		return nil, err
@@ -104,7 +104,7 @@ func (m *MSSQLDriver) tabDBFor(database string) (*sql.DB, error) {
 	if m.tabDB == nil {
 		return m.dbFor(database)
 	}
-	return m.resolvePool(database, m.tabDB, &m.tabPools, &m.tabPoolOrder, 0, 0)
+	return m.resolvePool(database, m.tabDB, &m.tabPools, &m.tabPoolOrder, 12, 1)
 }
 
 func (m *MSSQLDriver) resolvePool(database string, defaultPool *sql.DB, poolsPtr *map[string]*sql.DB, orderPtr *[]string, maxOpen, maxIdle int) (*sql.DB, error) {

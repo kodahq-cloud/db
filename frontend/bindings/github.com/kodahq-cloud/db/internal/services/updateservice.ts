@@ -28,12 +28,28 @@ export function CheckForUpdate(): $CancellablePromise<$models.UpdateInfo | null>
 }
 
 /**
- * DownloadAndStage downloads the update asset directly in-app, emitting progress events.
+ * DownloadAndInstallUpdate runs the standardized 2-step flow (DownloadAndStage + ApplyUpdate).
  */
-export function DownloadAndStage(downloadURL: string, assetFileName: string): $CancellablePromise<string> {
-    return $Call.ByID(4090700079, downloadURL, assetFileName);
+export function DownloadAndInstallUpdate(info: $models.UpdateInfo): $CancellablePromise<void> {
+    return $Call.ByID(1295474027, info);
+}
+
+/**
+ * DownloadAndStage verifies update metadata, downloads the asset into a private temp directory,
+ * validates its SHA-256 checksum, and emits progress events.
+ * On mobile platforms it opens the download URL in the system browser.
+ */
+export function DownloadAndStage(info: $models.UpdateInfo): $CancellablePromise<string> {
+    return $Call.ByID(4090700079, info);
 }
 
 export function OpenURL(targetURL: string): $CancellablePromise<void> {
     return $Call.ByID(656656899, targetURL);
+}
+
+/**
+ * RecordDesktopHeartbeat reports desktop presence for admin active/online analytics.
+ */
+export function RecordDesktopHeartbeat(): $CancellablePromise<void> {
+    return $Call.ByID(2079770255);
 }

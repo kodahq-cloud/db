@@ -149,7 +149,7 @@ export const GridContextMenu: React.FC<GridContextMenuProps> = ({
     return (
       <div
         data-grid-context-menu="true"
-        className="fixed z-50 w-60 rounded-lg border border-[#3b3e4f] bg-[#1a1b22] shadow-2xl p-1 text-xs text-zinc-200 select-none animate-in fade-in zoom-in-95 duration-75"
+        className="fixed z-50 w-60 rounded-lg border border-[#3b3e4f] bg-[var(--koda-surface)] shadow-2xl p-1 text-xs text-[var(--koda-text)] select-none animate-in fade-in zoom-in-95 duration-75"
         style={{ top: contextMenu.y, left: contextMenu.x }}
         onClick={(e) => e.stopPropagation()}
         onMouseDown={(e) => e.stopPropagation()}
@@ -162,10 +162,10 @@ export const GridContextMenu: React.FC<GridContextMenuProps> = ({
               onClose();
               onHideColumn(col.name);
             }}
-            className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 disabled:opacity-40 disabled:pointer-events-none transition-colors text-left cursor-pointer group"
+            className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] disabled:opacity-40 disabled:pointer-events-none transition-colors text-left cursor-pointer group"
           >
             <div className="flex items-center gap-2 min-w-0">
-              <EyeOff className="h-3.5 w-3.5 text-zinc-400 group-hover:text-white shrink-0" />
+              <EyeOff className="h-3.5 w-3.5 text-[var(--koda-text-muted)] group-hover:text-white shrink-0" />
               <span className="truncate">Hide Field ({col.name})</span>
             </div>
           </button>
@@ -178,17 +178,17 @@ export const GridContextMenu: React.FC<GridContextMenuProps> = ({
               onClose();
               onShowAllColumns();
             }}
-            className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+            className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
           >
             <div className="flex items-center gap-2">
-              <Eye className="h-3.5 w-3.5 text-blue-400 group-hover:text-white" />
+              <Eye className="h-3.5 w-3.5 text-[var(--koda-accent)] group-hover:text-white" />
               <span>Show All Fields ({hiddenColumnsCount} hidden)</span>
             </div>
           </button>
         )}
 
         {(onHideColumn || (onShowAllColumns && hiddenColumnsCount > 0)) && (
-          <div className="my-1 border-t border-[#272932]" />
+          <div className="my-1 border-t border-[var(--koda-border)]" />
         )}
 
         {!(disableFreeze ?? isRedis) && (
@@ -199,12 +199,12 @@ export const GridContextMenu: React.FC<GridContextMenuProps> = ({
                 onClose();
                 onToggleFreeze(col.name);
               }}
-              className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+              className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
             >
               <div className="flex items-center gap-2 min-w-0">
                 <Snowflake
                   className={`h-3.5 w-3.5 shrink-0 ${
-                    isFrozen ? 'text-cyan-400' : 'text-zinc-400'
+                    isFrozen ? 'text-cyan-400' : 'text-[var(--koda-text-muted)]'
                   } group-hover:text-white`}
                 />
                 <span className="truncate">
@@ -221,16 +221,16 @@ export const GridContextMenu: React.FC<GridContextMenuProps> = ({
                   onClose();
                   onUnfreezeAll();
                 }}
-                className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
               >
                 <div className="flex items-center gap-2">
-                  <Snowflake className="h-3.5 w-3.5 text-zinc-400 group-hover:text-white" />
+                  <Snowflake className="h-3.5 w-3.5 text-[var(--koda-text-muted)] group-hover:text-white" />
                   <span>Unfreeze All Columns ({frozenColumns.length})</span>
                 </div>
               </button>
             )}
 
-            <div className="my-1 border-t border-[#272932]" />
+            <div className="my-1 border-t border-[var(--koda-border)]" />
           </>
         )}
 
@@ -242,14 +242,14 @@ export const GridContextMenu: React.FC<GridContextMenuProps> = ({
                 onClose();
                 onOpenQdrantFacet(col.name);
               }}
-              className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+              className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
             >
               <div className="flex items-center gap-2">
                 <BarChart3 className="h-3.5 w-3.5 text-emerald-400 group-hover:text-white" />
                 <span>Facet Value Distribution...</span>
               </div>
             </button>
-            <div className="my-1 border-t border-[#272932]" />
+            <div className="my-1 border-t border-[var(--koda-border)]" />
           </>
         )}
 
@@ -265,14 +265,14 @@ export const GridContextMenu: React.FC<GridContextMenuProps> = ({
                   onClose();
                   onOpenESAgg(col.name, col.dataType);
                 }}
-                className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
               >
                 <div className="flex items-center gap-2">
                   <BarChart3 className="h-3.5 w-3.5 text-cyan-400 group-hover:text-white" />
                   <span>Aggregations &amp; Distribution...</span>
                 </div>
               </button>
-              <div className="my-1 border-t border-[#272932]" />
+              <div className="my-1 border-t border-[var(--koda-border)]" />
             </>
           )}
 
@@ -284,14 +284,14 @@ export const GridContextMenu: React.FC<GridContextMenuProps> = ({
                 onClose();
                 onOpenMongoFieldAgg(col.name, col.dataType);
               }}
-              className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-md hover:bg-emerald-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+              className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-md hover:bg-emerald-600 hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
             >
               <div className="flex items-center gap-2">
                 <BarChart3 className="h-3.5 w-3.5 text-emerald-400 group-hover:text-white" />
                 <span>Field Value Distribution...</span>
               </div>
             </button>
-            <div className="my-1 border-t border-[#272932]" />
+            <div className="my-1 border-t border-[var(--koda-border)]" />
           </>
         )}
 
@@ -302,10 +302,10 @@ export const GridContextMenu: React.FC<GridContextMenuProps> = ({
             onClose();
             onAutoFitColumn(cIdx);
           }}
-          className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+          className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
         >
           <div className="flex items-center gap-2">
-            <ArrowUpDown className="h-3.5 w-3.5 text-zinc-400 group-hover:text-white rotate-90" />
+            <ArrowUpDown className="h-3.5 w-3.5 text-[var(--koda-text-muted)] group-hover:text-white rotate-90" />
             <span>Auto-fit Column Width</span>
           </div>
           <kbd className="text-[10px] text-zinc-500 group-hover:text-white/80 font-mono">2x Click</kbd>
@@ -317,10 +317,10 @@ export const GridContextMenu: React.FC<GridContextMenuProps> = ({
             onClose();
             onResetAllColumnWidths();
           }}
-          className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+          className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
         >
           <div className="flex items-center gap-2">
-            <RotateCcw className="h-3.5 w-3.5 text-zinc-400 group-hover:text-white" />
+            <RotateCcw className="h-3.5 w-3.5 text-[var(--koda-text-muted)] group-hover:text-white" />
             <span>Reset All Column Widths</span>
           </div>
         </button>
@@ -330,11 +330,11 @@ export const GridContextMenu: React.FC<GridContextMenuProps> = ({
 
   return (
     <div
-      className="fixed z-50 min-w-[210px] rounded-lg border border-[#2e313d] bg-[#181920]/95 backdrop-blur-md p-1 shadow-2xl text-[12px] text-zinc-300 select-none animate-in fade-in zoom-in-95 duration-100"
+      className="fixed z-50 min-w-[210px] rounded-lg border border-[#2e313d] bg-[var(--koda-surface)]/95 backdrop-blur-md p-1 shadow-2xl text-[12px] text-[var(--koda-text)] select-none animate-in fade-in zoom-in-95 duration-100"
       style={{ top: contextMenu.y, left: contextMenu.x }}
       onClick={(e) => e.stopPropagation()}
     >
-      <div className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-zinc-500 border-b border-[#272932] mb-1 truncate flex items-center justify-between">
+      <div className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-zinc-500 border-b border-[var(--koda-border)] mb-1 truncate flex items-center justify-between">
         <span>Grid Actions</span>
         {selectionSummary && <span className="text-zinc-600 font-mono text-[9px]">{selectionSummary}</span>}
       </div>
@@ -345,10 +345,10 @@ export const GridContextMenu: React.FC<GridContextMenuProps> = ({
           onCopy();
           onClose();
         }}
-        className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+        className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
       >
         <div className="flex items-center gap-2">
-          <Copy className="h-3.5 w-3.5 text-zinc-400 group-hover:text-white" />
+          <Copy className="h-3.5 w-3.5 text-[var(--koda-text-muted)] group-hover:text-white" />
           <span>Copy</span>
         </div>
         <div className="flex items-center gap-1.5 text-[10px] font-mono">
@@ -367,21 +367,21 @@ export const GridContextMenu: React.FC<GridContextMenuProps> = ({
           onClick={() => onSetCopyAsSubmenuOpen((prev) => !prev)}
           className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-md transition-colors text-left cursor-pointer group ${
             isCopyAsSubmenuOpen
-              ? 'bg-blue-600 text-white'
-              : 'hover:bg-blue-600 hover:text-white text-zinc-300'
+              ? 'bg-[var(--koda-accent)] text-white'
+              : 'hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)]'
           }`}
         >
           <div className="flex items-center gap-2">
             <Copy
               className={`h-3.5 w-3.5 ${
-                isCopyAsSubmenuOpen ? 'text-white' : 'text-zinc-400 group-hover:text-white'
+                isCopyAsSubmenuOpen ? 'text-white' : 'text-[var(--koda-text-muted)] group-hover:text-white'
               }`}
             />
             <span>Copy As</span>
           </div>
           <ChevronRight
             className={`h-3.5 w-3.5 ${
-              isCopyAsSubmenuOpen ? 'text-white' : 'text-zinc-400 group-hover:text-white'
+              isCopyAsSubmenuOpen ? 'text-white' : 'text-[var(--koda-text-muted)] group-hover:text-white'
             }`}
           />
         </button>
@@ -391,7 +391,7 @@ export const GridContextMenu: React.FC<GridContextMenuProps> = ({
             const flipLeft = typeof window !== 'undefined' && contextMenu.x + 450 > window.innerWidth;
             return (
               <div className={`absolute top-0 z-50 ${flipLeft ? 'right-full pr-1' : 'left-full pl-1'}`}>
-                <div className="min-w-[230px] rounded-lg border border-[#2e313d] bg-[#181920]/95 backdrop-blur-md p-1 shadow-2xl text-[12px] text-zinc-300 select-none animate-in fade-in zoom-in-95 duration-100">
+                <div className="min-w-[230px] rounded-lg border border-[#2e313d] bg-[var(--koda-surface)]/95 backdrop-blur-md p-1 shadow-2xl text-[12px] text-[var(--koda-text)] select-none animate-in fade-in zoom-in-95 duration-100">
                   <button
                     type="button"
                     onClick={() => {
@@ -399,7 +399,7 @@ export const GridContextMenu: React.FC<GridContextMenuProps> = ({
                       onClose();
                       onOpenCopyAsModal();
                     }}
-                    className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                    className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                   >
                     <span>Copy As ...</span>
                     <kbd className="text-[10px] text-zinc-500 group-hover:text-white/80 font-mono ml-3">
@@ -407,7 +407,7 @@ export const GridContextMenu: React.FC<GridContextMenuProps> = ({
                     </kbd>
                   </button>
 
-                  <div className="my-1 border-t border-[#272932]" />
+                  <div className="my-1 border-t border-[var(--koda-border)]" />
 
                   {COPY_FORMAT_OPTIONS.filter((opt) =>
                     isQdrant
@@ -426,10 +426,10 @@ export const GridContextMenu: React.FC<GridContextMenuProps> = ({
                         onSetCopyAsSubmenuOpen(false);
                         onClose();
                       }}
-                      className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                      className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                     >
                       <div className="flex items-center gap-2">
-                        <FileText className="h-3.5 w-3.5 text-zinc-400 group-hover:text-white" />
+                        <FileText className="h-3.5 w-3.5 text-[var(--koda-text-muted)] group-hover:text-white" />
                         <span>Copy as {opt.label}</span>
                       </div>
                       {opt.id === copyFormat && (
@@ -456,16 +456,16 @@ export const GridContextMenu: React.FC<GridContextMenuProps> = ({
                 })
                 .catch(() => {});
             }}
-            className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+            className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
           >
             <div className="flex items-center gap-2">
-              <ClipboardPaste className="h-3.5 w-3.5 text-zinc-400 group-hover:text-white" />
+              <ClipboardPaste className="h-3.5 w-3.5 text-[var(--koda-text-muted)] group-hover:text-white" />
               <span>Paste</span>
             </div>
             <kbd className="text-[10px] text-zinc-500 group-hover:text-white/80 font-mono">{modKey}+V</kbd>
           </button>
 
-          <div className="my-1 border-t border-[#272932]" />
+          <div className="my-1 border-t border-[var(--koda-border)]" />
 
           <button
             type="button"
@@ -473,7 +473,7 @@ export const GridContextMenu: React.FC<GridContextMenuProps> = ({
               onClose();
               onDuplicateRow();
             }}
-            className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+            className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
           >
             <div className="flex items-center gap-2">
               <Copy className="h-3.5 w-3.5 text-sky-400 group-hover:text-white" />
@@ -488,7 +488,7 @@ export const GridContextMenu: React.FC<GridContextMenuProps> = ({
               onClose();
               onAddRow();
             }}
-            className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+            className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
           >
             <div className="flex items-center gap-2">
               <Plus className="h-3.5 w-3.5 text-emerald-400 group-hover:text-white" />
@@ -514,7 +514,7 @@ export const GridContextMenu: React.FC<GridContextMenuProps> = ({
             </kbd>
           </button>
 
-          <div className="my-1 border-t border-[#272932]" />
+          <div className="my-1 border-t border-[var(--koda-border)]" />
         </>
       )}
 
@@ -566,7 +566,7 @@ export const GridContextMenu: React.FC<GridContextMenuProps> = ({
                       }
                     }
                   }}
-                  className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                  className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                 >
                   <div className="flex items-center gap-2">
                     {isRedis && contextMenu.cIdx !== null && columns[contextMenu.cIdx]?.name.toLowerCase() === 'ttl' ? (
@@ -583,7 +583,7 @@ export const GridContextMenu: React.FC<GridContextMenuProps> = ({
                       </>
                     ) : (
                       <>
-                        <Edit3 className="h-3.5 w-3.5 text-zinc-400 group-hover:text-white" />
+                        <Edit3 className="h-3.5 w-3.5 text-[var(--koda-text-muted)] group-hover:text-white" />
                         <span>Edit Cell</span>
                       </>
                     )}
@@ -612,7 +612,7 @@ export const GridContextMenu: React.FC<GridContextMenuProps> = ({
                         onClose();
                         onOpenBlobModal(targetVr.rowId, contextMenu.cIdx!, val, targetVr.isInsert, false);
                       }}
-                      className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                      className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                     >
                       <div className="flex items-center gap-2">
                         <FileText className="h-3.5 w-3.5 text-cyan-400 group-hover:text-white" />
@@ -644,10 +644,10 @@ export const GridContextMenu: React.FC<GridContextMenuProps> = ({
                       }
                     }
                   }}
-                  className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                  className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                 >
                   <div className="flex items-center gap-2">
-                    <Pencil className="h-3.5 w-3.5 text-blue-400 group-hover:text-white" />
+                    <Pencil className="h-3.5 w-3.5 text-[var(--koda-accent)] group-hover:text-white" />
                     <span>Rename Key...</span>
                   </div>
                 </button>
@@ -668,7 +668,7 @@ export const GridContextMenu: React.FC<GridContextMenuProps> = ({
                       }
                     }
                   }}
-                  className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                  className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                 >
                   <div className="flex items-center gap-2">
                     <Code className="h-3.5 w-3.5 text-amber-400 group-hover:text-white" />
@@ -866,10 +866,10 @@ export const GridContextMenu: React.FC<GridContextMenuProps> = ({
                       onClose();
                       onFilterByValue(colName, val);
                     }}
-                    className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                    className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                   >
                     <div className="flex items-center gap-2 min-w-0">
-                      <BarChart3 className="h-3.5 w-3.5 text-blue-400 group-hover:text-white shrink-0" />
+                      <BarChart3 className="h-3.5 w-3.5 text-[var(--koda-accent)] group-hover:text-white shrink-0" />
                       <span className="truncate">Filter by Value ({columns[contextMenu.cIdx].name})</span>
                     </div>
                   </button>
@@ -885,10 +885,10 @@ export const GridContextMenu: React.FC<GridContextMenuProps> = ({
                       onSetSelectedToNull(vIdx, cIdx);
                     }
                   }}
-                  className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                  className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                 >
                   <div className="flex items-center gap-2">
-                    <Ban className="h-3.5 w-3.5 text-zinc-400 group-hover:text-white" />
+                    <Ban className="h-3.5 w-3.5 text-[var(--koda-text-muted)] group-hover:text-white" />
                     <span>Set to NULL</span>
                   </div>
                 </button>
@@ -905,14 +905,14 @@ export const GridContextMenu: React.FC<GridContextMenuProps> = ({
                         onToggleFreeze(columns[cIdx].name);
                       }
                     }}
-                    className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                    className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                   >
                     <div className="flex items-center gap-2">
                       <Snowflake
                         className={`h-3.5 w-3.5 ${
                           contextMenu.cIdx !== null && frozenColumns.includes(columns[contextMenu.cIdx]?.name)
                             ? 'text-cyan-400'
-                            : 'text-zinc-400'
+                            : 'text-[var(--koda-text-muted)]'
                         } group-hover:text-white`}
                       />
                       <span>
@@ -931,10 +931,10 @@ export const GridContextMenu: React.FC<GridContextMenuProps> = ({
                         onClose();
                         onUnfreezeAll();
                       }}
-                      className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                      className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                     >
                       <div className="flex items-center gap-2">
-                        <Snowflake className="h-3.5 w-3.5 text-zinc-400 group-hover:text-white" />
+                        <Snowflake className="h-3.5 w-3.5 text-[var(--koda-text-muted)] group-hover:text-white" />
                         <span>Unfreeze All Columns ({frozenColumns.length})</span>
                       </div>
                     </button>
@@ -953,10 +953,10 @@ export const GridContextMenu: React.FC<GridContextMenuProps> = ({
                       onHideColumn(columns[cIdx].name);
                     }
                   }}
-                  className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 disabled:opacity-40 disabled:pointer-events-none transition-colors text-left cursor-pointer group"
+                  className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] disabled:opacity-40 disabled:pointer-events-none transition-colors text-left cursor-pointer group"
                 >
                   <div className="flex items-center gap-2 min-w-0">
-                    <EyeOff className="h-3.5 w-3.5 text-zinc-400 group-hover:text-white shrink-0" />
+                    <EyeOff className="h-3.5 w-3.5 text-[var(--koda-text-muted)] group-hover:text-white shrink-0" />
                     <span className="truncate">Hide Field ({columns[contextMenu.cIdx]?.name})</span>
                   </div>
                 </button>
@@ -971,10 +971,10 @@ export const GridContextMenu: React.FC<GridContextMenuProps> = ({
                     onAutoFitColumn(cIdx);
                   }
                 }}
-                className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
               >
                 <div className="flex items-center gap-2">
-                  <ArrowUpDown className="h-3.5 w-3.5 text-zinc-400 group-hover:text-white rotate-90" />
+                  <ArrowUpDown className="h-3.5 w-3.5 text-[var(--koda-text-muted)] group-hover:text-white rotate-90" />
                   <span>Auto-fit Column Width</span>
                 </div>
                 <kbd className="text-[10px] text-zinc-500 group-hover:text-white/80 font-mono">2x Click</kbd>
@@ -986,14 +986,14 @@ export const GridContextMenu: React.FC<GridContextMenuProps> = ({
                   onClose();
                   onResetAllColumnWidths();
                 }}
-                className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
               >
                 <div className="flex items-center gap-2">
-                  <RotateCcw className="h-3.5 w-3.5 text-zinc-400 group-hover:text-white" />
+                  <RotateCcw className="h-3.5 w-3.5 text-[var(--koda-text-muted)] group-hover:text-white" />
                   <span>Reset All Column Widths</span>
                 </div>
               </button>
-              <div className="my-1 border-t border-[#272932]" />
+              <div className="my-1 border-t border-[var(--koda-border)]" />
             </>
           );
         })()}
@@ -1004,16 +1004,16 @@ export const GridContextMenu: React.FC<GridContextMenuProps> = ({
           onClose();
           onToggleValuePanel();
         }}
-        className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+        className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
       >
         <div className="flex items-center gap-2">
-          <PanelRight className="h-3.5 w-3.5 text-blue-400 group-hover:text-white" />
+          <PanelRight className="h-3.5 w-3.5 text-[var(--koda-accent)] group-hover:text-white" />
           <span>View As</span>
         </div>
         <kbd className="text-[10px] text-zinc-500 group-hover:text-white/80 font-mono">{modKey}+T</kbd>
       </button>
 
-      <div className="my-1 border-t border-[#272932]" />
+      <div className="my-1 border-t border-[var(--koda-border)]" />
 
       <button
         type="button"
@@ -1021,10 +1021,10 @@ export const GridContextMenu: React.FC<GridContextMenuProps> = ({
           onClose();
           onSelectAll();
         }}
-        className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+        className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
       >
         <div className="flex items-center gap-2">
-          <CheckSquare className="h-3.5 w-3.5 text-zinc-400 group-hover:text-white" />
+          <CheckSquare className="h-3.5 w-3.5 text-[var(--koda-text-muted)] group-hover:text-white" />
           <span>Select All</span>
         </div>
         <kbd className="text-[10px] text-zinc-500 group-hover:text-white/80 font-mono">{modKey}+A</kbd>

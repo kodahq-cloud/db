@@ -30,23 +30,23 @@ export class ErrorBoundary extends Component<Props, State> {
   public render() {
     if (this.state.hasError) {
       return (
-        <div className="flex h-screen w-screen flex-col items-center justify-center bg-[#121317] text-zinc-300 p-8 font-sans">
-          <div className="max-w-xl w-full bg-[#191a20] border border-rose-900/50 rounded-lg p-6 shadow-2xl space-y-4">
+        <div className="flex h-screen w-screen flex-col items-center justify-center bg-[var(--koda-surface-alt)] text-[var(--koda-text)] p-8 font-sans">
+          <div className="max-w-xl w-full bg-[var(--koda-surface)] border border-rose-900/50 rounded-lg p-6 shadow-2xl space-y-4">
             <div className="flex items-center gap-3 text-rose-400">
               <AlertCircle className="h-6 w-6 shrink-0" />
               <h1 className="text-lg font-bold">Something went wrong</h1>
             </div>
-            <p className="text-sm text-zinc-400">
+            <p className="text-sm text-[var(--koda-text-muted)]">
               An unexpected error occurred while rendering the workspace.
             </p>
-            <div className="p-3 bg-[#121317] rounded border border-[#272932] font-mono text-xs text-rose-300 overflow-auto max-h-48 whitespace-pre-wrap">
+            <div className="p-3 bg-[var(--koda-surface-alt)] rounded border border-[var(--koda-border)] font-mono text-xs text-rose-300 overflow-auto max-h-48 whitespace-pre-wrap">
               {this.state.error?.toString()}
               {this.state.errorInfo?.componentStack}
             </div>
             <div className="flex justify-end gap-3 pt-2">
               <button
                 onClick={() => window.location.reload()}
-                className="flex items-center gap-2 px-4 py-2 rounded bg-blue-600 hover:bg-blue-500 text-white text-xs font-medium cursor-pointer transition-colors shadow-sm"
+                className="flex items-center gap-2 px-4 py-2 rounded bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)] text-white text-xs font-medium cursor-pointer transition-colors shadow-sm"
               >
                 <RefreshCw className="h-3.5 w-3.5" />
                 Reload Application

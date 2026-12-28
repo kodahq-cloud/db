@@ -216,7 +216,7 @@ export const DbDriverIcon: React.FC<DbDriverIconProps> = ({
   }
 
   // Fallback / Generic Database
-  return <Database className={`${className} ${color ? '' : 'text-zinc-400'}`} style={color ? { color } : undefined} />;
+  return <Database className={`${className} ${color ? '' : 'text-[var(--koda-text-muted)]'}`} style={color ? { color } : undefined} />;
 };
 
 export default DbDriverIcon;

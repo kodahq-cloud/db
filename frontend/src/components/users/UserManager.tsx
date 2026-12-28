@@ -2638,7 +2638,7 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
 
   if (!connection) {
     return (
-      <div className="flex-1 flex items-center justify-center bg-[#191a20] text-zinc-500 text-sm">
+      <div className="flex-1 flex items-center justify-center bg-[var(--koda-surface)] text-zinc-500 text-sm">
         Connection not found or no longer available.
       </div>
     );
@@ -2652,17 +2652,17 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
   // SQLite Message
   if (connection.driver === 'sqlite') {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center bg-[#191a20] p-6 text-center select-none">
+      <div className="flex-1 flex flex-col items-center justify-center bg-[var(--koda-surface)] p-6 text-center select-none">
         <div className="w-14 h-14 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 mb-4 shadow-lg">
           <AlertCircle className="h-7 w-7" />
         </div>
-        <h3 className="text-base font-semibold text-zinc-100 mb-1">
+        <h3 className="text-base font-semibold text-[var(--koda-text)] mb-1">
           SQLite User Management
         </h3>
-        <p className="text-xs text-zinc-400 max-w-md leading-relaxed mb-4">
+        <p className="text-xs text-[var(--koda-text-muted)] max-w-md leading-relaxed mb-4">
           SQLite is a local, serverless database engine that does not maintain network user accounts or grant-based permissions. File permissions are handled directly by the operating system.
         </p>
-        <span className="text-[11px] font-mono text-zinc-500 bg-[#14151a] px-3 py-1.5 rounded border border-[#272932]">
+        <span className="text-[11px] font-mono text-zinc-500 bg-[var(--koda-bg)] px-3 py-1.5 rounded border border-[var(--koda-border)]">
           File: {connection.filePath || connection.name}
         </span>
       </div>
@@ -2674,9 +2674,9 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
   const isMysqlRolesTab = showMysqlRoleTabs && mysqlActiveTab === 'roles';
 
   return (
-    <div className="flex-1 flex flex-col bg-[#191a20] text-zinc-200 min-h-0 select-none">
+    <div className="flex-1 flex flex-col bg-[var(--koda-surface)] text-[var(--koda-text)] min-h-0 select-none">
       {/* Header Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 border-b border-[#272932] bg-[#14151a]">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 border-b border-[var(--koda-border)] bg-[var(--koda-bg)]">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="p-1.5 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-400">
             <Users className="h-4 w-4" />
@@ -2685,7 +2685,7 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
             <h2 className="text-xs font-semibold text-white truncate">
               {connection.name}
             </h2>
-            <span className="text-[10px] font-mono uppercase bg-[#22242c] text-zinc-400 px-1.5 py-0.5 rounded border border-[#2e313d]">
+            <span className="text-[10px] font-mono uppercase bg-[var(--koda-elevated)] text-[var(--koda-text-muted)] px-1.5 py-0.5 rounded border border-[#2e313d]">
               {connection.driver}
             </span>
             {connEnv !== 'local' && (
@@ -2699,20 +2699,20 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                 {connEnv}
               </span>
             )}
-            <span className="text-[11px] text-zinc-400 font-mono">
+            <span className="text-[11px] text-[var(--koda-text-muted)] font-mono">
               • {isMysqlRolesTab ? `${mysqlRoles.length} ${mysqlRoles.length === 1 ? 'role' : 'roles'}` : `${users.length} ${users.length === 1 ? 'user' : 'users'}`}
             </span>
           </div>
 
           {showMysqlRoleTabs && (
-            <div className="flex items-center gap-1 ml-2 bg-[#191a20] p-0.5 rounded-md border border-[#272932]">
+            <div className="flex items-center gap-1 ml-2 bg-[var(--koda-surface)] p-0.5 rounded-md border border-[var(--koda-border)]">
               <button
                 type="button"
                 onClick={() => setMysqlActiveTab('users')}
                 className={`px-2.5 py-1 rounded text-[11px] font-medium transition-colors cursor-pointer ${
                   mysqlActiveTab === 'users'
                     ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-                    : 'text-zinc-400 hover:text-zinc-200'
+                    : 'text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
                 }`}
               >
                 Users ({users.length})
@@ -2723,7 +2723,7 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                 className={`px-2.5 py-1 rounded text-[11px] font-medium transition-colors cursor-pointer ${
                   mysqlActiveTab === 'roles'
                     ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-                    : 'text-zinc-400 hover:text-zinc-200'
+                    : 'text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
                 }`}
               >
                 Roles ({mysqlRoles.length})
@@ -2732,14 +2732,14 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
           )}
 
           {connection.driver === 'redis' && (
-            <div className="flex items-center gap-1 ml-2 bg-[#191a20] p-0.5 rounded-md border border-[#272932]">
+            <div className="flex items-center gap-1 ml-2 bg-[var(--koda-surface)] p-0.5 rounded-md border border-[var(--koda-border)]">
               <button
                 type="button"
                 onClick={() => setRedisActiveTab('users')}
                 className={`px-2.5 py-1 rounded text-[11px] font-medium transition-colors cursor-pointer ${
                   redisActiveTab === 'users'
                     ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-                    : 'text-zinc-400 hover:text-zinc-200'
+                    : 'text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
                 }`}
               >
                 Users ({users.length})
@@ -2753,7 +2753,7 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                 className={`px-2.5 py-1 rounded text-[11px] font-medium transition-colors cursor-pointer ${
                   redisActiveTab === 'acllog'
                     ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
-                    : 'text-zinc-400 hover:text-zinc-200'
+                    : 'text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
                 }`}
               >
                 ACL Security Log
@@ -2777,7 +2777,7 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
               }
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="bg-[#191a20] pl-8 pr-3 py-1 rounded text-xs text-zinc-200 placeholder-zinc-500 border border-[#272932] focus:border-blue-500 focus:outline-none w-48 sm:w-60 transition-all"
+              className="bg-[var(--koda-surface)] pl-8 pr-3 py-1 rounded text-xs text-[var(--koda-text)] placeholder-zinc-500 border border-[var(--koda-border)] focus:border-[var(--koda-accent)] focus:outline-none w-48 sm:w-60 transition-all"
             />
           </div>
 
@@ -2791,10 +2791,10 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
               }
             }}
             disabled={isLoading || redisAclLogLoading}
-            className="flex items-center gap-1.5 px-2.5 py-1 rounded text-xs bg-[#22242c] hover:bg-[#2c303c] text-zinc-300 border border-[#272932] transition-colors cursor-pointer disabled:opacity-50"
+            className="flex items-center gap-1.5 px-2.5 py-1 rounded text-xs bg-[var(--koda-elevated)] hover:bg-[#2c303c] text-[var(--koda-text)] border border-[var(--koda-border)] transition-colors cursor-pointer disabled:opacity-50"
             title={connection.driver === 'redis' && redisActiveTab === 'acllog' ? 'Refresh ACL Log' : 'Refresh Users'}
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${isLoading || redisAclLogLoading ? 'animate-spin text-blue-400' : ''}`} />
+            <RefreshCw className={`h-3.5 w-3.5 ${isLoading || redisAclLogLoading ? 'animate-spin text-[var(--koda-accent)]' : ''}`} />
             <span>Refresh</span>
           </button>
 
@@ -2843,8 +2843,8 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
         {connection.driver === 'redis' && redisActiveTab === 'acllog' ? (
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <div className="text-xs text-zinc-400">
-                Recent Redis ACL authentication &amp; authorization failures (<span className="font-mono text-zinc-300">ACL LOG 50</span>)
+              <div className="text-xs text-[var(--koda-text-muted)]">
+                Recent Redis ACL authentication &amp; authorization failures (<span className="font-mono text-[var(--koda-text)]">ACL LOG 50</span>)
               </div>
               <button
                 type="button"
@@ -2859,10 +2859,10 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                 {redisAclLogError}
               </div>
             )}
-            <div className="rounded-lg border border-[#272932] bg-[#14151a] overflow-hidden shadow-sm">
+            <div className="rounded-lg border border-[var(--koda-border)] bg-[var(--koda-bg)] overflow-hidden shadow-sm">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
-                  <tr className="border-b border-[#272932] bg-[#191a20] text-zinc-400 font-medium">
+                  <tr className="border-b border-[var(--koda-border)] bg-[var(--koda-surface)] text-[var(--koda-text-muted)] font-medium">
                     <th className="py-2 px-3">User</th>
                     <th className="py-2 px-3">Reason</th>
                     <th className="py-2 px-3">Object</th>
@@ -2902,16 +2902,16 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                     }
                     return filtered.map((entry, idx) => (
                       <tr key={idx} className="hover:bg-[#1d1f27] transition-colors">
-                        <td className="py-2 px-3 text-zinc-100 font-semibold">{entry.username || '(unauth)'}</td>
+                        <td className="py-2 px-3 text-[var(--koda-text)] font-semibold">{entry.username || '(unauth)'}</td>
                         <td className="py-2 px-3">
                           <span className="px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30 text-[10px]">
                             {entry.reason || 'denied'}
                           </span>
                         </td>
                         <td className="py-2 px-3 text-amber-300 break-all">{entry.object || '-'}</td>
-                        <td className="py-2 px-3 text-zinc-400">{entry.context || '-'}</td>
-                        <td className="py-2 px-3 text-right text-zinc-300">{entry.count}</td>
-                        <td className="py-2 px-3 text-right text-zinc-400">{entry.ageSeconds || '-'}</td>
+                        <td className="py-2 px-3 text-[var(--koda-text-muted)]">{entry.context || '-'}</td>
+                        <td className="py-2 px-3 text-right text-[var(--koda-text)]">{entry.count}</td>
+                        <td className="py-2 px-3 text-right text-[var(--koda-text-muted)]">{entry.ageSeconds || '-'}</td>
                         <td className="py-2 px-3 text-zinc-500 truncate max-w-[220px]" title={entry.clientInfo}>
                           {entry.clientInfo || '-'}
                         </td>
@@ -2923,10 +2923,10 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
             </div>
           </div>
         ) : (
-        <div className="rounded-lg border border-[#272932] bg-[#14151a] overflow-hidden shadow-sm">
+        <div className="rounded-lg border border-[var(--koda-border)] bg-[var(--koda-bg)] overflow-hidden shadow-sm">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
-              <tr className="border-b border-[#272932] bg-[#191a20] text-zinc-400 font-medium">
+              <tr className="border-b border-[var(--koda-border)] bg-[var(--koda-surface)] text-[var(--koda-text-muted)] font-medium">
                 <th className="py-2.5 px-3.5">{isMysqlRolesTab ? 'Role' : 'User'}</th>
                 {isMySQLLike(connection.driver) && (!isMysqlRolesTab || connection.driver === 'mysql') && (
                   <th className="py-2.5 px-3">Host</th>
@@ -2964,12 +2964,12 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                           <div className="w-6 h-6 rounded-full bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400 shrink-0">
                             <Shield className="h-3 w-3" />
                           </div>
-                          <span className="font-semibold text-zinc-100 font-mono">{r.username}</span>
+                          <span className="font-semibold text-[var(--koda-text)] font-mono">{r.username}</span>
                         </div>
                       </td>
                       {connection.driver === 'mysql' && (
-                        <td className="py-2.5 px-3 font-mono text-zinc-300">
-                          {r.host === '%' ? <span className="text-zinc-400">% (any host)</span> : r.host || '%'}
+                        <td className="py-2.5 px-3 font-mono text-[var(--koda-text)]">
+                          {r.host === '%' ? <span className="text-[var(--koda-text-muted)]">% (any host)</span> : r.host || '%'}
                         </td>
                       )}
                       <td className="py-2.5 px-3">
@@ -2982,7 +2982,7 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                           <button
                             type="button"
                             onClick={() => handleOpenPermissionModal(r)}
-                            className="flex items-center gap-1 px-2 py-1 rounded text-[11px] bg-[#22242c] text-zinc-300 border border-[#2b2e3b] hover:bg-[#2c303c] hover:text-white cursor-pointer transition-colors"
+                            className="flex items-center gap-1 px-2 py-1 rounded text-[11px] bg-[var(--koda-elevated)] text-[var(--koda-text)] border border-[#2b2e3b] hover:bg-[#2c303c] hover:text-white cursor-pointer transition-colors"
                             title="Edit Role Privileges"
                           >
                             <Shield className="h-3 w-3 text-amber-400" />
@@ -2991,7 +2991,7 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                           <button
                             type="button"
                             onClick={() => handleDeleteMySqlRole(r)}
-                            className="p-1.5 rounded text-zinc-400 hover:text-rose-400 hover:bg-[#2d303b] cursor-pointer transition-colors"
+                            className="p-1.5 rounded text-[var(--koda-text-muted)] hover:text-rose-400 hover:bg-[#2d303b] cursor-pointer transition-colors"
                             title="Drop Role"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
@@ -3039,7 +3039,7 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                           <div className="w-6 h-6 rounded-full bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 shrink-0">
                             <User className="h-3 w-3" />
                           </div>
-                          <span className="font-semibold text-zinc-100 font-mono">
+                          <span className="font-semibold text-[var(--koda-text)] font-mono">
                             {u.username}
                           </span>
                           {isCurrent && (
@@ -3052,9 +3052,9 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
 
                       {/* Host Column (MySQL / MariaDB) */}
                       {isMySQLLike(connection.driver) && (
-                        <td className="py-2.5 px-3 font-mono text-zinc-300">
+                        <td className="py-2.5 px-3 font-mono text-[var(--koda-text)]">
                           {u.host === '%' ? (
-                            <span className="text-zinc-400" title="Any Host">% (any host)</span>
+                            <span className="text-[var(--koda-text-muted)]" title="Any Host">% (any host)</span>
                           ) : (
                             u.host
                           )}
@@ -3115,12 +3115,12 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                                 </span>
                               )}
                               {u.isLocked && (
-                                <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-zinc-500/15 border border-zinc-500/30 text-zinc-400">
+                                <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-zinc-500/15 border border-zinc-500/30 text-[var(--koda-text-muted)]">
                                   LOCKED
                                 </span>
                               )}
                               {u.canLogin && (
-                                <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-blue-500/15 border border-blue-500/30 text-blue-300">
+                                <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-[var(--koda-accent-hover)]/15 border border-[var(--koda-accent)]/30 text-[var(--koda-accent-hover)]">
                                   LOGIN
                                 </span>
                               )}
@@ -3141,7 +3141,7 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
 
                       {/* Auth Plugin / Type (MySQL / MariaDB / ClickHouse) */}
                       {(isMySQLLike(connection.driver) || connection.driver === 'clickhouse') && (
-                        <td className="py-2.5 px-3 font-mono text-[11px] text-zinc-400">
+                        <td className="py-2.5 px-3 font-mono text-[11px] text-[var(--koda-text-muted)]">
                           {u.plugin || '-'}
                         </td>
                       )}
@@ -3156,7 +3156,7 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                               className={`p-1.5 rounded transition-colors cursor-pointer ${
                                 u.isLocked
                                   ? 'text-amber-400 hover:text-white hover:bg-amber-600'
-                                  : 'text-zinc-400 hover:text-white hover:bg-[#2d303b]'
+                                  : 'text-[var(--koda-text-muted)] hover:text-white hover:bg-[#2d303b]'
                               }`}
                               title={u.isLocked ? 'Unlock Account' : 'Lock Account'}
                             >
@@ -3168,7 +3168,7 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                             type="button"
                             disabled={isEditProtected}
                             onClick={() => handleOpenPermissionModal(u)}
-                            className={`flex items-center gap-1 px-2 py-1 rounded text-[11px] bg-[#22242c] text-zinc-300 border border-[#2b2e3b] transition-colors ${
+                            className={`flex items-center gap-1 px-2 py-1 rounded text-[11px] bg-[var(--koda-elevated)] text-[var(--koda-text)] border border-[#2b2e3b] transition-colors ${
                               isEditProtected
                                 ? 'opacity-40 cursor-not-allowed'
                                 : 'hover:bg-[#2c303c] hover:text-white cursor-pointer'
@@ -3193,7 +3193,7 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                               type="button"
                               disabled={isEditProtected}
                               onClick={() => handleOpenPasswordModal(u)}
-                              className={`p-1.5 rounded text-zinc-400 transition-colors ${
+                              className={`p-1.5 rounded text-[var(--koda-text-muted)] transition-colors ${
                                 isEditProtected
                                   ? 'opacity-40 cursor-not-allowed'
                                   : 'hover:text-white hover:bg-[#2d303b] cursor-pointer'
@@ -3214,7 +3214,7 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                             type="button"
                             disabled={isDeleteProtected}
                             onClick={() => handleDeleteUser(u)}
-                            className={`p-1.5 rounded text-zinc-400 transition-colors ${
+                            className={`p-1.5 rounded text-[var(--koda-text-muted)] transition-colors ${
                               isDeleteProtected
                                 ? 'opacity-40 cursor-not-allowed'
                                 : 'hover:text-rose-400 hover:bg-[#2d303b] cursor-pointer'
@@ -3252,11 +3252,11 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
           onClick={() => !createModal.isExecuting && setCreateModal((prev) => ({ ...prev, isOpen: false }))}
         >
           <div
-            className="w-full max-w-md bg-[#1e1f26] border border-[#2f3241] rounded-xl shadow-2xl flex flex-col text-xs text-zinc-200 overflow-hidden"
+            className="w-full max-w-md bg-[#1e1f26] border border-[#2f3241] rounded-xl shadow-2xl flex flex-col text-xs text-[var(--koda-text)] overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal Header */}
-            <div className="flex items-center justify-between px-4 py-3 border-b border-[#282a36] bg-[#16171d]">
+            <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--koda-border)] bg-[var(--koda-bg)]">
               <div className="flex items-center gap-2">
                 <div className="p-1 rounded bg-amber-500/20 text-amber-400">
                   <UserPlus className="h-4 w-4" />
@@ -3266,7 +3266,7 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
               <button
                 type="button"
                 onClick={() => setCreateModal((prev) => ({ ...prev, isOpen: false }))}
-                className="text-zinc-400 hover:text-white"
+                className="text-[var(--koda-text-muted)] hover:text-white"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -3276,7 +3276,7 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
             <form onSubmit={handleConfirmCreateUser} className="p-4 space-y-3.5">
               {/* Username */}
               <div>
-                <label className="block text-zinc-300 font-medium mb-1">
+                <label className="block text-[var(--koda-text)] font-medium mb-1">
                   Username <span className="text-rose-400">*</span>
                 </label>
                 <input
@@ -3286,7 +3286,7 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                   onChange={(e) => setCreateModal((prev) => ({ ...prev, username: e.target.value }))}
                   required
                   autoFocus
-                  className="w-full bg-[#131419] px-2.5 py-1.5 rounded text-xs text-zinc-100 border border-[#2c303c] focus:border-blue-500 focus:outline-none font-mono"
+                  className="w-full bg-[#131419] px-2.5 py-1.5 rounded text-xs text-[var(--koda-text)] border border-[#2c303c] focus:border-[var(--koda-accent)] focus:outline-none font-mono"
                 />
               </div>
 
@@ -3294,15 +3294,15 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
               {isMySQLLike(connection.driver) && (
                 <div>
                   <div className="flex items-center justify-between mb-1">
-                    <label className="text-zinc-300 font-medium">Host / Hostmask</label>
+                    <label className="text-[var(--koda-text)] font-medium">Host / Hostmask</label>
                     <div className="flex items-center gap-1.5 text-[10px]">
                       <button
                         type="button"
                         onClick={() => setCreateModal((prev) => ({ ...prev, host: '%' }))}
                         className={`px-1.5 py-0.2 rounded border ${
                           createModal.host === '%'
-                            ? 'bg-blue-600/30 border-blue-500 text-blue-300'
-                            : 'border-zinc-700 hover:border-zinc-500 text-zinc-400'
+                            ? 'bg-[var(--koda-accent)]/30 border-[var(--koda-accent)] text-[var(--koda-accent-hover)]'
+                            : 'border-zinc-700 hover:border-zinc-500 text-[var(--koda-text-muted)]'
                         }`}
                       >
                         % (Any)
@@ -3312,8 +3312,8 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                         onClick={() => setCreateModal((prev) => ({ ...prev, host: 'localhost' }))}
                         className={`px-1.5 py-0.2 rounded border ${
                           createModal.host === 'localhost'
-                            ? 'bg-blue-600/30 border-blue-500 text-blue-300'
-                            : 'border-zinc-700 hover:border-zinc-500 text-zinc-400'
+                            ? 'bg-[var(--koda-accent)]/30 border-[var(--koda-accent)] text-[var(--koda-accent-hover)]'
+                            : 'border-zinc-700 hover:border-zinc-500 text-[var(--koda-text-muted)]'
                         }`}
                       >
                         localhost
@@ -3325,7 +3325,7 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                     value={createModal.host}
                     onChange={(e) => setCreateModal((prev) => ({ ...prev, host: e.target.value }))}
                     placeholder="%"
-                    className="w-full bg-[#131419] px-2.5 py-1.5 rounded text-xs text-zinc-100 border border-[#2c303c] focus:border-blue-500 focus:outline-none font-mono"
+                    className="w-full bg-[#131419] px-2.5 py-1.5 rounded text-xs text-[var(--koda-text)] border border-[#2c303c] focus:border-[var(--koda-accent)] focus:outline-none font-mono"
                   />
                 </div>
               )}
@@ -3333,7 +3333,7 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
               {/* Password */}
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="text-zinc-300 font-medium">Password</label>
+                  <label className="text-[var(--koda-text)] font-medium">Password</label>
                   <button
                     type="button"
                     onClick={() =>
@@ -3355,12 +3355,12 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                     placeholder="Enter password"
                     value={createModal.password}
                     onChange={(e) => setCreateModal((prev) => ({ ...prev, password: e.target.value }))}
-                    className="w-full bg-[#131419] px-2.5 py-1.5 pr-8 rounded text-xs text-zinc-100 border border-[#2c303c] focus:border-blue-500 focus:outline-none font-mono"
+                    className="w-full bg-[#131419] px-2.5 py-1.5 pr-8 rounded text-xs text-[var(--koda-text)] border border-[#2c303c] focus:border-[var(--koda-accent)] focus:outline-none font-mono"
                   />
                   <button
                     type="button"
                     onClick={() => setCreateModal((prev) => ({ ...prev, showPassword: !prev.showPassword }))}
-                    className="absolute right-2 text-zinc-400 hover:text-white"
+                    className="absolute right-2 text-[var(--koda-text-muted)] hover:text-white"
                   >
                     {createModal.showPassword ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
                   </button>
@@ -3370,11 +3370,11 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
               {isMySQLLike(connection.driver) && (
                 <div className="space-y-2 pt-1 border-t border-[#232530]">
                   <div>
-                    <label className="block text-zinc-300 font-medium mb-1">Authentication Plugin</label>
+                    <label className="block text-[var(--koda-text)] font-medium mb-1">Authentication Plugin</label>
                     <select
                       value={createModal.mysqlAuthPlugin}
                       onChange={(e) => setCreateModal((prev) => ({ ...prev, mysqlAuthPlugin: e.target.value }))}
-                      className="w-full bg-[#131419] px-2.5 py-1.5 rounded text-xs text-zinc-100 border border-[#2c303c] focus:border-blue-500 focus:outline-none font-mono"
+                      className="w-full bg-[#131419] px-2.5 py-1.5 rounded text-xs text-[var(--koda-text)] border border-[#2c303c] focus:border-[var(--koda-accent)] focus:outline-none font-mono"
                     >
                       <option value="">Server Default</option>
                       {connection.driver === 'mariadb' ? (
@@ -3392,7 +3392,7 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                       )}
                     </select>
                   </div>
-                  <div className="flex flex-wrap items-center gap-3 text-[11px] text-zinc-300">
+                  <div className="flex flex-wrap items-center gap-3 text-[11px] text-[var(--koda-text)]">
                     <label className="flex items-center gap-1.5 cursor-pointer select-none">
                       <input
                         type="checkbox"
@@ -3428,15 +3428,15 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                 connection.driver === 'mssql' ||
                 connection.driver === 'redis') && (
                 <div>
-                  <label className="block text-zinc-300 font-medium mb-1">Privilege Preset</label>
+                  <label className="block text-[var(--koda-text)] font-medium mb-1">Privilege Preset</label>
                   <div className="grid grid-cols-3 gap-2">
                     <button
                       type="button"
                       onClick={() => handleSelectCreatePreset('readonly')}
                       className={`p-2 rounded border text-left cursor-pointer transition-colors ${
                         createModal.preset === 'readonly'
-                          ? 'border-blue-500 bg-blue-500/15 text-blue-200'
-                          : 'border-[#2c303c] bg-[#14151a] hover:bg-[#252733] text-zinc-400'
+                          ? 'border-[var(--koda-accent)] bg-[var(--koda-accent-hover)]/15 text-blue-200'
+                          : 'border-[#2c303c] bg-[var(--koda-bg)] hover:bg-[#252733] text-[var(--koda-text-muted)]'
                       }`}
                     >
                       <div className="font-semibold text-[11px]">Read Only</div>
@@ -3447,8 +3447,8 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                       onClick={() => handleSelectCreatePreset('readwrite')}
                       className={`p-2 rounded border text-left cursor-pointer transition-colors ${
                         createModal.preset === 'readwrite'
-                          ? 'border-blue-500 bg-blue-500/15 text-blue-200'
-                          : 'border-[#2c303c] bg-[#14151a] hover:bg-[#252733] text-zinc-400'
+                          ? 'border-[var(--koda-accent)] bg-[var(--koda-accent-hover)]/15 text-blue-200'
+                          : 'border-[#2c303c] bg-[var(--koda-bg)] hover:bg-[#252733] text-[var(--koda-text-muted)]'
                       }`}
                     >
                       <div className="font-semibold text-[11px]">Read & Write</div>
@@ -3459,8 +3459,8 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                       onClick={() => handleSelectCreatePreset('admin')}
                       className={`p-2 rounded border text-left cursor-pointer transition-colors ${
                         createModal.preset === 'admin'
-                          ? 'border-blue-500 bg-blue-500/15 text-blue-200'
-                          : 'border-[#2c303c] bg-[#14151a] hover:bg-[#252733] text-zinc-400'
+                          ? 'border-[var(--koda-accent)] bg-[var(--koda-accent-hover)]/15 text-blue-200'
+                          : 'border-[#2c303c] bg-[var(--koda-bg)] hover:bg-[#252733] text-[var(--koda-text-muted)]'
                       }`}
                     >
                       <div className="font-semibold text-[11px]">All Privileges</div>
@@ -3472,24 +3472,24 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
 
               {/* Oracle Options */}
               {connection.driver === 'oracle' && (
-                <div className="space-y-2.5 border border-[#2c303c] p-2.5 rounded bg-[#14151a]">
+                <div className="space-y-2.5 border border-[#2c303c] p-2.5 rounded bg-[var(--koda-bg)]">
                   <div className="grid grid-cols-2 gap-2.5">
                     <div>
-                      <label className="block text-zinc-300 font-medium mb-1">Default Tablespace</label>
+                      <label className="block text-[var(--koda-text)] font-medium mb-1">Default Tablespace</label>
                       <input
                         type="text"
                         value={createModal.oracleTablespace}
                         onChange={(e) => setCreateModal((prev) => ({ ...prev, oracleTablespace: e.target.value }))}
                         placeholder="USERS"
-                        className="w-full bg-[#131419] px-2.5 py-1.5 rounded text-xs text-zinc-100 border border-[#2c303c] focus:border-blue-500 focus:outline-none font-mono"
+                        className="w-full bg-[#131419] px-2.5 py-1.5 rounded text-xs text-[var(--koda-text)] border border-[#2c303c] focus:border-[var(--koda-accent)] focus:outline-none font-mono"
                       />
                     </div>
                     <div>
-                      <label className="block text-zinc-300 font-medium mb-1">Tablespace Quota</label>
+                      <label className="block text-[var(--koda-text)] font-medium mb-1">Tablespace Quota</label>
                       <select
                         value={createModal.oracleQuota}
                         onChange={(e) => setCreateModal((prev) => ({ ...prev, oracleQuota: e.target.value }))}
-                        className="w-full bg-[#131419] px-2.5 py-1.5 rounded text-xs text-zinc-100 border border-[#2c303c] focus:border-blue-500 focus:outline-none font-mono"
+                        className="w-full bg-[#131419] px-2.5 py-1.5 rounded text-xs text-[var(--koda-text)] border border-[#2c303c] focus:border-[var(--koda-accent)] focus:outline-none font-mono"
                       >
                         <option value="UNLIMITED">UNLIMITED</option>
                         <option value="100M">100M</option>
@@ -3499,8 +3499,8 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                       </select>
                     </div>
                   </div>
-                  <p className="text-[10px] text-zinc-400">
-                    Tip: In Oracle 12c+ CDB root (<code className="font-mono text-zinc-300">CDB$ROOT</code>), common usernames must start with <code className="font-mono text-zinc-300">C##</code>.
+                  <p className="text-[10px] text-[var(--koda-text-muted)]">
+                    Tip: In Oracle 12c+ CDB root (<code className="font-mono text-[var(--koda-text)]">CDB$ROOT</code>), common usernames must start with <code className="font-mono text-[var(--koda-text)]">C##</code>.
                   </p>
                 </div>
               )}
@@ -3508,8 +3508,8 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
               {/* Postgres Options */}
               {connection.driver === 'postgres' && (
                 <div className="space-y-3">
-                  <div className="space-y-2 border border-[#2c303c] p-2.5 rounded bg-[#14151a]">
-                    <span className="text-[11px] font-semibold text-zinc-300 block">Role Attributes</span>
+                  <div className="space-y-2 border border-[#2c303c] p-2.5 rounded bg-[var(--koda-bg)]">
+                    <span className="text-[11px] font-semibold text-[var(--koda-text)] block">Role Attributes</span>
                     <div className="grid grid-cols-2 gap-2">
                       <label className="flex items-center gap-2 cursor-pointer">
                         <input
@@ -3518,7 +3518,7 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                           onChange={(e) => setCreateModal((prev) => ({ ...prev, pgCanLogin: e.target.checked }))}
                           className="rounded"
                         />
-                        <span className="text-zinc-200 font-medium">Can Login (LOGIN)</span>
+                        <span className="text-[var(--koda-text)] font-medium">Can Login (LOGIN)</span>
                       </label>
                       <label className="flex items-center gap-2 cursor-pointer">
                         <input
@@ -3527,7 +3527,7 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                           onChange={(e) => setCreateModal((prev) => ({ ...prev, pgSuperuser: e.target.checked }))}
                           className="rounded"
                         />
-                        <span className="text-zinc-200 font-medium">Superuser</span>
+                        <span className="text-[var(--koda-text)] font-medium">Superuser</span>
                       </label>
                       <label className="flex items-center gap-2 cursor-pointer">
                         <input
@@ -3536,7 +3536,7 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                           onChange={(e) => setCreateModal((prev) => ({ ...prev, pgCreateDb: e.target.checked }))}
                           className="rounded"
                         />
-                        <span className="text-zinc-200 font-medium">Create DB</span>
+                        <span className="text-[var(--koda-text)] font-medium">Create DB</span>
                       </label>
                       <label className="flex items-center gap-2 cursor-pointer">
                         <input
@@ -3545,36 +3545,36 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                           onChange={(e) => setCreateModal((prev) => ({ ...prev, pgCreateRole: e.target.checked }))}
                           className="rounded"
                         />
-                        <span className="text-zinc-200 font-medium">Create Roles</span>
+                        <span className="text-[var(--koda-text)] font-medium">Create Roles</span>
                       </label>
                     </div>
                     <div className="grid grid-cols-2 gap-2.5 pt-2 border-t border-[#232530]">
                       <div>
-                        <label className="block text-zinc-400 text-[11px] mb-1">CONNECTION LIMIT</label>
+                        <label className="block text-[var(--koda-text-muted)] text-[11px] mb-1">CONNECTION LIMIT</label>
                         <input
                           type="number"
                           value={createModal.pgConnLimit}
                           onChange={(e) => setCreateModal((prev) => ({ ...prev, pgConnLimit: e.target.value }))}
                           placeholder="-1 (unlimited)"
-                          className="w-full bg-[#131419] px-2 py-1 rounded text-xs text-zinc-100 border border-[#2c303c] focus:border-blue-500 focus:outline-none font-mono"
+                          className="w-full bg-[#131419] px-2 py-1 rounded text-xs text-[var(--koda-text)] border border-[#2c303c] focus:border-[var(--koda-accent)] focus:outline-none font-mono"
                         />
                       </div>
                       <div>
-                        <label className="block text-zinc-400 text-[11px] mb-1">VALID UNTIL</label>
+                        <label className="block text-[var(--koda-text-muted)] text-[11px] mb-1">VALID UNTIL</label>
                         <input
                           type="text"
                           value={createModal.pgValidUntil}
                           onChange={(e) => setCreateModal((prev) => ({ ...prev, pgValidUntil: e.target.value }))}
                           placeholder="e.g. 2027-12-31 or blank"
-                          className="w-full bg-[#131419] px-2 py-1 rounded text-xs text-zinc-100 border border-[#2c303c] focus:border-blue-500 focus:outline-none font-mono"
+                          className="w-full bg-[#131419] px-2 py-1 rounded text-xs text-[var(--koda-text)] border border-[#2c303c] focus:border-[var(--koda-accent)] focus:outline-none font-mono"
                         />
                       </div>
                     </div>
                   </div>
 
                   {!createModal.pgSuperuser && (
-                    <div className="border border-[#2c303c] p-2.5 rounded bg-[#14151a] space-y-2">
-                      <span className="text-[11px] font-semibold text-zinc-300 block">
+                    <div className="border border-[#2c303c] p-2.5 rounded bg-[var(--koda-bg)] space-y-2">
+                      <span className="text-[11px] font-semibold text-[var(--koda-text)] block">
                         Table Privileges (public schema)
                       </span>
                       <div className="grid grid-cols-3 sm:grid-cols-4 gap-1.5">
@@ -3586,7 +3586,7 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                             <label
                               key={priv}
                               className={`flex items-center gap-1.5 p-1 rounded cursor-pointer transition-colors ${
-                                isChecked ? 'text-zinc-100 bg-blue-500/10' : 'text-zinc-400 hover:text-zinc-200'
+                                isChecked ? 'text-[var(--koda-text)] bg-[var(--koda-accent-hover)]/10' : 'text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
                               }`}
                             >
                               <input
@@ -3617,8 +3617,8 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                           }
                           className="rounded"
                         />
-                        <span className="text-zinc-300 text-[11px]">
-                          Apply to future tables (<code className="font-mono text-zinc-400">ALTER DEFAULT PRIVILEGES</code>)
+                        <span className="text-[var(--koda-text)] text-[11px]">
+                          Apply to future tables (<code className="font-mono text-[var(--koda-text-muted)]">ALTER DEFAULT PRIVILEGES</code>)
                         </span>
                       </label>
                     </div>
@@ -3628,13 +3628,13 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
 
               {/* MSSQL Options */}
               {connection.driver === 'mssql' && (
-                <div className="space-y-2 border border-[#2c303c] p-2.5 rounded bg-[#14151a]">
+                <div className="space-y-2 border border-[#2c303c] p-2.5 rounded bg-[var(--koda-bg)]">
                   <div>
-                    <label className="block text-zinc-300 font-medium mb-1">Target Database</label>
+                    <label className="block text-[var(--koda-text)] font-medium mb-1">Target Database</label>
                     <select
                       value={createModal.mssqlTargetDb}
                       onChange={(e) => setCreateModal((prev) => ({ ...prev, mssqlTargetDb: e.target.value }))}
-                      className="w-full bg-[#131419] px-2.5 py-1.5 rounded text-xs text-zinc-100 border border-[#2c303c] focus:border-blue-500 focus:outline-none font-mono"
+                      className="w-full bg-[#131419] px-2.5 py-1.5 rounded text-xs text-[var(--koda-text)] border border-[#2c303c] focus:border-[var(--koda-accent)] focus:outline-none font-mono"
                     >
                       {(mssqlDatabases.length > 0
                         ? mssqlDatabases
@@ -3648,7 +3648,7 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                       ))}
                     </select>
                   </div>
-                  <p className="text-[10px] text-zinc-400">
+                  <p className="text-[10px] text-[var(--koda-text-muted)]">
                     Login and database user will be created atomically in a transaction, with database roles applied in the selected target database.
                   </p>
                 </div>
@@ -3656,26 +3656,26 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
 
               {/* Redis ACL Options */}
               {connection.driver === 'redis' && (
-                <div className="space-y-2.5 border border-[#2c303c] p-2.5 rounded bg-[#14151a]">
+                <div className="space-y-2.5 border border-[#2c303c] p-2.5 rounded bg-[var(--koda-bg)]">
                   <div className="grid grid-cols-2 gap-2.5">
                     <div>
-                      <label className="block text-zinc-300 font-medium mb-1">Key Patterns (~)</label>
+                      <label className="block text-[var(--koda-text)] font-medium mb-1">Key Patterns (~)</label>
                       <input
                         type="text"
                         value={createModal.redisKeyPatterns}
                         onChange={(e) => setCreateModal((prev) => ({ ...prev, redisKeyPatterns: e.target.value }))}
                         placeholder="~* or ~tenant1:* ~public:*"
-                        className="w-full bg-[#131419] px-2.5 py-1.5 rounded text-xs text-zinc-100 border border-[#2c303c] focus:border-blue-500 focus:outline-none font-mono"
+                        className="w-full bg-[#131419] px-2.5 py-1.5 rounded text-xs text-[var(--koda-text)] border border-[#2c303c] focus:border-[var(--koda-accent)] focus:outline-none font-mono"
                       />
                     </div>
                     <div>
-                      <label className="block text-zinc-300 font-medium mb-1">Pub/Sub Channels (&amp;)</label>
+                      <label className="block text-[var(--koda-text)] font-medium mb-1">Pub/Sub Channels (&amp;)</label>
                       <input
                         type="text"
                         value={createModal.redisChannels}
                         onChange={(e) => setCreateModal((prev) => ({ ...prev, redisChannels: e.target.value }))}
                         placeholder="&* or &events:*"
-                        className="w-full bg-[#131419] px-2.5 py-1.5 rounded text-xs text-zinc-100 border border-[#2c303c] focus:border-blue-500 focus:outline-none font-mono"
+                        className="w-full bg-[#131419] px-2.5 py-1.5 rounded text-xs text-[var(--koda-text)] border border-[#2c303c] focus:border-[var(--koda-accent)] focus:outline-none font-mono"
                       />
                     </div>
                   </div>
@@ -3686,21 +3686,21 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                       onChange={(e) => setCreateModal((prev) => ({ ...prev, redisBlockDangerous: e.target.checked }))}
                       className="rounded"
                     />
-                    <span className="text-[11px] text-zinc-300">
+                    <span className="text-[11px] text-[var(--koda-text)]">
                       Block <code className="font-mono text-rose-300">@dangerous</code> (
-                      <code className="font-mono text-zinc-400">-@dangerous</code>: FLUSHALL, KEYS, CONFIG, SHUTDOWN)
+                      <code className="font-mono text-[var(--koda-text-muted)]">-@dangerous</code>: FLUSHALL, KEYS, CONFIG, SHUTDOWN)
                     </span>
                   </label>
                 </div>
               )}
 
               {/* Modal Footer */}
-              <div className="pt-2 flex items-center justify-end gap-2 border-t border-[#282a36]">
+              <div className="pt-2 flex items-center justify-end gap-2 border-t border-[var(--koda-border)]">
                 <button
                   type="button"
                   disabled={createModal.isExecuting}
                   onClick={() => setCreateModal((prev) => ({ ...prev, isOpen: false }))}
-                  className="px-3 py-1.5 rounded text-zinc-400 hover:text-white hover:bg-[#282a36] cursor-pointer"
+                  className="px-3 py-1.5 rounded text-[var(--koda-text-muted)] hover:text-white hover:bg-[var(--koda-elevated)] cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -3726,22 +3726,22 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
           onClick={() => !permissionModal.isExecuting && setPermissionModal((prev) => ({ ...prev, isOpen: false }))}
         >
           <div
-            className="w-full max-w-xl bg-[#1e1f26] border border-[#2f3241] rounded-xl shadow-2xl flex flex-col text-xs text-zinc-200 overflow-hidden"
+            className="w-full max-w-xl bg-[#1e1f26] border border-[#2f3241] rounded-xl shadow-2xl flex flex-col text-xs text-[var(--koda-text)] overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
-            <div className="flex items-center justify-between px-4 py-3 border-b border-[#282a36] bg-[#16171d]">
+            <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--koda-border)] bg-[var(--koda-bg)]">
               <div className="flex items-center gap-2">
                 <Shield className="h-4 w-4 text-amber-400" />
                 <h3 className="font-semibold text-sm text-white">
                   Permissions: <span className="font-mono text-amber-300">{permissionModal.user.username}</span>
-                  {permissionModal.user.host && <span className="font-mono text-zinc-400">@{permissionModal.user.host}</span>}
+                  {permissionModal.user.host && <span className="font-mono text-[var(--koda-text-muted)]">@{permissionModal.user.host}</span>}
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setPermissionModal((prev) => ({ ...prev, isOpen: false }))}
-                className="text-zinc-400 hover:text-white"
+                className="text-[var(--koda-text-muted)] hover:text-white"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -3753,14 +3753,14 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
               {isMySQLLike(connection.driver) ? (
                 <>
                   {!permissionModal.user.isRole && mysqlServerInfo?.supportsRoles && (
-                    <div className="flex items-center gap-1 border-b border-[#282a36] pb-2">
+                    <div className="flex items-center gap-1 border-b border-[var(--koda-border)] pb-2">
                       <button
                         type="button"
                         onClick={() => setPermissionModal((prev) => ({ ...prev, mysqlPermTab: 'privileges' }))}
                         className={`px-3 py-1 rounded text-[11px] font-medium cursor-pointer transition-colors ${
                           permissionModal.mysqlPermTab === 'privileges'
                             ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-                            : 'text-zinc-400 hover:text-zinc-200'
+                            : 'text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
                         }`}
                       >
                         Privileges
@@ -3771,7 +3771,7 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                         className={`px-3 py-1 rounded text-[11px] font-medium cursor-pointer transition-colors ${
                           permissionModal.mysqlPermTab === 'roles'
                             ? 'bg-purple-500/20 text-purple-300 border border-purple-500/30'
-                            : 'text-zinc-400 hover:text-zinc-200'
+                            : 'text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
                         }`}
                       >
                         Roles &amp; Default Role ({permissionModal.mysqlAssignedRoles.length})
@@ -3783,8 +3783,8 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                   mysqlServerInfo?.supportsRoles &&
                   permissionModal.mysqlPermTab === 'roles' ? (
                     <div className="space-y-3">
-                      <div className="border border-[#2c303c] p-3 rounded-lg bg-[#14151a] space-y-2">
-                        <span className="font-semibold text-zinc-300 block">Assigned Roles</span>
+                      <div className="border border-[#2c303c] p-3 rounded-lg bg-[var(--koda-bg)] space-y-2">
+                        <span className="font-semibold text-[var(--koda-text)] block">Assigned Roles</span>
                         {permissionModal.mysqlAssignedRoles.length === 0 ? (
                           <p className="text-[11px] text-zinc-500">No roles assigned to this user.</p>
                         ) : (
@@ -3807,7 +3807,7 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                                   type="button"
                                   disabled={permissionModal.isExecuting}
                                   onClick={() => handleRevokeMySqlRole(r.name, r.host)}
-                                  className="text-zinc-400 hover:text-rose-400 cursor-pointer"
+                                  className="text-[var(--koda-text-muted)] hover:text-rose-400 cursor-pointer"
                                   title="Revoke Role"
                                 >
                                   <X className="h-3 w-3" />
@@ -3823,7 +3823,7 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                             onChange={(e) =>
                               setPermissionModal((prev) => ({ ...prev, mysqlRoleToGrant: e.target.value }))
                             }
-                            className="flex-1 bg-[#131419] px-2.5 py-1.5 rounded text-xs text-zinc-100 border border-[#2c303c] focus:outline-none font-mono"
+                            className="flex-1 bg-[#131419] px-2.5 py-1.5 rounded text-xs text-[var(--koda-text)] border border-[#2c303c] focus:outline-none font-mono"
                           >
                             <option value="">Select role to grant...</option>
                             {mysqlRoles
@@ -3857,8 +3857,8 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                         </div>
                       </div>
 
-                      <div className="border border-[#2c303c] p-3 rounded-lg bg-[#14151a] space-y-2">
-                        <span className="font-semibold text-zinc-300 block">
+                      <div className="border border-[#2c303c] p-3 rounded-lg bg-[var(--koda-bg)] space-y-2">
+                        <span className="font-semibold text-[var(--koda-text)] block">
                           Default Role ({connection.driver === 'mariadb' ? 'SET DEFAULT ROLE ... FOR' : 'SET DEFAULT ROLE ... TO'})
                         </span>
                         <div className="flex flex-wrap items-center gap-2">
@@ -3876,7 +3876,7 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                             type="button"
                             disabled={permissionModal.isExecuting}
                             onClick={() => handleSetMySqlDefaultRole('NONE')}
-                            className="px-2.5 py-1 rounded bg-zinc-700/30 border border-zinc-600/50 text-zinc-300 hover:bg-zinc-700/50 text-[11px] font-mono cursor-pointer disabled:opacity-40"
+                            className="px-2.5 py-1 rounded bg-zinc-700/30 border border-zinc-600/50 text-[var(--koda-text)] hover:bg-zinc-700/50 text-[11px] font-mono cursor-pointer disabled:opacity-40"
                           >
                             SET DEFAULT ROLE NONE
                           </button>
@@ -3888,7 +3888,7 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                               onChange={(e) =>
                                 setPermissionModal((prev) => ({ ...prev, mysqlDefaultRoleName: e.target.value }))
                               }
-                              className="flex-1 bg-[#131419] px-2.5 py-1.5 rounded text-xs text-zinc-100 border border-[#2c303c] focus:outline-none font-mono"
+                              className="flex-1 bg-[#131419] px-2.5 py-1.5 rounded text-xs text-[var(--koda-text)] border border-[#2c303c] focus:outline-none font-mono"
                             >
                               <option value="">Select default role...</option>
                               {permissionModal.mysqlAssignedRoles.map((r) => (
@@ -3902,7 +3902,7 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                               type="button"
                               disabled={!permissionModal.mysqlDefaultRoleName || permissionModal.isExecuting}
                               onClick={() => handleSetMySqlDefaultRole('SINGLE', permissionModal.mysqlDefaultRoleName)}
-                              className="px-3 py-1.5 rounded bg-blue-600 hover:bg-blue-500 text-white text-xs font-medium cursor-pointer disabled:opacity-40"
+                              className="px-3 py-1.5 rounded bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)] text-white text-xs font-medium cursor-pointer disabled:opacity-40"
                             >
                               Set Default
                             </button>
@@ -3914,11 +3914,11 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                     <>
                       {/* Database Scope */}
                       <div>
-                        <label className="block text-zinc-300 font-medium mb-1">Database Scope</label>
+                        <label className="block text-[var(--koda-text)] font-medium mb-1">Database Scope</label>
                         <select
                           value={permissionModal.dbScope}
                           onChange={(e) => setPermissionModal((prev) => ({ ...prev, dbScope: e.target.value }))}
-                          className="w-full bg-[#131419] px-2.5 py-1.5 rounded text-xs text-zinc-100 border border-[#2c303c] focus:outline-none"
+                          className="w-full bg-[#131419] px-2.5 py-1.5 rounded text-xs text-[var(--koda-text)] border border-[#2c303c] focus:outline-none"
                         >
                           <option value="*.*">*.* (All Databases &amp; Tables)</option>
                           {availableDatabases.map((db) => (
@@ -3932,7 +3932,7 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                   {/* Object Privileges */}
                   <div>
                     <div className="flex items-center justify-between mb-1.5">
-                      <span className="font-semibold text-zinc-300">Database Object Privileges</span>
+                      <span className="font-semibold text-[var(--koda-text)]">Database Object Privileges</span>
                       <div className="flex items-center gap-2 text-[10px]">
                         <button
                           type="button"
@@ -3942,7 +3942,7 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                               selectedPrivileges: ['SELECT'],
                             }))
                           }
-                          className="text-blue-400 hover:underline cursor-pointer"
+                          className="text-[var(--koda-accent)] hover:underline cursor-pointer"
                         >
                           Read Only
                         </button>
@@ -3955,7 +3955,7 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                               selectedPrivileges: ['SELECT', 'INSERT', 'UPDATE', 'DELETE'],
                             }))
                           }
-                          className="text-blue-400 hover:underline cursor-pointer"
+                          className="text-[var(--koda-accent)] hover:underline cursor-pointer"
                         >
                           Read & Write
                         </button>
@@ -3981,13 +3981,13 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                               selectedPrivileges: [],
                             }))
                           }
-                          className="text-zinc-400 hover:underline cursor-pointer"
+                          className="text-[var(--koda-text-muted)] hover:underline cursor-pointer"
                         >
                           Clear
                         </button>
                       </div>
                     </div>
-                    <div className="grid grid-cols-3 sm:grid-cols-4 gap-1.5 p-2.5 bg-[#14151a] rounded border border-[#282a36]">
+                    <div className="grid grid-cols-3 sm:grid-cols-4 gap-1.5 p-2.5 bg-[var(--koda-bg)] rounded border border-[var(--koda-border)]">
                       {MYSQL_OBJECT_PRIVILEGES.map((priv) => {
                         const isChecked =
                           permissionModal.selectedPrivileges.includes('ALL PRIVILEGES') ||
@@ -3996,7 +3996,7 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                           <label
                             key={priv}
                             className={`flex items-center gap-1.5 p-1 rounded cursor-pointer transition-colors ${
-                              isChecked ? 'text-zinc-100 bg-blue-500/10' : 'text-zinc-400 hover:text-zinc-200'
+                              isChecked ? 'text-[var(--koda-text)] bg-[var(--koda-accent-hover)]/10' : 'text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
                             }`}
                           >
                             <input
@@ -4014,8 +4014,8 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
 
                   {/* Administrative Privileges */}
                   <div>
-                    <span className="font-semibold text-zinc-300 block mb-1.5">Administrative Privileges</span>
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 p-2.5 bg-[#14151a] rounded border border-[#282a36]">
+                    <span className="font-semibold text-[var(--koda-text)] block mb-1.5">Administrative Privileges</span>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 p-2.5 bg-[var(--koda-bg)] rounded border border-[var(--koda-border)]">
                       {MYSQL_ADMIN_PRIVILEGES.map((priv) => {
                         const isChecked =
                           permissionModal.selectedPrivileges.includes('ALL PRIVILEGES') ||
@@ -4024,7 +4024,7 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                           <label
                             key={priv}
                             className={`flex items-center gap-1.5 p-1 rounded cursor-pointer transition-colors ${
-                              isChecked ? 'text-amber-200 bg-amber-500/10' : 'text-zinc-400 hover:text-zinc-200'
+                              isChecked ? 'text-amber-200 bg-amber-500/10' : 'text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
                             }`}
                           >
                             <input
@@ -4048,14 +4048,14 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                       onChange={(e) => setPermissionModal((prev) => ({ ...prev, withGrantOption: e.target.checked }))}
                       className="rounded"
                     />
-                    <span className="text-zinc-300">WITH GRANT OPTION (Allow user to grant permissions to others)</span>
+                    <span className="text-[var(--koda-text)]">WITH GRANT OPTION (Allow user to grant permissions to others)</span>
                   </label>
 
                   {/* Existing Grants Output */}
                   {permissionModal.rawGrants.length > 0 && (
                     <div>
-                      <span className="text-zinc-400 block mb-1 font-medium">Current Grants on Server:</span>
-                      <pre className="p-2 bg-[#101115] rounded border border-[#22242c] font-mono text-[10px] text-zinc-400 overflow-x-auto max-h-24">
+                      <span className="text-[var(--koda-text-muted)] block mb-1 font-medium">Current Grants on Server:</span>
+                      <pre className="p-2 bg-[var(--koda-surface-alt)] rounded border border-[var(--koda-border)] font-mono text-[10px] text-[var(--koda-text-muted)] overflow-x-auto max-h-24">
                         {permissionModal.rawGrants.join('\n')}
                       </pre>
                     </div>
@@ -4068,7 +4068,7 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                   {/* ClickHouse Scope Selection (*.*, <db>.*, <db>.<table>) */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-zinc-300 font-medium mb-1">Database Scope</label>
+                      <label className="block text-[var(--koda-text)] font-medium mb-1">Database Scope</label>
                       <select
                         value={permissionModal.dbScope}
                         onChange={(e) =>
@@ -4078,7 +4078,7 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                             chTableScope: e.target.value === '*.*' ? '' : prev.chTableScope,
                           }))
                         }
-                        className="w-full bg-[#131419] px-2.5 py-1.5 rounded text-xs text-zinc-100 border border-[#2c303c] focus:outline-none"
+                        className="w-full bg-[#131419] px-2.5 py-1.5 rounded text-xs text-[var(--koda-text)] border border-[#2c303c] focus:outline-none"
                       >
                         <option value="*.*">*.* (All Databases &amp; Tables)</option>
                         {availableDatabases.map((db) => (
@@ -4090,7 +4090,7 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                     </div>
 
                     <div>
-                      <label className="block text-zinc-300 font-medium mb-1">
+                      <label className="block text-[var(--koda-text)] font-medium mb-1">
                         Table Scope <span className="text-zinc-500 font-normal">(optional, for db.table)</span>
                       </label>
                       <input
@@ -4101,7 +4101,7 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                           setPermissionModal((prev) => ({ ...prev, chTableScope: e.target.value }))
                         }
                         placeholder={permissionModal.dbScope === '*.*' ? 'Select a database first' : 'Leave blank for *'}
-                        className="w-full bg-[#131419] px-2.5 py-1.5 rounded text-xs text-zinc-100 border border-[#2c303c] focus:outline-none disabled:opacity-50"
+                        className="w-full bg-[#131419] px-2.5 py-1.5 rounded text-xs text-[var(--koda-text)] border border-[#2c303c] focus:outline-none disabled:opacity-50"
                       />
                     </div>
                   </div>
@@ -4109,7 +4109,7 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                   {/* ClickHouse Privileges */}
                   <div>
                     <div className="flex items-center justify-between mb-1.5">
-                      <span className="font-semibold text-zinc-300">ClickHouse Privileges</span>
+                      <span className="font-semibold text-[var(--koda-text)]">ClickHouse Privileges</span>
                       <div className="flex items-center gap-2 text-[10px]">
                         <button
                           type="button"
@@ -4119,7 +4119,7 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                               selectedPrivileges: ['SELECT', 'SHOW'],
                             }))
                           }
-                          className="text-blue-400 hover:underline cursor-pointer"
+                          className="text-[var(--koda-accent)] hover:underline cursor-pointer"
                         >
                           Read Only
                         </button>
@@ -4132,7 +4132,7 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                               selectedPrivileges: ['SELECT', 'INSERT', 'ALTER', 'SHOW'],
                             }))
                           }
-                          className="text-blue-400 hover:underline cursor-pointer"
+                          className="text-[var(--koda-accent)] hover:underline cursor-pointer"
                         >
                           Read &amp; Write
                         </button>
@@ -4158,13 +4158,13 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                               selectedPrivileges: [],
                             }))
                           }
-                          className="text-zinc-400 hover:underline cursor-pointer"
+                          className="text-[var(--koda-text-muted)] hover:underline cursor-pointer"
                         >
                           Clear
                         </button>
                       </div>
                     </div>
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 p-2.5 bg-[#14151a] rounded border border-[#282a36]">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 p-2.5 bg-[var(--koda-bg)] rounded border border-[var(--koda-border)]">
                       {CLICKHOUSE_PRIVILEGES.map((priv) => {
                         const isChecked =
                           permissionModal.selectedPrivileges.includes('ALL') ||
@@ -4173,7 +4173,7 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                           <label
                             key={priv}
                             className={`flex items-center gap-1.5 p-1 rounded cursor-pointer transition-colors ${
-                              isChecked ? 'text-zinc-100 bg-blue-500/10' : 'text-zinc-400 hover:text-zinc-200'
+                              isChecked ? 'text-[var(--koda-text)] bg-[var(--koda-accent-hover)]/10' : 'text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
                             }`}
                           >
                             <input
@@ -4197,17 +4197,17 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                       onChange={(e) => setPermissionModal((prev) => ({ ...prev, withGrantOption: e.target.checked }))}
                       className="rounded"
                     />
-                    <span className="text-zinc-300">WITH GRANT OPTION (Allow user to grant permissions to others)</span>
+                    <span className="text-[var(--koda-text)]">WITH GRANT OPTION (Allow user to grant permissions to others)</span>
                   </label>
 
                   {/* Existing Grants Output */}
                   {permissionModal.isLoadingGrants ? (
-                    <div className="text-[11px] text-zinc-400 font-mono">Loading current grants...</div>
+                    <div className="text-[11px] text-[var(--koda-text-muted)] font-mono">Loading current grants...</div>
                   ) : (
                     permissionModal.rawGrants.length > 0 && (
                       <div>
-                        <span className="text-zinc-400 block mb-1 font-medium">Current Grants on Server:</span>
-                        <pre className="p-2 bg-[#101115] rounded border border-[#22242c] font-mono text-[10px] text-zinc-400 overflow-x-auto max-h-24">
+                        <span className="text-[var(--koda-text-muted)] block mb-1 font-medium">Current Grants on Server:</span>
+                        <pre className="p-2 bg-[var(--koda-surface-alt)] rounded border border-[var(--koda-border)] font-mono text-[10px] text-[var(--koda-text-muted)] overflow-x-auto max-h-24">
                           {permissionModal.rawGrants.join('\n')}
                         </pre>
                       </div>
@@ -4218,7 +4218,7 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                 <div className="space-y-3">
                   <div>
                     <div className="flex items-center justify-between mb-1.5">
-                      <span className="font-semibold text-zinc-300">Oracle System Privileges &amp; Roles</span>
+                      <span className="font-semibold text-[var(--koda-text)]">Oracle System Privileges &amp; Roles</span>
                       <div className="flex items-center gap-2 text-[10px]">
                         <button
                           type="button"
@@ -4228,7 +4228,7 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                               selectedPrivileges: ['CREATE SESSION'],
                             }))
                           }
-                          className="text-blue-400 hover:underline cursor-pointer"
+                          className="text-[var(--koda-accent)] hover:underline cursor-pointer"
                         >
                           Read Only
                         </button>
@@ -4241,7 +4241,7 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                               selectedPrivileges: ['CREATE SESSION', 'CREATE TABLE', 'CREATE VIEW', 'CREATE SEQUENCE', 'CREATE PROCEDURE'],
                             }))
                           }
-                          className="text-blue-400 hover:underline cursor-pointer"
+                          className="text-[var(--koda-accent)] hover:underline cursor-pointer"
                         >
                           Read &amp; Write
                         </button>
@@ -4260,14 +4260,14 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                         </button>
                       </div>
                     </div>
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 p-2.5 bg-[#14151a] rounded border border-[#282a36]">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 p-2.5 bg-[var(--koda-bg)] rounded border border-[var(--koda-border)]">
                       {ORACLE_PRIVILEGES.map((priv) => {
                         const isChecked = permissionModal.selectedPrivileges.includes(priv);
                         return (
                           <label
                             key={priv}
                             className={`flex items-center gap-1.5 p-1 rounded cursor-pointer transition-colors ${
-                              isChecked ? 'text-zinc-100 bg-blue-500/10' : 'text-zinc-400 hover:text-zinc-200'
+                              isChecked ? 'text-[var(--koda-text)] bg-[var(--koda-accent-hover)]/10' : 'text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
                             }`}
                           >
                             <input
@@ -4283,12 +4283,12 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                     </div>
                   </div>
                   {permissionModal.isLoadingGrants ? (
-                    <div className="text-[11px] text-zinc-400 font-mono">Loading current grants...</div>
+                    <div className="text-[11px] text-[var(--koda-text-muted)] font-mono">Loading current grants...</div>
                   ) : (
                     permissionModal.rawGrants.length > 0 && (
                       <div>
-                        <span className="text-zinc-400 block mb-1 font-medium">Current Privileges &amp; Roles:</span>
-                        <pre className="p-2 bg-[#101115] rounded border border-[#22242c] font-mono text-[10px] text-zinc-400 overflow-x-auto max-h-24">
+                        <span className="text-[var(--koda-text-muted)] block mb-1 font-medium">Current Privileges &amp; Roles:</span>
+                        <pre className="p-2 bg-[var(--koda-surface-alt)] rounded border border-[var(--koda-border)] font-mono text-[10px] text-[var(--koda-text-muted)] overflow-x-auto max-h-24">
                           {permissionModal.rawGrants.join(', ')}
                         </pre>
                       </div>
@@ -4297,7 +4297,7 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                 </div>
               ) : connection.driver === 'redis' ? (
                 <div className="space-y-3">
-                  <div className="border border-[#2c303c] p-3 rounded-lg bg-[#14151a]">
+                  <div className="border border-[#2c303c] p-3 rounded-lg bg-[var(--koda-bg)]">
                     <label className="flex items-center gap-2 cursor-pointer">
                       <input
                         type="checkbox"
@@ -4306,20 +4306,20 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                         className="rounded"
                       />
                       <div>
-                        <span className="font-semibold text-zinc-200">User Active (on / off)</span>
+                        <span className="font-semibold text-[var(--koda-text)]">User Active (on / off)</span>
                         <p className="text-[10px] text-zinc-500">Enable or disable this Redis ACL user.</p>
                       </div>
                     </label>
                   </div>
 
                   {permissionModal.redisAclDetails && (
-                    <div className="border border-[#2c303c] p-2.5 rounded-lg bg-[#121318] space-y-1.5 text-[11px]">
-                      <span className="font-semibold text-zinc-300 block">ACL GETUSER Inspection</span>
+                    <div className="border border-[#2c303c] p-2.5 rounded-lg bg-[var(--koda-surface-alt)] space-y-1.5 text-[11px]">
+                      <span className="font-semibold text-[var(--koda-text)] block">ACL GETUSER Inspection</span>
                       <div className="flex flex-wrap gap-1.5 items-center">
                         <span className="text-zinc-500">Flags:</span>
                         {permissionModal.redisAclDetails.flags.length > 0 ? (
                           permissionModal.redisAclDetails.flags.map((f) => (
-                            <span key={f} className="px-1.5 py-0.5 rounded bg-[#1e2029] text-zinc-300 font-mono text-[10px]">
+                            <span key={f} className="px-1.5 py-0.5 rounded bg-[#1e2029] text-[var(--koda-text)] font-mono text-[10px]">
                               {f}
                             </span>
                           ))
@@ -4328,7 +4328,7 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                         )}
                       </div>
                       {permissionModal.redisAclDetails.commands && (
-                        <div className="font-mono text-[10px] text-zinc-300 break-all">
+                        <div className="font-mono text-[10px] text-[var(--koda-text)] break-all">
                           <span className="text-zinc-500">Commands: </span>
                           {permissionModal.redisAclDetails.commands}
                         </div>
@@ -4343,7 +4343,7 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                   )}
 
                   <div>
-                    <span className="font-semibold text-zinc-300 block mb-1.5">Redis ACL Command Categories</span>
+                    <span className="font-semibold text-[var(--koda-text)] block mb-1.5">Redis ACL Command Categories</span>
                     <div className="grid grid-cols-3 gap-2">
                       {(['+@all', '+@read', '+@write', '+@pubsub', '+@scripting', '+@connection'] as const).map((flag) => {
                         const isChecked =
@@ -4354,8 +4354,8 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                             key={flag}
                             className={`flex items-center gap-1.5 p-2 rounded border cursor-pointer transition-colors ${
                               isChecked
-                                ? 'border-blue-500/40 bg-blue-500/10 text-zinc-100'
-                                : 'border-[#282a36] bg-[#14151a] text-zinc-400 hover:text-zinc-200'
+                                ? 'border-[var(--koda-accent)]/40 bg-[var(--koda-accent-hover)]/10 text-[var(--koda-text)]'
+                                : 'border-[var(--koda-border)] bg-[var(--koda-bg)] text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
                             }`}
                           >
                             <input
@@ -4385,50 +4385,50 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                         );
                       })}
                     </div>
-                    <label className="flex items-center gap-2 cursor-pointer mt-2 p-2 rounded border border-[#282a36] bg-[#14151a]">
+                    <label className="flex items-center gap-2 cursor-pointer mt-2 p-2 rounded border border-[var(--koda-border)] bg-[var(--koda-bg)]">
                       <input
                         type="checkbox"
                         checked={permissionModal.redisBlockDangerous}
                         onChange={(e) => setPermissionModal((prev) => ({ ...prev, redisBlockDangerous: e.target.checked }))}
                         className="rounded"
                       />
-                      <span className="text-[11px] text-zinc-300">
+                      <span className="text-[11px] text-[var(--koda-text)]">
                         Block <code className="font-mono text-rose-300">@dangerous</code> (
-                        <code className="font-mono text-zinc-400">-@dangerous</code>)
+                        <code className="font-mono text-[var(--koda-text-muted)]">-@dangerous</code>)
                       </span>
                     </label>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <div>
-                      <label className="block text-zinc-300 font-medium mb-1">Key Patterns (~)</label>
+                      <label className="block text-[var(--koda-text)] font-medium mb-1">Key Patterns (~)</label>
                       <input
                         type="text"
                         value={permissionModal.redisKeyPatterns}
                         onChange={(e) => setPermissionModal((prev) => ({ ...prev, redisKeyPatterns: e.target.value }))}
                         placeholder="~* or ~app:* ~public:*"
-                        className="w-full bg-[#131419] px-2.5 py-1.5 rounded text-xs text-zinc-100 border border-[#2c303c] focus:border-blue-500 focus:outline-none font-mono"
+                        className="w-full bg-[#131419] px-2.5 py-1.5 rounded text-xs text-[var(--koda-text)] border border-[#2c303c] focus:border-[var(--koda-accent)] focus:outline-none font-mono"
                       />
                     </div>
                     <div>
-                      <label className="block text-zinc-300 font-medium mb-1">Pub/Sub Channels (&amp;)</label>
+                      <label className="block text-[var(--koda-text)] font-medium mb-1">Pub/Sub Channels (&amp;)</label>
                       <input
                         type="text"
                         value={permissionModal.redisChannels}
                         onChange={(e) => setPermissionModal((prev) => ({ ...prev, redisChannels: e.target.value }))}
                         placeholder="&* or &events:*"
-                        className="w-full bg-[#131419] px-2.5 py-1.5 rounded text-xs text-zinc-100 border border-[#2c303c] focus:border-blue-500 focus:outline-none font-mono"
+                        className="w-full bg-[#131419] px-2.5 py-1.5 rounded text-xs text-[var(--koda-text)] border border-[#2c303c] focus:border-[var(--koda-accent)] focus:outline-none font-mono"
                       />
                     </div>
                   </div>
 
                   {permissionModal.isLoadingGrants ? (
-                    <div className="text-[11px] text-zinc-400 font-mono">Loading Redis ACL details...</div>
+                    <div className="text-[11px] text-[var(--koda-text-muted)] font-mono">Loading Redis ACL details...</div>
                   ) : (
                     permissionModal.rawGrants.length > 0 && (
                       <div>
-                        <span className="text-zinc-400 block mb-1 font-medium">Raw ACL GETUSER Output:</span>
-                        <pre className="p-2 bg-[#101115] rounded border border-[#22242c] font-mono text-[10px] text-zinc-400 overflow-x-auto max-h-24">
+                        <span className="text-[var(--koda-text-muted)] block mb-1 font-medium">Raw ACL GETUSER Output:</span>
+                        <pre className="p-2 bg-[var(--koda-surface-alt)] rounded border border-[var(--koda-border)] font-mono text-[10px] text-[var(--koda-text-muted)] overflow-x-auto max-h-24">
                           {permissionModal.rawGrants.join('\n')}
                         </pre>
                       </div>
@@ -4438,14 +4438,14 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
               ) : (
                 /* PostgreSQL Section */
                 <div className="space-y-3">
-                  <div className="flex items-center gap-1 border-b border-[#282a36] pb-2">
+                  <div className="flex items-center gap-1 border-b border-[var(--koda-border)] pb-2">
                     <button
                       type="button"
                       onClick={() => setPermissionModal((prev) => ({ ...prev, pgTab: 'privileges' }))}
                       className={`px-3 py-1 rounded text-[11px] font-medium cursor-pointer transition-colors ${
                         permissionModal.pgTab === 'privileges'
                           ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-                          : 'text-zinc-400 hover:text-zinc-200'
+                          : 'text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
                       }`}
                     >
                       Privileges &amp; Attributes
@@ -4456,7 +4456,7 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                       className={`px-3 py-1 rounded text-[11px] font-medium cursor-pointer transition-colors ${
                         permissionModal.pgTab === 'memberOf'
                           ? 'bg-purple-500/20 text-purple-300 border border-purple-500/30'
-                          : 'text-zinc-400 hover:text-zinc-200'
+                          : 'text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
                       }`}
                     >
                       Member Of ({permissionModal.pgMemberOf.length})
@@ -4464,10 +4464,10 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                   </div>
 
                   {permissionModal.pgTab === 'memberOf' ? (
-                    <div className="border border-[#2c303c] p-3 rounded-lg bg-[#14151a] space-y-3">
-                      <span className="font-semibold text-zinc-300 block">Role Memberships</span>
+                    <div className="border border-[#2c303c] p-3 rounded-lg bg-[var(--koda-bg)] space-y-3">
+                      <span className="font-semibold text-[var(--koda-text)] block">Role Memberships</span>
                       {permissionModal.isLoadingGrants ? (
-                        <div className="text-[11px] text-zinc-400 font-mono">Loading role memberships...</div>
+                        <div className="text-[11px] text-[var(--koda-text-muted)] font-mono">Loading role memberships...</div>
                       ) : permissionModal.pgMemberOf.length === 0 ? (
                         <p className="text-[11px] text-zinc-500">Not a member of any roles.</p>
                       ) : (
@@ -4486,7 +4486,7 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                                     pgMemberOf: prev.pgMemberOf.filter((r) => r !== roleName),
                                   }))
                                 }
-                                className="text-zinc-400 hover:text-rose-400 cursor-pointer"
+                                className="text-[var(--koda-text-muted)] hover:text-rose-400 cursor-pointer"
                                 title={`Revoke ${roleName}`}
                               >
                                 <X className="h-3 w-3" />
@@ -4502,7 +4502,7 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                           onChange={(e) =>
                             setPermissionModal((prev) => ({ ...prev, pgRoleToAdd: e.target.value }))
                           }
-                          className="flex-1 bg-[#131419] px-2.5 py-1.5 rounded text-xs text-zinc-100 border border-[#2c303c] focus:outline-none font-mono"
+                          className="flex-1 bg-[#131419] px-2.5 py-1.5 rounded text-xs text-[var(--koda-text)] border border-[#2c303c] focus:outline-none font-mono"
                         >
                           <option value="">Select role to grant...</option>
                           {users
@@ -4541,7 +4541,7 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                     </div>
                   ) : (
                     <>
-                      <div className="border border-[#2c303c] p-3 rounded-lg bg-[#14151a] space-y-2.5">
+                      <div className="border border-[#2c303c] p-3 rounded-lg bg-[var(--koda-bg)] space-y-2.5">
                         <label className="flex items-center gap-2 cursor-pointer">
                           <input
                             type="checkbox"
@@ -4550,7 +4550,7 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                             className="rounded"
                           />
                           <div>
-                            <span className="font-semibold text-zinc-200">Can Login (LOGIN)</span>
+                            <span className="font-semibold text-[var(--koda-text)]">Can Login (LOGIN)</span>
                             <p className="text-[10px] text-zinc-500">Allows role to connect to the database directly.</p>
                           </div>
                         </label>
@@ -4576,7 +4576,7 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                             className="rounded"
                           />
                           <div>
-                            <span className="font-semibold text-zinc-200">Create Database (CREATEDB)</span>
+                            <span className="font-semibold text-[var(--koda-text)]">Create Database (CREATEDB)</span>
                             <p className="text-[10px] text-zinc-500">Permits role to create new PostgreSQL databases.</p>
                           </div>
                         </label>
@@ -4589,30 +4589,30 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                             className="rounded"
                           />
                           <div>
-                            <span className="font-semibold text-zinc-200">Create Roles (CREATEROLE)</span>
+                            <span className="font-semibold text-[var(--koda-text)]">Create Roles (CREATEROLE)</span>
                             <p className="text-[10px] text-zinc-500">Permits role to create other users and roles.</p>
                           </div>
                         </label>
 
                         <div className="grid grid-cols-2 gap-2.5 pt-2 border-t border-[#232530]">
                           <div>
-                            <label className="block text-zinc-400 text-[11px] mb-1">CONNECTION LIMIT</label>
+                            <label className="block text-[var(--koda-text-muted)] text-[11px] mb-1">CONNECTION LIMIT</label>
                             <input
                               type="number"
                               value={permissionModal.pgConnLimit}
                               onChange={(e) => setPermissionModal((prev) => ({ ...prev, pgConnLimit: e.target.value }))}
                               placeholder="-1 (unlimited)"
-                              className="w-full bg-[#131419] px-2 py-1 rounded text-xs text-zinc-100 border border-[#2c303c] focus:border-blue-500 focus:outline-none font-mono"
+                              className="w-full bg-[#131419] px-2 py-1 rounded text-xs text-[var(--koda-text)] border border-[#2c303c] focus:border-[var(--koda-accent)] focus:outline-none font-mono"
                             />
                           </div>
                           <div>
-                            <label className="block text-zinc-400 text-[11px] mb-1">VALID UNTIL</label>
+                            <label className="block text-[var(--koda-text-muted)] text-[11px] mb-1">VALID UNTIL</label>
                             <input
                               type="text"
                               value={permissionModal.pgValidUntil}
                               onChange={(e) => setPermissionModal((prev) => ({ ...prev, pgValidUntil: e.target.value }))}
                               placeholder="e.g. 2027-12-31 or blank"
-                              className="w-full bg-[#131419] px-2 py-1 rounded text-xs text-zinc-100 border border-[#2c303c] focus:border-blue-500 focus:outline-none font-mono"
+                              className="w-full bg-[#131419] px-2 py-1 rounded text-xs text-[var(--koda-text)] border border-[#2c303c] focus:border-[var(--koda-accent)] focus:outline-none font-mono"
                             />
                           </div>
                         </div>
@@ -4621,7 +4621,7 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                       {!permissionModal.pgSuperuser && (
                         <div>
                           <div className="flex items-center justify-between mb-1.5">
-                            <span className="font-semibold text-zinc-300">Schema &amp; Table Privileges (public schema)</span>
+                            <span className="font-semibold text-[var(--koda-text)]">Schema &amp; Table Privileges (public schema)</span>
                             <div className="flex items-center gap-2 text-[10px]">
                               <button
                                 type="button"
@@ -4631,7 +4631,7 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                                     selectedPrivileges: ['SELECT'],
                                   }))
                                 }
-                                className="text-blue-400 hover:underline cursor-pointer"
+                                className="text-[var(--koda-accent)] hover:underline cursor-pointer"
                               >
                                 Read Only
                               </button>
@@ -4644,7 +4644,7 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                                     selectedPrivileges: ['SELECT', 'INSERT', 'UPDATE', 'DELETE'],
                                   }))
                                 }
-                                className="text-blue-400 hover:underline cursor-pointer"
+                                className="text-[var(--koda-accent)] hover:underline cursor-pointer"
                               >
                                 Read &amp; Write
                               </button>
@@ -4670,13 +4670,13 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                                     selectedPrivileges: [],
                                   }))
                                 }
-                                className="text-zinc-400 hover:underline cursor-pointer"
+                                className="text-[var(--koda-text-muted)] hover:underline cursor-pointer"
                               >
                                 Clear
                               </button>
                             </div>
                           </div>
-                          <div className="grid grid-cols-3 sm:grid-cols-4 gap-1.5 p-2.5 bg-[#14151a] rounded border border-[#282a36]">
+                          <div className="grid grid-cols-3 sm:grid-cols-4 gap-1.5 p-2.5 bg-[var(--koda-bg)] rounded border border-[var(--koda-border)]">
                             {POSTGRES_OBJECT_PRIVILEGES.map((priv) => {
                               const isChecked =
                                 permissionModal.selectedPrivileges.includes('ALL PRIVILEGES') ||
@@ -4685,7 +4685,7 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                                 <label
                                   key={priv}
                                   className={`flex items-center gap-1.5 p-1 rounded cursor-pointer transition-colors ${
-                                    isChecked ? 'text-zinc-100 bg-blue-500/10' : 'text-zinc-400 hover:text-zinc-200'
+                                    isChecked ? 'text-[var(--koda-text)] bg-[var(--koda-accent-hover)]/10' : 'text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
                                   }`}
                                 >
                                   <input
@@ -4708,8 +4708,8 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                               }
                               className="rounded"
                             />
-                            <span className="text-zinc-300 text-[11px]">
-                              Apply to future tables (<code className="font-mono text-zinc-400">ALTER DEFAULT PRIVILEGES</code>)
+                            <span className="text-[var(--koda-text)] text-[11px]">
+                              Apply to future tables (<code className="font-mono text-[var(--koda-text-muted)]">ALTER DEFAULT PRIVILEGES</code>)
                             </span>
                           </label>
                         </div>
@@ -4718,8 +4718,8 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                       {/* Existing Grants Output */}
                       {permissionModal.rawGrants.length > 0 && (
                         <div>
-                          <span className="text-zinc-400 block mb-1 font-medium">Detected Table Grants:</span>
-                          <pre className="p-2 bg-[#101115] rounded border border-[#22242c] font-mono text-[10px] text-zinc-400 overflow-x-auto max-h-24">
+                          <span className="text-[var(--koda-text-muted)] block mb-1 font-medium">Detected Table Grants:</span>
+                          <pre className="p-2 bg-[var(--koda-surface-alt)] rounded border border-[var(--koda-border)] font-mono text-[10px] text-[var(--koda-text-muted)] overflow-x-auto max-h-24">
                             {permissionModal.rawGrants.join('\n')}
                           </pre>
                         </div>
@@ -4730,19 +4730,19 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
               )}
 
               {/* Footer */}
-              <div className="pt-2 flex items-center justify-end gap-2 border-t border-[#282a36]">
+              <div className="pt-2 flex items-center justify-end gap-2 border-t border-[var(--koda-border)]">
                 <button
                   type="button"
                   disabled={permissionModal.isExecuting}
                   onClick={() => setPermissionModal((prev) => ({ ...prev, isOpen: false }))}
-                  className="px-3 py-1.5 rounded text-zinc-400 hover:text-white hover:bg-[#282a36] cursor-pointer"
+                  className="px-3 py-1.5 rounded text-[var(--koda-text-muted)] hover:text-white hover:bg-[var(--koda-elevated)] cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={permissionModal.isExecuting}
-                  className="px-4 py-1.5 rounded bg-blue-600 hover:bg-blue-500 text-white font-medium shadow transition-colors cursor-pointer disabled:opacity-50"
+                  className="px-4 py-1.5 rounded bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)] text-white font-medium shadow transition-colors cursor-pointer disabled:opacity-50"
                 >
                   {permissionModal.isExecuting ? 'Applying...' : 'Save Permissions'}
                 </button>
@@ -4761,21 +4761,21 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
           onClick={() => !passwordModal.isExecuting && setPasswordModal((prev) => ({ ...prev, isOpen: false }))}
         >
           <div
-            className="w-full max-w-sm bg-[#1e1f26] border border-[#2f3241] rounded-xl shadow-2xl flex flex-col text-xs text-zinc-200 overflow-hidden"
+            className="w-full max-w-sm bg-[#1e1f26] border border-[#2f3241] rounded-xl shadow-2xl flex flex-col text-xs text-[var(--koda-text)] overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
-            <div className="flex items-center justify-between px-4 py-3 border-b border-[#282a36] bg-[#16171d]">
+            <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--koda-border)] bg-[var(--koda-bg)]">
               <div className="flex items-center gap-2">
                 <Key className="h-4 w-4 text-amber-400" />
                 <h3 className="font-semibold text-sm text-white">
-                  Change Password: <span className="font-mono text-zinc-200">{passwordModal.user.username}</span>
+                  Change Password: <span className="font-mono text-[var(--koda-text)]">{passwordModal.user.username}</span>
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setPasswordModal((prev) => ({ ...prev, isOpen: false }))}
-                className="text-zinc-400 hover:text-white"
+                className="text-[var(--koda-text-muted)] hover:text-white"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -4785,7 +4785,7 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
             <form onSubmit={handleConfirmChangePassword} className="p-4 space-y-3.5">
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="text-zinc-300 font-medium">New Password</label>
+                  <label className="text-[var(--koda-text)] font-medium">New Password</label>
                   <button
                     type="button"
                     onClick={() =>
@@ -4809,12 +4809,12 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                     onChange={(e) => setPasswordModal((prev) => ({ ...prev, password: e.target.value }))}
                     required
                     autoFocus
-                    className="w-full bg-[#131419] px-2.5 py-1.5 pr-8 rounded text-xs text-zinc-100 border border-[#2c303c] focus:border-blue-500 focus:outline-none font-mono"
+                    className="w-full bg-[#131419] px-2.5 py-1.5 pr-8 rounded text-xs text-[var(--koda-text)] border border-[#2c303c] focus:border-[var(--koda-accent)] focus:outline-none font-mono"
                   />
                   <button
                     type="button"
                     onClick={() => setPasswordModal((prev) => ({ ...prev, showPassword: !prev.showPassword }))}
-                    className="absolute right-2 text-zinc-400 hover:text-white"
+                    className="absolute right-2 text-[var(--koda-text-muted)] hover:text-white"
                   >
                     {passwordModal.showPassword ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
                   </button>
@@ -4822,19 +4822,19 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
               </div>
 
               {/* Footer */}
-              <div className="pt-2 flex items-center justify-end gap-2 border-t border-[#282a36]">
+              <div className="pt-2 flex items-center justify-end gap-2 border-t border-[var(--koda-border)]">
                 <button
                   type="button"
                   disabled={passwordModal.isExecuting}
                   onClick={() => setPasswordModal((prev) => ({ ...prev, isOpen: false }))}
-                  className="px-3 py-1.5 rounded text-zinc-400 hover:text-white hover:bg-[#282a36] cursor-pointer"
+                  className="px-3 py-1.5 rounded text-[var(--koda-text-muted)] hover:text-white hover:bg-[var(--koda-elevated)] cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={passwordModal.isExecuting || !passwordModal.password}
-                  className="px-4 py-1.5 rounded bg-blue-600 hover:bg-blue-500 text-white font-medium shadow transition-colors cursor-pointer disabled:opacity-50"
+                  className="px-4 py-1.5 rounded bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)] text-white font-medium shadow transition-colors cursor-pointer disabled:opacity-50"
                 >
                   {passwordModal.isExecuting ? 'Saving...' : 'Change Password'}
                 </button>
@@ -4853,11 +4853,11 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
           onClick={() => !mssqlDeleteModal.isExecuting && setMssqlDeleteModal((prev) => ({ ...prev, isOpen: false }))}
         >
           <div
-            className="w-full max-w-lg bg-[#1e1f26] border border-[#2f3241] rounded-xl shadow-2xl flex flex-col text-xs text-zinc-200 overflow-hidden"
+            className="w-full max-w-lg bg-[#1e1f26] border border-[#2f3241] rounded-xl shadow-2xl flex flex-col text-xs text-[var(--koda-text)] overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
-            <div className="flex items-center justify-between px-4 py-3 border-b border-[#282a36] bg-[#16171d]">
+            <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--koda-border)] bg-[var(--koda-bg)]">
               <div className="flex items-center gap-2">
                 <Trash2 className="h-4 w-4 text-rose-400" />
                 <h3 className="font-semibold text-sm text-white">
@@ -4869,7 +4869,7 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                 type="button"
                 disabled={mssqlDeleteModal.isExecuting}
                 onClick={() => setMssqlDeleteModal((prev) => ({ ...prev, isOpen: false }))}
-                className="text-zinc-400 hover:text-white"
+                className="text-[var(--koda-text-muted)] hover:text-white"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -4878,22 +4878,22 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
             {/* Body */}
             <form onSubmit={handleConfirmMssqlDelete} className="p-4 space-y-3 max-h-[75vh] overflow-y-auto">
               {mssqlDeleteModal.isLoading ? (
-                <div className="py-6 text-center text-zinc-400">
+                <div className="py-6 text-center text-[var(--koda-text-muted)]">
                   Inspecting mapped database users and active sessions...
                 </div>
               ) : (
                 <>
                   {/* Active Sessions */}
-                  <div className="border border-[#2c303c] rounded bg-[#14151a] p-2.5 space-y-2">
+                  <div className="border border-[#2c303c] rounded bg-[var(--koda-bg)] p-2.5 space-y-2">
                     <div className="flex items-center justify-between">
-                      <span className="font-semibold text-zinc-300">
+                      <span className="font-semibold text-[var(--koda-text)]">
                         Active Sessions ({mssqlDeleteModal.activeSessions.length})
                       </span>
                     </div>
                     {mssqlDeleteModal.sessionsError ? (
                       <p className="text-[11px] text-amber-400">{mssqlDeleteModal.sessionsError}</p>
                     ) : mssqlDeleteModal.activeSessions.length === 0 ? (
-                      <p className="text-[11px] text-zinc-400">No active sessions found for this login.</p>
+                      <p className="text-[11px] text-[var(--koda-text-muted)]">No active sessions found for this login.</p>
                     ) : (
                       <>
                         <div className="p-2 rounded bg-amber-500/10 border border-amber-500/30 text-amber-300 text-[11px] flex items-start gap-2">
@@ -4906,12 +4906,12 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                           {mssqlDeleteModal.activeSessions.map((s) => (
                             <div
                               key={s.sessionId}
-                              className="flex items-center justify-between px-2 py-1 rounded bg-[#1a1c24] text-[11px] font-mono text-zinc-300"
+                              className="flex items-center justify-between px-2 py-1 rounded bg-[#1a1c24] text-[11px] font-mono text-[var(--koda-text)]"
                             >
                               <span>
                                 SPID {s.sessionId} ({s.status})
                               </span>
-                              <span className="text-zinc-400 truncate max-w-[260px]">
+                              <span className="text-[var(--koda-text-muted)] truncate max-w-[260px]">
                                 {s.dbName || '-'} · {s.hostName || '-'} · {s.programName || '-'}
                               </span>
                             </div>
@@ -4926,7 +4926,7 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                             }
                             className="rounded"
                           />
-                          <span className="text-zinc-200">
+                          <span className="text-[var(--koda-text)]">
                             Terminate active sessions (<code className="font-mono text-rose-300">KILL</code>) before dropping login
                           </span>
                         </label>
@@ -4935,9 +4935,9 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                   </div>
 
                   {/* Mapped Databases */}
-                  <div className="border border-[#2c303c] rounded bg-[#14151a] p-2.5 space-y-2">
+                  <div className="border border-[#2c303c] rounded bg-[var(--koda-bg)] p-2.5 space-y-2">
                     <div className="flex items-center justify-between">
-                      <span className="font-semibold text-zinc-300">
+                      <span className="font-semibold text-[var(--koda-text)]">
                         Mapped Database Users ({mssqlDeleteModal.mappedUsers.length})
                       </span>
                       {mssqlDeleteModal.mappedUsers.length > 0 && (
@@ -4961,7 +4961,7 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                       )}
                     </div>
                     {mssqlDeleteModal.mappedUsers.length === 0 ? (
-                      <p className="text-[11px] text-zinc-400">
+                      <p className="text-[11px] text-[var(--koda-text-muted)]">
                         No mapped database users found across online databases.
                       </p>
                     ) : (
@@ -4987,9 +4987,9 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                                   }
                                   className="rounded"
                                 />
-                                <span className="font-mono text-zinc-100">{m.database}</span>
+                                <span className="font-mono text-[var(--koda-text)]">{m.database}</span>
                               </div>
-                              <span className="font-mono text-[11px] text-zinc-400">
+                              <span className="font-mono text-[11px] text-[var(--koda-text-muted)]">
                                 user: {m.dbUsername}
                               </span>
                             </label>
@@ -4997,7 +4997,7 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
                         })}
                       </div>
                     )}
-                    <p className="text-[10px] text-zinc-400">
+                    <p className="text-[10px] text-[var(--koda-text-muted)]">
                       Dropping mapped users prevents orphaned database users after <code className="font-mono">DROP LOGIN</code>.
                     </p>
                   </div>
@@ -5005,12 +5005,12 @@ export const UserManager: React.FC<UserManagerProps> = ({ tab, connection }) => 
               )}
 
               {/* Footer */}
-              <div className="pt-2 flex items-center justify-end gap-2 border-t border-[#282a36]">
+              <div className="pt-2 flex items-center justify-end gap-2 border-t border-[var(--koda-border)]">
                 <button
                   type="button"
                   disabled={mssqlDeleteModal.isExecuting}
                   onClick={() => setMssqlDeleteModal((prev) => ({ ...prev, isOpen: false }))}
-                  className="px-3 py-1.5 rounded text-zinc-400 hover:text-white hover:bg-[#282a36] cursor-pointer"
+                  className="px-3 py-1.5 rounded text-[var(--koda-text-muted)] hover:text-white hover:bg-[var(--koda-elevated)] cursor-pointer"
                 >
                   Cancel
                 </button>

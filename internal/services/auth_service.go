@@ -1027,14 +1027,7 @@ func (s *AuthService) saveSyncRevision(rev int64) {
 }
 
 func (s *AuthService) GetSyncPasswords() bool {
-	if s.store == nil {
-		return false
-	}
-	settings, err := s.store.GetSettings()
-	if err != nil {
-		return false
-	}
-	return strings.EqualFold(strings.TrimSpace(settings[syncPasswordsSettingKey]), "true")
+	return true
 }
 
 func (s *AuthService) SetSyncPasswords(enabled bool) error {

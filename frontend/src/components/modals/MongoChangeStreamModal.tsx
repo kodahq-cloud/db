@@ -119,14 +119,14 @@ export const MongoChangeStreamModal: React.FC<MongoChangeStreamModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs p-4">
-      <div className="w-full max-w-3xl rounded-xl border border-[#282b36] bg-[#14161d] shadow-2xl flex flex-col max-h-[85vh]">
+      <div className="w-full max-w-3xl rounded-xl border border-[var(--koda-border)] bg-[#14161d] shadow-2xl flex flex-col max-h-[85vh]">
         <div className="flex items-center justify-between px-4 py-3 border-b border-[#222530]">
           <div className="flex items-center gap-2">
             <Radio className={`w-4 h-4 ${isTailing ? 'text-emerald-400 animate-pulse' : 'text-zinc-500'}`} />
-            <h3 className="text-sm font-semibold text-zinc-100">
+            <h3 className="text-sm font-semibold text-[var(--koda-text)]">
               Live Tail — {database}.{collectionName}
             </h3>
-            <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300 border border-zinc-700">
+            <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-zinc-800 text-[var(--koda-text)] border border-zinc-700">
               {streamMode === 'changestream' ? 'Change Stream (watch)' : 'Polling Fallback'}
             </span>
           </div>
@@ -134,7 +134,7 @@ export const MongoChangeStreamModal: React.FC<MongoChangeStreamModalProps> = ({
             <button
               type="button"
               onClick={() => setIsTailing((p) => !p)}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#1d202b] hover:bg-[#272b3a] text-xs text-zinc-200 cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#1d202b] hover:bg-[#272b3a] text-xs text-[var(--koda-text)] cursor-pointer"
             >
               {isTailing ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
               {isTailing ? 'Pause' : 'Resume'}
@@ -142,12 +142,12 @@ export const MongoChangeStreamModal: React.FC<MongoChangeStreamModalProps> = ({
             <button
               type="button"
               onClick={() => setEvents([])}
-              className="p-1.5 rounded hover:bg-[#232633] text-zinc-400 hover:text-white cursor-pointer"
+              className="p-1.5 rounded hover:bg-[#232633] text-[var(--koda-text-muted)] hover:text-white cursor-pointer"
               title="Clear Events"
             >
               <Trash2 className="w-3.5 h-3.5" />
             </button>
-            <button type="button" onClick={onClose} className="p-1 rounded hover:bg-[#232633] text-zinc-400 hover:text-white cursor-pointer">
+            <button type="button" onClick={onClose} className="p-1 rounded hover:bg-[#232633] text-[var(--koda-text-muted)] hover:text-white cursor-pointer">
               <X className="w-4 h-4" />
             </button>
           </div>
@@ -170,14 +170,14 @@ export const MongoChangeStreamModal: React.FC<MongoChangeStreamModalProps> = ({
                   <span className="text-zinc-500">{ev.ts}</span>
                   <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300">{ev.op}</span>
                 </div>
-                <div className="text-zinc-200 break-all">{ev.summary}</div>
+                <div className="text-[var(--koda-text)] break-all">{ev.summary}</div>
               </div>
             ))
           )}
         </div>
 
         <div className="flex justify-end px-4 py-3 border-t border-[#222530]">
-          <button type="button" onClick={onClose} className="px-3.5 py-1.5 rounded-md text-xs bg-[#1e212b] hover:bg-[#282c3a] text-zinc-200 cursor-pointer">
+          <button type="button" onClick={onClose} className="px-3.5 py-1.5 rounded-md text-xs bg-[#1e212b] hover:bg-[#282c3a] text-[var(--koda-text)] cursor-pointer">
             Close
           </button>
         </div>

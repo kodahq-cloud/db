@@ -20,9 +20,9 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
   onCollapse,
 }) => {
   return (
-    <div className="flex h-full flex-col bg-[#191a20] text-xs select-none relative overflow-hidden">
+    <div className="flex h-full flex-col bg-[var(--koda-surface)] text-xs select-none relative overflow-hidden">
       {/* Unified Tab Bar Header (Symmetric to RightSidebar) */}
-      <div className="flex h-10 items-center justify-between border-b border-[#272932] px-2 bg-[#14151a] shrink-0">
+      <div className="flex h-10 items-center justify-between border-b border-[var(--koda-border)] px-2 bg-[var(--koda-bg)] shrink-0">
         {/* Switcher Buttons: Explorer & Workspaces */}
         <div className="flex items-center gap-1">
           <button
@@ -30,12 +30,12 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
             onClick={() => onTabChange('explorer')}
             className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-xs transition-colors cursor-pointer select-none ${
               activeTab === 'explorer'
-                ? 'bg-[#22242c] text-white font-medium border border-[#2e313d]'
-                : 'text-zinc-400 hover:text-zinc-200 hover:bg-[#1a1b22]'
+                ? 'bg-[var(--koda-elevated)] text-white font-medium border border-[#2e313d]'
+                : 'text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] hover:bg-[var(--koda-surface)]'
             }`}
             title="Database Explorer Tree"
           >
-            <Database className="h-3.5 w-3.5 text-blue-400" />
+            <Database className="h-3.5 w-3.5 text-[var(--koda-accent)]" />
             <span>Explorer</span>
           </button>
 
@@ -44,12 +44,12 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
             onClick={() => onTabChange('workspaces')}
             className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-xs transition-colors cursor-pointer select-none ${
               activeTab === 'workspaces'
-                ? 'bg-[#22242c] text-white font-medium border border-[#2e313d]'
-                : 'text-zinc-400 hover:text-zinc-200 hover:bg-[#1a1b22]'
+                ? 'bg-[var(--koda-elevated)] text-white font-medium border border-[#2e313d]'
+                : 'text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] hover:bg-[var(--koda-surface)]'
             }`}
             title="Saved Workspaces / Sessions"
           >
-            <Briefcase className="h-3.5 w-3.5 text-blue-400" />
+            <Briefcase className="h-3.5 w-3.5 text-[var(--koda-accent)]" />
             <span>Workspaces</span>
           </button>
         </div>
@@ -66,7 +66,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
               <button
                 type="button"
                 onClick={onCollapse}
-                className="rounded p-1 text-zinc-400 hover:bg-[#22242c] hover:text-white transition-colors cursor-pointer"
+                className="rounded p-1 text-[var(--koda-text-muted)] hover:bg-[var(--koda-elevated)] hover:text-white transition-colors cursor-pointer"
               >
                 <X className="h-3.5 w-3.5" />
               </button>

@@ -114,11 +114,11 @@ func (u *UpdateService) CheckForUpdate() (*UpdateInfo, error) {
 	return info, nil
 }
 
-func (u *UpdateService) resolveVerifiedUpdate(ctx context.Context) (*UpdateInfo, error) {
+func (u *UpdateService) resolveVerifiedUpdate(ctx context.Context, requestedVersion string) (*UpdateInfo, error) {
 	u.mu.Lock()
 	cached := u.verifiedUpdate
 	u.mu.Unlock()
-	if cached != nil && cached.HasUpdate {
+	if cached != nil && cached.HasUpdate && (requestedVersion == "" || cached.LatestVersion == requestedVersion) {
 		copied := *cached
 		return &copied, nil
 	}
@@ -180,7 +180,7 @@ func (u *UpdateService) emitProgress(status string, downloaded, total int64, per
 // DownloadAndStage verifies update metadata, downloads the asset into a private temp directory,
 // validates its SHA-256 checksum, and emits progress events.
 // On mobile platforms it opens the download URL in the system browser.
-func (u *UpdateService) DownloadAndStage(_, _ string) (string, error) {
+func (u *UpdateService) DownloadAndStage(info UpdateInfo) (string, error) {
 	u.mu.Lock()
 	if u.isDownloading {
 		u.mu.Unlock()
@@ -202,7 +202,7 @@ func (u *UpdateService) DownloadAndStage(_, _ string) (string, error) {
 		u.mu.Unlock()
 	}()
 
-	verified, err := u.resolveVerifiedUpdate(ctx)
+	verified, err := u.resolveVerifiedUpdate(ctx, strings.TrimSpace(info.LatestVersion))
 	if err != nil {
 		u.emitProgress("error", 0, 0, 0, err.Error())
 		return "", err
@@ -299,8 +299,8 @@ func (u *UpdateService) ApplyUpdate(filePath string) error {
 }
 
 // DownloadAndInstallUpdate runs the standardized 2-step flow (DownloadAndStage + ApplyUpdate).
-func (u *UpdateService) DownloadAndInstallUpdate(downloadURL, assetFileName string) error {
-	destPath, err := u.DownloadAndStage(downloadURL, assetFileName)
+func (u *UpdateService) DownloadAndInstallUpdate(info UpdateInfo) error {
+	destPath, err := u.DownloadAndStage(info)
 	if err != nil {
 		return err
 	}

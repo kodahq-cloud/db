@@ -3943,7 +3943,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
         className={`mb-1 relative transition-opacity ${isBeingDragged ? 'opacity-40' : ''}`}
       >
         {isDropTargetBefore && (
-          <div className="absolute -top-0.5 left-1 right-1 h-0.5 bg-blue-500 rounded-full z-20 pointer-events-none" />
+          <div className="absolute -top-0.5 left-1 right-1 h-0.5 bg-[var(--koda-accent-hover)] rounded-full z-20 pointer-events-none" />
         )}
 
         {/* Connection Node */}
@@ -4030,8 +4030,8 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                   : 'bg-rose-950/30 text-rose-400 border border-rose-800/40 hover:bg-rose-950/50 hover:text-rose-300';
               }
               return isActive
-                ? 'bg-[#22242c] font-medium text-white'
-                : 'text-zinc-300 hover:bg-[#22242c]';
+                ? 'bg-[var(--koda-elevated)] font-medium text-white'
+                : 'text-[var(--koda-text)] hover:bg-[var(--koda-elevated)]';
             })()
           }`}
         >
@@ -4047,14 +4047,14 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
               <DbDriverIcon driver={c.driver} className="h-3.5 w-3.5" />
               {isConnFailed && !isLocked && (
                 <span
-                  className="absolute -bottom-1 -right-1 flex h-2.5 w-2.5 items-center justify-center rounded-full bg-[#14151a] ring-1 ring-red-500/80"
+                  className="absolute -bottom-1 -right-1 flex h-2.5 w-2.5 items-center justify-center rounded-full bg-[var(--koda-bg)] ring-1 ring-red-500/80"
                   title={`Connection failed: ${connError}`}
                 >
                   <X className="h-2 w-2 text-red-500 stroke-[3]" />
                 </span>
               )}
             </div>
-            <span className={`truncate ${isLocked ? 'text-zinc-400' : isConnFailed ? 'text-red-400 font-medium' : ''}`}>{c.name}</span>
+            <span className={`truncate ${isLocked ? 'text-[var(--koda-text-muted)]' : isConnFailed ? 'text-red-400 font-medium' : ''}`}>{c.name}</span>
             {isLocked && (
               <span
                 className="flex items-center gap-0.5 px-1 py-0.2 rounded bg-amber-500/15 border border-amber-500/30 text-[9px] font-bold text-amber-400 shrink-0"
@@ -4085,7 +4085,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                   e.stopPropagation();
                   handleOpenDatabaseFilter(c, e);
                 }}
-                className="opacity-0 group-hover:opacity-100 pointer-events-none group-hover:pointer-events-auto transition-opacity text-[8.5px] font-medium tracking-tight px-1 py-0.5 rounded bg-[#181a22] hover:bg-[#252836] text-zinc-400 hover:text-zinc-200 shrink-0 cursor-pointer flex items-center leading-none"
+                className="opacity-0 group-hover:opacity-100 pointer-events-none group-hover:pointer-events-auto transition-opacity text-[8.5px] font-medium tracking-tight px-1 py-0.5 rounded bg-[#181a22] hover:bg-[#252836] text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] shrink-0 cursor-pointer flex items-center leading-none"
                 title={`Filter visible databases/schemas (${schemaBadgeText || 'select'})`}
               >
                 <span>{schemaBadgeText || 'schemas'}</span>
@@ -4104,7 +4104,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
             <button
               type="button"
               onClick={(e) => handleEditConnection(c.id, e)}
-              className="p-1 rounded text-zinc-400 hover:text-white hover:bg-[#2d303b]"
+              className="p-1 rounded text-[var(--koda-text-muted)] hover:text-white hover:bg-[#2d303b]"
               title="Edit Connection"
             >
               <Pencil className="h-3 w-3" />
@@ -4112,7 +4112,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
             <button
               type="button"
               onClick={(e) => handleRefreshConnection(c.id, e)}
-              className="p-1 rounded text-zinc-400 hover:text-white hover:bg-[#2d303b]"
+              className="p-1 rounded text-[var(--koda-text-muted)] hover:text-white hover:bg-[#2d303b]"
               title="Refresh Connection"
             >
               <RefreshCw className={`h-3 w-3 ${isConnLoading ? 'animate-spin' : ''}`} />
@@ -4120,7 +4120,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
             <button
               type="button"
               onClick={(e) => handleDeleteConnection(c.id, c.name, e)}
-              className="p-1 rounded text-zinc-400 hover:text-rose-400 hover:bg-[#2d303b]"
+              className="p-1 rounded text-[var(--koda-text-muted)] hover:text-rose-400 hover:bg-[#2d303b]"
               title="Delete Connection"
             >
               <Trash2 className="h-3 w-3" />
@@ -4129,12 +4129,12 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
         </div>
 
         {isDropTargetAfter && (
-          <div className="absolute -bottom-0.5 left-1 right-1 h-0.5 bg-blue-500 rounded-full z-20 pointer-events-none" />
+          <div className="absolute -bottom-0.5 left-1 right-1 h-0.5 bg-[var(--koda-accent-hover)] rounded-full z-20 pointer-events-none" />
         )}
 
         {/* Sub Nodes */}
         {isConnExpanded && (
-          <div className="ml-4 mt-1 border-l border-[#272932] pl-2 space-y-1">
+          <div className="ml-4 mt-1 border-l border-[var(--koda-border)] pl-2 space-y-1">
             {isConnLoading && databases.length === 0 && (
               <div className="text-[11px] text-zinc-500 italic py-1">Connecting & loading databases...</div>
             )}
@@ -4160,7 +4160,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                 }
                 onMouseLeave={handleItemMouseLeave}
                 title={`Users & Permissions (${c.name})`}
-                className="group/users flex items-center gap-1.5 px-2 py-1 rounded cursor-pointer hover:bg-[#22242c] text-amber-300 hover:text-amber-200 transition-colors mb-0.5"
+                className="group/users flex items-center gap-1.5 px-2 py-1 rounded cursor-pointer hover:bg-[var(--koda-elevated)] text-amber-300 hover:text-amber-200 transition-colors mb-0.5"
               >
                 <User className="h-3 w-3 shrink-0 text-amber-400 group-hover/users:text-amber-300" />
                 <span className="truncate font-medium flex-1 text-amber-300 group-hover/users:text-amber-200">
@@ -4187,7 +4187,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                     <button
                       type="button"
                       onClick={() => handleOpenCreateTable(c, dbName, dbName)}
-                      className="w-full text-left text-[11px] text-zinc-500 hover:text-emerald-300 italic py-1 px-2 rounded hover:bg-[#22242c] transition-colors cursor-pointer"
+                      className="w-full text-left text-[11px] text-zinc-500 hover:text-emerald-300 italic py-1 px-2 rounded hover:bg-[var(--koda-elevated)] transition-colors cursor-pointer"
                     >
                       + New Vault Table
                     </button>
@@ -4208,7 +4208,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                             table: obj,
                           });
                         }}
-                        className="flex items-center gap-1.5 px-2 py-1 rounded text-[11px] text-zinc-300 hover:bg-[#22242c] hover:text-white cursor-pointer transition-colors"
+                        className="flex items-center gap-1.5 px-2 py-1 rounded text-[11px] text-[var(--koda-text)] hover:bg-[var(--koda-elevated)] hover:text-white cursor-pointer transition-colors"
                       >
                         <Table className="h-3 w-3 shrink-0 text-emerald-400" />
                         <span className="truncate flex-1">{obj.name}</span>
@@ -4246,7 +4246,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                               e.stopPropagation();
                               handleOpenCreateTable(c, dbName, dbName);
                             }}
-                            className="opacity-0 group-hover/tbl:opacity-100 p-0.5 rounded text-zinc-400 hover:text-white hover:bg-[#2c303c] transition-opacity cursor-pointer"
+                            className="opacity-0 group-hover/tbl:opacity-100 p-0.5 rounded text-[var(--koda-text-muted)] hover:text-white hover:bg-[#2c303c] transition-opacity cursor-pointer"
                             title="Create New Table"
                           >
                             <Plus className="h-3 w-3" />
@@ -4279,9 +4279,9 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                             onMouseLeave={handleItemMouseLeave}
                             data-explorer-table={`${c.id}:${dbName}:${dbName}:${obj.name}`}
                             title={obj.name}
-                            className={`flex items-center gap-1.5 px-2 py-0.5 rounded cursor-pointer hover:bg-[#22242c] text-zinc-400 hover:text-white transition-colors ${
+                            className={`flex items-center gap-1.5 px-2 py-0.5 rounded cursor-pointer hover:bg-[var(--koda-elevated)] text-[var(--koda-text-muted)] hover:text-white transition-colors ${
                               highlightedRevealKey === `${c.id}:${dbName}:${dbName}:${obj.name}`
-                                ? 'bg-blue-600/25 text-white ring-1 ring-blue-400/70'
+                                ? 'bg-[var(--koda-accent)]/25 text-white ring-1 ring-blue-400/70'
                                 : ''
                             }`}
                           >
@@ -4324,9 +4324,9 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                               onMouseLeave={handleItemMouseLeave}
                               data-explorer-table={`${c.id}:${dbName}:${dbName}:${obj.name}`}
                               title={obj.name}
-                              className={`flex items-center gap-1.5 px-2 py-0.5 rounded cursor-pointer hover:bg-[#22242c] text-zinc-400 hover:text-white transition-colors ${
+                              className={`flex items-center gap-1.5 px-2 py-0.5 rounded cursor-pointer hover:bg-[var(--koda-elevated)] text-[var(--koda-text-muted)] hover:text-white transition-colors ${
                                 highlightedRevealKey === `${c.id}:${dbName}:${dbName}:${obj.name}`
-                                  ? 'bg-blue-600/25 text-white ring-1 ring-blue-400/70'
+                                  ? 'bg-[var(--koda-accent)]/25 text-white ring-1 ring-blue-400/70'
                                   : ''
                               }`}
                             >
@@ -4369,7 +4369,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                               }
                               onMouseLeave={handleItemMouseLeave}
                               title={obj.name}
-                              className="flex items-center gap-1.5 px-2 py-0.5 rounded cursor-pointer hover:bg-[#22242c] text-zinc-400 hover:text-white transition-colors"
+                              className="flex items-center gap-1.5 px-2 py-0.5 rounded cursor-pointer hover:bg-[var(--koda-elevated)] text-[var(--koda-text-muted)] hover:text-white transition-colors"
                             >
                               <Zap className="h-3.5 w-3.5 text-rose-400 shrink-0" />
                               <span className="truncate">{obj.name}</span>
@@ -4401,7 +4401,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                                 database: dbName,
                               })
                             }
-                            className="flex items-center gap-1.5 px-1.5 py-1 rounded cursor-pointer hover:bg-[#22242c] text-zinc-300 hover:text-white transition-colors"
+                            className="flex items-center gap-1.5 px-1.5 py-1 rounded cursor-pointer hover:bg-[var(--koda-elevated)] text-[var(--koda-text)] hover:text-white transition-colors"
                           >
                             {isDbExpanded ? (
                               <ChevronDown className="h-3.5 w-3.5 text-zinc-500 shrink-0" />
@@ -4430,7 +4430,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                             )}
                           </div>
                           {isDbExpanded && (
-                            <div className="ml-3 pl-2 border-l border-[#272932]/80 mt-0.5">
+                            <div className="ml-3 pl-2 border-l border-[var(--koda-border)]/80 mt-0.5">
                               {renderSqliteDbObjects(dbName)}
                             </div>
                           )}
@@ -4472,7 +4472,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                           className={`p-0.5 rounded transition-opacity cursor-pointer text-[9px] font-mono px-1 ${
                             showSystem
                               ? 'opacity-100 bg-amber-500/20 text-amber-300 border border-amber-500/30'
-                              : 'opacity-0 group-hover/tbl:opacity-100 text-zinc-400 hover:text-white hover:bg-[#2c303c]'
+                              : 'opacity-0 group-hover/tbl:opacity-100 text-[var(--koda-text-muted)] hover:text-white hover:bg-[#2c303c]'
                           }`}
                           title={showSystem ? 'Hide System Indices (.*)' : 'Show System Indices (.*)'}
                         >
@@ -4481,7 +4481,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                         <button
                           type="button"
                           onClick={(e) => handleRefreshConnection(c.id, e)}
-                          className="opacity-0 group-hover/tbl:opacity-100 p-0.5 rounded text-zinc-400 hover:text-white hover:bg-[#2c303c] transition-opacity cursor-pointer"
+                          className="opacity-0 group-hover/tbl:opacity-100 p-0.5 rounded text-[var(--koda-text-muted)] hover:text-white hover:bg-[#2c303c] transition-opacity cursor-pointer"
                           title="Refresh Indices"
                         >
                           <RefreshCw className={`h-3 w-3 ${isConnLoading ? 'animate-spin' : ''}`} />
@@ -4493,7 +4493,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                               e.stopPropagation();
                               handleOpenCreateTable(c, 'default', 'default');
                             }}
-                            className="opacity-0 group-hover/tbl:opacity-100 p-0.5 rounded text-zinc-400 hover:text-white hover:bg-[#2c303c] transition-opacity cursor-pointer"
+                            className="opacity-0 group-hover/tbl:opacity-100 p-0.5 rounded text-[var(--koda-text-muted)] hover:text-white hover:bg-[#2c303c] transition-opacity cursor-pointer"
                             title="Create New Index"
                           >
                             <Plus className="h-3 w-3" />
@@ -4544,9 +4544,9 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                             onMouseLeave={handleItemMouseLeave}
                             data-explorer-table={`${c.id}:default:default:${obj.name}`}
                             title={obj.name}
-                            className={`flex items-center justify-between gap-1.5 px-2 py-0.5 rounded cursor-pointer hover:bg-[#22242c] text-zinc-400 hover:text-white transition-colors ${
+                            className={`flex items-center justify-between gap-1.5 px-2 py-0.5 rounded cursor-pointer hover:bg-[var(--koda-elevated)] text-[var(--koda-text-muted)] hover:text-white transition-colors ${
                               highlightedRevealKey === `${c.id}:default:default:${obj.name}`
-                                ? 'bg-blue-600/25 text-white ring-1 ring-blue-400/70'
+                                ? 'bg-[var(--koda-accent)]/25 text-white ring-1 ring-blue-400/70'
                                 : ''
                             }`}
                           >
@@ -4573,7 +4573,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                                 </span>
                               )}
                               {isClosed && (
-                                <span className="text-[9px] font-mono uppercase px-1 rounded bg-zinc-800 text-zinc-400 border border-zinc-700">
+                                <span className="text-[9px] font-mono uppercase px-1 rounded bg-zinc-800 text-[var(--koda-text-muted)] border border-zinc-700">
                                   closed
                                 </span>
                               )}
@@ -4599,7 +4599,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                     <button
                       type="button"
                       onClick={(e) => handleOpenDatabaseFilter(c, e)}
-                      className="text-blue-400 hover:underline not-italic cursor-pointer"
+                      className="text-[var(--koda-accent)] hover:underline not-italic cursor-pointer"
                     >
                       Select
                     </button>
@@ -4673,8 +4673,8 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                             ? `${dbName}\nWarnings:\n${warnings.map((w) => `- ${w.name}: ${w.comment}`).join('\n')}`
                             : dbName
                         }
-                        className={`group/db flex items-center gap-1.5 px-2 py-1 rounded cursor-pointer hover:bg-[#22242c] text-zinc-300 ${
-                          isDbActive ? 'bg-[#22242c] text-zinc-100 font-medium' : ''
+                        className={`group/db flex items-center gap-1.5 px-2 py-1 rounded cursor-pointer hover:bg-[var(--koda-elevated)] text-[var(--koda-text)] ${
+                          isDbActive ? 'bg-[var(--koda-elevated)] text-[var(--koda-text)] font-medium' : ''
                         }`}
                       >
                         {isDbExpanded ? (
@@ -4682,7 +4682,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                         ) : (
                           <ChevronRight className="h-3 w-3 text-zinc-500 shrink-0" />
                         )}
-                        <Database className="h-3 w-3 shrink-0 text-zinc-400" />
+                        <Database className="h-3 w-3 shrink-0 text-[var(--koda-text-muted)]" />
                         <span className="truncate flex-1">{dbName}</span>
                         <div
                           onMouseEnter={(e) => {
@@ -4708,7 +4708,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                                   table: 'keys',
                                 });
                               }}
-                              className="p-0.5 rounded text-zinc-400 hover:text-white hover:bg-[#2c303c] transition-colors cursor-pointer"
+                              className="p-0.5 rounded text-[var(--koda-text-muted)] hover:text-white hover:bg-[#2c303c] transition-colors cursor-pointer"
                               title={`View Keys in "${dbName}"`}
                             >
                               <Eye className="h-3 w-3" />
@@ -4720,7 +4720,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                               e.stopPropagation();
                               handleRefreshDatabase(c.id, dbName);
                             }}
-                            className="p-0.5 rounded text-zinc-400 hover:text-white hover:bg-[#2c303c] transition-colors cursor-pointer"
+                            className="p-0.5 rounded text-[var(--koda-text-muted)] hover:text-white hover:bg-[#2c303c] transition-colors cursor-pointer"
                             title={`Refresh "${dbName}"`}
                           >
                             <RefreshCw className="h-3 w-3" />
@@ -4732,7 +4732,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                                 e.stopPropagation();
                                 handleOpenCreateSchema(c, dbName);
                               }}
-                              className="p-0.5 rounded text-zinc-400 hover:text-white hover:bg-[#2c303c] transition-colors cursor-pointer"
+                              className="p-0.5 rounded text-[var(--koda-text-muted)] hover:text-white hover:bg-[#2c303c] transition-colors cursor-pointer"
                               title={`Create New Collection / Schema in "${dbName}"`}
                             >
                               <Layers className="h-3 w-3 text-cyan-400" />
@@ -4745,7 +4745,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                                 e.stopPropagation();
                                 handleOpenCreateTable(c, dbName, targetSchema);
                               }}
-                              className="p-0.5 rounded text-zinc-400 hover:text-white hover:bg-[#2c303c] transition-colors cursor-pointer"
+                              className="p-0.5 rounded text-[var(--koda-text-muted)] hover:text-white hover:bg-[#2c303c] transition-colors cursor-pointer"
                               title={
                                 c.driver === 'mongodb' || c.driver === 'qdrant'
                                   ? `Create New Collection in "${dbName}"`
@@ -4760,7 +4760,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
 
                       {/* Tables & Views under this database */}
                       {isDbExpanded && (
-                        <div className="ml-4 mt-0.5 border-l border-[#272932] pl-2 space-y-0.5">
+                        <div className="ml-4 mt-0.5 border-l border-[var(--koda-border)] pl-2 space-y-0.5">
                           {getDriverCapabilities(c.driver).hasSeparateSchemas ? (
                             (treeSchemas[`${c.id}:${dbName}`] || [c.driver === 'oracle' ? (c.username || 'SYSTEM').toUpperCase() : getDefaultSchema(c.driver, dbName)]).map((sName) => {
                               const sNodeKey = `${c.id}:${dbName}:schema:${sName}`;
@@ -4885,8 +4885,8 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                                         alertError(err?.message || String(err), 'Failed to Move Table');
                                       }
                                     }}
-                                    className={`group/sch flex items-center gap-1.5 px-1.5 py-0.5 rounded cursor-pointer hover:bg-[#22242c] text-zinc-300 transition-colors ${
-                                      isSchemaActive ? 'bg-[#22242c] text-zinc-100 font-medium' : ''
+                                    className={`group/sch flex items-center gap-1.5 px-1.5 py-0.5 rounded cursor-pointer hover:bg-[var(--koda-elevated)] text-[var(--koda-text)] transition-colors ${
+                                      isSchemaActive ? 'bg-[var(--koda-elevated)] text-[var(--koda-text)] font-medium' : ''
                                     } ${
                                       draggedItem?.type === 'table' &&
                                       draggedItem.connId === c.id &&
@@ -4914,7 +4914,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                                             e.stopPropagation();
                                             handleOpenCreateSchema(c, dbName);
                                           }}
-                                          className="p-0.5 rounded text-zinc-400 hover:text-white hover:bg-[#2c303c] transition-colors"
+                                          className="p-0.5 rounded text-[var(--koda-text-muted)] hover:text-white hover:bg-[#2c303c] transition-colors"
                                           title={`Create New Collection / Schema in "${dbName}"`}
                                         >
                                           <Layers className="h-2.5 w-2.5 text-cyan-400" />
@@ -4926,7 +4926,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                                           e.stopPropagation();
                                           handleOpenCreateTable(c, dbName, sName);
                                         }}
-                                        className="p-0.5 rounded text-zinc-400 hover:text-white hover:bg-[#2c303c] transition-colors"
+                                        className="p-0.5 rounded text-[var(--koda-text-muted)] hover:text-white hover:bg-[#2c303c] transition-colors"
                                         title={`Create New Table in schema "${sName}"`}
                                       >
                                         <Plus className="h-2.5 w-2.5" />
@@ -4936,7 +4936,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
 
                                   {/* Schema Tables & Views */}
                                   {isSExpanded && (
-                                    <div className="ml-3 mt-0.5 border-l border-[#272932] pl-2 space-y-0.5">
+                                    <div className="ml-3 mt-0.5 border-l border-[var(--koda-border)] pl-2 space-y-0.5">
                                       <div className="text-[10px] text-zinc-500 flex items-center justify-between py-0.5 group/tbl">
                                         <div className="flex items-center gap-1">
                                           <Folder className="h-2.5 w-2.5" />
@@ -4948,7 +4948,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                                             e.stopPropagation();
                                             handleOpenCreateTable(c, dbName, sName);
                                           }}
-                                          className="opacity-0 group-hover/tbl:opacity-100 p-0.5 rounded text-zinc-400 hover:text-white hover:bg-[#2c303c] transition-opacity cursor-pointer"
+                                          className="opacity-0 group-hover/tbl:opacity-100 p-0.5 rounded text-[var(--koda-text-muted)] hover:text-white hover:bg-[#2c303c] transition-opacity cursor-pointer"
                                           title={`Create New Table in schema "${sName}"`}
                                         >
                                           <Plus className="h-2.5 w-2.5" />
@@ -4998,13 +4998,13 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                                             onMouseLeave={handleItemMouseLeave}
                                             data-explorer-table={`${c.id}:${dbName}:${sName}:${obj.name}`}
                                             title={obj.name}
-                                            className={`flex items-center gap-1.5 px-2 py-0.5 rounded cursor-pointer hover:bg-[#22242c] text-zinc-400 hover:text-white transition-opacity ${
+                                            className={`flex items-center gap-1.5 px-2 py-0.5 rounded cursor-pointer hover:bg-[var(--koda-elevated)] text-[var(--koda-text-muted)] hover:text-white transition-opacity ${
                                               draggedItem?.type === 'table' && draggedItem.id === objDragId
                                                 ? 'opacity-40'
                                                 : ''
                                             } ${
                                               highlightedRevealKey === `${c.id}:${dbName}:${sName}:${obj.name}`
-                                                ? 'bg-blue-600/25 text-white ring-1 ring-blue-400/70'
+                                                ? 'bg-[var(--koda-accent)]/25 text-white ring-1 ring-blue-400/70'
                                                 : ''
                                             }`}
                                           >
@@ -5074,13 +5074,13 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                                                 onMouseLeave={handleItemMouseLeave}
                                                 data-explorer-table={`${c.id}:${dbName}:${sName}:${obj.name}`}
                                                 title={obj.name}
-                                                className={`flex items-center gap-1.5 px-2 py-0.5 rounded cursor-pointer hover:bg-[#22242c] text-zinc-400 hover:text-white transition-opacity ${
+                                                className={`flex items-center gap-1.5 px-2 py-0.5 rounded cursor-pointer hover:bg-[var(--koda-elevated)] text-[var(--koda-text-muted)] hover:text-white transition-opacity ${
                                                   draggedItem?.type === 'table' && draggedItem.id === objDragId
                                                     ? 'opacity-40'
                                                     : ''
                                                 } ${
                                                   highlightedRevealKey === `${c.id}:${dbName}:${sName}:${obj.name}`
-                                                    ? 'bg-blue-600/25 text-white ring-1 ring-blue-400/70'
+                                                    ? 'bg-[var(--koda-accent)]/25 text-white ring-1 ring-blue-400/70'
                                                     : ''
                                                 }`}
                                               >
@@ -5152,21 +5152,21 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                                                 onMouseLeave={handleItemMouseLeave}
                                                 data-explorer-table={`${c.id}:${dbName}:${sName}:${obj.name}`}
                                                 title={obj.name}
-                                                className={`flex items-center gap-1.5 px-2 py-0.5 rounded cursor-pointer hover:bg-[#22242c] text-zinc-400 hover:text-white transition-opacity ${
+                                                className={`flex items-center gap-1.5 px-2 py-0.5 rounded cursor-pointer hover:bg-[var(--koda-elevated)] text-[var(--koda-text-muted)] hover:text-white transition-opacity ${
                                                   draggedItem?.type === 'table' && draggedItem.id === objDragId
                                                     ? 'opacity-40'
                                                     : ''
                                                 } ${
                                                   highlightedRevealKey === `${c.id}:${dbName}:${sName}:${obj.name}`
-                                                    ? 'bg-blue-600/25 text-white ring-1 ring-blue-400/70'
+                                                    ? 'bg-[var(--koda-accent)]/25 text-white ring-1 ring-blue-400/70'
                                                     : ''
                                                 }`}
                                               >
-                                                <Layers className="h-3 w-3 shrink-0 text-blue-400" />
+                                                <Layers className="h-3 w-3 shrink-0 text-[var(--koda-accent)]" />
                                                 <span className="truncate">{obj.name}</span>
                                     {c.driver === 'clickhouse' && obj.targetTable && (
                                       <span
-                                        className="ml-auto text-[9px] font-mono px-1 rounded bg-blue-950/60 border border-blue-500/30 text-blue-300 truncate max-w-[120px] shrink-0"
+                                        className="ml-auto text-[9px] font-mono px-1 rounded bg-blue-950/60 border border-[var(--koda-accent)]/30 text-[var(--koda-accent-hover)] truncate max-w-[120px] shrink-0"
                                         title={`Target: ${obj.targetTable}`}
                                       >
                                         → {obj.targetTable}
@@ -5220,7 +5220,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                                               }
                                               onMouseLeave={handleItemMouseLeave}
                                               title={obj.comment ? `${obj.name} ${obj.comment}` : obj.name}
-                                              className="flex items-center gap-1.5 px-2 py-0.5 rounded cursor-pointer hover:bg-[#22242c] text-zinc-400 hover:text-white"
+                                              className="flex items-center gap-1.5 px-2 py-0.5 rounded cursor-pointer hover:bg-[var(--koda-elevated)] text-[var(--koda-text-muted)] hover:text-white"
                                             >
                                               <FileCode className="h-3 w-3 shrink-0 text-amber-400" />
                                               <span className="truncate">{obj.name}</span>
@@ -5271,7 +5271,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                                               }
                                               onMouseLeave={handleItemMouseLeave}
                                               title={obj.name}
-                                              className="flex items-center gap-1.5 px-2 py-0.5 rounded cursor-pointer hover:bg-[#22242c] text-zinc-400 hover:text-white"
+                                              className="flex items-center gap-1.5 px-2 py-0.5 rounded cursor-pointer hover:bg-[var(--koda-elevated)] text-[var(--koda-text-muted)] hover:text-white"
                                             >
                                               <Hash className="h-3 w-3 shrink-0 text-indigo-400" />
                                               <span className="truncate">{obj.name}</span>
@@ -5322,7 +5322,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                                               }
                                               onMouseLeave={handleItemMouseLeave}
                                               title={obj.parentTable ? `${obj.name} (${obj.comment ? obj.comment + ' ' : ''}on ${obj.parentTable})` : obj.name}
-                                              className="flex items-center gap-1.5 px-2 py-0.5 rounded cursor-pointer hover:bg-[#22242c] text-zinc-400 hover:text-white"
+                                              className="flex items-center gap-1.5 px-2 py-0.5 rounded cursor-pointer hover:bg-[var(--koda-elevated)] text-[var(--koda-text-muted)] hover:text-white"
                                             >
                                               <Zap className="h-3 w-3 shrink-0 text-rose-400" />
                                               <span className="truncate">{obj.name}</span>
@@ -5356,7 +5356,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                                             <div
                                               key={obj.name}
                                               onClick={() => handleTableClick(c.id, dbName, sName, obj.name)}
-                                              className="flex items-center gap-1.5 px-2 py-0.5 rounded cursor-pointer hover:bg-[#22242c] text-zinc-400 hover:text-white"
+                                              className="flex items-center gap-1.5 px-2 py-0.5 rounded cursor-pointer hover:bg-[var(--koda-elevated)] text-[var(--koda-text-muted)] hover:text-white"
                                             >
                                               <Table className="h-3 w-3 shrink-0 text-teal-400" />
                                               <span className="truncate">{obj.name}</span>
@@ -5387,7 +5387,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                                                   content: `-- PostgreSQL Type: "${sName}"."${obj.name}" ${obj.comment || ''}\nSELECT typname, typtype FROM pg_type t JOIN pg_namespace n ON n.oid = t.typnamespace WHERE n.nspname = '${sName}' AND t.typname = '${obj.name}';\n`,
                                                 })
                                               }
-                                              className="flex items-center gap-1.5 px-2 py-0.5 rounded cursor-pointer hover:bg-[#22242c] text-zinc-400 hover:text-white"
+                                              className="flex items-center gap-1.5 px-2 py-0.5 rounded cursor-pointer hover:bg-[var(--koda-elevated)] text-[var(--koda-text-muted)] hover:text-white"
                                             >
                                               <Code className="h-3 w-3 shrink-0 text-pink-400" />
                                               <span className="truncate">{obj.name}</span>
@@ -5423,7 +5423,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                                                   content: `-- PostgreSQL Extension: ${obj.name} (${obj.comment || ''})\nSELECT * FROM pg_extension WHERE extname = '${obj.name}';\n-- ALTER EXTENSION "${obj.name}" UPDATE;\n`,
                                                 })
                                               }
-                                              className="flex items-center gap-1.5 px-2 py-0.5 rounded cursor-pointer hover:bg-[#22242c] text-zinc-400 hover:text-white"
+                                              className="flex items-center gap-1.5 px-2 py-0.5 rounded cursor-pointer hover:bg-[var(--koda-elevated)] text-[var(--koda-text-muted)] hover:text-white"
                                             >
                                               <Layers className="h-3 w-3 shrink-0 text-emerald-400" />
                                               <span className="truncate">{obj.name}</span>
@@ -5469,7 +5469,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                                               }
                                               onMouseLeave={handleItemMouseLeave}
                                               title={obj.comment ? `${obj.name} (${obj.comment})` : obj.name}
-                                              className="flex items-center gap-1.5 px-2 py-0.5 rounded cursor-pointer hover:bg-[#22242c] text-zinc-400 hover:text-white"
+                                              className="flex items-center gap-1.5 px-2 py-0.5 rounded cursor-pointer hover:bg-[var(--koda-elevated)] text-[var(--koda-text-muted)] hover:text-white"
                                             >
                                               <Clock className="h-3 w-3 shrink-0 text-cyan-400" />
                                               <span className="truncate">{obj.name}</span>
@@ -5558,13 +5558,13 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                                     onMouseLeave={handleItemMouseLeave}
                                     data-explorer-table={`${c.id}:${dbName}:${targetSchema}:${obj.name}`}
                                     title={obj.comment ? `${obj.name} (${obj.comment})` : obj.name}
-                                    className={`flex items-center gap-1.5 px-2 py-0.5 rounded cursor-pointer hover:bg-[#22242c] text-zinc-400 hover:text-white transition-opacity ${
+                                    className={`flex items-center gap-1.5 px-2 py-0.5 rounded cursor-pointer hover:bg-[var(--koda-elevated)] text-[var(--koda-text-muted)] hover:text-white transition-opacity ${
                                       draggedItem?.type === 'table' && draggedItem.id === objDragId
                                         ? 'opacity-40'
                                         : ''
                                     } ${
                                       highlightedRevealKey === `${c.id}:${dbName}:${targetSchema}:${obj.name}`
-                                        ? 'bg-blue-600/25 text-white ring-1 ring-blue-400/70'
+                                        ? 'bg-[var(--koda-accent)]/25 text-white ring-1 ring-blue-400/70'
                                         : ''
                                     }`}
                                   >
@@ -5587,7 +5587,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                                       </span>
                                     )}
                                     {!isView && c.driver === 'redis' && (
-                                      <span className="ml-auto text-[9px] font-mono px-1 rounded bg-[#272932] text-zinc-400 uppercase shrink-0">
+                                      <span className="ml-auto text-[9px] font-mono px-1 rounded bg-[var(--koda-elevated)] text-[var(--koda-text-muted)] uppercase shrink-0">
                                         {obj.type || 'key'}
                                       </span>
                                     )}
@@ -5717,7 +5717,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                                                   tableGroup: grp,
                                                 });
                                               }}
-                                              className={`group/tgrp flex items-center gap-1.5 px-1.5 py-0.5 rounded cursor-pointer hover:bg-[#22242c] text-zinc-300 transition-colors ${
+                                              className={`group/tgrp flex items-center gap-1.5 px-1.5 py-0.5 rounded cursor-pointer hover:bg-[var(--koda-elevated)] text-[var(--koda-text)] transition-colors ${
                                                 isTableDropOver ? 'ring-1 ring-blue-400 bg-blue-950/40 text-blue-200' : ''
                                               } ${isSortBefore ? 'border-t-2 border-blue-400' : ''} ${
                                                 isSortAfter ? 'border-b-2 border-blue-400' : ''
@@ -5756,7 +5756,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                                                 <button
                                                   type="button"
                                                   onClick={(e) => handleOpenRenameTableGroup(c.id, dbName, grp, e)}
-                                                  className="p-0.5 rounded text-zinc-400 hover:text-white hover:bg-[#2c303c] transition-colors cursor-pointer"
+                                                  className="p-0.5 rounded text-[var(--koda-text-muted)] hover:text-white hover:bg-[#2c303c] transition-colors cursor-pointer"
                                                   title={`Rename group "${grp.name}"`}
                                                 >
                                                   <Pencil className="h-2.5 w-2.5" />
@@ -5764,7 +5764,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                                                 <button
                                                   type="button"
                                                   onClick={(e) => handleDeleteTableGroup(c.id, dbName, grp, e)}
-                                                  className="p-0.5 rounded text-zinc-400 hover:text-rose-400 hover:bg-[#2c303c] transition-colors cursor-pointer"
+                                                  className="p-0.5 rounded text-[var(--koda-text-muted)] hover:text-rose-400 hover:bg-[#2c303c] transition-colors cursor-pointer"
                                                   title={`Delete group "${grp.name}"`}
                                                 >
                                                   <Trash2 className="h-2.5 w-2.5" />
@@ -5773,7 +5773,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                                             </div>
 
                                             {isGrpExpanded && (
-                                              <div className="ml-3 mt-0.5 border-l border-[#272932] pl-2 space-y-0.5">
+                                              <div className="ml-3 mt-0.5 border-l border-[var(--koda-border)] pl-2 space-y-0.5">
                                                 {totalInGrp === 0 ? (
                                                   <div className="px-2 py-0.5 text-[10px] italic text-zinc-600">
                                                     Drag tables/views here
@@ -5862,7 +5862,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                                             e.stopPropagation();
                                             handleOpenCreateTableGroup(c.id, dbName);
                                           }}
-                                          className="opacity-0 group-hover/tbl:opacity-100 p-0.5 rounded text-zinc-400 hover:text-amber-300 hover:bg-[#2c303c] transition-opacity cursor-pointer"
+                                          className="opacity-0 group-hover/tbl:opacity-100 p-0.5 rounded text-[var(--koda-text-muted)] hover:text-amber-300 hover:bg-[#2c303c] transition-opacity cursor-pointer"
                                           title={`New Table Group in "${dbName}"`}
                                         >
                                           <FolderPlus className="h-2.5 w-2.5" />
@@ -5879,7 +5879,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                                                     e.stopPropagation();
                                                     cycleRedisDelimiter(c.id);
                                                   }}
-                                                  className="px-1 py-0 rounded text-[9px] font-mono text-zinc-400 hover:text-amber-300 hover:bg-[#2c303c] transition-colors cursor-pointer"
+                                                  className="px-1 py-0 rounded text-[9px] font-mono text-[var(--koda-text-muted)] hover:text-amber-300 hover:bg-[#2c303c] transition-colors cursor-pointer"
                                                   title={`Namespace delimiter: "${redisDelimiterByConn[c.id] ?? ':'}" (click to cycle :, /, ., -)`}
                                                 >
                                                   {redisDelimiterByConn[c.id] ?? ':'}
@@ -5891,7 +5891,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                                                   e.stopPropagation();
                                                   toggleRedisViewMode(c.id);
                                                 }}
-                                                className="p-0.5 rounded text-zinc-400 hover:text-amber-300 hover:bg-[#2c303c] transition-colors cursor-pointer"
+                                                className="p-0.5 rounded text-[var(--koda-text-muted)] hover:text-amber-300 hover:bg-[#2c303c] transition-colors cursor-pointer"
                                                 title={
                                                   (redisViewModeByConn[c.id] ?? 'tree') === 'tree'
                                                     ? 'Switch to Flat Key List'
@@ -5912,7 +5912,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                                               e.stopPropagation();
                                               handleRefreshDatabase(c.id, dbName);
                                             }}
-                                            className="opacity-0 group-hover/tbl:opacity-100 p-0.5 rounded text-zinc-400 hover:text-white hover:bg-[#2c303c] transition-opacity cursor-pointer"
+                                            className="opacity-0 group-hover/tbl:opacity-100 p-0.5 rounded text-[var(--koda-text-muted)] hover:text-white hover:bg-[#2c303c] transition-opacity cursor-pointer"
                                             title={`Refresh ${c.driver === 'redis' ? 'keys' : c.driver === 'qdrant' ? 'collections' : 'indices'} in "${dbName}"`}
                                           >
                                             <RefreshCw className="h-2.5 w-2.5" />
@@ -5924,7 +5924,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                                                 e.stopPropagation();
                                                 handleOpenCreateTable(c, dbName, targetSchema);
                                               }}
-                                              className="opacity-0 group-hover/tbl:opacity-100 p-0.5 rounded text-zinc-400 hover:text-white hover:bg-[#2c303c] transition-opacity cursor-pointer"
+                                              className="opacity-0 group-hover/tbl:opacity-100 p-0.5 rounded text-[var(--koda-text-muted)] hover:text-white hover:bg-[#2c303c] transition-opacity cursor-pointer"
                                               title={`Create New Collection in "${dbName}"`}
                                             >
                                               <Plus className="h-2.5 w-2.5" />
@@ -5938,7 +5938,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                                             e.stopPropagation();
                                             handleOpenCreateTable(c, dbName, targetSchema);
                                           }}
-                                          className="opacity-0 group-hover/tbl:opacity-100 p-0.5 rounded text-zinc-400 hover:text-white hover:bg-[#2c303c] transition-opacity cursor-pointer"
+                                          className="opacity-0 group-hover/tbl:opacity-100 p-0.5 rounded text-[var(--koda-text-muted)] hover:text-white hover:bg-[#2c303c] transition-opacity cursor-pointer"
                                           title={
                                 c.driver === 'mongodb'
                                   ? `Create New Collection in "${dbName}"`
@@ -5968,7 +5968,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                                                   toggleNode(nsKey);
                                                 }}
                                                 title={`${node.prefix}${delim}* (${node.keyCount} keys)`}
-                                                className="flex items-center gap-1 px-1.5 py-0.5 rounded cursor-pointer hover:bg-[#22242c] text-zinc-300 hover:text-white group/ns"
+                                                className="flex items-center gap-1 px-1.5 py-0.5 rounded cursor-pointer hover:bg-[var(--koda-elevated)] text-[var(--koda-text)] hover:text-white group/ns"
                                               >
                                                 {isNsExpanded ? (
                                                   <ChevronDown className="h-3 w-3 shrink-0 text-zinc-500" />
@@ -6079,13 +6079,13 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                                       }
                                       onMouseLeave={handleItemMouseLeave}
                                       title={c.driver === 'clickhouse' && obj.targetTable ? `${obj.name} → ${obj.targetTable}` : obj.name}
-                                      className="flex items-center gap-1.5 px-2 py-0.5 rounded cursor-pointer hover:bg-[#22242c] text-zinc-400 hover:text-white"
+                                      className="flex items-center gap-1.5 px-2 py-0.5 rounded cursor-pointer hover:bg-[var(--koda-elevated)] text-[var(--koda-text-muted)] hover:text-white"
                                     >
-                                      <Layers className="h-3 w-3 shrink-0 text-blue-400" />
+                                      <Layers className="h-3 w-3 shrink-0 text-[var(--koda-accent)]" />
                                       <span className="truncate">{obj.name}</span>
                                     {c.driver === 'clickhouse' && obj.targetTable && (
                                       <span
-                                        className="ml-auto text-[9px] font-mono px-1 rounded bg-blue-950/60 border border-blue-500/30 text-blue-300 truncate max-w-[120px] shrink-0"
+                                        className="ml-auto text-[9px] font-mono px-1 rounded bg-blue-950/60 border border-[var(--koda-accent)]/30 text-[var(--koda-accent-hover)] truncate max-w-[120px] shrink-0"
                                         title={`Target: ${obj.targetTable}`}
                                       >
                                         → {obj.targetTable}
@@ -6138,7 +6138,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                                       }
                                       onMouseLeave={handleItemMouseLeave}
                                       title={obj.name}
-                                      className="flex items-center gap-1.5 px-2 py-0.5 rounded cursor-pointer hover:bg-[#22242c] text-zinc-400 hover:text-white"
+                                      className="flex items-center gap-1.5 px-2 py-0.5 rounded cursor-pointer hover:bg-[var(--koda-elevated)] text-[var(--koda-text-muted)] hover:text-white"
                                     >
                                       <BookOpen className="h-3 w-3 shrink-0 text-amber-400" />
                                       <span className="truncate">{obj.name}</span>
@@ -6179,7 +6179,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                                       }
                                       onMouseLeave={handleItemMouseLeave}
                                       title={obj.comment ? `${obj.name} ${obj.comment}` : obj.name}
-                                      className="flex items-center gap-1.5 px-2 py-0.5 rounded cursor-pointer hover:bg-[#22242c] text-zinc-400 hover:text-white"
+                                      className="flex items-center gap-1.5 px-2 py-0.5 rounded cursor-pointer hover:bg-[var(--koda-elevated)] text-[var(--koda-text-muted)] hover:text-white"
                                     >
                                       <FileCode className="h-3 w-3 shrink-0 text-amber-400" />
                                       <span className="truncate">{obj.name}</span>
@@ -6248,7 +6248,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                                       }
                                       onMouseLeave={handleItemMouseLeave}
                                       title={obj.name}
-                                      className="flex items-center gap-1.5 px-2 py-0.5 rounded cursor-pointer hover:bg-[#22242c] text-zinc-400 hover:text-white"
+                                      className="flex items-center gap-1.5 px-2 py-0.5 rounded cursor-pointer hover:bg-[var(--koda-elevated)] text-[var(--koda-text-muted)] hover:text-white"
                                     >
                                       <Hash className="h-3 w-3 shrink-0 text-indigo-400" />
                                       <span className="truncate">{obj.name}</span>
@@ -6299,7 +6299,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                                       }
                                       onMouseLeave={handleItemMouseLeave}
                                       title={obj.parentTable ? `${obj.name} (${obj.comment ? obj.comment + ' ' : ''}on ${obj.parentTable})` : obj.name}
-                                      className="flex items-center gap-1.5 px-2 py-0.5 rounded cursor-pointer hover:bg-[#22242c] text-zinc-400 hover:text-white"
+                                      className="flex items-center gap-1.5 px-2 py-0.5 rounded cursor-pointer hover:bg-[var(--koda-elevated)] text-[var(--koda-text-muted)] hover:text-white"
                                     >
                                       <Zap className="h-3 w-3 shrink-0 text-rose-400" />
                                       <span className="truncate">{obj.name}</span>
@@ -6375,7 +6375,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                                       }
                                       onMouseLeave={handleItemMouseLeave}
                                       title={obj.comment ? `${obj.name} (${obj.comment})` : obj.name}
-                                      className="flex items-center gap-1.5 px-2 py-0.5 rounded cursor-pointer hover:bg-[#22242c] text-zinc-400 hover:text-white"
+                                      className="flex items-center gap-1.5 px-2 py-0.5 rounded cursor-pointer hover:bg-[var(--koda-elevated)] text-[var(--koda-text-muted)] hover:text-white"
                                     >
                                       <Clock className="h-3 w-3 shrink-0 text-cyan-400" />
                                       <span className="truncate">{obj.name}</span>
@@ -6438,31 +6438,31 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
         handleItemMouseLeave();
         openContextMenu(e, 'empty', {});
       }}
-      className="flex h-full flex-col bg-[#191a20] text-xs relative select-none"
+      className="flex h-full flex-col bg-[var(--koda-surface)] text-xs relative select-none"
     >
       {/* Header */}
-      <div className="flex h-10 items-center justify-between border-b border-[#272932] px-3">
-        <span className="font-semibold uppercase tracking-wider text-[11px] text-zinc-400">
+      <div className="flex h-10 items-center justify-between border-b border-[var(--koda-border)] px-3">
+        <span className="font-semibold uppercase tracking-wider text-[11px] text-[var(--koda-text-muted)]">
           Database Explorer
         </span>
         <div className="flex items-center gap-1">
           <button
             onClick={() => handleNewConnectionInFolder(null)}
-            className="rounded p-1 text-zinc-400 hover:bg-[#22242c] hover:text-white transition-colors cursor-pointer"
+            className="rounded p-1 text-[var(--koda-text-muted)] hover:bg-[var(--koda-elevated)] hover:text-white transition-colors cursor-pointer"
             title="New Connection"
           >
             <Plus className="h-4 w-4" />
           </button>
           <button
             onClick={() => handleOpenCreateFolder(null)}
-            className="rounded p-1 text-zinc-400 hover:bg-[#22242c] hover:text-white transition-colors cursor-pointer"
+            className="rounded p-1 text-[var(--koda-text-muted)] hover:bg-[var(--koda-elevated)] hover:text-white transition-colors cursor-pointer"
             title="New Folder / Group"
           >
             <FolderPlus className="h-3.5 w-3.5" />
           </button>
           <button
             onClick={loadConnections}
-            className="rounded p-1 text-zinc-400 hover:bg-[#22242c] hover:text-white transition-colors cursor-pointer"
+            className="rounded p-1 text-[var(--koda-text-muted)] hover:bg-[var(--koda-elevated)] hover:text-white transition-colors cursor-pointer"
             title="Refresh All"
           >
             <RefreshCw className="h-3.5 w-3.5" />
@@ -6480,8 +6480,8 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
               onClick={() => setIsWorkspaceFilterOpen(true)}
               className={`rounded p-1 transition-colors cursor-pointer ${
                 allowedConnectionIds
-                  ? 'bg-blue-500/20 text-blue-400 hover:bg-blue-500/30'
-                  : 'text-zinc-400 hover:bg-[#22242c] hover:text-white'
+                  ? 'bg-[var(--koda-accent-hover)]/20 text-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)]/30'
+                  : 'text-[var(--koda-text-muted)] hover:bg-[var(--koda-elevated)] hover:text-white'
               }`}
             >
               <Filter className="h-3.5 w-3.5" />
@@ -6490,7 +6490,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
           <Popover content="Import & Export Config / Settings" side="bottom" align="center">
             <button
               onClick={() => useSettingsStore.getState().openSettings('backup')}
-              className="rounded p-1 text-zinc-400 hover:bg-[#22242c] hover:text-white transition-colors cursor-pointer"
+              className="rounded p-1 text-[var(--koda-text-muted)] hover:bg-[var(--koda-elevated)] hover:text-white transition-colors cursor-pointer"
             >
               <ArrowDownUp className="h-3.5 w-3.5" />
             </button>
@@ -6504,7 +6504,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
             >
               <button
                 onClick={onCollapse}
-                className="rounded p-1 text-zinc-400 hover:bg-[#22242c] hover:text-white transition-colors cursor-pointer"
+                className="rounded p-1 text-[var(--koda-text-muted)] hover:bg-[var(--koda-elevated)] hover:text-white transition-colors cursor-pointer"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -6514,18 +6514,18 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
       </div>
 
       {/* Speed Search */}
-      <div className="p-2 border-b border-[#272932] space-y-1.5">
+      <div className="p-2 border-b border-[var(--koda-border)] space-y-1.5">
         <input
           type="text"
           placeholder="Filter tree... (Speed Search)"
           value={filterText}
           onChange={(e) => setFilterText(e.target.value)}
-          className="w-full rounded bg-[#121317] px-2 py-1 text-[11px] text-zinc-200 border border-[#272932] focus:border-blue-500 focus:outline-none"
+          className="w-full rounded bg-[var(--koda-surface-alt)] px-2 py-1 text-[11px] text-[var(--koda-text)] border border-[var(--koda-border)] focus:border-[var(--koda-accent)] focus:outline-none"
         />
         {allowedConnectionIds !== null && (
-          <div className="flex items-center justify-between gap-1.5 rounded bg-blue-500/10 border border-blue-500/25 px-2 py-1 text-[10.5px]">
-            <div className="flex items-center gap-1.5 min-w-0 text-blue-300">
-              <Filter className="h-3 w-3 shrink-0 text-blue-400" />
+          <div className="flex items-center justify-between gap-1.5 rounded bg-[var(--koda-accent-hover)]/10 border border-[var(--koda-accent)]/25 px-2 py-1 text-[10.5px]">
+            <div className="flex items-center gap-1.5 min-w-0 text-[var(--koda-accent-hover)]">
+              <Filter className="h-3 w-3 shrink-0 text-[var(--koda-accent)]" />
               <span className="truncate">
                 Workspace: {visibleConnections.length}/{connections.length} conns
               </span>
@@ -6534,7 +6534,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
               <button
                 type="button"
                 onClick={() => setIsWorkspaceFilterOpen(true)}
-                className="px-1.5 py-0.5 rounded text-[10px] text-blue-300 hover:text-white hover:bg-blue-500/20 transition-colors cursor-pointer"
+                className="px-1.5 py-0.5 rounded text-[10px] text-[var(--koda-accent-hover)] hover:text-white hover:bg-[var(--koda-accent-hover)]/20 transition-colors cursor-pointer"
               >
                 Edit
               </button>
@@ -6545,7 +6545,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                     updateWorkspaceConnectionFilter(activeWorkspaceId, null);
                   }
                 }}
-                className="px-1.5 py-0.5 rounded text-[10px] text-zinc-400 hover:text-white hover:bg-[#22242c] transition-colors cursor-pointer"
+                className="px-1.5 py-0.5 rounded text-[10px] text-[var(--koda-text-muted)] hover:text-white hover:bg-[var(--koda-elevated)] transition-colors cursor-pointer"
                 title="Show all connections in this workspace"
               >
                 Clear
@@ -6586,14 +6586,14 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
             <div className="flex items-center justify-center gap-3 mt-2">
               <button
                 onClick={() => handleNewConnectionInFolder(null)}
-                className="text-blue-400 hover:underline cursor-pointer"
+                className="text-[var(--koda-accent)] hover:underline cursor-pointer"
               >
                 Add Connection
               </button>
               <span>•</span>
               <button
                 onClick={() => handleOpenCreateFolder(null)}
-                className="text-zinc-400 hover:text-zinc-200 hover:underline cursor-pointer"
+                className="text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] hover:underline cursor-pointer"
               >
                 New Folder
               </button>
@@ -6602,7 +6602,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
         ) : allowedConnectionIds !== null && visibleConnections.length === 0 ? (
           <div className="py-8 px-3 text-center text-zinc-500">
             <Filter className="h-6 w-6 mx-auto mb-2 text-zinc-600" />
-            <p className="text-zinc-300 font-medium">No connections match workspace filter</p>
+            <p className="text-[var(--koda-text)] font-medium">No connections match workspace filter</p>
             <p className="text-[11px] text-zinc-500 mt-1">
               {connections.length} connection{connections.length !== 1 ? 's' : ''} hidden by{' '}
               {activeWorkspace?.name || 'this workspace'}.
@@ -6611,7 +6611,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
               <button
                 type="button"
                 onClick={() => setIsWorkspaceFilterOpen(true)}
-                className="px-2.5 py-1 rounded bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-medium cursor-pointer"
+                className="px-2.5 py-1 rounded bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)] text-white text-[11px] font-medium cursor-pointer"
               >
                 Edit Filter
               </button>
@@ -6622,7 +6622,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                     updateWorkspaceConnectionFilter(activeWorkspaceId, null);
                   }
                 }}
-                className="px-2.5 py-1 rounded bg-[#22242c] hover:bg-[#2c303c] text-zinc-300 text-[11px] cursor-pointer"
+                className="px-2.5 py-1 rounded bg-[var(--koda-elevated)] hover:bg-[#2c303c] text-[var(--koda-text)] text-[11px] cursor-pointer"
               >
                 Show All
               </button>
@@ -6659,7 +6659,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                   }`}
                 >
                   {isFolderSortBefore && (
-                    <div className="absolute -top-0.5 left-1 right-1 h-0.5 bg-blue-500 rounded-full z-20 pointer-events-none" />
+                    <div className="absolute -top-0.5 left-1 right-1 h-0.5 bg-[var(--koda-accent-hover)] rounded-full z-20 pointer-events-none" />
                   )}
 
                   {/* Folder Header Row */}
@@ -6737,8 +6737,8 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                     title={`${folder.name} (${folderConns.length} connections)`}
                     className={`group/folder flex items-center justify-between px-2 py-1 rounded cursor-pointer transition-colors ${
                       isDropIntoFolder
-                        ? 'bg-blue-600/25 ring-1 ring-blue-500 text-white'
-                        : 'hover:bg-[#22242c] text-zinc-200 font-medium'
+                        ? 'bg-[var(--koda-accent)]/25 ring-1 ring-blue-500 text-white'
+                        : 'hover:bg-[var(--koda-elevated)] text-[var(--koda-text)] font-medium'
                     }`}
                   >
                     <div className="flex items-center gap-1.5 min-w-0 flex-1">
@@ -6778,7 +6778,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                           e.stopPropagation();
                           handleNewConnectionInFolder(folder.id);
                         }}
-                        className="p-1 rounded text-zinc-400 hover:text-white hover:bg-[#2d303b]"
+                        className="p-1 rounded text-[var(--koda-text-muted)] hover:text-white hover:bg-[#2d303b]"
                         title={`New Connection in "${folder.name}"`}
                       >
                         <Plus className="h-3 w-3" />
@@ -6786,7 +6786,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                       <button
                         type="button"
                         onClick={(e) => handleOpenRenameFolder(folder, e)}
-                        className="p-1 rounded text-zinc-400 hover:text-white hover:bg-[#2d303b]"
+                        className="p-1 rounded text-[var(--koda-text-muted)] hover:text-white hover:bg-[#2d303b]"
                         title="Rename Folder"
                       >
                         <Pencil className="h-3 w-3" />
@@ -6794,7 +6794,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                       <button
                         type="button"
                         onClick={(e) => handleDeleteFolder(folder, e)}
-                        className="p-1 rounded text-zinc-400 hover:text-rose-400 hover:bg-[#2d303b]"
+                        className="p-1 rounded text-[var(--koda-text-muted)] hover:text-rose-400 hover:bg-[#2d303b]"
                         title="Delete Folder"
                       >
                         <Trash2 className="h-3 w-3" />
@@ -6803,7 +6803,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                   </div>
 
                   {isFolderSortAfter && (
-                    <div className="absolute -bottom-0.5 left-1 right-1 h-0.5 bg-blue-500 rounded-full z-20 pointer-events-none" />
+                    <div className="absolute -bottom-0.5 left-1 right-1 h-0.5 bg-[var(--koda-accent-hover)] rounded-full z-20 pointer-events-none" />
                   )}
 
                   {/* Connections inside this Folder */}
@@ -6825,7 +6825,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                           setDropTarget(null);
                         }
                       }}
-                      className="ml-3.5 mt-0.5 border-l border-[#272932] pl-1.5 space-y-0.5"
+                      className="ml-3.5 mt-0.5 border-l border-[var(--koda-border)] pl-1.5 space-y-0.5"
                     >
                       {folderConns.length === 0 ? (
                         <div className="px-2 py-1 text-[10px] text-zinc-500 italic">
@@ -6861,7 +6861,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                   }}
                   className={`mt-2 py-2 px-3 rounded border border-dashed text-center text-[11px] transition-colors ${
                     dropTarget?.type === 'root-ungrouped'
-                      ? 'border-blue-500 bg-blue-600/15 text-blue-300 font-medium'
+                      ? 'border-[var(--koda-accent)] bg-[var(--koda-accent)]/15 text-[var(--koda-accent-hover)] font-medium'
                       : 'border-[#2e313d] text-zinc-500'
                   }`}
                 >
@@ -6893,7 +6893,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                 />
               )}
               {hoveredItem.kind === 'database' && (
-                <Database className="h-3.5 w-3.5 text-blue-400 shrink-0 mt-0.5" />
+                <Database className="h-3.5 w-3.5 text-[var(--koda-accent)] shrink-0 mt-0.5" />
               )}
               {hoveredItem.kind === 'table' && (
                 <Table className="h-3.5 w-3.5 text-emerald-400 shrink-0 mt-0.5" />
@@ -6901,7 +6901,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
               {hoveredItem.kind === 'view' && (
                 <Eye className="h-3.5 w-3.5 text-purple-400 shrink-0 mt-0.5" />
               )}
-              <span className="font-mono font-semibold text-zinc-100 break-all leading-snug text-[12px]">
+              <span className="font-mono font-semibold text-[var(--koda-text)] break-all leading-snug text-[12px]">
                 {hoveredItem.title}
               </span>
             </div>
@@ -6912,15 +6912,15 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                   : hoveredItem.kind === 'view'
                   ? 'bg-purple-950/40 border-purple-800/40 text-purple-300'
                   : hoveredItem.kind === 'database' || hoveredItem.kind === 'folder'
-                  ? 'bg-blue-950/40 border-blue-800/40 text-blue-300'
-                  : 'bg-zinc-800/60 border-zinc-700 text-zinc-300'
+                  ? 'bg-blue-950/40 border-blue-800/40 text-[var(--koda-accent-hover)]'
+                  : 'bg-zinc-800/60 border-zinc-700 text-[var(--koda-text)]'
               }`}
             >
               {hoveredItem.badge}
             </span>
           </div>
           {hoveredItem.subtitle && (
-            <div className="mt-1 pt-1 border-t border-[#272932] text-[10px] font-mono text-zinc-400 break-all">
+            <div className="mt-1 pt-1 border-t border-[var(--koda-border)] text-[10px] font-mono text-[var(--koda-text-muted)] break-all">
               {hoveredItem.subtitle}
             </div>
           )}
@@ -6930,12 +6930,12 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
       {/* Floating JetBrains-style Context Menu */}
       {contextMenu.isOpen && (
         <div
-          className="fixed z-50 min-w-[220px] rounded-lg border border-[#2e313d] bg-[#181920]/95 backdrop-blur-md p-1 shadow-2xl text-[12px] text-zinc-300 select-none animate-in fade-in zoom-in-95 duration-100"
+          className="fixed z-50 min-w-[220px] rounded-lg border border-[#2e313d] bg-[var(--koda-surface)]/95 backdrop-blur-md p-1 shadow-2xl text-[12px] text-[var(--koda-text)] select-none animate-in fade-in zoom-in-95 duration-100"
           style={{ top: contextMenu.y, left: contextMenu.x }}
           onClick={(e) => e.stopPropagation()}
         >
           {/* Menu Header */}
-          <div className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-zinc-500 border-b border-[#272932] mb-1 flex items-center justify-between">
+          <div className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-zinc-500 border-b border-[var(--koda-border)] mb-1 flex items-center justify-between">
             <span className="truncate">
               {contextMenu.type === 'folder' && `Folder: ${contextMenu.folder?.name}`}
               {contextMenu.type === 'connection' && `Connection: ${contextMenu.connection?.name}`}
@@ -6974,9 +6974,9 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                   closeContextMenu();
                   handleNewConnectionInFolder(f.id);
                 }}
-                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group font-medium"
+                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group font-medium"
               >
-                <Plus className="h-3.5 w-3.5 text-blue-400 group-hover:text-white" />
+                <Plus className="h-3.5 w-3.5 text-[var(--koda-accent)] group-hover:text-white" />
                 <span>New Connection in Folder...</span>
               </button>
 
@@ -6986,9 +6986,9 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                   closeContextMenu();
                   handleOpenCreateFolder(null);
                 }}
-                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
               >
-                <FolderPlus className="h-3.5 w-3.5 text-zinc-400 group-hover:text-white" />
+                <FolderPlus className="h-3.5 w-3.5 text-[var(--koda-text-muted)] group-hover:text-white" />
                 <span>New Folder / Group...</span>
               </button>
 
@@ -6999,13 +6999,13 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                   closeContextMenu();
                   handleOpenRenameFolder(f);
                 }}
-                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
               >
-                <Pencil className="h-3.5 w-3.5 text-zinc-400 group-hover:text-white" />
+                <Pencil className="h-3.5 w-3.5 text-[var(--koda-text-muted)] group-hover:text-white" />
                 <span>Rename Folder...</span>
               </button>
 
-              <div className="my-1 border-t border-[#272932]" />
+              <div className="my-1 border-t border-[var(--koda-border)]" />
 
               <button
                 type="button"
@@ -7033,9 +7033,9 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                       closeContextMenu();
                       handleOpenCreateTable(contextMenu.connection!, 'main', 'main');
                     }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group font-medium"
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group font-medium"
                   >
-                    <Plus className="h-3.5 w-3.5 text-blue-400 group-hover:text-white" />
+                    <Plus className="h-3.5 w-3.5 text-[var(--koda-accent)] group-hover:text-white" />
                     <span>New Table...</span>
                   </button>
 
@@ -7046,7 +7046,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                       closeContextMenu();
                       handleOpenAttachSQLite(conn);
                     }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                   >
                     <Link2 className="h-3.5 w-3.5 text-cyan-400 group-hover:text-white" />
                     <span>Attach Database...</span>
@@ -7064,13 +7064,13 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                         database: 'main',
                       });
                     }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group font-medium"
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group font-medium"
                   >
                     <Activity className="h-3.5 w-3.5 text-cyan-400 group-hover:text-white" />
                     <span>Database Info &amp; Pragmas...</span>
                   </button>
 
-                  <div className="my-1 border-t border-[#272932]" />
+                  <div className="my-1 border-t border-[var(--koda-border)]" />
                   <div className="px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
                     SQLite Maintenance
                   </div>
@@ -7084,7 +7084,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                           closeContextMenu();
                           handleSQLiteMaintenance(conn, 'main', 'VACUUM');
                         }}
-                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                       >
                         <Wrench className="h-3.5 w-3.5 text-amber-400 group-hover:text-white" />
                         <span>VACUUM</span>
@@ -7097,7 +7097,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                           closeContextMenu();
                           handleSQLiteMaintenance(conn, 'main', 'ANALYZE');
                         }}
-                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                       >
                         <Wrench className="h-3.5 w-3.5 text-amber-400 group-hover:text-white" />
                         <span>ANALYZE</span>
@@ -7110,7 +7110,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                           closeContextMenu();
                           handleSQLiteMaintenance(conn, 'main', 'OPTIMIZE');
                         }}
-                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                       >
                         <Sparkles className="h-3.5 w-3.5 text-amber-400 group-hover:text-white" />
                         <span>PRAGMA optimize</span>
@@ -7123,7 +7123,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                           closeContextMenu();
                           handleSQLiteMaintenance(conn, 'main', 'WAL_CHECKPOINT');
                         }}
-                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                       >
                         <Wrench className="h-3.5 w-3.5 text-amber-400 group-hover:text-white" />
                         <span>PRAGMA wal_checkpoint(TRUNCATE)</span>
@@ -7138,7 +7138,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                       closeContextMenu();
                       handleSQLiteMaintenance(conn, 'main', 'INTEGRITY_CHECK');
                     }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                   >
                     <ShieldCheck className="h-3.5 w-3.5 text-emerald-400 group-hover:text-white" />
                     <span>PRAGMA integrity_check</span>
@@ -7151,12 +7151,12 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                       closeContextMenu();
                       handleSQLiteMaintenance(conn, 'main', 'FOREIGN_KEY_CHECK');
                     }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                   >
                     <ShieldCheck className="h-3.5 w-3.5 text-emerald-400 group-hover:text-white" />
                     <span>PRAGMA foreign_key_check</span>
                   </button>
-                  <div className="my-1 border-t border-[#272932]" />
+                  <div className="my-1 border-t border-[var(--koda-border)]" />
                 </>
               ) : contextMenu.connection.driver === 'qdrant' ? (
                 !contextMenu.connection.isReadOnly && (
@@ -7166,9 +7166,9 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                       closeContextMenu();
                       handleOpenCreateTable(contextMenu.connection!, 'default', 'default');
                     }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group font-medium"
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group font-medium"
                   >
-                    <Plus className="h-3.5 w-3.5 text-blue-400 group-hover:text-white" />
+                    <Plus className="h-3.5 w-3.5 text-[var(--koda-accent)] group-hover:text-white" />
                     <span>New Collection...</span>
                   </button>
                 )
@@ -7180,9 +7180,9 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                       closeContextMenu();
                       handleOpenCreateTable(contextMenu.connection!, 'default', 'default');
                     }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group font-medium"
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group font-medium"
                   >
-                    <Plus className="h-3.5 w-3.5 text-blue-400 group-hover:text-white" />
+                    <Plus className="h-3.5 w-3.5 text-[var(--koda-accent)] group-hover:text-white" />
                     <span>New Index...</span>
                   </button>
                 )
@@ -7194,7 +7194,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                     closeContextMenu();
                     handleOpenCreateTable(conn, 'main', 'main');
                   }}
-                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-emerald-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group font-medium"
+                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-emerald-600 hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group font-medium"
                 >
                   <Plus className="h-3.5 w-3.5 text-emerald-400 group-hover:text-white" />
                   <span>New Vault Table...</span>
@@ -7206,9 +7206,9 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                     closeContextMenu();
                     handleOpenCreateDatabase(contextMenu.connection!);
                   }}
-                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                 >
-                  <Plus className="h-3.5 w-3.5 text-blue-400 group-hover:text-white" />
+                  <Plus className="h-3.5 w-3.5 text-[var(--koda-accent)] group-hover:text-white" />
                   <span>New Database...</span>
                 </button>
               ) : null}
@@ -7219,9 +7219,9 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                   closeContextMenu();
                   handleNewConsole(contextMenu.connection!.id, contextMenu.connection!.databaseName);
                 }}
-                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
               >
-                <Terminal className="h-3.5 w-3.5 text-zinc-400 group-hover:text-white" />
+                <Terminal className="h-3.5 w-3.5 text-[var(--koda-text-muted)] group-hover:text-white" />
                 <span>New Query Console</span>
               </button>
 
@@ -7236,9 +7236,9 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                       contextMenu.schema || getDefaultSchema(contextMenu.connection!.driver, contextMenu.database)
                     );
                   }}
-                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                 >
-                  <Layers className="h-3.5 w-3.5 text-blue-400 group-hover:text-white" />
+                  <Layers className="h-3.5 w-3.5 text-[var(--koda-accent)] group-hover:text-white" />
                   <span>Open ER Diagram...</span>
                 </button>
               )}
@@ -7249,9 +7249,9 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                   closeContextMenu();
                   handleEditConnection(contextMenu.connection!.id);
                 }}
-                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
               >
-                <Pencil className="h-3.5 w-3.5 text-zinc-400 group-hover:text-white" />
+                <Pencil className="h-3.5 w-3.5 text-[var(--koda-text-muted)] group-hover:text-white" />
                 <span>Edit Connection...</span>
               </button>
 
@@ -7261,9 +7261,9 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                   closeContextMenu();
                   handleRefreshConnection(contextMenu.connection!.id);
                 }}
-                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
               >
-                <RefreshCw className="h-3.5 w-3.5 text-zinc-400 group-hover:text-white" />
+                <RefreshCw className="h-3.5 w-3.5 text-[var(--koda-text-muted)] group-hover:text-white" />
                 <span>Refresh Connection</span>
               </button>
 
@@ -7314,15 +7314,15 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                     closeContextMenu();
                     handleOpenDatabaseFilter(conn);
                   }}
-                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                 >
-                  <Filter className="h-3.5 w-3.5 text-zinc-400 group-hover:text-white" />
+                  <Filter className="h-3.5 w-3.5 text-[var(--koda-text-muted)] group-hover:text-white" />
                   <span>Select Visible Schemas / Databases...</span>
                 </button>
               )}
 
               {/* Move to Folder / Group Section */}
-              <div className="my-1 border-t border-[#272932]" />
+              <div className="my-1 border-t border-[var(--koda-border)]" />
               <div className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
                 Folder / Group
               </div>
@@ -7337,7 +7337,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                       closeContextMenu();
                       moveConnectionToFolder(connId, isCurrent ? null : f.id);
                     }}
-                    className="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                    className="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                   >
                     <div className="flex items-center gap-2 min-w-0">
                       <Folder
@@ -7359,9 +7359,9 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                     closeContextMenu();
                     moveConnectionToFolder(connId, null);
                   }}
-                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-400 transition-colors text-left cursor-pointer group"
+                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text-muted)] transition-colors text-left cursor-pointer group"
                 >
-                  <FolderInput className="h-3.5 w-3.5 text-zinc-400 group-hover:text-white" />
+                  <FolderInput className="h-3.5 w-3.5 text-[var(--koda-text-muted)] group-hover:text-white" />
                   <span>Remove from Folder (Ungroup)</span>
                 </button>
               )}
@@ -7373,9 +7373,9 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                   closeContextMenu();
                   handleOpenCreateFolder(connId);
                 }}
-                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-blue-400 transition-colors text-left cursor-pointer group"
+                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-accent)] transition-colors text-left cursor-pointer group"
               >
-                <FolderPlus className="h-3.5 w-3.5 text-blue-400 group-hover:text-white" />
+                <FolderPlus className="h-3.5 w-3.5 text-[var(--koda-accent)] group-hover:text-white" />
                 <span>New Folder with this Connection...</span>
               </button>
 
@@ -7392,7 +7392,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                       connectionName: connName,
                     });
                   }}
-                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group font-medium"
+                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group font-medium"
                 >
                   <Activity className="h-3.5 w-3.5 text-rose-400 group-hover:text-white" />
                   <span>Server &amp; Cluster Info...</span>
@@ -7412,7 +7412,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                       connectionName: connName,
                     });
                   }}
-                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group font-medium"
+                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group font-medium"
                 >
                   <Activity className="h-3.5 w-3.5 text-amber-400 group-hover:text-white" />
                   <span>Cluster Health &amp; Info...</span>
@@ -7453,7 +7453,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                         connectionName: connName,
                       });
                     }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group font-medium"
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group font-medium"
                   >
                     <Activity className="h-3.5 w-3.5 text-red-400 group-hover:text-white" />
                     <span>Server Info & Stats</span>
@@ -7471,7 +7471,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                         isReadOnly: Boolean(conn.isReadOnly),
                       });
                     }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                   >
                     <Activity className="h-3.5 w-3.5 text-emerald-400 group-hover:text-white" />
                     <span>Pub/Sub Monitor...</span>
@@ -7499,7 +7499,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                 </>
               )}
 
-              <div className="my-1 border-t border-[#272932]" />
+              <div className="my-1 border-t border-[var(--koda-border)]" />
 
               <button
                 type="button"
@@ -7527,7 +7527,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                       closeContextMenu();
                       handleOpenAttachSQLite(conn);
                     }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                   >
                     <Link2 className="h-3.5 w-3.5 text-cyan-400 group-hover:text-white" />
                     <span>Attach Database...</span>
@@ -7545,7 +7545,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                         database: 'main',
                       });
                     }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group font-medium"
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group font-medium"
                   >
                     <Activity className="h-3.5 w-3.5 text-cyan-400 group-hover:text-white" />
                     <span>Database Info &amp; Pragmas...</span>
@@ -7567,7 +7567,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                     </button>
                   )}
 
-                  <div className="my-1 border-t border-[#272932]" />
+                  <div className="my-1 border-t border-[var(--koda-border)]" />
                   <div className="px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
                     SQLite Maintenance ({contextMenu.database})
                   </div>
@@ -7585,7 +7585,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                         database: dbName,
                       });
                     }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group font-medium"
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group font-medium"
                   >
                     <Activity className="h-3.5 w-3.5 text-cyan-400 group-hover:text-white" />
                     <span>Database Info &amp; Pragmas...</span>
@@ -7601,7 +7601,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                           closeContextMenu();
                           handleSQLiteMaintenance(conn, dbName, 'VACUUM');
                         }}
-                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                       >
                         <Wrench className="h-3.5 w-3.5 text-amber-400 group-hover:text-white" />
                         <span>VACUUM</span>
@@ -7615,7 +7615,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                           closeContextMenu();
                           handleSQLiteMaintenance(conn, dbName, 'ANALYZE');
                         }}
-                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                       >
                         <Wrench className="h-3.5 w-3.5 text-amber-400 group-hover:text-white" />
                         <span>ANALYZE</span>
@@ -7629,7 +7629,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                           closeContextMenu();
                           handleSQLiteMaintenance(conn, dbName, 'OPTIMIZE');
                         }}
-                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                       >
                         <Sparkles className="h-3.5 w-3.5 text-amber-400 group-hover:text-white" />
                         <span>PRAGMA optimize</span>
@@ -7643,7 +7643,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                           closeContextMenu();
                           handleSQLiteMaintenance(conn, dbName, 'WAL_CHECKPOINT');
                         }}
-                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                       >
                         <Wrench className="h-3.5 w-3.5 text-amber-400 group-hover:text-white" />
                         <span>PRAGMA wal_checkpoint(TRUNCATE)</span>
@@ -7659,7 +7659,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                       closeContextMenu();
                       handleSQLiteMaintenance(conn, dbName, 'INTEGRITY_CHECK');
                     }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                   >
                     <ShieldCheck className="h-3.5 w-3.5 text-emerald-400 group-hover:text-white" />
                     <span>PRAGMA integrity_check</span>
@@ -7673,12 +7673,12 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                       closeContextMenu();
                       handleSQLiteMaintenance(conn, dbName, 'FOREIGN_KEY_CHECK');
                     }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                   >
                     <ShieldCheck className="h-3.5 w-3.5 text-emerald-400 group-hover:text-white" />
                     <span>PRAGMA foreign_key_check</span>
                   </button>
-                  <div className="my-1 border-t border-[#272932]" />
+                  <div className="my-1 border-t border-[var(--koda-border)]" />
                 </>
               )}
               {contextMenu.connection.driver?.toLowerCase() === 'redis' && (
@@ -7699,9 +7699,9 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                         table: 'keys',
                       });
                     }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group font-medium"
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group font-medium"
                   >
-                    <Eye className="h-3.5 w-3.5 text-blue-400 group-hover:text-white" />
+                    <Eye className="h-3.5 w-3.5 text-[var(--koda-accent)] group-hover:text-white" />
                     <span>View Keys</span>
                   </button>
 
@@ -7719,7 +7719,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                           database: dbName,
                         });
                       }}
-                      className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group font-medium"
+                      className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group font-medium"
                     >
                       <Plus className="h-3.5 w-3.5 text-emerald-400 group-hover:text-white" />
                       <span>Add New Key...</span>
@@ -7738,7 +7738,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                         connectionName: connName,
                       });
                     }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group font-medium"
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group font-medium"
                   >
                     <Activity className="h-3.5 w-3.5 text-red-400 group-hover:text-white" />
                     <span>Server Info & Stats</span>
@@ -7756,7 +7756,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                         isReadOnly: Boolean(conn.isReadOnly),
                       });
                     }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                   >
                     <Activity className="h-3.5 w-3.5 text-emerald-400 group-hover:text-white" />
                     <span>Pub/Sub Monitor...</span>
@@ -7782,7 +7782,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                       <span>Flush Database...</span>
                     </button>
                   )}
-                  <div className="my-1 border-t border-[#272932]" />
+                  <div className="my-1 border-t border-[var(--koda-border)]" />
                 </>
               )}
 
@@ -7841,7 +7841,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                       alertError('pgvector Check Failed', err?.message || String(err));
                     }
                   }}
-                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group font-medium"
+                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group font-medium"
                 >
                   <Layers className="h-3.5 w-3.5 text-emerald-400 group-hover:text-white" />
                   <span>pgvector Extension Status / Install...</span>
@@ -7859,9 +7859,9 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                       contextMenu.schema || contextMenu.database!
                     );
                   }}
-                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group font-medium"
+                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group font-medium"
                 >
-                  <Plus className="h-3.5 w-3.5 text-blue-400 group-hover:text-white" />
+                  <Plus className="h-3.5 w-3.5 text-[var(--koda-accent)] group-hover:text-white" />
                   <span>
                     {contextMenu.connection.driver === 'mongodb' || contextMenu.connection.driver === 'qdrant'
                       ? 'New Collection...'
@@ -7877,7 +7877,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                     closeContextMenu();
                     handleOpenCreateSchema(contextMenu.connection!, contextMenu.database!);
                   }}
-                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group font-medium"
+                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group font-medium"
                 >
                   <Layers className="h-3.5 w-3.5 text-cyan-400 group-hover:text-white" />
                   <span>New Schema...</span>
@@ -7894,7 +7894,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                       closeContextMenu();
                       handleOpenCreateTableGroup(connId, db);
                     }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group font-medium"
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group font-medium"
                   >
                     <FolderPlus className="h-3.5 w-3.5 text-amber-400 group-hover:text-white" />
                     <span>New Table Group...</span>
@@ -7917,7 +7917,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                             mode: 'create',
                           });
                         }}
-                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group font-medium"
+                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group font-medium"
                       >
                         <Hash className="h-3.5 w-3.5 text-indigo-400 group-hover:text-white" />
                         <span>New Sequence...</span>
@@ -7939,7 +7939,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                         initialTab: 'list',
                       });
                     }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group font-medium"
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group font-medium"
                   >
                     <Clock className="h-3.5 w-3.5 text-cyan-400 group-hover:text-white" />
                     <span>Manage Scheduled Events...</span>
@@ -7953,9 +7953,9 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                   closeContextMenu();
                   handleNewConsole(contextMenu.connection!.id, contextMenu.database);
                 }}
-                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
               >
-                <Terminal className="h-3.5 w-3.5 text-zinc-400 group-hover:text-white" />
+                <Terminal className="h-3.5 w-3.5 text-[var(--koda-text-muted)] group-hover:text-white" />
                 <span>New Query Console</span>
               </button>
 
@@ -7970,9 +7970,9 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                       contextMenu.schema || getDefaultSchema(contextMenu.connection!.driver, contextMenu.database)
                     );
                   }}
-                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                 >
-                  <Layers className="h-3.5 w-3.5 text-blue-400 group-hover:text-white" />
+                  <Layers className="h-3.5 w-3.5 text-[var(--koda-accent)] group-hover:text-white" />
                   <span>Open ER Diagram...</span>
                 </button>
               )}
@@ -7984,9 +7984,9 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                     closeContextMenu();
                     handleEditDatabase(contextMenu.connection!, contextMenu.database!);
                   }}
-                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                 >
-                  <Pencil className="h-3.5 w-3.5 text-zinc-400 group-hover:text-white" />
+                  <Pencil className="h-3.5 w-3.5 text-[var(--koda-text-muted)] group-hover:text-white" />
                   <span>Edit Database (Alter/Properties)...</span>
                 </button>
               )}
@@ -7997,18 +7997,18 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                   closeContextMenu();
                   handleRefreshDatabase(contextMenu.connection!.id, contextMenu.database!);
                 }}
-                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
               >
-                <RefreshCw className="h-3.5 w-3.5 text-zinc-400 group-hover:text-white" />
+                <RefreshCw className="h-3.5 w-3.5 text-[var(--koda-text-muted)] group-hover:text-white" />
                 <span>{contextMenu.connection.driver === 'qdrant' ? 'Refresh Collections' : 'Refresh Database'}</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => handleCopyText(contextMenu.database!)}
-                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
               >
-                <Copy className="h-3.5 w-3.5 text-zinc-400 group-hover:text-white" />
+                <Copy className="h-3.5 w-3.5 text-[var(--koda-text-muted)] group-hover:text-white" />
                 <span>Copy Database Name</span>
               </button>
 
@@ -8025,9 +8025,9 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                       database: db,
                     });
                   }}
-                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                 >
-                  <Eye className="h-3.5 w-3.5 text-blue-400 group-hover:text-white" />
+                  <Eye className="h-3.5 w-3.5 text-[var(--koda-accent)] group-hover:text-white" />
                   <span>
                     {contextMenu.connection.driver === 'mongodb'
                       ? 'View Database Script (MQL)'
@@ -8038,7 +8038,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
 
               {contextMenu.connection.driver !== 'redis' && contextMenu.connection.driver !== 'qdrant' && (
                 <>
-                  <div className="my-1 border-t border-[#272932]" />
+                  <div className="my-1 border-t border-[var(--koda-border)]" />
 
                   <button
                     type="button"
@@ -8048,7 +8048,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                       closeContextMenu();
                       handleOpenBackupModal(conn, db);
                     }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-emerald-300 transition-colors text-left cursor-pointer group"
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-emerald-300 transition-colors text-left cursor-pointer group"
                   >
                     <Download className="h-3.5 w-3.5 text-emerald-400 group-hover:text-white" />
                     <span>
@@ -8065,7 +8065,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                         closeContextMenu();
                         handleOpenRestoreModal(conn, db);
                       }}
-                      className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-amber-300 transition-colors text-left cursor-pointer group"
+                      className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-amber-300 transition-colors text-left cursor-pointer group"
                     >
                       <Upload className="h-3.5 w-3.5 text-amber-400 group-hover:text-white" />
                       <span>
@@ -8076,7 +8076,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
 
                   {contextMenu.connection.driver !== 'oracle' && (
                     <>
-                      <div className="my-1 border-t border-[#272932]" />
+                      <div className="my-1 border-t border-[var(--koda-border)]" />
 
                       <button
                         type="button"
@@ -8109,9 +8109,9 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                     contextMenu.schema!
                   );
                 }}
-                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group font-medium"
+                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group font-medium"
               >
-                <Plus className="h-3.5 w-3.5 text-blue-400 group-hover:text-white" />
+                <Plus className="h-3.5 w-3.5 text-[var(--koda-accent)] group-hover:text-white" />
                 <span>New Table in "{contextMenu.schema}"...</span>
               </button>
 
@@ -8122,7 +8122,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                     closeContextMenu();
                     handleOpenCreateSchema(contextMenu.connection!, contextMenu.database!);
                   }}
-                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group font-medium"
+                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group font-medium"
                 >
                   <Layers className="h-3.5 w-3.5 text-cyan-400 group-hover:text-white" />
                   <span>New Schema...</span>
@@ -8135,9 +8135,9 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                   closeContextMenu();
                   handleNewConsole(contextMenu.connection!.id, contextMenu.database, contextMenu.schema);
                 }}
-                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
               >
-                <Terminal className="h-3.5 w-3.5 text-zinc-400 group-hover:text-white" />
+                <Terminal className="h-3.5 w-3.5 text-[var(--koda-text-muted)] group-hover:text-white" />
                 <span>New Query Console</span>
               </button>
 
@@ -8152,9 +8152,9 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                       contextMenu.schema!
                     );
                   }}
-                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                 >
-                  <Layers className="h-3.5 w-3.5 text-blue-400 group-hover:text-white" />
+                  <Layers className="h-3.5 w-3.5 text-[var(--koda-accent)] group-hover:text-white" />
                   <span>Open ER Diagram...</span>
                 </button>
               )}
@@ -8169,18 +8169,18 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                     contextMenu.schema!
                   );
                 }}
-                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
               >
-                <RefreshCw className="h-3.5 w-3.5 text-zinc-400 group-hover:text-white" />
+                <RefreshCw className="h-3.5 w-3.5 text-[var(--koda-text-muted)] group-hover:text-white" />
                 <span>Refresh Schema</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => handleCopyText(contextMenu.schema!)}
-                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
               >
-                <Copy className="h-3.5 w-3.5 text-zinc-400 group-hover:text-white" />
+                <Copy className="h-3.5 w-3.5 text-[var(--koda-text-muted)] group-hover:text-white" />
                 <span>Copy Schema Name</span>
               </button>
 
@@ -8198,9 +8198,9 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                     schema: sch,
                   });
                 }}
-                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
               >
-                <Eye className="h-3.5 w-3.5 text-blue-400 group-hover:text-white" />
+                <Eye className="h-3.5 w-3.5 text-[var(--koda-accent)] group-hover:text-white" />
                 <span>View Schema DDL (No Data)</span>
               </button>
 
@@ -8208,7 +8208,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                 contextMenu.schema !== 'public' &&
                 !contextMenu.connection!.isReadOnly && (
                 <>
-                  <div className="my-1 border-t border-[#272932]" />
+                  <div className="my-1 border-t border-[var(--koda-border)]" />
                   <button
                     type="button"
                     onClick={() => {
@@ -8242,7 +8242,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                       closeContextMenu();
                       handleTableClick(conn.id, 'main', 'main', tbl);
                     }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-emerald-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-emerald-600 hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                   >
                     <Table className="h-3.5 w-3.5 text-emerald-400 group-hover:text-white" />
                     <span>Open Table</span>
@@ -8255,9 +8255,9 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                       closeContextMenu();
                       handleRefreshTable(conn.id, 'main', 'main', tbl);
                     }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                   >
-                    <RefreshCw className="h-3.5 w-3.5 text-zinc-400 group-hover:text-white" />
+                    <RefreshCw className="h-3.5 w-3.5 text-[var(--koda-text-muted)] group-hover:text-white" />
                     <span>Refresh Table</span>
                   </button>
                   <button
@@ -8267,14 +8267,14 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                       closeContextMenu();
                       handleCopyText(tbl);
                     }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                   >
-                    <Copy className="h-3.5 w-3.5 text-zinc-400 group-hover:text-white" />
+                    <Copy className="h-3.5 w-3.5 text-[var(--koda-text-muted)] group-hover:text-white" />
                     <span>Copy Table Name</span>
                   </button>
                   {!contextMenu.connection.isReadOnly && (
                     <>
-                      <div className="my-1 border-t border-[#272932]" />
+                      <div className="my-1 border-t border-[var(--koda-border)]" />
                       <button
                         type="button"
                         onClick={async () => {
@@ -8334,7 +8334,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                         contextMenu.table!.routineType
                       );
                     }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group font-medium"
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group font-medium"
                   >
                     <FileCode className="h-3.5 w-3.5 text-amber-400 group-hover:text-white" />
                     <span>Open Definition & Execute</span>
@@ -8343,13 +8343,13 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                   <button
                     type="button"
                     onClick={() => handleCopyText(contextMenu.table!.name)}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                   >
-                    <Copy className="h-3.5 w-3.5 text-zinc-400 group-hover:text-white" />
+                    <Copy className="h-3.5 w-3.5 text-[var(--koda-text-muted)] group-hover:text-white" />
                     <span>Copy Routine Name</span>
                   </button>
 
-                  <div className="my-1 border-t border-[#272932]" />
+                  <div className="my-1 border-t border-[var(--koda-border)]" />
 
                   <button
                     type="button"
@@ -8382,7 +8382,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                         contextMenu.table!.name
                       );
                     }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group font-medium"
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group font-medium"
                   >
                     <Hash className="h-3.5 w-3.5 text-indigo-400 group-hover:text-white" />
                     <span>Open Sequence Definition</span>
@@ -8409,7 +8409,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                             content: `-- Advance and read next sequence value\nSELECT NEXT VALUE FOR ${qSeq};\n-- SELECT LASTVAL(${qSeq});\n`,
                           });
                         }}
-                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                       >
                         <Hash className="h-3.5 w-3.5 text-emerald-400 group-hover:text-white" />
                         <span>Next Value</span>
@@ -8430,7 +8430,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                               sequenceName: seqName,
                             });
                           }}
-                          className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                          className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                         >
                           <Pencil className="h-3.5 w-3.5 text-amber-400 group-hover:text-white" />
                           <span>Alter / Reset Sequence...</span>
@@ -8442,13 +8442,13 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                   <button
                     type="button"
                     onClick={() => handleCopyText(contextMenu.table!.name)}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                   >
-                    <Copy className="h-3.5 w-3.5 text-zinc-400 group-hover:text-white" />
+                    <Copy className="h-3.5 w-3.5 text-[var(--koda-text-muted)] group-hover:text-white" />
                     <span>Copy Sequence Name</span>
                   </button>
 
-                  <div className="my-1 border-t border-[#272932]" />
+                  <div className="my-1 border-t border-[var(--koda-border)]" />
 
                   <button
                     type="button"
@@ -8480,7 +8480,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                         contextMenu.table!.name
                       );
                     }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group font-medium"
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group font-medium"
                   >
                     <Zap className="h-3.5 w-3.5 text-rose-400 group-hover:text-white" />
                     <span>Open Trigger Definition</span>
@@ -8509,7 +8509,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                             .then(() => alertSuccess(`Trigger "${trg}" enabled.`, 'Trigger Enabled'))
                             .catch((err: any) => alertError(err?.message || String(err), 'Enable Trigger Failed'));
                         }}
-                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-emerald-300 transition-colors text-left cursor-pointer group"
+                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-emerald-300 transition-colors text-left cursor-pointer group"
                       >
                         <Check className="h-3.5 w-3.5 text-emerald-400 group-hover:text-white" />
                         <span>Enable Trigger</span>
@@ -8535,7 +8535,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                             .then(() => alertSuccess(`Trigger "${trg}" disabled.`, 'Trigger Disabled'))
                             .catch((err: any) => alertError(err?.message || String(err), 'Disable Trigger Failed'));
                         }}
-                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-amber-300 transition-colors text-left cursor-pointer group"
+                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-amber-300 transition-colors text-left cursor-pointer group"
                       >
                         <AlertTriangle className="h-3.5 w-3.5 text-amber-400 group-hover:text-white" />
                         <span>Disable Trigger</span>
@@ -8546,13 +8546,13 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                   <button
                     type="button"
                     onClick={() => handleCopyText(contextMenu.table!.name)}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                   >
-                    <Copy className="h-3.5 w-3.5 text-zinc-400 group-hover:text-white" />
+                    <Copy className="h-3.5 w-3.5 text-[var(--koda-text-muted)] group-hover:text-white" />
                     <span>Copy Trigger Name</span>
                   </button>
 
-                  <div className="my-1 border-t border-[#272932]" />
+                  <div className="my-1 border-t border-[var(--koda-border)]" />
 
                   <button
                     type="button"
@@ -8584,7 +8584,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                         contextMenu.table!.name
                       );
                     }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group font-medium"
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group font-medium"
                   >
                     <Clock className="h-3.5 w-3.5 text-cyan-400 group-hover:text-white" />
                     <span>Open Event Definition</span>
@@ -8607,7 +8607,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                         initialTab: 'form',
                       });
                     }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                   >
                     <Pencil className="h-3.5 w-3.5 text-amber-400 group-hover:text-white" />
                     <span>Edit / Manage Event...</span>
@@ -8638,7 +8638,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                             })
                             .catch((err: any) => alertError(err?.message || String(err), 'Enable Event Failed'));
                         }}
-                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-emerald-300 transition-colors text-left cursor-pointer group"
+                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-emerald-300 transition-colors text-left cursor-pointer group"
                       >
                         <Power className="h-3.5 w-3.5 text-emerald-400 group-hover:text-white" />
                         <span>Enable Event</span>
@@ -8667,7 +8667,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                             })
                             .catch((err: any) => alertError(err?.message || String(err), 'Disable Event Failed'));
                         }}
-                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-amber-300 transition-colors text-left cursor-pointer group"
+                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-amber-300 transition-colors text-left cursor-pointer group"
                       >
                         <PowerOff className="h-3.5 w-3.5 text-amber-400 group-hover:text-white" />
                         <span>Disable Event</span>
@@ -8678,13 +8678,13 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                   <button
                     type="button"
                     onClick={() => handleCopyText(contextMenu.table!.name)}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                   >
-                    <Copy className="h-3.5 w-3.5 text-zinc-400 group-hover:text-white" />
+                    <Copy className="h-3.5 w-3.5 text-[var(--koda-text-muted)] group-hover:text-white" />
                     <span>Copy Event Name</span>
                   </button>
 
-                  <div className="my-1 border-t border-[#272932]" />
+                  <div className="my-1 border-t border-[var(--koda-border)]" />
 
                   <button
                     type="button"
@@ -8715,7 +8715,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                         contextMenu.table!.name
                       );
                     }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                   >
                     <Key className="h-3.5 w-3.5 text-amber-400 group-hover:text-white" />
                     <span>View / Edit Key</span>
@@ -8732,9 +8732,9 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                         contextMenu.table!.name
                       );
                     }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                   >
-                    <Terminal className="h-3.5 w-3.5 text-zinc-400 group-hover:text-white" />
+                    <Terminal className="h-3.5 w-3.5 text-[var(--koda-text-muted)] group-hover:text-white" />
                     <span>New Query Console</span>
                   </button>
 
@@ -8749,18 +8749,18 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                         contextMenu.table!.name
                       );
                     }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                   >
-                    <RefreshCw className="h-3.5 w-3.5 text-zinc-400 group-hover:text-white" />
+                    <RefreshCw className="h-3.5 w-3.5 text-[var(--koda-text-muted)] group-hover:text-white" />
                     <span>Refresh Key</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => handleCopyText(contextMenu.table!.name)}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                   >
-                    <Copy className="h-3.5 w-3.5 text-zinc-400 group-hover:text-white" />
+                    <Copy className="h-3.5 w-3.5 text-[var(--koda-text-muted)] group-hover:text-white" />
                     <span>Copy Key Name</span>
                   </button>
 
@@ -8789,7 +8789,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                             isReadOnly: Boolean(conn.isReadOnly),
                           });
                         }}
-                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                       >
                         <Eye className="h-3.5 w-3.5 text-amber-400 group-hover:text-white" />
                         <span>{kType === 'stream' ? 'Inspect Stream & Groups...' : 'Inspect / Edit RedisJSON...'}</span>
@@ -8799,7 +8799,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
 
                   {!contextMenu.connection.isReadOnly && (
                     <>
-                      <div className="my-1 border-t border-[#272932]" />
+                      <div className="my-1 border-t border-[var(--koda-border)]" />
 
                       <button
                         type="button"
@@ -8833,7 +8833,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                         contextMenu.table!.name
                       );
                     }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                   >
                     <Table className="h-3.5 w-3.5 text-emerald-400 group-hover:text-white" />
                     <span>
@@ -8856,9 +8856,9 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                         contextMenu.table!.name
                       );
                     }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                   >
-                    <Pencil className="h-3.5 w-3.5 text-zinc-400 group-hover:text-white" />
+                    <Pencil className="h-3.5 w-3.5 text-[var(--koda-text-muted)] group-hover:text-white" />
                     <span>
                       {contextMenu.connection!.driver === 'qdrant'
                         ? 'Manage Collection & Indexes...'
@@ -8884,9 +8884,9 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                           isReadOnly: Boolean(conn.isReadOnly),
                         });
                       }}
-                      className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                      className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                     >
-                      <Layers className="h-3.5 w-3.5 text-zinc-400 group-hover:text-white" />
+                      <Layers className="h-3.5 w-3.5 text-[var(--koda-text-muted)] group-hover:text-white" />
                       <span>Manage Partitions & Parts...</span>
                     </button>
                   )}
@@ -8902,9 +8902,9 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                         contextMenu.table!.name
                       );
                     }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                   >
-                    <Terminal className="h-3.5 w-3.5 text-zinc-400 group-hover:text-white" />
+                    <Terminal className="h-3.5 w-3.5 text-[var(--koda-text-muted)] group-hover:text-white" />
                     <span>New Query Console</span>
                   </button>
 
@@ -8919,9 +8919,9 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                           contextMenu.schema || contextMenu.database!
                         );
                       }}
-                      className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                      className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                     >
-                      <Layers className="h-3.5 w-3.5 text-blue-400 group-hover:text-white" />
+                      <Layers className="h-3.5 w-3.5 text-[var(--koda-accent)] group-hover:text-white" />
                       <span>Open ER Diagram...</span>
                     </button>
                   )}
@@ -8937,9 +8937,9 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                         contextMenu.table!.name
                       );
                     }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                   >
-                    <RefreshCw className="h-3.5 w-3.5 text-zinc-400 group-hover:text-white" />
+                    <RefreshCw className="h-3.5 w-3.5 text-[var(--koda-text-muted)] group-hover:text-white" />
                     <span>
                       {contextMenu.connection!.driver === 'qdrant'
                         ? 'Refresh Collection'
@@ -8952,9 +8952,9 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                   <button
                     type="button"
                     onClick={() => handleCopyText(contextMenu.table!.name)}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                   >
-                    <Copy className="h-3.5 w-3.5 text-zinc-400 group-hover:text-white" />
+                    <Copy className="h-3.5 w-3.5 text-[var(--koda-text-muted)] group-hover:text-white" />
                     <span>
                       {contextMenu.connection!.driver === 'qdrant' || contextMenu.connection!.driver === 'mongodb'
                         ? 'Copy Collection Name'
@@ -8981,9 +8981,9 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                           tableName: tbl,
                         });
                       }}
-                      className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                      className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                     >
-                      <Eye className="h-3.5 w-3.5 text-blue-400 group-hover:text-white" />
+                      <Eye className="h-3.5 w-3.5 text-[var(--koda-accent)] group-hover:text-white" />
                       <span>
                         {contextMenu.connection!.driver === 'qdrant'
                           ? 'View Collection Config (JSON)'
@@ -9005,9 +9005,9 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                           contextMenu.table!.name
                         );
                       }}
-                      className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                      className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                     >
-                      <FileCode className="h-3.5 w-3.5 text-zinc-400 group-hover:text-white" />
+                      <FileCode className="h-3.5 w-3.5 text-[var(--koda-text-muted)] group-hover:text-white" />
                       <span>
                         {contextMenu.connection!.driver === 'qdrant'
                           ? 'Copy Collection Config (JSON)'
@@ -9037,7 +9037,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                           tableName: tbl,
                         });
                       }}
-                      className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                      className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                     >
                       <Layers className="h-3.5 w-3.5 text-emerald-400 group-hover:text-white" />
                       <span>Manage Vector Indexes (pgvector)...</span>
@@ -9056,7 +9056,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                           contextMenu.table!
                         );
                       }}
-                      className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                      className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                     >
                       <ArrowRightLeft className="h-3.5 w-3.5 text-cyan-400 group-hover:text-white" />
                       <span>Move to Another {contextMenu.connection!.driver === 'postgres' ? 'Schema' : 'Database'}...</span>
@@ -9079,9 +9079,9 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                         table: tbl,
                       });
                     }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                   >
-                    <Download className="h-3.5 w-3.5 text-zinc-400 group-hover:text-white" />
+                    <Download className="h-3.5 w-3.5 text-[var(--koda-text-muted)] group-hover:text-white" />
                     <span>Export Data...</span>
                   </button>
 
@@ -9102,9 +9102,9 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                           table: tbl,
                         });
                       }}
-                      className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                      className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                     >
-                      <Upload className="h-3.5 w-3.5 text-zinc-400 group-hover:text-white" />
+                      <Upload className="h-3.5 w-3.5 text-[var(--koda-text-muted)] group-hover:text-white" />
                       <span>
                         {contextMenu.connection!.driver === 'qdrant' ||
                         contextMenu.connection!.driver === 'elasticsearch' ||
@@ -9124,7 +9124,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                     const currentGroupId = (tableGroupAssignments[dbKey] || {})[tblName];
                     return (
                       <>
-                        <div className="my-1 border-t border-[#272932]" />
+                        <div className="my-1 border-t border-[var(--koda-border)]" />
                         <div className="px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
                           Table / View Group
                         </div>
@@ -9138,7 +9138,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                                 closeContextMenu();
                                 assignTableToGroup(conn.id, db, tblName, isAssigned ? null : grp.id);
                               }}
-                              className="w-full flex items-center justify-between gap-2 px-2.5 py-1 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group text-xs"
+                              className="w-full flex items-center justify-between gap-2 px-2.5 py-1 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group text-xs"
                             >
                               <div className="flex items-center gap-2 min-w-0">
                                 <Folder
@@ -9158,9 +9158,9 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                               closeContextMenu();
                               assignTableToGroup(conn.id, db, tblName, null);
                             }}
-                            className="w-full flex items-center gap-2 px-2.5 py-1 rounded-md hover:bg-blue-600 hover:text-white text-zinc-400 transition-colors text-left cursor-pointer group text-xs"
+                            className="w-full flex items-center gap-2 px-2.5 py-1 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text-muted)] transition-colors text-left cursor-pointer group text-xs"
                           >
-                            <FolderInput className="h-3 w-3 text-zinc-400 group-hover:text-white" />
+                            <FolderInput className="h-3 w-3 text-[var(--koda-text-muted)] group-hover:text-white" />
                             <span>Remove from Group (Ungroup)</span>
                           </button>
                         )}
@@ -9170,9 +9170,9 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                             closeContextMenu();
                             handleOpenCreateTableGroup(conn.id, db, tblName);
                           }}
-                          className="w-full flex items-center gap-2 px-2.5 py-1 rounded-md hover:bg-blue-600 hover:text-white text-blue-400 transition-colors text-left cursor-pointer group text-xs"
+                          className="w-full flex items-center gap-2 px-2.5 py-1 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-accent)] transition-colors text-left cursor-pointer group text-xs"
                         >
-                          <FolderPlus className="h-3 w-3 text-blue-400 group-hover:text-white" />
+                          <FolderPlus className="h-3 w-3 text-[var(--koda-accent)] group-hover:text-white" />
                           <span>New Group with this {contextMenu.table!.type === 'view' ? 'View' : 'Table'}...</span>
                         </button>
                       </>
@@ -9181,7 +9181,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
 
                   {contextMenu.connection!.driver === 'postgres' && (contextMenu.table!.type === 'table' || contextMenu.table!.type === 'materialized_view' || !contextMenu.table!.type) && !contextMenu.connection!.isReadOnly && (
                     <>
-                      <div className="my-1 border-t border-[#272932]" />
+                      <div className="my-1 border-t border-[var(--koda-border)]" />
                       <div className="px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
                         PostgreSQL Maintenance &amp; Security
                       </div>
@@ -9197,7 +9197,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                               closeContextMenu();
                               handleTableMaintenance(conn, db, tbl, 'REFRESH_MATVIEW', sch);
                             }}
-                            className="w-full flex items-center gap-2 px-2.5 py-1 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group text-xs"
+                            className="w-full flex items-center gap-2 px-2.5 py-1 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group text-xs"
                           >
                             <RefreshCw className="h-3 w-3 text-emerald-400 group-hover:text-white" />
                             <span>Refresh Materialized View</span>
@@ -9212,7 +9212,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                               closeContextMenu();
                               handleTableMaintenance(conn, db, tbl, 'REFRESH_MATVIEW_CONCURRENTLY', sch);
                             }}
-                            className="w-full flex items-center gap-2 px-2.5 py-1 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group text-xs"
+                            className="w-full flex items-center gap-2 px-2.5 py-1 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group text-xs"
                           >
                             <RefreshCw className="h-3 w-3 text-cyan-400 group-hover:text-white" />
                             <span>Refresh Concurrently</span>
@@ -9230,7 +9230,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                               closeContextMenu();
                               handleTableMaintenance(conn, db, tbl, 'VACUUM_ANALYZE', sch);
                             }}
-                            className="w-full flex items-center gap-2 px-2.5 py-1 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group text-xs"
+                            className="w-full flex items-center gap-2 px-2.5 py-1 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group text-xs"
                           >
                             <Wrench className="h-3 w-3 text-cyan-400 group-hover:text-white" />
                             <span>VACUUM ANALYZE</span>
@@ -9245,7 +9245,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                               closeContextMenu();
                               handleTableMaintenance(conn, db, tbl, 'VACUUM_FULL', sch);
                             }}
-                            className="w-full flex items-center gap-2 px-2.5 py-1 rounded-md hover:bg-blue-600 hover:text-white text-amber-300 transition-colors text-left cursor-pointer group text-xs"
+                            className="w-full flex items-center gap-2 px-2.5 py-1 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-amber-300 transition-colors text-left cursor-pointer group text-xs"
                           >
                             <Wrench className="h-3 w-3 text-amber-400 group-hover:text-white" />
                             <span>VACUUM FULL</span>
@@ -9260,7 +9260,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                               closeContextMenu();
                               handleTableMaintenance(conn, db, tbl, 'REINDEX_CONCURRENTLY', sch);
                             }}
-                            className="w-full flex items-center gap-2 px-2.5 py-1 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group text-xs"
+                            className="w-full flex items-center gap-2 px-2.5 py-1 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group text-xs"
                           >
                             <Activity className="h-3 w-3 text-indigo-400 group-hover:text-white" />
                             <span>REINDEX TABLE CONCURRENTLY</span>
@@ -9284,7 +9284,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                                 content: `-- Row-Level Security (RLS) Policies for "${sch}"."${tbl}"\nSELECT policyname, permissive, roles, cmd, qual, with_check\nFROM pg_policies\nWHERE schemaname = '${sch}' AND tablename = '${tbl}';\n\n-- ALTER TABLE "${sch}"."${tbl}" ENABLE ROW LEVEL SECURITY;\n-- CREATE POLICY "policy_name" ON "${sch}"."${tbl}" FOR SELECT TO authenticated USING (true);\n`,
                               });
                             }}
-                            className="w-full flex items-center gap-2 px-2.5 py-1 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group text-xs"
+                            className="w-full flex items-center gap-2 px-2.5 py-1 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group text-xs"
                           >
                             <ShieldAlert className="h-3 w-3 text-rose-400 group-hover:text-white" />
                             <span>Manage RLS Policies...</span>
@@ -9296,7 +9296,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
 
                   {(contextMenu.connection!.driver === 'mysql' || contextMenu.connection!.driver === 'mariadb') && contextMenu.table!.type !== 'view' && !contextMenu.connection!.isReadOnly && (
                     <>
-                      <div className="my-1 border-t border-[#272932]" />
+                      <div className="my-1 border-t border-[var(--koda-border)]" />
                       <div className="px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
                         Table Maintenance
                       </div>
@@ -9309,7 +9309,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                           closeContextMenu();
                           handleTableMaintenance(conn, db, tbl, 'OPTIMIZE');
                         }}
-                        className="w-full flex items-center gap-2 px-2.5 py-1 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group text-xs"
+                        className="w-full flex items-center gap-2 px-2.5 py-1 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group text-xs"
                       >
                         <Wrench className="h-3 w-3 text-cyan-400 group-hover:text-white" />
                         <span>Optimize Table</span>
@@ -9323,7 +9323,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                           closeContextMenu();
                           handleTableMaintenance(conn, db, tbl, 'ANALYZE');
                         }}
-                        className="w-full flex items-center gap-2 px-2.5 py-1 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group text-xs"
+                        className="w-full flex items-center gap-2 px-2.5 py-1 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group text-xs"
                       >
                         <Activity className="h-3 w-3 text-indigo-400 group-hover:text-white" />
                         <span>Analyze Table</span>
@@ -9337,7 +9337,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                           closeContextMenu();
                           handleTableMaintenance(conn, db, tbl, 'CHECK');
                         }}
-                        className="w-full flex items-center gap-2 px-2.5 py-1 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group text-xs"
+                        className="w-full flex items-center gap-2 px-2.5 py-1 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group text-xs"
                       >
                         <Check className="h-3 w-3 text-emerald-400 group-hover:text-white" />
                         <span>Check Table</span>
@@ -9351,7 +9351,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                           closeContextMenu();
                           handleTableMaintenance(conn, db, tbl, 'REPAIR');
                         }}
-                        className="w-full flex items-center gap-2 px-2.5 py-1 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group text-xs"
+                        className="w-full flex items-center gap-2 px-2.5 py-1 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group text-xs"
                       >
                         <RefreshCw className="h-3 w-3 text-amber-400 group-hover:text-white" />
                         <span>Repair Table</span>
@@ -9361,7 +9361,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
 
                   {contextMenu.connection!.driver === 'clickhouse' && contextMenu.table!.type === 'dictionary' && (
                     <>
-                      <div className="my-1 border-t border-[#272932]" />
+                      <div className="my-1 border-t border-[var(--koda-border)]" />
                       <div className="px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
                         ClickHouse Dictionary
                       </div>
@@ -9385,7 +9385,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                             content: `-- Dictionary status & diagnostics for ${db}.${tbl}\nSELECT\n  status,\n  origin,\n  type,\n  element_count,\n  formatReadableSize(bytes_allocated) AS size,\n  loading_duration,\n  last_exception\nFROM system.dictionaries\nWHERE database = '${escDb}' AND name = '${escTbl}';\n`,
                           });
                         }}
-                        className="w-full flex items-center gap-2 px-2.5 py-1 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group text-xs"
+                        className="w-full flex items-center gap-2 px-2.5 py-1 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group text-xs"
                       >
                         <Activity className="h-3 w-3 text-cyan-400 group-hover:text-white" />
                         <span>Dictionary Status &amp; Info...</span>
@@ -9418,7 +9418,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                               alertError(err?.message || String(err), 'Reload Dictionary Failed');
                             }
                           }}
-                          className="w-full flex items-center gap-2 px-2.5 py-1 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group text-xs"
+                          className="w-full flex items-center gap-2 px-2.5 py-1 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group text-xs"
                         >
                           <RefreshCw className="h-3 w-3 text-amber-400 group-hover:text-white" />
                           <span>Reload Dictionary</span>
@@ -9427,7 +9427,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                     </>
                   )}
 
-                  <div className="my-1 border-t border-[#272932]" />
+                  <div className="my-1 border-t border-[var(--koda-border)]" />
 
                   {contextMenu.connection!.driver === 'qdrant' && !contextMenu.connection!.isReadOnly && (
                     <>
@@ -9439,7 +9439,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                           closeContextMenu();
                           setQdrantBatchOpsModal({ isOpen: true, connectionId: connId, collectionName: tbl });
                         }}
-                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                       >
                         <Layers className="h-3.5 w-3.5 text-amber-400 group-hover:text-white" />
                         <span>Batch Delete / Update by Filter...</span>
@@ -9453,13 +9453,13 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                           closeContextMenu();
                           setQdrantCloneModal({ isOpen: true, connectionId: connId, collectionName: tbl });
                         }}
-                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                       >
-                        <Copy className="h-3.5 w-3.5 text-blue-400 group-hover:text-white" />
+                        <Copy className="h-3.5 w-3.5 text-[var(--koda-accent)] group-hover:text-white" />
                         <span>Clone / Reindex Collection...</span>
                       </button>
 
-                      <div className="my-1 border-t border-[#272932]" />
+                      <div className="my-1 border-t border-[var(--koda-border)]" />
                     </>
                   )}
 
@@ -9489,7 +9489,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                           closeContextMenu();
                           setMongoTailModal({ isOpen: true, connectionId: connId, database: db, collectionName: tbl });
                         }}
-                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                       >
                         <Activity className="h-3.5 w-3.5 text-emerald-400 group-hover:text-white" />
                         <span>Live Tail (Watch)...</span>
@@ -9524,7 +9524,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                               closeContextMenu();
                               setMongoBatchOpsModal({ isOpen: true, connectionId: connId, database: db, collectionName: tbl });
                             }}
-                            className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                            className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                           >
                             <Layers className="h-3.5 w-3.5 text-amber-400 group-hover:text-white" />
                             <span>Batch Update / Delete by Filter...</span>
@@ -9539,15 +9539,15 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                               closeContextMenu();
                               setMongoCloneModal({ isOpen: true, connectionId: connId, database: db, collectionName: tbl });
                             }}
-                            className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                            className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                           >
-                            <Copy className="h-3.5 w-3.5 text-blue-400 group-hover:text-white" />
+                            <Copy className="h-3.5 w-3.5 text-[var(--koda-accent)] group-hover:text-white" />
                             <span>Clone / Rename Collection...</span>
                           </button>
                         </>
                       )}
 
-                      <div className="my-1 border-t border-[#272932]" />
+                      <div className="my-1 border-t border-[var(--koda-border)]" />
                     </>
                   )}
 
@@ -9561,7 +9561,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                           closeContextMenu();
                           setEsBatchOpsModal({ isOpen: true, connectionId: connId, indexName: tbl });
                         }}
-                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                       >
                         <Layers className="h-3.5 w-3.5 text-amber-400 group-hover:text-white" />
                         <span>Batch Delete / Update by Query...</span>
@@ -9575,13 +9575,13 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                           closeContextMenu();
                           setEsReindexModal({ isOpen: true, connectionId: connId, indexName: tbl });
                         }}
-                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                       >
-                        <Copy className="h-3.5 w-3.5 text-blue-400 group-hover:text-white" />
+                        <Copy className="h-3.5 w-3.5 text-[var(--koda-accent)] group-hover:text-white" />
                         <span>Reindex / Clone Index...</span>
                       </button>
 
-                      <div className="my-1 border-t border-[#272932]" />
+                      <div className="my-1 border-t border-[var(--koda-border)]" />
                     </>
                   )}
 
@@ -9611,7 +9611,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                           closeContextMenu();
                           setMongoTailModal({ isOpen: true, connectionId: connId, database: db, collectionName: tbl });
                         }}
-                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                       >
                         <Activity className="h-3.5 w-3.5 text-emerald-400 group-hover:text-white" />
                         <span>Live Tail (Watch)...</span>
@@ -9646,7 +9646,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                               closeContextMenu();
                               setMongoBatchOpsModal({ isOpen: true, connectionId: connId, database: db, collectionName: tbl });
                             }}
-                            className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                            className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                           >
                             <Layers className="h-3.5 w-3.5 text-amber-400 group-hover:text-white" />
                             <span>Batch Update / Delete by Filter...</span>
@@ -9661,15 +9661,15 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                               closeContextMenu();
                               setMongoCloneModal({ isOpen: true, connectionId: connId, database: db, collectionName: tbl });
                             }}
-                            className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                            className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                           >
-                            <Copy className="h-3.5 w-3.5 text-blue-400 group-hover:text-white" />
+                            <Copy className="h-3.5 w-3.5 text-[var(--koda-accent)] group-hover:text-white" />
                             <span>Clone / Rename Collection...</span>
                           </button>
                         </>
                       )}
 
-                      <div className="my-1 border-t border-[#272932]" />
+                      <div className="my-1 border-t border-[var(--koda-border)]" />
                     </>
                   )}
 
@@ -9704,7 +9704,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                           alertError(err?.message || String(err), 'Count Failed');
                         }
                       }}
-                      className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                      className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                     >
                       <Hash className="h-3.5 w-3.5 text-cyan-400 group-hover:text-white" />
                       <span>Count Exact Rows</span>
@@ -9732,7 +9732,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                           content: `-- MariaDB System-Versioned Temporal Query\nSELECT * FROM ${qTbl} FOR SYSTEM_TIME ALL LIMIT 100;\n-- SELECT * FROM ${qTbl} FOR SYSTEM_TIME AS OF TIMESTAMP '2026-01-01 00:00:00';\n`,
                         });
                       }}
-                      className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                      className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                     >
                       <Clock className="h-3.5 w-3.5 text-purple-400 group-hover:text-white" />
                       <span>Query Temporal History (FOR SYSTEM_TIME)</span>
@@ -9806,9 +9806,9 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                   closeContextMenu();
                   handleOpenRenameTableGroup(connId, db, grp);
                 }}
-                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
               >
-                <Pencil className="h-3.5 w-3.5 text-zinc-400 group-hover:text-white" />
+                <Pencil className="h-3.5 w-3.5 text-[var(--koda-text-muted)] group-hover:text-white" />
                 <span>Rename Group...</span>
               </button>
 
@@ -9820,13 +9820,13 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                   closeContextMenu();
                   handleOpenCreateTableGroup(connId, db);
                 }}
-                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
               >
                 <FolderPlus className="h-3.5 w-3.5 text-amber-400 group-hover:text-white" />
                 <span>New Table Group...</span>
               </button>
 
-              <div className="my-1 border-t border-[#272932]" />
+              <div className="my-1 border-t border-[var(--koda-border)]" />
 
               <button
                 type="button"
@@ -9854,9 +9854,9 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                   closeContextMenu();
                   handleNewConnectionInFolder(null);
                 }}
-                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
               >
-                <Plus className="h-3.5 w-3.5 text-zinc-400 group-hover:text-white" />
+                <Plus className="h-3.5 w-3.5 text-[var(--koda-text-muted)] group-hover:text-white" />
                 <span>New Connection...</span>
               </button>
 
@@ -9866,7 +9866,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                   closeContextMenu();
                   handleOpenCreateFolder(null);
                 }}
-                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
               >
                 <FolderPlus className="h-3.5 w-3.5 text-amber-400 group-hover:text-white" />
                 <span>New Folder / Group...</span>
@@ -9880,9 +9880,9 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                   closeContextMenu();
                   loadConnections();
                 }}
-                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
               >
-                <RefreshCw className="h-3.5 w-3.5 text-zinc-400 group-hover:text-white" />
+                <RefreshCw className="h-3.5 w-3.5 text-[var(--koda-text-muted)] group-hover:text-white" />
                 <span>Refresh All Connections</span>
               </button>
 
@@ -9894,9 +9894,9 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                   closeContextMenu();
                   useSettingsStore.getState().openSettings('backup');
                 }}
-                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
               >
-                <ArrowDownUp className="h-3.5 w-3.5 text-blue-400 group-hover:text-white" />
+                <ArrowDownUp className="h-3.5 w-3.5 text-[var(--koda-accent)] group-hover:text-white" />
                 <span>Import & Export Config...</span>
               </button>
             </>
@@ -9913,7 +9913,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
           }
         >
           <div
-            className="w-full max-w-sm rounded-2xl border border-[#2b2e3a] bg-[#14151a] p-6 shadow-2xl animate-in zoom-in-95 duration-150 flex flex-col gap-4 text-zinc-200"
+            className="w-full max-w-sm rounded-2xl border border-[var(--koda-border-strong)] bg-[var(--koda-bg)] p-6 shadow-2xl animate-in zoom-in-95 duration-150 flex flex-col gap-4 text-[var(--koda-text)]"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
@@ -9930,7 +9930,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                   <Folder className="h-5 w-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-semibold text-zinc-100">
+                  <h3 className="text-base font-semibold text-[var(--koda-text)]">
                     {folderModal.mode === 'create'
                       ? 'New Folder / Group'
                       : 'Rename Folder'}
@@ -9945,7 +9945,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                 onClick={() =>
                   setFolderModal((prev) => ({ ...prev, isOpen: false }))
                 }
-                className="p-1 rounded-lg text-zinc-500 hover:text-zinc-200 hover:bg-[#20222a] transition-colors cursor-pointer"
+                className="p-1 rounded-lg text-zinc-500 hover:text-[var(--koda-text)] hover:bg-[#20222a] transition-colors cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -9953,7 +9953,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
 
             <form onSubmit={handleFolderModalSubmit} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-semibold text-[var(--koda-text)] uppercase tracking-wider mb-1.5">
                   Folder Name <span className="text-rose-400">*</span>
                 </label>
                 <input
@@ -9965,12 +9965,12 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                   onChange={(e) =>
                     setFolderModal((prev) => ({ ...prev, name: e.target.value }))
                   }
-                  className="w-full rounded-lg bg-[#101115] border border-[#2b2e3a] px-3 py-2 text-xs text-zinc-100 placeholder-zinc-500 focus:border-blue-500 focus:outline-none transition-colors"
+                  className="w-full rounded-lg bg-[var(--koda-surface-alt)] border border-[var(--koda-border-strong)] px-3 py-2 text-xs text-[var(--koda-text)] placeholder-zinc-500 focus:border-[var(--koda-accent)] focus:outline-none transition-colors"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-2">
+                <label className="block text-xs font-semibold text-[var(--koda-text)] uppercase tracking-wider mb-2">
                   Folder Color
                 </label>
                 <div className="flex items-center gap-2 flex-wrap">
@@ -10004,14 +10004,14 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                   onClick={() =>
                     setFolderModal((prev) => ({ ...prev, isOpen: false }))
                   }
-                  className="px-3.5 py-1.5 rounded-lg bg-[#20222a] hover:bg-[#2b2d38] border border-[#2d303f] text-zinc-300 text-xs font-medium cursor-pointer transition-colors"
+                  className="px-3.5 py-1.5 rounded-lg bg-[#20222a] hover:bg-[#2b2d38] border border-[#2d303f] text-[var(--koda-text)] text-xs font-medium cursor-pointer transition-colors"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={!folderModal.name.trim()}
-                  className="px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-colors shadow-sm"
+                  className="px-4 py-1.5 rounded-lg bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)] disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-colors shadow-sm"
                 >
                   {folderModal.mode === 'create' ? 'Create Folder' : 'Save Changes'}
                 </button>
@@ -10030,7 +10030,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
           }
         >
           <div
-            className="w-full max-w-sm rounded-2xl border border-[#2b2e3a] bg-[#14151a] p-6 shadow-2xl animate-in zoom-in-95 duration-150 flex flex-col gap-4 text-zinc-200"
+            className="w-full max-w-sm rounded-2xl border border-[var(--koda-border-strong)] bg-[var(--koda-bg)] p-6 shadow-2xl animate-in zoom-in-95 duration-150 flex flex-col gap-4 text-[var(--koda-text)]"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-3">
@@ -10046,13 +10046,13 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                   <Folder className="h-5 w-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-semibold text-zinc-100">
+                  <h3 className="text-base font-semibold text-[var(--koda-text)]">
                     {tableGroupModal.mode === 'create'
                       ? 'New Table Group'
                       : 'Rename Table Group'}
                   </h3>
                   <p className="text-[11px] text-zinc-500">
-                    Group tables &amp; views in <span className="text-zinc-300 font-mono">{tableGroupModal.database}</span>
+                    Group tables &amp; views in <span className="text-[var(--koda-text)] font-mono">{tableGroupModal.database}</span>
                   </p>
                 </div>
               </div>
@@ -10061,7 +10061,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                 onClick={() =>
                   setTableGroupModal((prev) => ({ ...prev, isOpen: false }))
                 }
-                className="p-1 rounded-lg text-zinc-500 hover:text-zinc-200 hover:bg-[#20222a] transition-colors cursor-pointer"
+                className="p-1 rounded-lg text-zinc-500 hover:text-[var(--koda-text)] hover:bg-[#20222a] transition-colors cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -10069,7 +10069,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
 
             <form onSubmit={handleTableGroupModalSubmit} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-semibold text-[var(--koda-text)] uppercase tracking-wider mb-1.5">
                   Group Name <span className="text-rose-400">*</span>
                 </label>
                 <input
@@ -10081,12 +10081,12 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                   onChange={(e) =>
                     setTableGroupModal((prev) => ({ ...prev, name: e.target.value }))
                   }
-                  className="w-full rounded-lg bg-[#101115] border border-[#2b2e3a] px-3 py-2 text-xs text-zinc-100 placeholder-zinc-500 focus:border-blue-500 focus:outline-none transition-colors"
+                  className="w-full rounded-lg bg-[var(--koda-surface-alt)] border border-[var(--koda-border-strong)] px-3 py-2 text-xs text-[var(--koda-text)] placeholder-zinc-500 focus:border-[var(--koda-accent)] focus:outline-none transition-colors"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-2">
+                <label className="block text-xs font-semibold text-[var(--koda-text)] uppercase tracking-wider mb-2">
                   Group Color
                 </label>
                 <div className="flex items-center gap-2 flex-wrap">
@@ -10120,14 +10120,14 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                   onClick={() =>
                     setTableGroupModal((prev) => ({ ...prev, isOpen: false }))
                   }
-                  className="px-3.5 py-1.5 rounded-lg bg-[#20222a] hover:bg-[#2b2d38] border border-[#2d303f] text-zinc-300 text-xs font-medium cursor-pointer transition-colors"
+                  className="px-3.5 py-1.5 rounded-lg bg-[#20222a] hover:bg-[#2b2d38] border border-[#2d303f] text-[var(--koda-text)] text-xs font-medium cursor-pointer transition-colors"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={!tableGroupModal.name.trim()}
-                  className="px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-colors shadow-sm"
+                  className="px-4 py-1.5 rounded-lg bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)] disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-colors shadow-sm"
                 >
                   {tableGroupModal.mode === 'create' ? 'Create Group' : 'Save Changes'}
                 </button>
@@ -10476,78 +10476,78 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
       {/* SQLite Attach Database Modal (SL-20) */}
       {sqliteAttachModal.isOpen && sqliteAttachModal.connection && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs">
-          <div className="w-[460px] rounded-lg bg-[#191a20] border border-[#272932] shadow-2xl text-xs text-zinc-300 overflow-hidden">
-            <div className="flex items-center justify-between px-4 py-3 border-b border-[#272932] bg-[#1e2028]">
+          <div className="w-[460px] rounded-lg bg-[var(--koda-surface)] border border-[var(--koda-border)] shadow-2xl text-xs text-[var(--koda-text)] overflow-hidden">
+            <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--koda-border)] bg-[#1e2028]">
               <div className="flex items-center gap-2">
                 <Link2 className="h-4 w-4 text-cyan-400" />
-                <span className="font-semibold text-zinc-100">
+                <span className="font-semibold text-[var(--koda-text)]">
                   Attach SQLite Database — {sqliteAttachModal.connection.name}
                 </span>
               </div>
               <button
                 type="button"
                 onClick={() => setSqliteAttachModal((prev) => ({ ...prev, isOpen: false }))}
-                className="p-1 rounded hover:bg-[#2a2d38] text-zinc-400 hover:text-white cursor-pointer"
+                className="p-1 rounded hover:bg-[#2a2d38] text-[var(--koda-text-muted)] hover:text-white cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
             <form onSubmit={handleConfirmAttachSQLite} className="p-4 space-y-3">
               <div>
-                <label className="block text-[11px] text-zinc-400 mb-1">SQLite Database File Path</label>
+                <label className="block text-[11px] text-[var(--koda-text-muted)] mb-1">SQLite Database File Path</label>
                 <div className="flex items-center gap-2">
                   <input
                     type="text"
                     placeholder="/path/to/other.db"
                     value={sqliteAttachModal.filePath}
                     onChange={(e) => setSqliteAttachModal((prev) => ({ ...prev, filePath: e.target.value }))}
-                    className="flex-1 rounded bg-[#121317] border border-[#272932] px-3 py-1.5 text-zinc-200 font-mono text-[11px] focus:border-blue-500 focus:outline-none"
+                    className="flex-1 rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] px-3 py-1.5 text-[var(--koda-text)] font-mono text-[11px] focus:border-[var(--koda-accent)] focus:outline-none"
                     autoFocus
                   />
                   <button
                     type="button"
                     onClick={handleBrowseAttachSQLite}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#22242c] hover:bg-[#2e313d] border border-[#3b3e4f] text-zinc-200 hover:text-white transition-colors cursor-pointer shrink-0 font-medium"
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-[var(--koda-elevated)] hover:bg-[#2e313d] border border-[#3b3e4f] text-[var(--koda-text)] hover:text-white transition-colors cursor-pointer shrink-0 font-medium"
                   >
-                    <FolderOpen className="h-3.5 w-3.5 text-blue-400" />
+                    <FolderOpen className="h-3.5 w-3.5 text-[var(--koda-accent)]" />
                     <span>Browse...</span>
                   </button>
                 </div>
               </div>
               <div>
-                <label className="block text-[11px] text-zinc-400 mb-1">Database Alias (Schema Name)</label>
+                <label className="block text-[11px] text-[var(--koda-text-muted)] mb-1">Database Alias (Schema Name)</label>
                 <input
                   type="text"
                   placeholder="aux"
                   value={sqliteAttachModal.alias}
                   onChange={(e) => setSqliteAttachModal((prev) => ({ ...prev, alias: e.target.value }))}
-                  className="w-full rounded bg-[#121317] border border-[#272932] px-3 py-1.5 text-zinc-200 font-mono text-[11px] focus:border-blue-500 focus:outline-none"
+                  className="w-full rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] px-3 py-1.5 text-[var(--koda-text)] font-mono text-[11px] focus:border-[var(--koda-accent)] focus:outline-none"
                 />
                 <p className="mt-1 text-[10px] text-zinc-500">
-                  Letters, digits, and underscores only (must start with a letter or underscore; cannot be <code className="text-zinc-400">main</code> or <code className="text-zinc-400">temp</code>).
+                  Letters, digits, and underscores only (must start with a letter or underscore; cannot be <code className="text-[var(--koda-text-muted)]">main</code> or <code className="text-[var(--koda-text-muted)]">temp</code>).
                 </p>
               </div>
-              <label className="flex items-center gap-2 text-[11px] text-zinc-300 cursor-pointer select-none">
+              <label className="flex items-center gap-2 text-[11px] text-[var(--koda-text)] cursor-pointer select-none">
                 <input
                   type="checkbox"
                   checked={sqliteAttachModal.readOnly}
                   onChange={(e) => setSqliteAttachModal((prev) => ({ ...prev, readOnly: e.target.checked }))}
-                  className="rounded border-[#3b3e4f] bg-[#121317] text-blue-500 focus:ring-0"
+                  className="rounded border-[#3b3e4f] bg-[var(--koda-surface-alt)] text-blue-500 focus:ring-0"
                 />
-                <span>Attach as Read-Only (<code className="text-zinc-400">?mode=ro</code>)</span>
+                <span>Attach as Read-Only (<code className="text-[var(--koda-text-muted)]">?mode=ro</code>)</span>
               </label>
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#272932]">
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-[var(--koda-border)]">
                 <button
                   type="button"
                   onClick={() => setSqliteAttachModal((prev) => ({ ...prev, isOpen: false }))}
-                  className="px-3 py-1.5 rounded bg-[#22242c] hover:bg-[#2e313d] text-zinc-300 cursor-pointer"
+                  className="px-3 py-1.5 rounded bg-[var(--koda-elevated)] hover:bg-[#2e313d] text-[var(--koda-text)] cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={sqliteAttachModal.isSubmitting}
-                  className="px-3 py-1.5 rounded bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white font-medium cursor-pointer"
+                  className="px-3 py-1.5 rounded bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)] disabled:opacity-50 text-white font-medium cursor-pointer"
                 >
                   {sqliteAttachModal.isSubmitting ? 'Attaching...' : 'Attach Database'}
                 </button>

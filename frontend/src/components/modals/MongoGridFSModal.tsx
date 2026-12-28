@@ -149,11 +149,11 @@ db.getCollection(${JSON.stringify(filesColl)}).deleteOne({ _id: ${idExpr} });
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs p-4">
-      <div className="w-full max-w-4xl rounded-xl border border-[#282b36] bg-[#14161d] shadow-2xl flex flex-col max-h-[88vh]">
+      <div className="w-full max-w-4xl rounded-xl border border-[var(--koda-border)] bg-[#14161d] shadow-2xl flex flex-col max-h-[88vh]">
         <div className="flex items-center justify-between px-4 py-3 border-b border-[#222530]">
           <div className="flex items-center gap-2">
             <FileText className="w-4 h-4 text-emerald-400" />
-            <h3 className="text-sm font-semibold text-zinc-100">
+            <h3 className="text-sm font-semibold text-[var(--koda-text)]">
               GridFS Browser — {database}.{bucketPrefix} ({files.length} files)
             </h3>
           </div>
@@ -169,10 +169,10 @@ db.getCollection(${JSON.stringify(filesColl)}).deleteOne({ _id: ${idExpr} });
                 Upload File
               </button>
             )}
-            <button type="button" onClick={loadFiles} className="p-1.5 rounded hover:bg-[#232633] text-zinc-400 hover:text-white cursor-pointer">
+            <button type="button" onClick={loadFiles} className="p-1.5 rounded hover:bg-[#232633] text-[var(--koda-text-muted)] hover:text-white cursor-pointer">
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             </button>
-            <button type="button" onClick={onClose} className="p-1 rounded hover:bg-[#232633] text-zinc-400 hover:text-white cursor-pointer">
+            <button type="button" onClick={onClose} className="p-1 rounded hover:bg-[#232633] text-[var(--koda-text-muted)] hover:text-white cursor-pointer">
               <X className="w-4 h-4" />
             </button>
           </div>
@@ -180,7 +180,7 @@ db.getCollection(${JSON.stringify(filesColl)}).deleteOne({ _id: ${idExpr} });
 
         <div className="p-4 flex-1 overflow-y-auto text-xs">
           {loading && files.length === 0 ? (
-            <div className="flex items-center justify-center py-12 text-zinc-400 gap-2">
+            <div className="flex items-center justify-center py-12 text-[var(--koda-text-muted)] gap-2">
               <Loader2 className="w-4 h-4 animate-spin" /> Loading GridFS metadata...
             </div>
           ) : files.length === 0 ? (
@@ -190,7 +190,7 @@ db.getCollection(${JSON.stringify(filesColl)}).deleteOne({ _id: ${idExpr} });
           ) : (
             <div className="rounded-lg border border-[#242733] overflow-hidden">
               <table className="w-full text-left font-mono text-[11px]">
-                <thead className="bg-[#181a22] text-zinc-400 border-b border-[#242733]">
+                <thead className="bg-[#181a22] text-[var(--koda-text-muted)] border-b border-[#242733]">
                   <tr>
                     <th className="px-3 py-2">Filename</th>
                     <th className="px-3 py-2">Length</th>
@@ -203,16 +203,16 @@ db.getCollection(${JSON.stringify(filesColl)}).deleteOne({ _id: ${idExpr} });
                   {files.map((f, i) => (
                     <tr key={i} className="hover:bg-[#181b24]">
                       <td className="px-3 py-2 text-emerald-300 font-semibold">{f.filename || String(f._id)}</td>
-                      <td className="px-3 py-2 text-zinc-200">
+                      <td className="px-3 py-2 text-[var(--koda-text)]">
                         {f.length !== undefined ? `${(Number(f.length) / 1024).toFixed(1)} KB` : '—'}
                       </td>
-                      <td className="px-3 py-2 text-zinc-400">{f.chunkSize ?? '—'}</td>
-                      <td className="px-3 py-2 text-zinc-400">{f.uploadDate ?? '—'}</td>
+                      <td className="px-3 py-2 text-[var(--koda-text-muted)]">{f.chunkSize ?? '—'}</td>
+                      <td className="px-3 py-2 text-[var(--koda-text-muted)]">{f.uploadDate ?? '—'}</td>
                       <td className="px-3 py-2 text-right space-x-1">
                         <button
                           type="button"
                           onClick={() => handleDownloadFile(f)}
-                          className="p-1 rounded hover:bg-emerald-500/20 text-zinc-400 hover:text-emerald-300 cursor-pointer"
+                          className="p-1 rounded hover:bg-emerald-500/20 text-[var(--koda-text-muted)] hover:text-emerald-300 cursor-pointer"
                           title="Download Binary File"
                         >
                           <Download className="w-3.5 h-3.5" />
@@ -220,7 +220,7 @@ db.getCollection(${JSON.stringify(filesColl)}).deleteOne({ _id: ${idExpr} });
                         <button
                           type="button"
                           onClick={() => navigator.clipboard.writeText(JSON.stringify(f, null, 2))}
-                          className="p-1 rounded hover:bg-zinc-700 text-zinc-400 hover:text-zinc-100 cursor-pointer"
+                          className="p-1 rounded hover:bg-zinc-700 text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] cursor-pointer"
                           title="Copy File Metadata JSON"
                         >
                           <Copy className="w-3.5 h-3.5" />
@@ -229,7 +229,7 @@ db.getCollection(${JSON.stringify(filesColl)}).deleteOne({ _id: ${idExpr} });
                           <button
                             type="button"
                             onClick={() => handleDeleteFile(f)}
-                            className="p-1 rounded hover:bg-rose-500/20 text-zinc-400 hover:text-rose-400 cursor-pointer"
+                            className="p-1 rounded hover:bg-rose-500/20 text-[var(--koda-text-muted)] hover:text-rose-400 cursor-pointer"
                             title="Delete File & Chunks"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -245,7 +245,7 @@ db.getCollection(${JSON.stringify(filesColl)}).deleteOne({ _id: ${idExpr} });
         </div>
 
         <div className="flex justify-end px-4 py-3 border-t border-[#222530]">
-          <button type="button" onClick={onClose} className="px-3.5 py-1.5 rounded-md text-xs bg-[#1e212b] hover:bg-[#282c3a] text-zinc-200 cursor-pointer">
+          <button type="button" onClick={onClose} className="px-3.5 py-1.5 rounded-md text-xs bg-[#1e212b] hover:bg-[#282c3a] text-[var(--koda-text)] cursor-pointer">
             Close
           </button>
         </div>

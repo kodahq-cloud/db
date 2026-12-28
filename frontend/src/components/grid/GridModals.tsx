@@ -24,14 +24,14 @@ export const ColumnHoverPopover: React.FC<{
     className="fixed z-50 pointer-events-none rounded-lg border border-[#3b3e4f] bg-[#16171f]/95 backdrop-blur-md shadow-2xl p-3 text-xs font-sans min-w-[220px] max-w-[320px] animate-in fade-in zoom-in-95 duration-100"
     style={{ top: hoveredCol.y, left: hoveredCol.x }}
   >
-    <div className="flex items-center justify-between gap-2 border-b border-[#272932] pb-2 mb-2">
+    <div className="flex items-center justify-between gap-2 border-b border-[var(--koda-border)] pb-2 mb-2">
       <div className="flex items-center gap-1.5 min-w-0">
         {hoveredCol.isPK ? (
           <Key className="h-3.5 w-3.5 text-amber-400 fill-amber-400/30 shrink-0" />
         ) : (
           <Hash className="h-3.5 w-3.5 text-zinc-500 shrink-0" />
         )}
-        <span className="font-bold text-zinc-100 truncate text-[13px]">{hoveredCol.col.name}</span>
+        <span className="font-bold text-[var(--koda-text)] truncate text-[13px]">{hoveredCol.col.name}</span>
       </div>
       {hoveredCol.isPK && (
         <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-500/15 border border-amber-500/30 text-amber-300 font-mono shrink-0">
@@ -39,7 +39,7 @@ export const ColumnHoverPopover: React.FC<{
         </span>
       )}
       {isRedis && !isColumnEditable(hoveredCol.col.name) && (
-        <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-zinc-800 border border-zinc-700/60 text-zinc-400 font-mono shrink-0">
+        <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-zinc-800 border border-zinc-700/60 text-[var(--koda-text-muted)] font-mono shrink-0">
           READ ONLY
         </span>
       )}
@@ -53,7 +53,7 @@ export const ColumnHoverPopover: React.FC<{
     <div className="space-y-1.5 text-[11px]">
       <div className="flex items-center justify-between gap-3">
         <span className="text-zinc-500">Data Type:</span>
-        <span className="font-mono font-medium text-blue-400 uppercase bg-blue-950/40 px-1.5 py-0.5 rounded border border-blue-900/40">
+        <span className="font-mono font-medium text-[var(--koda-accent)] uppercase bg-blue-950/40 px-1.5 py-0.5 rounded border border-blue-900/40">
           {hoveredCol.col.dataType || 'UNKNOWN'}
         </span>
       </div>
@@ -61,7 +61,7 @@ export const ColumnHoverPopover: React.FC<{
       {hoveredCol.details.size && (
         <div className="flex items-center justify-between gap-3">
           <span className="text-zinc-500">Length / Size:</span>
-          <span className="font-mono text-zinc-300">{hoveredCol.details.size}</span>
+          <span className="font-mono text-[var(--koda-text)]">{hoveredCol.details.size}</span>
         </div>
       )}
 
@@ -69,7 +69,7 @@ export const ColumnHoverPopover: React.FC<{
         <span className="text-zinc-500">Nullable:</span>
         <span
           className={`font-mono text-[10px] ${
-            hoveredCol.col.isNullable ? 'text-zinc-400' : 'text-amber-400/90 font-semibold'
+            hoveredCol.col.isNullable ? 'text-[var(--koda-text-muted)]' : 'text-amber-400/90 font-semibold'
           }`}
         >
           {hoveredCol.col.isNullable ? 'YES (NULL)' : 'NO (NOT NULL)'}
@@ -83,7 +83,7 @@ export const ColumnHoverPopover: React.FC<{
             className={`font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded ${
               isColumnEditable(hoveredCol.col.name)
                 ? 'bg-emerald-950/40 text-emerald-400 border border-emerald-900/40'
-                : 'bg-zinc-800/60 text-zinc-400 border border-zinc-700/50'
+                : 'bg-zinc-800/60 text-[var(--koda-text-muted)] border border-zinc-700/50'
             }`}
           >
             {isColumnEditable(hoveredCol.col.name)
@@ -107,16 +107,16 @@ export const ColumnHoverPopover: React.FC<{
       {hoveredCol.col.defaultValue !== undefined && hoveredCol.col.defaultValue !== '' && (
         <div className="flex items-center justify-between gap-3">
           <span className="text-zinc-500">Default:</span>
-          <span className="font-mono text-zinc-400 truncate max-w-[150px]">{hoveredCol.col.defaultValue}</span>
+          <span className="font-mono text-[var(--koda-text-muted)] truncate max-w-[150px]">{hoveredCol.col.defaultValue}</span>
         </div>
       )}
 
       {hoveredCol.col.comment && (
-        <div className="mt-2 pt-2 border-t border-[#272932]">
+        <div className="mt-2 pt-2 border-t border-[var(--koda-border)]">
           <div className="text-[10px] font-semibold text-zinc-500 uppercase tracking-wider mb-0.5">
             Description
           </div>
-          <div className="text-zinc-300 text-[11px] leading-relaxed italic">{hoveredCol.col.comment}</div>
+          <div className="text-[var(--koda-text)] text-[11px] leading-relaxed italic">{hoveredCol.col.comment}</div>
         </div>
       )}
     </div>
@@ -134,7 +134,7 @@ export const CancelChangesModal: React.FC<{
     onClick={onKeep}
   >
     <div
-      className="w-full max-w-md rounded-xl border border-[#2b2e3a] bg-[#14151a] p-5 shadow-2xl animate-in zoom-in-95 duration-150 flex flex-col gap-4"
+      className="w-full max-w-md rounded-xl border border-[var(--koda-border-strong)] bg-[var(--koda-bg)] p-5 shadow-2xl animate-in zoom-in-95 duration-150 flex flex-col gap-4"
       onClick={(e) => e.stopPropagation()}
     >
       <div className="flex items-start gap-3.5">
@@ -142,11 +142,11 @@ export const CancelChangesModal: React.FC<{
           <AlertCircle className="h-5 w-5" />
         </div>
         <div className="flex-1 min-w-0">
-          <h3 className="text-sm font-semibold text-zinc-100">Discard Staged Changes?</h3>
-          <p className="text-xs text-zinc-400 mt-1.5 leading-relaxed">
+          <h3 className="text-sm font-semibold text-[var(--koda-text)]">Discard Staged Changes?</h3>
+          <p className="text-xs text-[var(--koda-text-muted)] mt-1.5 leading-relaxed">
             There are <span className="font-semibold text-rose-300 font-mono">{stagedCount}</span> unsaved change(s). All pending row additions, edits, or deletions will be reverted to database values.
           </p>
-          <p className="text-xs text-zinc-400 mt-1">Are you sure you want to discard these changes?</p>
+          <p className="text-xs text-[var(--koda-text-muted)] mt-1">Are you sure you want to discard these changes?</p>
         </div>
       </div>
 
@@ -154,10 +154,10 @@ export const CancelChangesModal: React.FC<{
         <button
           type="button"
           onClick={onKeep}
-          className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#20222a] hover:bg-[#2b2d38] border border-[#2d303f] text-zinc-300 hover:text-white text-xs font-medium transition-colors cursor-pointer"
+          className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#20222a] hover:bg-[#2b2d38] border border-[#2d303f] text-[var(--koda-text)] hover:text-white text-xs font-medium transition-colors cursor-pointer"
         >
           <span>Keep Changes</span>
-          <kbd className="text-[10px] text-zinc-500 font-mono bg-[#14151a] px-1 rounded border border-[#2d303f]">
+          <kbd className="text-[10px] text-zinc-500 font-mono bg-[var(--koda-bg)] px-1 rounded border border-[#2d303f]">
             Esc
           </kbd>
         </button>
@@ -188,26 +188,26 @@ export const AllSortsModal: React.FC<{
     }}
     className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in duration-150"
   >
-    <div className="w-full max-w-md rounded-xl border border-[#2b2e3a] bg-[#191a20] shadow-2xl flex flex-col overflow-hidden text-zinc-100">
-      <div className="flex items-center justify-between border-b border-[#272932] px-4 py-3 bg-[#1e2029]">
+    <div className="w-full max-w-md rounded-xl border border-[var(--koda-border-strong)] bg-[var(--koda-surface)] shadow-2xl flex flex-col overflow-hidden text-[var(--koda-text)]">
+      <div className="flex items-center justify-between border-b border-[var(--koda-border)] px-4 py-3 bg-[#1e2029]">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-500/10 text-blue-400">
+          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--koda-accent-hover)]/10 text-[var(--koda-accent)]">
             <ArrowUpDown className="h-4 w-4" />
           </div>
           <div>
-            <h3 className="text-xs font-semibold text-zinc-100 flex items-center gap-1.5">
+            <h3 className="text-xs font-semibold text-[var(--koda-text)] flex items-center gap-1.5">
               <span>Order By Columns</span>
-              <span className="px-1.5 py-0.2 rounded-full bg-blue-600/20 text-blue-400 text-[10px] font-mono font-bold">
+              <span className="px-1.5 py-0.2 rounded-full bg-[var(--koda-accent)]/20 text-[var(--koda-accent)] text-[10px] font-mono font-bold">
                 {localSortConfigs.length}
               </span>
             </h3>
-            <p className="text-[11px] text-zinc-400">Adjust sorting priority and direction</p>
+            <p className="text-[11px] text-[var(--koda-text-muted)]">Adjust sorting priority and direction</p>
           </div>
         </div>
         <button
           type="button"
           onClick={onClose}
-          className="rounded-lg p-1 text-zinc-400 hover:bg-[#272932] hover:text-zinc-200 transition-colors cursor-pointer"
+          className="rounded-lg p-1 text-[var(--koda-text-muted)] hover:bg-[var(--koda-elevated)] hover:text-[var(--koda-text)] transition-colors cursor-pointer"
         >
           <X className="h-4 w-4" />
         </button>
@@ -220,13 +220,13 @@ export const AllSortsModal: React.FC<{
           localSortConfigs.map((sc, idx) => (
             <div
               key={sc.column}
-              className="flex items-center justify-between p-2 rounded-lg bg-[#14151a] border border-[#272932] text-xs"
+              className="flex items-center justify-between p-2 rounded-lg bg-[var(--koda-bg)] border border-[var(--koda-border)] text-xs"
             >
               <div className="flex items-center gap-2 min-w-0 flex-1">
-                <span className="flex items-center justify-center h-5 w-5 rounded-full bg-blue-600/20 border border-blue-500/40 text-blue-400 font-mono text-[10px] font-bold shrink-0">
+                <span className="flex items-center justify-center h-5 w-5 rounded-full bg-[var(--koda-accent)]/20 border border-[var(--koda-accent)]/40 text-[var(--koda-accent)] font-mono text-[10px] font-bold shrink-0">
                   #{idx + 1}
                 </span>
-                <span className="font-mono text-zinc-100 font-medium truncate" title={sc.column}>
+                <span className="font-mono text-[var(--koda-text)] font-medium truncate" title={sc.column}>
                   {sc.column}
                 </span>
               </div>
@@ -242,7 +242,7 @@ export const AllSortsModal: React.FC<{
                   }}
                   className={`flex items-center justify-center h-6 w-6 rounded font-mono text-[10px] font-bold transition-colors cursor-pointer border ${
                     sc.direction === 'asc'
-                      ? 'bg-blue-600/20 text-blue-300 border-blue-500/40 hover:bg-blue-600/30'
+                      ? 'bg-[var(--koda-accent)]/20 text-[var(--koda-accent-hover)] border-[var(--koda-accent)]/40 hover:bg-[var(--koda-accent)]/30'
                       : 'bg-amber-600/20 text-amber-300 border-amber-500/40 hover:bg-amber-600/30'
                   }`}
                   title={`Click to toggle (${
@@ -265,7 +265,7 @@ export const AllSortsModal: React.FC<{
                     [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]];
                     onUpdateSorts(next);
                   }}
-                  className="p-1 rounded text-zinc-400 hover:text-white hover:bg-[#22242c] disabled:opacity-20 disabled:pointer-events-none cursor-pointer"
+                  className="p-1 rounded text-[var(--koda-text-muted)] hover:text-white hover:bg-[var(--koda-elevated)] disabled:opacity-20 disabled:pointer-events-none cursor-pointer"
                   title="Increase priority"
                 >
                   <ChevronUp className="h-3.5 w-3.5" />
@@ -280,7 +280,7 @@ export const AllSortsModal: React.FC<{
                     [next[idx + 1], next[idx]] = [next[idx], next[idx + 1]];
                     onUpdateSorts(next);
                   }}
-                  className="p-1 rounded text-zinc-400 hover:text-white hover:bg-[#22242c] disabled:opacity-20 disabled:pointer-events-none cursor-pointer"
+                  className="p-1 rounded text-[var(--koda-text-muted)] hover:text-white hover:bg-[var(--koda-elevated)] disabled:opacity-20 disabled:pointer-events-none cursor-pointer"
                   title="Decrease priority"
                 >
                   <ChevronDown className="h-3.5 w-3.5" />
@@ -304,7 +304,7 @@ export const AllSortsModal: React.FC<{
         )}
       </div>
 
-      <div className="flex items-center justify-between border-t border-[#272932] px-4 py-2.5 bg-[#14151a]">
+      <div className="flex items-center justify-between border-t border-[var(--koda-border)] px-4 py-2.5 bg-[var(--koda-bg)]">
         <button
           type="button"
           onClick={() => {
@@ -318,7 +318,7 @@ export const AllSortsModal: React.FC<{
         <button
           type="button"
           onClick={onClose}
-          className="px-3 py-1 rounded bg-[#272932] hover:bg-[#323541] text-zinc-200 text-xs font-medium cursor-pointer transition-colors"
+          className="px-3 py-1 rounded bg-[var(--koda-elevated)] hover:bg-[#323541] text-[var(--koda-text)] text-xs font-medium cursor-pointer transition-colors"
         >
           Done
         </button>
@@ -339,26 +339,26 @@ export const AllFrozenModal: React.FC<{
     }}
     className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in duration-150"
   >
-    <div className="w-full max-w-md rounded-xl border border-[#2b2e3a] bg-[#191a20] shadow-2xl flex flex-col overflow-hidden text-zinc-100">
-      <div className="flex items-center justify-between border-b border-[#272932] px-4 py-3 bg-[#1e2029]">
+    <div className="w-full max-w-md rounded-xl border border-[var(--koda-border-strong)] bg-[var(--koda-surface)] shadow-2xl flex flex-col overflow-hidden text-[var(--koda-text)]">
+      <div className="flex items-center justify-between border-b border-[var(--koda-border)] px-4 py-3 bg-[#1e2029]">
         <div className="flex items-center gap-2.5">
           <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-cyan-500/10 text-cyan-400">
             <Snowflake className="h-4 w-4" />
           </div>
           <div>
-            <h3 className="text-xs font-semibold text-zinc-100 flex items-center gap-1.5">
+            <h3 className="text-xs font-semibold text-[var(--koda-text)] flex items-center gap-1.5">
               <span>Frozen Columns</span>
               <span className="px-1.5 py-0.2 rounded-full bg-cyan-600/20 text-cyan-400 text-[10px] font-mono font-bold">
                 {frozenColumns.length}
               </span>
             </h3>
-            <p className="text-[11px] text-zinc-400">Manage columns pinned to the left table edge</p>
+            <p className="text-[11px] text-[var(--koda-text-muted)]">Manage columns pinned to the left table edge</p>
           </div>
         </div>
         <button
           type="button"
           onClick={onClose}
-          className="rounded-lg p-1 text-zinc-400 hover:bg-[#272932] hover:text-zinc-200 transition-colors cursor-pointer"
+          className="rounded-lg p-1 text-[var(--koda-text-muted)] hover:bg-[var(--koda-elevated)] hover:text-[var(--koda-text)] transition-colors cursor-pointer"
         >
           <X className="h-4 w-4" />
         </button>
@@ -371,13 +371,13 @@ export const AllFrozenModal: React.FC<{
           frozenColumns.map((colName, idx) => (
             <div
               key={colName}
-              className="flex items-center justify-between p-2 rounded-lg bg-[#14151a] border border-[#272932] text-xs"
+              className="flex items-center justify-between p-2 rounded-lg bg-[var(--koda-bg)] border border-[var(--koda-border)] text-xs"
             >
               <div className="flex items-center gap-2 min-w-0 flex-1">
                 <span className="flex items-center justify-center h-5 w-5 rounded-full bg-cyan-600/20 border border-cyan-500/40 text-cyan-400 font-mono text-[10px] font-bold shrink-0">
                   #{idx + 1}
                 </span>
-                <span className="font-mono text-zinc-100 font-medium truncate" title={colName}>
+                <span className="font-mono text-[var(--koda-text)] font-medium truncate" title={colName}>
                   {colName}
                 </span>
               </div>
@@ -392,7 +392,7 @@ export const AllFrozenModal: React.FC<{
                     [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]];
                     onUpdateFrozen(next);
                   }}
-                  className="p-1 rounded text-zinc-400 hover:text-white hover:bg-[#22242c] disabled:opacity-20 disabled:pointer-events-none cursor-pointer"
+                  className="p-1 rounded text-[var(--koda-text-muted)] hover:text-white hover:bg-[var(--koda-elevated)] disabled:opacity-20 disabled:pointer-events-none cursor-pointer"
                   title="Move left in freeze order"
                 >
                   <ChevronUp className="h-3.5 w-3.5" />
@@ -407,7 +407,7 @@ export const AllFrozenModal: React.FC<{
                     [next[idx + 1], next[idx]] = [next[idx], next[idx + 1]];
                     onUpdateFrozen(next);
                   }}
-                  className="p-1 rounded text-zinc-400 hover:text-white hover:bg-[#22242c] disabled:opacity-20 disabled:pointer-events-none cursor-pointer"
+                  className="p-1 rounded text-[var(--koda-text-muted)] hover:text-white hover:bg-[var(--koda-elevated)] disabled:opacity-20 disabled:pointer-events-none cursor-pointer"
                   title="Move right in freeze order"
                 >
                   <ChevronDown className="h-3.5 w-3.5" />
@@ -431,7 +431,7 @@ export const AllFrozenModal: React.FC<{
         )}
       </div>
 
-      <div className="flex items-center justify-between border-t border-[#272932] px-4 py-2.5 bg-[#14151a]">
+      <div className="flex items-center justify-between border-t border-[var(--koda-border)] px-4 py-2.5 bg-[var(--koda-bg)]">
         <button
           type="button"
           onClick={() => {
@@ -445,7 +445,7 @@ export const AllFrozenModal: React.FC<{
         <button
           type="button"
           onClick={onClose}
-          className="px-3 py-1 rounded bg-[#272932] hover:bg-[#323541] text-zinc-200 text-xs font-medium cursor-pointer transition-colors"
+          className="px-3 py-1 rounded bg-[var(--koda-elevated)] hover:bg-[#323541] text-[var(--koda-text)] text-xs font-medium cursor-pointer transition-colors"
         >
           Done
         </button>
@@ -492,34 +492,34 @@ export const RedisTtlModal: React.FC<{
     }}
     className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in duration-150"
   >
-    <div className="w-full max-w-md rounded-xl border border-[#2b2e3a] bg-[#191a20] shadow-2xl flex flex-col overflow-hidden text-zinc-100">
-      <div className="flex items-center justify-between border-b border-[#272932] px-4 py-3 bg-[#1e2029]">
+    <div className="w-full max-w-md rounded-xl border border-[var(--koda-border-strong)] bg-[var(--koda-surface)] shadow-2xl flex flex-col overflow-hidden text-[var(--koda-text)]">
+      <div className="flex items-center justify-between border-b border-[var(--koda-border)] px-4 py-3 bg-[#1e2029]">
         <div className="flex items-center gap-2.5">
           <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-500/15 text-amber-400">
             <Clock className="h-4 w-4" />
           </div>
           <div>
-            <h3 className="text-xs font-semibold text-zinc-100 flex items-center gap-1.5">
+            <h3 className="text-xs font-semibold text-[var(--koda-text)] flex items-center gap-1.5">
               <span>Update Redis TTL (Time-To-Live)</span>
             </h3>
-            <p className="text-[11px] text-zinc-400">Set key expiration time or make it persist</p>
+            <p className="text-[11px] text-[var(--koda-text-muted)]">Set key expiration time or make it persist</p>
           </div>
         </div>
         <button
           type="button"
           onClick={onClose}
-          className="rounded-lg p-1 text-zinc-400 hover:bg-[#272932] hover:text-zinc-200 transition-colors"
+          className="rounded-lg p-1 text-[var(--koda-text-muted)] hover:bg-[var(--koda-elevated)] hover:text-[var(--koda-text)] transition-colors"
         >
           <X className="h-4 w-4" />
         </button>
       </div>
 
       <div className="p-4 space-y-4">
-        <div className="bg-[#121318] border border-[#252833] rounded-lg p-3 flex flex-col gap-1.5">
+        <div className="bg-[var(--koda-surface-alt)] border border-[#252833] rounded-lg p-3 flex flex-col gap-1.5">
           <div className="flex items-center justify-between text-xs">
             <span className="text-zinc-500 text-[11px] uppercase tracking-wider font-semibold">Target Key</span>
             <span className="text-[10px] text-zinc-500 font-mono">
-              Current: <span className="text-zinc-300 font-medium">{ttlModal.currentTtl}</span>
+              Current: <span className="text-[var(--koda-text)] font-medium">{ttlModal.currentTtl}</span>
             </span>
           </div>
           <div className="font-mono text-xs font-semibold text-amber-300 truncate">
@@ -528,7 +528,7 @@ export const RedisTtlModal: React.FC<{
         </div>
 
         <div className="space-y-2">
-          <label className="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider">Expiration Mode</label>
+          <label className="text-[11px] font-semibold text-[var(--koda-text-muted)] uppercase tracking-wider">Expiration Mode</label>
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
@@ -536,7 +536,7 @@ export const RedisTtlModal: React.FC<{
               className={`flex flex-col items-start p-2.5 rounded-lg border text-left transition-all cursor-pointer ${
                 ttlMode === 'persist'
                   ? 'border-emerald-500 bg-emerald-950/20 text-white shadow-xs'
-                  : 'border-[#272932] bg-[#14151b] hover:bg-[#1a1c24] text-zinc-400'
+                  : 'border-[var(--koda-border)] bg-[var(--koda-bg)] hover:bg-[#1a1c24] text-[var(--koda-text-muted)]'
               }`}
             >
               <div className="flex items-center gap-1.5">
@@ -545,7 +545,7 @@ export const RedisTtlModal: React.FC<{
                     ttlMode === 'persist' ? 'bg-emerald-400 ring-2 ring-emerald-400/30' : 'bg-zinc-600'
                   }`}
                 />
-                <span className="text-xs font-semibold text-zinc-200">Persist</span>
+                <span className="text-xs font-semibold text-[var(--koda-text)]">Persist</span>
               </div>
               <span className="text-[10px] text-zinc-500 mt-1">No TTL, never expires</span>
             </button>
@@ -556,7 +556,7 @@ export const RedisTtlModal: React.FC<{
               className={`flex flex-col items-start p-2.5 rounded-lg border text-left transition-all cursor-pointer ${
                 ttlMode === 'custom'
                   ? 'border-amber-500 bg-amber-950/20 text-white shadow-xs'
-                  : 'border-[#272932] bg-[#14151b] hover:bg-[#1a1c24] text-zinc-400'
+                  : 'border-[var(--koda-border)] bg-[var(--koda-bg)] hover:bg-[#1a1c24] text-[var(--koda-text-muted)]'
               }`}
             >
               <div className="flex items-center gap-1.5">
@@ -565,7 +565,7 @@ export const RedisTtlModal: React.FC<{
                     ttlMode === 'custom' ? 'bg-amber-400 ring-2 ring-amber-400/30' : 'bg-zinc-600'
                   }`}
                 />
-                <span className="text-xs font-semibold text-zinc-200">Set Expiration</span>
+                <span className="text-xs font-semibold text-[var(--koda-text)]">Set Expiration</span>
               </div>
               <span className="text-[10px] text-zinc-500 mt-1">Expire after duration</span>
             </button>
@@ -574,7 +574,7 @@ export const RedisTtlModal: React.FC<{
 
         {ttlMode === 'custom' && (
           <div className="space-y-2 animate-in fade-in duration-100">
-            <label className="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider">Duration</label>
+            <label className="text-[11px] font-semibold text-[var(--koda-text-muted)] uppercase tracking-wider">Duration</label>
             <div className="flex items-center gap-2">
               <input
                 type="number"
@@ -586,12 +586,12 @@ export const RedisTtlModal: React.FC<{
                   if (e.key === 'Enter') onSave(false);
                 }}
                 placeholder="e.g. 3600"
-                className="flex-1 bg-[#101115] border border-[#2b2e3a] focus:border-amber-500 px-3 py-1.5 text-xs text-white outline-none rounded-lg font-mono"
+                className="flex-1 bg-[var(--koda-surface-alt)] border border-[var(--koda-border-strong)] focus:border-amber-500 px-3 py-1.5 text-xs text-white outline-none rounded-lg font-mono"
               />
               <select
                 value={ttlUnit}
                 onChange={(e) => onChangeUnit(e.target.value as 's' | 'm' | 'h' | 'd')}
-                className="bg-[#101115] border border-[#2b2e3a] focus:border-amber-500 px-2 py-1.5 text-xs text-white outline-none rounded-lg font-medium cursor-pointer"
+                className="bg-[var(--koda-surface-alt)] border border-[var(--koda-border-strong)] focus:border-amber-500 px-2 py-1.5 text-xs text-white outline-none rounded-lg font-medium cursor-pointer"
               >
                 <option value="s">Seconds (s)</option>
                 <option value="m">Minutes (m)</option>
@@ -615,7 +615,7 @@ export const RedisTtlModal: React.FC<{
                     className={`px-2 py-1 rounded text-[11px] font-mono border transition-colors cursor-pointer ${
                       ttlAmount === preset.amount && ttlUnit === preset.unit
                         ? 'bg-amber-500/20 border-amber-500/50 text-amber-300 font-semibold'
-                        : 'bg-[#121318] border-[#272932] text-zinc-400 hover:text-zinc-200 hover:bg-[#1a1c24]'
+                        : 'bg-[var(--koda-surface-alt)] border-[var(--koda-border)] text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] hover:bg-[#1a1c24]'
                     }`}
                   >
                     {preset.label}
@@ -626,7 +626,7 @@ export const RedisTtlModal: React.FC<{
           </div>
         )}
 
-        <div className="bg-[#101116] border border-[#232530] rounded-lg px-3 py-2 flex items-center justify-between text-[11px] font-mono text-zinc-400">
+        <div className="bg-[#101116] border border-[#232530] rounded-lg px-3 py-2 flex items-center justify-between text-[11px] font-mono text-[var(--koda-text-muted)]">
           <span className="text-zinc-500 text-[10px] uppercase font-sans font-semibold">Command:</span>
           <span className="text-amber-400 font-bold truncate">
             {ttlMode === 'persist'
@@ -644,20 +644,20 @@ export const RedisTtlModal: React.FC<{
         </div>
       </div>
 
-      <div className="flex items-center justify-between border-t border-[#272932] px-4 py-3 bg-[#1e2029]">
+      <div className="flex items-center justify-between border-t border-[var(--koda-border)] px-4 py-3 bg-[#1e2029]">
         <span className="text-[10px] text-zinc-500">Staged until applied</span>
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={onClose}
-            className="px-3 py-1.5 rounded-lg border border-[#2b2e3a] bg-[#14151b] hover:bg-[#20222a] text-zinc-300 text-xs font-medium transition-colors cursor-pointer"
+            className="px-3 py-1.5 rounded-lg border border-[var(--koda-border-strong)] bg-[var(--koda-bg)] hover:bg-[#20222a] text-[var(--koda-text)] text-xs font-medium transition-colors cursor-pointer"
           >
             Cancel
           </button>
           <button
             type="button"
             onClick={() => onSave(false)}
-            className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-medium transition-colors cursor-pointer shadow-xs"
+            className="px-3 py-1.5 rounded-lg bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)] text-white text-xs font-medium transition-colors cursor-pointer shadow-xs"
           >
             Stage Changes
           </button>

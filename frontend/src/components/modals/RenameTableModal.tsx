@@ -225,7 +225,7 @@ export const RenameTableModal: React.FC<RenameTableModalProps> = ({
       ? 'bg-rose-950/75 border-rose-800/70'
       : env === 'dev'
       ? 'bg-emerald-950/75 border-emerald-800/70'
-      : 'bg-[#1e2029] border-[#272932]';
+      : 'bg-[#1e2029] border-[var(--koda-border)]';
 
   const cleanNewName = newName.trim();
   const isUnchanged = cleanNewName === tableName;
@@ -311,18 +311,18 @@ export const RenameTableModal: React.FC<RenameTableModalProps> = ({
       }}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in duration-150"
     >
-      <div className="w-full max-w-md rounded-xl border border-[#2b2e3a] bg-[#191a20] shadow-2xl flex flex-col overflow-hidden text-zinc-100">
+      <div className="w-full max-w-md rounded-xl border border-[var(--koda-border-strong)] bg-[var(--koda-surface)] shadow-2xl flex flex-col overflow-hidden text-[var(--koda-text)]">
         {/* Header */}
         <div className={`flex items-center justify-between border-b px-5 py-3.5 ${headerClass}`}>
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-500/15 text-blue-400 shrink-0">
+            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--koda-accent-hover)]/15 text-[var(--koda-accent)] shrink-0">
               <Pencil className="h-4 w-4" />
             </div>
             <div className="min-w-0">
-              <h3 className="text-sm font-semibold text-zinc-100 truncate">
+              <h3 className="text-sm font-semibold text-[var(--koda-text)] truncate">
                 Rename {entityLabel}
               </h3>
-              <p className="text-[11px] text-zinc-400 font-mono truncate">
+              <p className="text-[11px] text-[var(--koda-text-muted)] font-mono truncate">
                 {schema && schema !== database ? `${database} / ${schema}` : database || 'main'}
               </p>
             </div>
@@ -331,7 +331,7 @@ export const RenameTableModal: React.FC<RenameTableModalProps> = ({
             type="button"
             onClick={onClose}
             disabled={isSubmitting}
-            className="rounded-lg p-1 text-zinc-400 hover:bg-[#272932] hover:text-zinc-200 transition-colors cursor-pointer shrink-0"
+            className="rounded-lg p-1 text-[var(--koda-text-muted)] hover:bg-[var(--koda-elevated)] hover:text-[var(--koda-text)] transition-colors cursor-pointer shrink-0"
           >
             <X className="h-4 w-4" />
           </button>
@@ -352,10 +352,10 @@ export const RenameTableModal: React.FC<RenameTableModalProps> = ({
           )}
 
           <div className="space-y-1.5">
-            <label className="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider">
+            <label className="text-[11px] font-semibold text-[var(--koda-text-muted)] uppercase tracking-wider">
               Current {entityLabel} Name
             </label>
-            <div className="bg-[#101115] border border-[#2b2e3a] px-3 py-1.5 rounded-lg text-xs font-mono text-zinc-400 truncate">
+            <div className="bg-[var(--koda-surface-alt)] border border-[var(--koda-border-strong)] px-3 py-1.5 rounded-lg text-xs font-mono text-[var(--koda-text-muted)] truncate">
               {tableName}
             </div>
           </div>
@@ -365,7 +365,7 @@ export const RenameTableModal: React.FC<RenameTableModalProps> = ({
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-[11px] font-semibold text-zinc-300 uppercase tracking-wider">
+            <label className="text-[11px] font-semibold text-[var(--koda-text)] uppercase tracking-wider">
               New {entityLabel} Name <span className="text-rose-400">*</span>
             </label>
             <input
@@ -376,7 +376,7 @@ export const RenameTableModal: React.FC<RenameTableModalProps> = ({
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
               onFocus={(e) => e.target.select()}
-              className="w-full bg-[#101115] border border-[#2b2e3a] focus:border-blue-500 px-3 py-1.5 text-xs text-white outline-none rounded-lg font-mono disabled:opacity-50"
+              className="w-full bg-[var(--koda-surface-alt)] border border-[var(--koda-border-strong)] focus:border-[var(--koda-accent)] px-3 py-1.5 text-xs text-white outline-none rounded-lg font-mono disabled:opacity-50"
             />
           </div>
 
@@ -385,26 +385,26 @@ export const RenameTableModal: React.FC<RenameTableModalProps> = ({
               <span className="text-[10px] font-semibold text-zinc-500 uppercase tracking-wider">
                 Command Preview
               </span>
-              <pre className="bg-[#101115] border border-[#272932] rounded-lg px-3 py-2 text-[11px] font-mono text-zinc-300 overflow-x-auto whitespace-pre-wrap break-all">
+              <pre className="bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] rounded-lg px-3 py-2 text-[11px] font-mono text-[var(--koda-text)] overflow-x-auto whitespace-pre-wrap break-all">
                 {sql}
               </pre>
             </div>
           )}
 
           {/* Footer */}
-          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[#272932]">
+          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[var(--koda-border)]">
             <button
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className="px-3.5 py-1.5 rounded-lg border border-[#2b2e3a] bg-[#14151b] hover:bg-[#20222a] text-zinc-300 text-xs font-medium cursor-pointer transition-colors"
+              className="px-3.5 py-1.5 rounded-lg border border-[var(--koda-border-strong)] bg-[var(--koda-bg)] hover:bg-[#20222a] text-[var(--koda-text)] text-xs font-medium cursor-pointer transition-colors"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isDisabled}
-              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-semibold cursor-pointer transition-colors shadow-xs"
+              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)] disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-semibold cursor-pointer transition-colors shadow-xs"
             >
               {isSubmitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
               {isSubmitting ? 'Renaming...' : `Rename ${entityLabel}`}

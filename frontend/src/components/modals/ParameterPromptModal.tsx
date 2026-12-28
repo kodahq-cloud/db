@@ -66,21 +66,21 @@ export const ParameterPromptModal: React.FC<ParameterPromptModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-      <div className="w-full max-w-md rounded-xl border border-[#272932] bg-[#191a20] shadow-2xl flex flex-col overflow-hidden text-zinc-100">
+      <div className="w-full max-w-md rounded-xl border border-[var(--koda-border)] bg-[var(--koda-surface)] shadow-2xl flex flex-col overflow-hidden text-[var(--koda-text)]">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#272932] px-5 py-3.5 bg-[#1e2029]">
+        <div className="flex items-center justify-between border-b border-[var(--koda-border)] px-5 py-3.5 bg-[#1e2029]">
           <div className="flex items-center gap-2">
             <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-500/10 text-amber-400">
               <HelpCircle className="h-4 w-4" />
             </div>
             <div>
-              <h2 className="text-sm font-semibold text-zinc-100">Query Parameters</h2>
-              <p className="text-[11px] text-zinc-400">Specify parameter values before executing</p>
+              <h2 className="text-sm font-semibold text-[var(--koda-text)]">Query Parameters</h2>
+              <p className="text-[11px] text-[var(--koda-text-muted)]">Specify parameter values before executing</p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="rounded-lg p-1 text-zinc-400 hover:bg-[#272932] hover:text-zinc-200 transition-colors"
+            className="rounded-lg p-1 text-[var(--koda-text-muted)] hover:bg-[var(--koda-elevated)] hover:text-[var(--koda-text)] transition-colors"
           >
             <X className="h-4 w-4" />
           </button>
@@ -90,7 +90,7 @@ export const ParameterPromptModal: React.FC<ParameterPromptModalProps> = ({
         <div className="p-5 space-y-3.5 text-xs max-h-[60vh] overflow-y-auto">
           {parameters.map((p, idx) => (
             <div key={p}>
-              <label className="block font-mono text-zinc-300 mb-1 font-semibold text-amber-300">
+              <label className="block font-mono text-[var(--koda-text)] mb-1 font-semibold text-amber-300">
                 {p}
               </label>
               <input
@@ -106,18 +106,18 @@ export const ParameterPromptModal: React.FC<ParameterPromptModalProps> = ({
                     handleRun();
                   }
                 }}
-                className="w-full rounded-lg border border-[#272932] bg-[#22242c] px-3 py-2 text-zinc-200 outline-none focus:border-blue-500 font-mono"
+                className="w-full rounded-lg border border-[var(--koda-border)] bg-[var(--koda-elevated)] px-3 py-2 text-[var(--koda-text)] outline-none focus:border-[var(--koda-accent)] font-mono"
               />
             </div>
           ))}
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-end gap-2.5 border-t border-[#272932] bg-[#1e2029] px-5 py-3">
+        <div className="flex items-center justify-end gap-2.5 border-t border-[var(--koda-border)] bg-[#1e2029] px-5 py-3">
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg px-4 py-1.5 font-medium text-zinc-400 hover:bg-[#272932] hover:text-zinc-200 transition-colors"
+            className="rounded-lg px-4 py-1.5 font-medium text-[var(--koda-text-muted)] hover:bg-[var(--koda-elevated)] hover:text-[var(--koda-text)] transition-colors"
           >
             Cancel
           </button>

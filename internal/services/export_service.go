@@ -1291,46 +1291,48 @@ func (e *ExportService) ImportFileToTable(req ImportRequest) (*ImportResult, err
 	}
 
 	if isEJSON {
-		data, err := io.ReadAll(f)
-		if err != nil {
-			return nil, fmt.Errorf("failed to read Extended JSON file: %w", err)
+		dec := json.NewDecoder(f)
+		dec.UseNumber()
+		tok, tokErr := dec.Token()
+		if tokErr != nil && tokErr != io.EOF {
+			return nil, fmt.Errorf("invalid Extended JSON file: %w", tokErr)
 		}
-		trimmedData := bytes.TrimSpace(data)
-		if len(trimmedData) > 0 {
-			if trimmedData[0] == '[' {
-				var docs []bson.M
-				if err := bson.UnmarshalExtJSON(trimmedData, false, &docs); err != nil {
-					return nil, fmt.Errorf("error decoding Extended JSON array: %w", err)
-				}
-				for _, doc := range docs {
+		if tokErr == nil {
+			if delim, ok := tok.(json.Delim); ok && delim == '[' {
+				for dec.More() {
+					var raw json.RawMessage
+					if err := dec.Decode(&raw); err != nil {
+						return nil, fmt.Errorf("error decoding Extended JSON array element: %w", err)
+					}
+					var doc bson.M
+					if err := bson.UnmarshalExtJSON(raw, false, &doc); err != nil {
+						return nil, fmt.Errorf("error decoding Extended JSON record: %w", err)
+					}
 					if err := appendImportedObject(map[string]any(doc)); err != nil {
 						return nil, err
 					}
 				}
 			} else {
-				var singleDoc bson.M
-				if err := bson.UnmarshalExtJSON(trimmedData, false, &singleDoc); err == nil {
-					if err := appendImportedObject(map[string]any(singleDoc)); err != nil {
+				// Rewind and stream NDJSON / single Extended JSON document one value at a time.
+				if _, seekErr := f.Seek(0, io.SeekStart); seekErr != nil {
+					return nil, fmt.Errorf("failed to rewind Extended JSON file: %w", seekErr)
+				}
+				streamDec := json.NewDecoder(f)
+				for {
+					var raw json.RawMessage
+					err := streamDec.Decode(&raw)
+					if err == io.EOF {
+						break
+					}
+					if err != nil {
+						return nil, fmt.Errorf("error decoding Extended JSON record: %w", err)
+					}
+					var doc bson.M
+					if err := bson.UnmarshalExtJSON(raw, false, &doc); err != nil {
+						return nil, fmt.Errorf("error decoding Extended JSON record: %w", err)
+					}
+					if err := appendImportedObject(map[string]any(doc)); err != nil {
 						return nil, err
-					}
-				} else {
-					scanner := bufio.NewScanner(bytes.NewReader(trimmedData))
-					scanner.Buffer(make([]byte, 64*1024), 10*1024*1024)
-					for scanner.Scan() {
-						line := strings.TrimSpace(scanner.Text())
-						if line == "" {
-							continue
-						}
-						var lineDoc bson.M
-						if err := bson.UnmarshalExtJSON([]byte(line), false, &lineDoc); err != nil {
-							return nil, fmt.Errorf("error decoding Extended JSON record: %w", err)
-						}
-						if err := appendImportedObject(map[string]any(lineDoc)); err != nil {
-							return nil, err
-						}
-					}
-					if err := scanner.Err(); err != nil {
-						return nil, fmt.Errorf("error reading Extended JSON file: %w", err)
 					}
 				}
 			}
@@ -1356,18 +1358,15 @@ func (e *ExportService) ImportFileToTable(req ImportRequest) (*ImportResult, err
 
 		if delim, ok := tok.(json.Delim); ok && delim == '[' {
 			if isMongoImport {
-				if _, seekErr := f.Seek(0, io.SeekStart); seekErr != nil {
-					return nil, fmt.Errorf("failed to rewind JSON file: %w", seekErr)
-				}
-				rawBytes, readErr := io.ReadAll(f)
-				if readErr != nil {
-					return nil, fmt.Errorf("failed to read JSON file: %w", readErr)
-				}
-				var docs []bson.M
-				if extErr := bson.UnmarshalExtJSON(bytes.TrimSpace(rawBytes), false, &docs); extErr != nil {
-					return nil, fmt.Errorf("error decoding MongoDB JSON array: %w", extErr)
-				}
-				for _, doc := range docs {
+				for decoder.More() {
+					var raw json.RawMessage
+					if err := decoder.Decode(&raw); err != nil {
+						return nil, fmt.Errorf("error decoding MongoDB JSON array element: %w", err)
+					}
+					var doc bson.M
+					if extErr := bson.UnmarshalExtJSON(raw, false, &doc); extErr != nil {
+						return nil, fmt.Errorf("error decoding MongoDB JSON record: %w", extErr)
+					}
 					if err := appendImportedObject(map[string]any(doc)); err != nil {
 						return nil, err
 					}

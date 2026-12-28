@@ -250,13 +250,13 @@ export const ElasticsearchDocumentModal: React.FC<ElasticsearchDocumentModalProp
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-[2px] p-4 select-none">
-      <div className="w-full max-w-2xl max-h-[90vh] flex flex-col rounded-xl border border-[#323542] bg-[#1b1c22] text-zinc-200 shadow-2xl overflow-hidden text-xs">
-        <div className="flex items-center justify-between px-4 py-3 border-b border-[#2b2e3a] bg-[#16171d] shrink-0">
+      <div className="w-full max-w-2xl max-h-[90vh] flex flex-col rounded-xl border border-[var(--koda-border-strong)] bg-[#1b1c22] text-[var(--koda-text)] shadow-2xl overflow-hidden text-xs">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--koda-border-strong)] bg-[var(--koda-bg)] shrink-0">
           <div className="flex items-center gap-2">
             <span className="flex h-6 w-6 items-center justify-center rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
               {mode === 'clone' ? <Copy className="h-3.5 w-3.5" /> : mode === 'edit' ? <FileCode className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
             </span>
-            <span className="font-semibold text-zinc-100 text-sm">
+            <span className="font-semibold text-[var(--koda-text)] text-sm">
               {mode === 'insert'
                 ? `Add Document to ${indexName}`
                 : mode === 'clone'
@@ -264,7 +264,7 @@ export const ElasticsearchDocumentModal: React.FC<ElasticsearchDocumentModalProp
                 : `Edit Document JSON in ${indexName}`}
             </span>
             {docMeta?.version !== undefined && (
-              <span className="px-2 py-0.5 rounded bg-zinc-800 text-zinc-400 border border-zinc-700 font-mono text-[10px]">
+              <span className="px-2 py-0.5 rounded bg-zinc-800 text-[var(--koda-text-muted)] border border-zinc-700 font-mono text-[10px]">
                 v{docMeta.version} • seq #{docMeta.seqNo ?? '-'}
               </span>
             )}
@@ -272,7 +272,7 @@ export const ElasticsearchDocumentModal: React.FC<ElasticsearchDocumentModalProp
           <button
             type="button"
             onClick={onClose}
-            className="p-1 rounded text-zinc-400 hover:text-white hover:bg-white/[0.06] cursor-pointer"
+            className="p-1 rounded text-[var(--koda-text-muted)] hover:text-white hover:bg-white/[0.06] cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
@@ -287,7 +287,7 @@ export const ElasticsearchDocumentModal: React.FC<ElasticsearchDocumentModalProp
 
           <div className="grid grid-cols-3 gap-2.5">
             <div>
-              <label className="block text-[11px] font-medium text-zinc-300 mb-1">
+              <label className="block text-[11px] font-medium text-[var(--koda-text)] mb-1">
                 Document <code className="text-amber-300">_id</code>{' '}
                 {mode !== 'edit' && <span className="text-zinc-500 text-[10px]">(empty = auto)</span>}
               </label>
@@ -297,11 +297,11 @@ export const ElasticsearchDocumentModal: React.FC<ElasticsearchDocumentModalProp
                 placeholder="Auto-generated if empty"
                 value={docId}
                 onChange={(e) => setDocId(e.target.value)}
-                className="w-full rounded-lg bg-[#121318] border border-[#2d303d] px-2.5 py-1.5 text-zinc-100 font-mono disabled:opacity-60"
+                className="w-full rounded-lg bg-[var(--koda-surface-alt)] border border-[var(--koda-border-strong)] px-2.5 py-1.5 text-[var(--koda-text)] font-mono disabled:opacity-60"
               />
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-zinc-300 mb-1">
+              <label className="block text-[11px] font-medium text-[var(--koda-text)] mb-1">
                 Routing <span className="text-zinc-500 text-[10px]">(optional)</span>
               </label>
               <input
@@ -309,11 +309,11 @@ export const ElasticsearchDocumentModal: React.FC<ElasticsearchDocumentModalProp
                 placeholder="Shard routing key"
                 value={routing}
                 onChange={(e) => setRouting(e.target.value)}
-                className="w-full rounded-lg bg-[#121318] border border-[#2d303d] px-2.5 py-1.5 text-zinc-100 font-mono"
+                className="w-full rounded-lg bg-[var(--koda-surface-alt)] border border-[var(--koda-border-strong)] px-2.5 py-1.5 text-[var(--koda-text)] font-mono"
               />
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-zinc-300 mb-1">
+              <label className="block text-[11px] font-medium text-[var(--koda-text)] mb-1">
                 Ingest Pipeline <span className="text-zinc-500 text-[10px]">(optional)</span>
               </label>
               <input
@@ -321,7 +321,7 @@ export const ElasticsearchDocumentModal: React.FC<ElasticsearchDocumentModalProp
                 placeholder="Pipeline ID"
                 value={pipeline}
                 onChange={(e) => setPipeline(e.target.value)}
-                className="w-full rounded-lg bg-[#121318] border border-[#2d303d] px-2.5 py-1.5 text-zinc-100 font-mono"
+                className="w-full rounded-lg bg-[var(--koda-surface-alt)] border border-[var(--koda-border-strong)] px-2.5 py-1.5 text-[var(--koda-text)] font-mono"
               />
             </div>
           </div>
@@ -336,7 +336,7 @@ export const ElasticsearchDocumentModal: React.FC<ElasticsearchDocumentModalProp
                 <select
                   value={embedTargetCol}
                   onChange={(e) => setEmbedTargetCol(e.target.value)}
-                  className="rounded bg-[#121318] border border-[#2d303d] px-2 py-0.5 text-[11px] font-mono text-violet-200"
+                  className="rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border-strong)] px-2 py-0.5 text-[11px] font-mono text-violet-200"
                 >
                   {vectorCols.map((vc) => (
                     <option key={vc.name} value={vc.name}>
@@ -351,7 +351,7 @@ export const ElasticsearchDocumentModal: React.FC<ElasticsearchDocumentModalProp
                   placeholder="Enter text to embed with configured AI provider..."
                   value={embedText}
                   onChange={(e) => setEmbedText(e.target.value)}
-                  className="flex-1 rounded bg-[#121318] border border-[#2d303d] px-2.5 py-1 text-zinc-100"
+                  className="flex-1 rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border-strong)] px-2.5 py-1 text-[var(--koda-text)]"
                 />
                 <button
                   type="button"
@@ -368,7 +368,7 @@ export const ElasticsearchDocumentModal: React.FC<ElasticsearchDocumentModalProp
 
           <div>
             <div className="flex items-center justify-between mb-1">
-              <label className="text-[11px] font-medium text-zinc-300">
+              <label className="text-[11px] font-medium text-[var(--koda-text)]">
                 Document <code className="text-emerald-300">_source</code> (JSON)
               </label>
               <button
@@ -381,7 +381,7 @@ export const ElasticsearchDocumentModal: React.FC<ElasticsearchDocumentModalProp
                     setError(`Invalid JSON: ${err?.message || err}`);
                   }
                 }}
-                className="text-[11px] text-blue-400 hover:text-blue-300 cursor-pointer"
+                className="text-[11px] text-[var(--koda-accent)] hover:text-[var(--koda-accent-hover)] cursor-pointer"
               >
                 Format JSON
               </button>
@@ -390,16 +390,16 @@ export const ElasticsearchDocumentModal: React.FC<ElasticsearchDocumentModalProp
               rows={14}
               value={sourceJson}
               onChange={(e) => setSourceJson(e.target.value)}
-              className="w-full rounded-lg bg-[#101116] border border-[#2d303d] p-3 font-mono text-xs text-emerald-300 focus:border-blue-500 focus:outline-none leading-relaxed"
+              className="w-full rounded-lg bg-[#101116] border border-[var(--koda-border-strong)] p-3 font-mono text-xs text-emerald-300 focus:border-[var(--koda-accent)] focus:outline-none leading-relaxed"
             />
           </div>
 
-          <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#2b2e3a]">
+          <div className="flex items-center justify-end gap-2 pt-2 border-t border-[var(--koda-border-strong)]">
             <button
               type="button"
               onClick={onClose}
               disabled={isSaving}
-              className="px-4 py-1.5 rounded-lg bg-[#252834] hover:bg-[#2f3342] text-zinc-300 font-medium cursor-pointer"
+              className="px-4 py-1.5 rounded-lg bg-[var(--koda-elevated)] hover:bg-[#2f3342] text-[var(--koda-text)] font-medium cursor-pointer"
             >
               Cancel
             </button>

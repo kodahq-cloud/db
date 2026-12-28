@@ -50,7 +50,7 @@ export const MongoQueryBar: React.FC<MongoQueryBarProps> = ({
   };
 
   return (
-    <div className="border-b border-[#22242c] bg-[#13151b] px-3 py-1.5 space-y-1.5">
+    <div className="border-b border-[var(--koda-border)] bg-[#13151b] px-3 py-1.5 space-y-1.5">
       <div className="flex items-center gap-2">
         <span className="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 shrink-0">
           FILTER
@@ -69,7 +69,7 @@ export const MongoQueryBar: React.FC<MongoQueryBarProps> = ({
             }
           }}
           placeholder='{ "status": "active", "age": { "$gte": 18 } }'
-          className="flex-1 bg-[#0c0d11] border border-[#282b36] focus:border-emerald-500/60 rounded px-2.5 py-1 text-xs font-mono text-zinc-200 placeholder-zinc-600 outline-none"
+          className="flex-1 bg-[#0c0d11] border border-[var(--koda-border)] focus:border-emerald-500/60 rounded px-2.5 py-1 text-xs font-mono text-[var(--koda-text)] placeholder-zinc-600 outline-none"
         />
         {filter.trim() && (
           <button
@@ -78,7 +78,7 @@ export const MongoQueryBar: React.FC<MongoQueryBarProps> = ({
               onFilterChange('');
               onApplyFilter('', sortStr, projectStr);
             }}
-            className="p-1 rounded hover:bg-[#252834] text-zinc-500 hover:text-zinc-200 cursor-pointer"
+            className="p-1 rounded hover:bg-[var(--koda-elevated)] text-zinc-500 hover:text-[var(--koda-text)] cursor-pointer"
             title="Clear Filter"
           >
             <X className="w-3.5 h-3.5" />
@@ -90,7 +90,7 @@ export const MongoQueryBar: React.FC<MongoQueryBarProps> = ({
           className={`inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] border transition-colors cursor-pointer ${
             showOptions
               ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
-              : 'bg-[#1b1e27] border-[#2b2e3b] text-zinc-400 hover:text-zinc-200'
+              : 'bg-[#1b1e27] border-[#2b2e3b] text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
           }`}
           title="Toggle Project & Sort options"
         >
@@ -121,25 +121,25 @@ export const MongoQueryBar: React.FC<MongoQueryBarProps> = ({
       {showOptions && (
         <div className="grid grid-cols-2 gap-2 pt-0.5">
           <div className="flex items-center gap-1.5">
-            <span className="text-[10px] font-mono text-zinc-400 w-14 shrink-0">PROJECT</span>
+            <span className="text-[10px] font-mono text-[var(--koda-text-muted)] w-14 shrink-0">PROJECT</span>
             <input
               type="text"
               value={projectStr}
               onChange={(e) => setProjectStr(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleFind()}
               placeholder='{ "name": 1, "email": 1 }'
-              className="flex-1 bg-[#0c0d11] border border-[#282b36] focus:border-emerald-500/60 rounded px-2 py-1 text-xs font-mono text-zinc-200 placeholder-zinc-600 outline-none"
+              className="flex-1 bg-[#0c0d11] border border-[var(--koda-border)] focus:border-emerald-500/60 rounded px-2 py-1 text-xs font-mono text-[var(--koda-text)] placeholder-zinc-600 outline-none"
             />
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="text-[10px] font-mono text-zinc-400 w-10 shrink-0">SORT</span>
+            <span className="text-[10px] font-mono text-[var(--koda-text-muted)] w-10 shrink-0">SORT</span>
             <input
               type="text"
               value={sortStr}
               onChange={(e) => setSortStr(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleFind()}
               placeholder='{ "createdAt": -1 }'
-              className="flex-1 bg-[#0c0d11] border border-[#282b36] focus:border-emerald-500/60 rounded px-2 py-1 text-xs font-mono text-zinc-200 placeholder-zinc-600 outline-none"
+              className="flex-1 bg-[#0c0d11] border border-[var(--koda-border)] focus:border-emerald-500/60 rounded px-2 py-1 text-xs font-mono text-[var(--koda-text)] placeholder-zinc-600 outline-none"
             />
           </div>
         </div>

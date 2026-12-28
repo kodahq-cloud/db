@@ -496,7 +496,7 @@ const CustomSelect: React.FC<CustomSelectProps> = ({ value, onChange, options, c
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="w-full h-7 rounded bg-[#2b2d30] hover:bg-[#323438] border border-[#393b40] hover:border-[#4b4e54] px-2.5 text-xs font-mono text-[#dfe1e5] flex items-center justify-between gap-1.5 transition-colors cursor-pointer select-none"
+        className="w-full h-7 rounded bg-[var(--koda-elevated)] hover:bg-[var(--koda-elevated)] border border-[var(--koda-border-strong)] hover:border-[#4b4e54] px-2.5 text-xs font-mono text-[#dfe1e5] flex items-center justify-between gap-1.5 transition-colors cursor-pointer select-none"
       >
         <span className="truncate">{selectedOption.label}</span>
         <ChevronDown
@@ -507,7 +507,7 @@ const CustomSelect: React.FC<CustomSelectProps> = ({ value, onChange, options, c
       </button>
 
       {isOpen && (
-        <div className="absolute top-full left-0 mt-1 min-w-full rounded border border-[#393b40] bg-[#2b2d30] shadow-2xl p-1 z-50 animate-in fade-in duration-100">
+        <div className="absolute top-full left-0 mt-1 min-w-full rounded border border-[var(--koda-border-strong)] bg-[var(--koda-elevated)] shadow-2xl p-1 z-50 animate-in fade-in duration-100">
           {options.map((opt) => {
             const isSelected = opt.value === value;
             return (
@@ -578,7 +578,7 @@ const CustomTypeSelect: React.FC<CustomTypeSelectProps> = ({ value, onChange, ty
           setIsOpen(!isOpen);
           setFilterText('');
         }}
-        className="w-full h-7 rounded bg-[#2b2d30] hover:bg-[#323438] border border-[#393b40] hover:border-[#4b4e54] px-2.5 text-xs font-mono text-[#cf8e6d] flex items-center justify-between gap-1 transition-colors cursor-pointer select-none font-semibold"
+        className="w-full h-7 rounded bg-[var(--koda-elevated)] hover:bg-[var(--koda-elevated)] border border-[var(--koda-border-strong)] hover:border-[#4b4e54] px-2.5 text-xs font-mono text-[#cf8e6d] flex items-center justify-between gap-1 transition-colors cursor-pointer select-none font-semibold"
         title="Select Data Type"
       >
         <span className="truncate">{value ? (value.includes('"') ? value : value.toLowerCase()) : 'select type'}</span>
@@ -590,15 +590,15 @@ const CustomTypeSelect: React.FC<CustomTypeSelectProps> = ({ value, onChange, ty
       </button>
 
       {isOpen && (
-        <div className="absolute left-0 top-full mt-1 w-64 max-h-72 overflow-y-auto rounded border border-[#393b40] bg-[#2b2d30] shadow-2xl p-1 z-50 animate-in fade-in duration-100">
-          <div className="p-1 pb-1.5 border-b border-[#393b40] sticky top-0 bg-[#2b2d30] z-10">
+        <div className="absolute left-0 top-full mt-1 w-64 max-h-72 overflow-y-auto rounded border border-[var(--koda-border-strong)] bg-[var(--koda-elevated)] shadow-2xl p-1 z-50 animate-in fade-in duration-100">
+          <div className="p-1 pb-1.5 border-b border-[var(--koda-border-strong)] sticky top-0 bg-[var(--koda-elevated)] z-10">
             <input
               type="text"
               autoFocus
               value={filterText}
               onChange={(e) => setFilterText(e.target.value)}
               placeholder="Search type..."
-              className="w-full h-6 px-2 text-[11px] font-mono rounded bg-[#1e1f22] border border-[#393b40] text-[#dfe1e5] placeholder-[#6f737a] focus:border-[#3574f0] focus:outline-none"
+              className="w-full h-6 px-2 text-[11px] font-mono rounded bg-[var(--koda-surface)] border border-[var(--koda-border-strong)] text-[#dfe1e5] placeholder-[#6f737a] focus:border-[#3574f0] focus:outline-none"
               onClick={(e) => e.stopPropagation()}
             />
           </div>
@@ -611,7 +611,7 @@ const CustomTypeSelect: React.FC<CustomTypeSelectProps> = ({ value, onChange, ty
             ) : (
               filteredGroups.map((grp) => (
                 <div key={grp.group} className="mb-1.5 last:mb-0">
-                  <div className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#999ca3] bg-[#1e1f22] rounded mb-0.5 select-none">
+                  <div className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#999ca3] bg-[var(--koda-surface)] rounded mb-0.5 select-none">
                     {grp.group}
                   </div>
                   <div className="space-y-0.5">
@@ -4174,12 +4174,12 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
       : projections[0];
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#1e1f22] text-[#bcbec4] flex flex-col font-sans select-none overflow-hidden animate-in fade-in duration-100">
+    <div className="fixed inset-0 z-50 bg-[var(--koda-surface)] text-[#bcbec4] flex flex-col font-sans select-none overflow-hidden animate-in fade-in duration-100">
       {/* 1. Window Title Bar */}
-      <div className="flex h-10 items-center justify-between border-b border-[#393b40] px-3.5 bg-[#1e1f22] shrink-0">
+      <div className="flex h-10 items-center justify-between border-b border-[var(--koda-border-strong)] px-3.5 bg-[var(--koda-surface)] shrink-0">
         <div className="flex items-center gap-2">
-          <div className="flex items-center justify-center w-5 h-5 rounded bg-[#2e436e] text-blue-400">
-            <Table className="w-3.5 h-3.5 text-blue-300" />
+          <div className="flex items-center justify-center w-5 h-5 rounded bg-[#2e436e] text-[var(--koda-accent)]">
+            <Table className="w-3.5 h-3.5 text-[var(--koda-accent-hover)]" />
           </div>
           <span className="text-xs font-semibold text-[#dfe1e5]">
             {isEditMode ? 'Modify' : 'New Table'}
@@ -4203,7 +4203,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
 
       {isLoadingStructure ? (
         <div className="flex-1 flex flex-col items-center justify-center gap-3 text-[#999ca3]">
-          <RefreshCw className="h-6 w-6 animate-spin text-blue-400" />
+          <RefreshCw className="h-6 w-6 animate-spin text-[var(--koda-accent)]" />
           <span className="text-xs">Loading structure for table &ldquo;{initialTableName}&rdquo;...</span>
         </div>
       ) : (
@@ -4211,9 +4211,9 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
           {/* 2. Main Middle Area: Split Left Tree & Right Form Editor */}
           <div className="flex-1 flex min-h-0 overflow-hidden">
             {/* Left Tree Panel */}
-            <div className="w-[360px] shrink-0 border-r border-[#393b40] flex flex-col h-full bg-[#1e1f22]">
+            <div className="w-[360px] shrink-0 border-r border-[var(--koda-border-strong)] flex flex-col h-full bg-[var(--koda-surface)]">
               {/* Tree Action Toolbar */}
-              <div className="flex items-center justify-between px-2.5 py-1.5 border-b border-[#393b40] bg-[#1e1f22] shrink-0">
+              <div className="flex items-center justify-between px-2.5 py-1.5 border-b border-[var(--koda-border-strong)] bg-[var(--koda-surface)] shrink-0">
                 <div className="flex items-center gap-0.5">
                   {/* Add Button */}
                   <button
@@ -4328,11 +4328,11 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                   className={`flex items-center gap-1.5 px-3 py-1 cursor-pointer transition-colors ${
                     selectedNode.type === 'table'
                       ? 'bg-[#2e436e] text-white font-medium'
-                      : 'text-[#dfe1e5] hover:bg-[#2b2d30]'
+                      : 'text-[#dfe1e5] hover:bg-[var(--koda-elevated)]'
                   }`}
                 >
                   <ChevronDown className="w-3.5 h-3.5 text-[#999ca3] shrink-0" />
-                  <Table className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+                  <Table className="w-3.5 h-3.5 text-[var(--koda-accent)] shrink-0" />
                   <span className="font-semibold text-[11px] truncate">
                     {tableName.trim() || initialTableName || 'table'}
                   </span>
@@ -4352,7 +4352,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                       className={`flex items-center justify-between px-3 py-1 cursor-pointer transition-colors ${
                         selectedNode.type === 'columns_folder'
                           ? 'bg-[#2e436e] text-white font-medium'
-                          : 'text-[#dfe1e5] hover:bg-[#2b2d30]'
+                          : 'text-[#dfe1e5] hover:bg-[var(--koda-elevated)]'
                       }`}
                     >
                       <div className="flex items-center gap-1.5">
@@ -4422,9 +4422,9 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                               className={`flex items-center gap-1.5 px-2 py-1 rounded-sm cursor-pointer transition-colors group ${
                                 isSelected
                                   ? 'bg-[#2e436e] text-white font-medium'
-                                  : 'text-[#dfe1e5] hover:bg-[#2b2d30]'
+                                  : 'text-[#dfe1e5] hover:bg-[var(--koda-elevated)]'
                               } ${isBeingDragged ? 'opacity-35 bg-blue-950/40' : ''} ${
-                                isDragOver ? 'bg-blue-600/20 border-t-2 border-t-blue-500' : ''
+                                isDragOver ? 'bg-[var(--koda-accent)]/20 border-t-2 border-t-blue-500' : ''
                               }`}
                             >
                               {driver !== 'postgres' ? (
@@ -4470,7 +4470,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                       className={`flex items-center justify-between px-3 py-1 cursor-pointer transition-colors ${
                         selectedNode.type === 'keys_folder'
                           ? 'bg-[#2e436e] text-white font-medium'
-                          : 'text-[#dfe1e5] hover:bg-[#2b2d30]'
+                          : 'text-[#dfe1e5] hover:bg-[var(--koda-elevated)]'
                       }`}
                     >
                       <div className="flex items-center gap-1.5">
@@ -4498,7 +4498,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                           className={`flex items-center gap-1.5 px-2 py-1 rounded-sm cursor-pointer transition-colors ${
                             selectedNode.type === 'key'
                               ? 'bg-[#2e436e] text-white font-medium'
-                              : 'text-[#dfe1e5] hover:bg-[#2b2d30]'
+                              : 'text-[#dfe1e5] hover:bg-[var(--koda-elevated)]'
                           }`}
                         >
                           <Key className="w-3 h-3 text-amber-400 shrink-0" />
@@ -4520,7 +4520,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                       className={`flex items-center justify-between px-3 py-1 cursor-pointer transition-colors ${
                         selectedNode.type === 'foreign_keys_folder'
                           ? 'bg-[#2e436e] text-white font-medium'
-                          : 'text-[#dfe1e5] hover:bg-[#2b2d30]'
+                          : 'text-[#dfe1e5] hover:bg-[var(--koda-elevated)]'
                       }`}
                     >
                       <div className="flex items-center gap-1.5">
@@ -4555,7 +4555,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                               className={`flex items-center gap-1.5 px-2 py-1 rounded-sm cursor-pointer transition-colors ${
                                 isSelected
                                   ? 'bg-[#2e436e] text-white font-medium'
-                                  : 'text-[#dfe1e5] hover:bg-[#2b2d30]'
+                                  : 'text-[#dfe1e5] hover:bg-[var(--koda-elevated)]'
                               }`}
                             >
                               <Link2 className="w-3 h-3 text-sky-400 shrink-0" />
@@ -4579,7 +4579,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                       className={`flex items-center justify-between px-3 py-1 cursor-pointer transition-colors ${
                         selectedNode.type === 'indexes_folder'
                           ? 'bg-[#2e436e] text-white font-medium'
-                          : 'text-[#dfe1e5] hover:bg-[#2b2d30]'
+                          : 'text-[#dfe1e5] hover:bg-[var(--koda-elevated)]'
                       }`}
                     >
                       <div className="flex items-center gap-1.5">
@@ -4613,7 +4613,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                               className={`flex items-center gap-1.5 px-2 py-1 rounded-sm cursor-pointer transition-colors ${
                                 isSelected
                                   ? 'bg-[#2e436e] text-white font-medium'
-                                  : 'text-[#dfe1e5] hover:bg-[#2b2d30]'
+                                  : 'text-[#dfe1e5] hover:bg-[var(--koda-elevated)]'
                               }`}
                             >
                               <Zap className="w-3 h-3 text-emerald-400 shrink-0" />
@@ -4651,7 +4651,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                         className={`flex items-center justify-between px-3 py-1 cursor-pointer transition-colors ${
                           selectedNode.type === 'projections_folder'
                             ? 'bg-[#2e436e] text-white font-medium'
-                            : 'text-[#dfe1e5] hover:bg-[#2b2d30]'
+                            : 'text-[#dfe1e5] hover:bg-[var(--koda-elevated)]'
                         }`}
                       >
                         <div className="flex items-center gap-1.5">
@@ -4683,7 +4683,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                                 className={`flex items-center gap-1.5 px-2 py-1 rounded-sm cursor-pointer transition-colors ${
                                   isSelected
                                     ? 'bg-[#2e436e] text-white font-medium'
-                                    : 'text-[#dfe1e5] hover:bg-[#2b2d30]'
+                                    : 'text-[#dfe1e5] hover:bg-[var(--koda-elevated)]'
                                 }`}
                               >
                                 <Layers className="w-3 h-3 text-amber-400 shrink-0" />
@@ -4707,7 +4707,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                         className={`flex items-center justify-between px-3 py-1 cursor-pointer transition-colors ${
                           selectedNode.type === 'partitions_folder'
                             ? 'bg-[#2e436e] text-white font-medium'
-                            : 'text-[#dfe1e5] hover:bg-[#2b2d30]'
+                            : 'text-[#dfe1e5] hover:bg-[var(--koda-elevated)]'
                         }`}
                       >
                         <div className="flex items-center gap-1.5">
@@ -4739,7 +4739,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                                 className={`flex items-center gap-1.5 px-2 py-1 rounded-sm cursor-pointer transition-colors ${
                                   isSelected
                                     ? 'bg-[#2e436e] text-white font-medium'
-                                    : 'text-[#dfe1e5] hover:bg-[#2b2d30]'
+                                    : 'text-[#dfe1e5] hover:bg-[var(--koda-elevated)]'
                                 }`}
                               >
                                 <Layers className="w-3 h-3 text-sky-400 shrink-0" />
@@ -4767,7 +4767,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                       className={`flex items-center justify-between px-3 py-1 cursor-pointer transition-colors ${
                         selectedNode.type === 'checks_folder'
                           ? 'bg-[#2e436e] text-white font-medium'
-                          : 'text-[#dfe1e5] hover:bg-[#2b2d30]'
+                          : 'text-[#dfe1e5] hover:bg-[var(--koda-elevated)]'
                       }`}
                     >
                       <div className="flex items-center gap-1.5">
@@ -4799,7 +4799,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                               className={`flex items-center gap-1.5 px-2 py-1 rounded-sm cursor-pointer transition-colors ${
                                 isSelected
                                   ? 'bg-[#2e436e] text-white font-medium'
-                                  : 'text-[#dfe1e5] hover:bg-[#2b2d30]'
+                                  : 'text-[#dfe1e5] hover:bg-[var(--koda-elevated)]'
                               }`}
                             >
                               <Check className="w-3 h-3 text-cyan-400 shrink-0" />
@@ -4823,7 +4823,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                       className={`flex items-center justify-between px-3 py-1 cursor-pointer transition-colors ${
                         selectedNode.type === 'triggers_folder'
                           ? 'bg-[#2e436e] text-white font-medium'
-                          : 'text-[#dfe1e5] hover:bg-[#2b2d30]'
+                          : 'text-[#dfe1e5] hover:bg-[var(--koda-elevated)]'
                       }`}
                     >
                       <div className="flex items-center gap-1.5">
@@ -4855,7 +4855,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                               className={`flex items-center gap-1.5 px-2 py-1 rounded-sm cursor-pointer transition-colors ${
                                 isSelected
                                   ? 'bg-[#2e436e] text-white font-medium'
-                                  : 'text-[#dfe1e5] hover:bg-[#2b2d30]'
+                                  : 'text-[#dfe1e5] hover:bg-[var(--koda-elevated)]'
                               }`}
                             >
                               <Zap className="w-3 h-3 text-purple-400 shrink-0" />
@@ -4872,13 +4872,13 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                     )}
                   </div>
 
-                  <div className="flex items-center gap-1.5 px-3 py-1 cursor-pointer hover:bg-[#2b2d30] text-[#999ca3]">
+                  <div className="flex items-center gap-1.5 px-3 py-1 cursor-pointer hover:bg-[var(--koda-elevated)] text-[#999ca3]">
                     <ChevronRight className="w-3.5 h-3.5 shrink-0" />
                     <Folder className="w-3.5 h-3.5 text-[#e5a065] shrink-0" />
                     <span className="text-[11px]">virtual columns</span>
                   </div>
 
-                  <div className="flex items-center gap-1.5 px-3 py-1 cursor-pointer hover:bg-[#2b2d30] text-[#999ca3]">
+                  <div className="flex items-center gap-1.5 px-3 py-1 cursor-pointer hover:bg-[var(--koda-elevated)] text-[#999ca3]">
                     <ChevronRight className="w-3.5 h-3.5 shrink-0" />
                     <Folder className="w-3.5 h-3.5 text-[#e5a065] shrink-0" />
                     <span className="text-[11px]">virtual foreign keys</span>
@@ -4888,12 +4888,12 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
             </div>
 
             {/* Right Detail Properties Editor Panel */}
-            <div className="flex-1 flex flex-col h-full bg-[#1e1f22] overflow-y-auto">
+            <div className="flex-1 flex flex-col h-full bg-[var(--koda-surface)] overflow-y-auto">
               {/* Case 1: Column Properties */}
               {selectedNode.type === 'column' && activeCol && (
                 <div className="p-6 max-w-3xl space-y-4">
                   {/* Top Item Header */}
-                  <div className="flex items-center justify-between pb-3 border-b border-[#393b40]/60">
+                  <div className="flex items-center justify-between pb-3 border-b border-[var(--koda-border-strong)]/60">
                     <div className="flex items-center gap-2">
                       <div className="w-4 h-4 rounded border border-[#6f737a] flex items-center justify-center">
                         <Check className="w-3 h-3 text-[#3574f0]" />
@@ -4919,7 +4919,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                         type="text"
                         value={activeCol.name}
                         onChange={(e) => handleUpdateColumn(activeCol.id, { name: e.target.value })}
-                        className="w-full h-7 px-2.5 rounded bg-[#2b2d30] border border-[#393b40] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
+                        className="w-full h-7 px-2.5 rounded bg-[var(--koda-elevated)] border border-[var(--koda-border-strong)] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
                       />
                     </div>
 
@@ -4931,7 +4931,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                         value={activeCol.comment}
                         onChange={(e) => handleUpdateColumn(activeCol.id, { comment: e.target.value })}
                         placeholder=""
-                        className="w-full h-7 px-2.5 rounded bg-[#2b2d30] border border-[#393b40] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5]"
+                        className="w-full h-7 px-2.5 rounded bg-[var(--koda-elevated)] border border-[var(--koda-border-strong)] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5]"
                       />
                     </div>
 
@@ -4964,7 +4964,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                           placeholder="Length"
                           value={activeCol.lengthOrValues}
                           onChange={(e) => handleUpdateColumn(activeCol.id, { lengthOrValues: e.target.value })}
-                          className="w-28 h-7 px-2 rounded bg-[#2b2d30] border border-[#393b40] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono text-[11px]"
+                          className="w-28 h-7 px-2 rounded bg-[var(--koda-elevated)] border border-[var(--koda-border-strong)] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono text-[11px]"
                         />
                       </div>
                     </div>
@@ -4979,7 +4979,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                             checked={activeCol.isNotNull}
                             disabled={activeCol.isPrimaryKey}
                             onChange={(e) => handleUpdateColumn(activeCol.id, { isNotNull: e.target.checked })}
-                            className="w-4 h-4 rounded border-[#393b40] bg-[#2b2d30] text-[#3574f0] focus:ring-0 cursor-pointer accent-[#3574f0]"
+                            className="w-4 h-4 rounded border-[var(--koda-border-strong)] bg-[var(--koda-elevated)] text-[#3574f0] focus:ring-0 cursor-pointer accent-[#3574f0]"
                           />
                           <span className="text-[#dfe1e5]">Not Null</span>
                         </label>
@@ -4990,7 +4990,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                               type="checkbox"
                               checked={activeCol.isAutoIncrement}
                               onChange={(e) => handleUpdateColumn(activeCol.id, { isAutoIncrement: e.target.checked })}
-                              className="w-4 h-4 rounded border-[#393b40] bg-[#2b2d30] text-[#3574f0] focus:ring-0 cursor-pointer accent-[#3574f0]"
+                              className="w-4 h-4 rounded border-[var(--koda-border-strong)] bg-[var(--koda-elevated)] text-[#3574f0] focus:ring-0 cursor-pointer accent-[#3574f0]"
                             />
                             <span className="text-[#dfe1e5]">{driver === 'mssql' || driver === 'oracle' ? 'Identity' : 'Auto Increment'}</span>
                           </label>
@@ -5006,7 +5006,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                                 isAutoIncrement: e.target.checked ? activeCol.isAutoIncrement : false,
                               })
                             }
-                            className="w-4 h-4 rounded border-[#393b40] bg-[#2b2d30] text-[#3574f0] focus:ring-0 cursor-pointer accent-[#3574f0]"
+                            className="w-4 h-4 rounded border-[var(--koda-border-strong)] bg-[var(--koda-elevated)] text-[#3574f0] focus:ring-0 cursor-pointer accent-[#3574f0]"
                           />
                           <span className="text-[#dfe1e5] flex items-center gap-1">
                             <Key className="w-3 h-3 text-amber-400" />
@@ -5026,7 +5026,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                             columnKind: e.target.value as 'NORMAL' | 'VIRTUAL' | 'STORED',
                           })
                         }
-                        className="w-full h-7 px-2 rounded bg-[#2b2d30] border border-[#393b40] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono text-xs"
+                        className="w-full h-7 px-2 rounded bg-[var(--koda-elevated)] border border-[var(--koda-border-strong)] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono text-xs"
                       >
                         <option value="NORMAL">NORMAL</option>
                         {driver !== 'postgres' && <option value="VIRTUAL">VIRTUAL</option>}
@@ -5050,7 +5050,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                         }
                         value={activeCol.defaultValue}
                         onChange={(e) => handleUpdateColumn(activeCol.id, { defaultValue: e.target.value })}
-                        className="w-full h-7 px-2.5 rounded bg-[#2b2d30] border border-[#393b40] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
+                        className="w-full h-7 px-2.5 rounded bg-[var(--koda-elevated)] border border-[var(--koda-border-strong)] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
                       />
                     </div>
 
@@ -5069,7 +5069,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                                   isZerofill: e.target.checked ? activeCol.isZerofill : false,
                                 })
                               }
-                              className="w-4 h-4 rounded border-[#393b40] bg-[#2b2d30] text-[#3574f0] focus:ring-0 cursor-pointer accent-[#3574f0]"
+                              className="w-4 h-4 rounded border-[var(--koda-border-strong)] bg-[var(--koda-elevated)] text-[#3574f0] focus:ring-0 cursor-pointer accent-[#3574f0]"
                             />
                             <span className="text-[#dfe1e5]">Unsigned</span>
                           </label>
@@ -5083,7 +5083,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                                   isUnsigned: e.target.checked ? true : activeCol.isUnsigned,
                                 })
                               }
-                              className="w-4 h-4 rounded border-[#393b40] bg-[#2b2d30] text-[#3574f0] focus:ring-0 cursor-pointer accent-[#3574f0]"
+                              className="w-4 h-4 rounded border-[var(--koda-border-strong)] bg-[var(--koda-elevated)] text-[#3574f0] focus:ring-0 cursor-pointer accent-[#3574f0]"
                             />
                             <span className="text-[#dfe1e5]">Zerofill</span>
                           </label>
@@ -5098,7 +5098,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                         <label className="flex items-center gap-2 cursor-pointer select-none">
                           <input
                             type="checkbox"
-                            className="w-4 h-4 rounded border-[#393b40] bg-[#2b2d30] text-[#3574f0] focus:ring-0 cursor-pointer accent-[#3574f0]"
+                            className="w-4 h-4 rounded border-[var(--koda-border-strong)] bg-[var(--koda-elevated)] text-[#3574f0] focus:ring-0 cursor-pointer accent-[#3574f0]"
                           />
                           <span className="text-[#dfe1e5]">Hidden</span>
                         </label>
@@ -5114,7 +5114,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                           placeholder="e.g. CURRENT_TIMESTAMP"
                           value={activeCol.onUpdate || ''}
                           onChange={(e) => handleUpdateColumn(activeCol.id, { onUpdate: e.target.value })}
-                          className="w-full h-7 px-2.5 rounded bg-[#2b2d30] border border-[#393b40] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
+                          className="w-full h-7 px-2.5 rounded bg-[var(--koda-elevated)] border border-[var(--koda-border-strong)] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
                         />
                       </div>
                     )}
@@ -5126,7 +5126,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                         <select
                           value={collation}
                         onChange={(e) => setCollation(e.target.value)}
-                        className="w-full h-7 px-2 rounded bg-[#2b2d30] border border-[#393b40] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono text-xs"
+                        className="w-full h-7 px-2 rounded bg-[var(--koda-elevated)] border border-[var(--koda-border-strong)] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono text-xs"
                       >
                         <option value="utf8mb4_unicode_ci">utf8mb4_unicode_ci</option>
                         <option value="utf8mb4_general_ci">utf8mb4_general_ci</option>
@@ -5171,7 +5171,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                             placeholder="e.g. ZSTD(1) or Delta, ZSTD(1)"
                             value={activeCol.codec || ''}
                             onChange={(e) => handleUpdateColumn(activeCol.id, { codec: e.target.value })}
-                            className="w-full h-7 px-2.5 rounded bg-[#2b2d30] border border-[#393b40] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
+                            className="w-full h-7 px-2.5 rounded bg-[var(--koda-elevated)] border border-[var(--koda-border-strong)] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
                           />
                         </div>
 
@@ -5182,7 +5182,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                             placeholder="e.g. ts + INTERVAL 30 DAY"
                             value={activeCol.columnTtl || ''}
                             onChange={(e) => handleUpdateColumn(activeCol.id, { columnTtl: e.target.value })}
-                            className="w-full h-7 px-2.5 rounded bg-[#2b2d30] border border-[#393b40] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
+                            className="w-full h-7 px-2.5 rounded bg-[var(--koda-elevated)] border border-[var(--koda-border-strong)] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
                           />
                         </div>
                       </>
@@ -5194,8 +5194,8 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
               {/* Case 2: Table Properties */}
               {selectedNode.type === 'table' && (
                 <div className="p-6 max-w-3xl space-y-4">
-                  <div className="flex items-center gap-2 pb-3 border-b border-[#393b40]/60">
-                    <Table className="w-4 h-4 text-blue-400" />
+                  <div className="flex items-center gap-2 pb-3 border-b border-[var(--koda-border-strong)]/60">
+                    <Table className="w-4 h-4 text-[var(--koda-accent)]" />
                     <span className="font-mono text-sm text-[#dfe1e5] font-semibold">
                       {tableName || initialTableName || 'table'}
                     </span>
@@ -5210,13 +5210,13 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                         value={tableName}
                         onChange={(e) => setTableName(e.target.value)}
                         placeholder="e.g. users, products, orders"
-                        className="w-full h-7 px-2.5 rounded bg-[#2b2d30] border border-[#393b40] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
+                        className="w-full h-7 px-2.5 rounded bg-[var(--koda-elevated)] border border-[var(--koda-border-strong)] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
                       />
                     </div>
 
                     <div className="grid grid-cols-[140px_1fr] items-center gap-4">
                       <label className="text-[#999ca3] font-medium">Database / Schema</label>
-                      <div className="text-[#dfe1e5] font-mono text-xs px-2.5 py-1 bg-[#2b2d30]/60 rounded border border-[#393b40]">
+                      <div className="text-[#dfe1e5] font-mono text-xs px-2.5 py-1 bg-[var(--koda-elevated)]/60 rounded border border-[var(--koda-border-strong)]">
                         {database || 'main'} {targetSchema ? `(${targetSchema})` : ''}
                       </div>
                     </div>
@@ -5228,7 +5228,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                         value={tableComment}
                         onChange={(e) => setTableComment(e.target.value)}
                         placeholder="Optional table comment..."
-                        className="w-full h-7 px-2.5 rounded bg-[#2b2d30] border border-[#393b40] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5]"
+                        className="w-full h-7 px-2.5 rounded bg-[var(--koda-elevated)] border border-[var(--koda-border-strong)] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5]"
                       />
                     </div>
 
@@ -5307,7 +5307,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                     )}
 
                     {driver === 'clickhouse' && (
-                      <div className="pt-3 mt-3 border-t border-[#393b40]/60 space-y-3">
+                      <div className="pt-3 mt-3 border-t border-[var(--koda-border-strong)]/60 space-y-3">
                         <div className="text-[11px] font-semibold text-[#dfe1e5] uppercase tracking-wider">
                           ClickHouse Engine &amp; Clauses
                         </div>
@@ -5321,7 +5321,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                               value={chOnCluster}
                               onChange={(e) => setChOnCluster(e.target.value)}
                               placeholder="Optional cluster name (e.g. prod_cluster)"
-                              className="w-full h-7 px-2.5 rounded bg-[#2b2d30] border border-[#393b40] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
+                              className="w-full h-7 px-2.5 rounded bg-[var(--koda-elevated)] border border-[var(--koda-border-strong)] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
                             />
                             <datalist id="ch-clusters-list">
                               {chAvailableClusters.map((c) => (
@@ -5373,7 +5373,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                                   ? "'/clickhouse/tables/{shard}/tbl', '{replica}'"
                                   : 'Optional columns'
                               }
-                              className="w-full h-7 px-2.5 rounded bg-[#2b2d30] border border-[#393b40] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
+                              className="w-full h-7 px-2.5 rounded bg-[var(--koda-elevated)] border border-[var(--koda-border-strong)] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
                             />
                           </div>
                         )}
@@ -5387,7 +5387,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                                 value={chOrderBy}
                                 onChange={(e) => setChOrderBy(e.target.value)}
                                 placeholder="Auto from PK/Sorting columns, or e.g. (org_id, toStartOfHour(ts))"
-                                className="w-full h-7 px-2.5 rounded bg-[#2b2d30] border border-[#393b40] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
+                                className="w-full h-7 px-2.5 rounded bg-[var(--koda-elevated)] border border-[var(--koda-border-strong)] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
                               />
                             </div>
 
@@ -5398,7 +5398,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                                 value={chPartitionBy}
                                 onChange={(e) => setChPartitionBy(e.target.value)}
                                 placeholder="e.g. toYYYYMM(ts)"
-                                className="w-full h-7 px-2.5 rounded bg-[#2b2d30] border border-[#393b40] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
+                                className="w-full h-7 px-2.5 rounded bg-[var(--koda-elevated)] border border-[var(--koda-border-strong)] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
                               />
                             </div>
 
@@ -5409,7 +5409,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                                 value={chPrimaryKey}
                                 onChange={(e) => setChPrimaryKey(e.target.value)}
                                 placeholder="Optional subset/prefix of ORDER BY"
-                                className="w-full h-7 px-2.5 rounded bg-[#2b2d30] border border-[#393b40] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
+                                className="w-full h-7 px-2.5 rounded bg-[var(--koda-elevated)] border border-[var(--koda-border-strong)] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
                               />
                             </div>
 
@@ -5420,7 +5420,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                                 value={chSampleBy}
                                 onChange={(e) => setChSampleBy(e.target.value)}
                                 placeholder="Optional sampling expression"
-                                className="w-full h-7 px-2.5 rounded bg-[#2b2d30] border border-[#393b40] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
+                                className="w-full h-7 px-2.5 rounded bg-[var(--koda-elevated)] border border-[var(--koda-border-strong)] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
                               />
                             </div>
 
@@ -5431,7 +5431,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                                 value={chTableTtl}
                                 onChange={(e) => setChTableTtl(e.target.value)}
                                 placeholder="e.g. ts + INTERVAL 90 DAY DELETE"
-                                className="w-full h-7 px-2.5 rounded bg-[#2b2d30] border border-[#393b40] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
+                                className="w-full h-7 px-2.5 rounded bg-[var(--koda-elevated)] border border-[var(--koda-border-strong)] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
                               />
                             </div>
                           </>
@@ -5444,7 +5444,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                             value={chSettings}
                             onChange={(e) => setChSettings(e.target.value)}
                             placeholder="e.g. index_granularity = 8192"
-                            className="w-full h-7 px-2.5 rounded bg-[#2b2d30] border border-[#393b40] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
+                            className="w-full h-7 px-2.5 rounded bg-[var(--koda-elevated)] border border-[var(--koda-border-strong)] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
                           />
                         </div>
                       </div>
@@ -5458,7 +5458,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                             type="checkbox"
                             checked={isUnlogged}
                             onChange={(e) => setIsUnlogged(e.target.checked)}
-                            className="w-4 h-4 rounded border-[#393b40] bg-[#2b2d30] text-[#3574f0] focus:ring-0 cursor-pointer accent-[#3574f0]"
+                            className="w-4 h-4 rounded border-[var(--koda-border-strong)] bg-[var(--koda-elevated)] text-[#3574f0] focus:ring-0 cursor-pointer accent-[#3574f0]"
                           />
                           <div>
                             <span className="text-[#dfe1e5] font-medium">Unlogged Table</span>
@@ -5479,7 +5479,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                               type="checkbox"
                               checked={sqliteStrict}
                               onChange={(e) => setSqliteStrict(e.target.checked)}
-                              className="w-4 h-4 rounded border-[#393b40] bg-[#2b2d30] text-[#3574f0] focus:ring-0 cursor-pointer accent-[#3574f0]"
+                              className="w-4 h-4 rounded border-[var(--koda-border-strong)] bg-[var(--koda-elevated)] text-[#3574f0] focus:ring-0 cursor-pointer accent-[#3574f0]"
                             />
                             <div>
                               <span className="text-[#dfe1e5] font-medium font-mono">STRICT</span>
@@ -5497,7 +5497,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                               type="checkbox"
                               checked={sqliteWithoutRowid}
                               onChange={(e) => setSqliteWithoutRowid(e.target.checked)}
-                              className="w-4 h-4 rounded border-[#393b40] bg-[#2b2d30] text-[#3574f0] focus:ring-0 cursor-pointer accent-[#3574f0]"
+                              className="w-4 h-4 rounded border-[var(--koda-border-strong)] bg-[var(--koda-elevated)] text-[#3574f0] focus:ring-0 cursor-pointer accent-[#3574f0]"
                             />
                             <div>
                               <span className="text-[#dfe1e5] font-medium font-mono">WITHOUT ROWID</span>
@@ -5516,7 +5516,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
               {/* Case 3: Index Properties */}
               {selectedNode.type === 'index' && activeIdx && (
                 <div className="p-6 max-w-3xl space-y-4">
-                  <div className="flex items-center gap-2 pb-3 border-b border-[#393b40]/60">
+                  <div className="flex items-center gap-2 pb-3 border-b border-[var(--koda-border-strong)]/60">
                     <Zap className="w-4 h-4 text-emerald-400" />
                     <span className="font-mono text-sm text-[#dfe1e5] font-semibold">
                       {activeIdx.name}
@@ -5530,7 +5530,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                         type="text"
                         value={activeIdx.name}
                         onChange={(e) => handleUpdateIndex(activeIdx.id, { name: e.target.value })}
-                        className="w-full h-7 px-2.5 rounded bg-[#2b2d30] border border-[#393b40] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
+                        className="w-full h-7 px-2.5 rounded bg-[var(--koda-elevated)] border border-[var(--koda-border-strong)] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
                       />
                     </div>
 
@@ -5545,7 +5545,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                               value={activeIdx.chExpression || ''}
                               onChange={(e) => handleUpdateIndex(activeIdx.id, { chExpression: e.target.value })}
                               placeholder="e.g. user_id or lower(email)"
-                              className="w-full h-7 px-2.5 rounded bg-[#2b2d30] border border-[#393b40] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
+                              className="w-full h-7 px-2.5 rounded bg-[var(--koda-elevated)] border border-[var(--koda-border-strong)] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
                             />
                             <datalist id="ch-skip-cols">
                               {columns
@@ -5596,7 +5596,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                               value={activeIdx.chSkippingType || 'minmax'}
                               onChange={(e) => handleUpdateIndex(activeIdx.id, { chSkippingType: e.target.value })}
                               placeholder="e.g. minmax, set(0), bloom_filter(0.025)"
-                              className="w-full h-7 px-2.5 rounded bg-[#2b2d30] border border-[#393b40] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
+                              className="w-full h-7 px-2.5 rounded bg-[var(--koda-elevated)] border border-[var(--koda-border-strong)] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
                             />
                           </div>
                         </div>
@@ -5608,7 +5608,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                             min={1}
                             value={activeIdx.chGranularity || '1'}
                             onChange={(e) => handleUpdateIndex(activeIdx.id, { chGranularity: e.target.value })}
-                            className="w-32 h-7 px-2.5 rounded bg-[#2b2d30] border border-[#393b40] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
+                            className="w-32 h-7 px-2.5 rounded bg-[var(--koda-elevated)] border border-[var(--koda-border-strong)] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
                           />
                         </div>
                       </>
@@ -5686,7 +5686,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                             <select
                               value={activeIdx.opclass || opclassOptions[0]}
                               onChange={(e) => handleUpdateIndex(activeIdx.id, { opclass: e.target.value })}
-                              className="h-8 px-2.5 rounded bg-[#2b2d30] border border-[#393b40] text-xs font-mono text-[#dfe1e5]"
+                              className="h-8 px-2.5 rounded bg-[var(--koda-elevated)] border border-[var(--koda-border-strong)] text-xs font-mono text-[#dfe1e5]"
                             >
                               {opclassOptions.map((oc) => (
                                 <option key={oc} value={oc}>{oc}</option>
@@ -5706,7 +5706,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                                   opclass: getOpclassFor(nextKind, q === 'binary' ? 'hamming' : 'cosine') || undefined,
                                 });
                               }}
-                              className="h-8 px-2.5 rounded bg-[#2b2d30] border border-[#393b40] text-xs text-[#dfe1e5]"
+                              className="h-8 px-2.5 rounded bg-[var(--koda-elevated)] border border-[var(--koda-border-strong)] text-xs text-[#dfe1e5]"
                             >
                               <option value="none">None (native column type)</option>
                               <option value="halfvec">Scalar Halfvec (col::halfvec(dims))</option>
@@ -5725,7 +5725,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                                   value={activeIdx.withM ?? '16'}
                                   onChange={(e) => handleUpdateIndex(activeIdx.id, { withM: e.target.value })}
                                   placeholder="m (16)"
-                                  className="w-24 h-8 px-2 rounded bg-[#2b2d30] border border-[#393b40] text-xs font-mono text-[#dfe1e5]"
+                                  className="w-24 h-8 px-2 rounded bg-[var(--koda-elevated)] border border-[var(--koda-border-strong)] text-xs font-mono text-[#dfe1e5]"
                                 />
                                 <span className="text-[11px] text-[#80858f]">m</span>
                                 <input
@@ -5735,7 +5735,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                                   value={activeIdx.withEfConstruction ?? '64'}
                                   onChange={(e) => handleUpdateIndex(activeIdx.id, { withEfConstruction: e.target.value })}
                                   placeholder="ef_construction (64)"
-                                  className="w-28 h-8 px-2 rounded bg-[#2b2d30] border border-[#393b40] text-xs font-mono text-[#dfe1e5]"
+                                  className="w-28 h-8 px-2 rounded bg-[var(--koda-elevated)] border border-[var(--koda-border-strong)] text-xs font-mono text-[#dfe1e5]"
                                 />
                                 <span className="text-[11px] text-[#80858f]">ef_construction</span>
                               </div>
@@ -5750,7 +5750,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                                   value={activeIdx.withLists ?? '100'}
                                   onChange={(e) => handleUpdateIndex(activeIdx.id, { withLists: e.target.value })}
                                   placeholder="lists (100)"
-                                  className="w-28 h-8 px-2 rounded bg-[#2b2d30] border border-[#393b40] text-xs font-mono text-[#dfe1e5]"
+                                  className="w-28 h-8 px-2 rounded bg-[var(--koda-elevated)] border border-[var(--koda-border-strong)] text-xs font-mono text-[#dfe1e5]"
                                 />
                                 <span className="text-[11px] text-[#80858f]">lists (rule of thumb: rows/1000 or sqrt(rows))</span>
                               </div>
@@ -5764,7 +5764,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                               value={activeIdx.whereClause || ''}
                               onChange={(e) => handleUpdateIndex(activeIdx.id, { whereClause: e.target.value })}
                               placeholder="e.g. status = 'active' AND deleted_at IS NULL"
-                              className="h-8 px-2.5 rounded bg-[#2b2d30] border border-[#393b40] text-xs font-mono text-[#dfe1e5]"
+                              className="h-8 px-2.5 rounded bg-[var(--koda-elevated)] border border-[var(--koda-border-strong)] text-xs font-mono text-[#dfe1e5]"
                             />
                           </div>
 
@@ -5776,7 +5776,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                                   type="checkbox"
                                   checked={Boolean(activeIdx.concurrently)}
                                   onChange={(e) => handleUpdateIndex(activeIdx.id, { concurrently: e.target.checked })}
-                                  className="rounded border-[#393b40] bg-[#2b2d30] accent-emerald-500"
+                                  className="rounded border-[var(--koda-border-strong)] bg-[var(--koda-elevated)] accent-emerald-500"
                                 />
                                 <span>CREATE INDEX CONCURRENTLY (non-blocking)</span>
                               </label>
@@ -5799,7 +5799,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                           {activeIdx.columns.map((c, i) => (
                             <span
                               key={c.name}
-                              className="inline-flex items-center gap-1.5 px-2 py-1 rounded bg-[#2b2d30] border border-[#393b40] text-xs font-mono"
+                              className="inline-flex items-center gap-1.5 px-2 py-1 rounded bg-[var(--koda-elevated)] border border-[var(--koda-border-strong)] text-xs font-mono"
                             >
                               <span>{c.name}</span>
                               <button
@@ -5813,7 +5813,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                                     ),
                                   })
                                 }
-                                className="text-[10px] text-blue-400 font-bold hover:underline"
+                                className="text-[10px] text-[var(--koda-accent)] font-bold hover:underline"
                               >
                                 {c.order}
                               </button>
@@ -5837,7 +5837,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                                 e.target.value = '';
                               }
                             }}
-                            className="h-7 px-2 rounded bg-[#2b2d30] border border-[#393b40] text-xs font-mono text-[#dfe1e5]"
+                            className="h-7 px-2 rounded bg-[var(--koda-elevated)] border border-[var(--koda-border-strong)] text-xs font-mono text-[#dfe1e5]"
                             defaultValue=""
                           >
                             <option value="" disabled>
@@ -5861,7 +5861,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                         type="text"
                         value={activeIdx.comment || ''}
                         onChange={(e) => handleUpdateIndex(activeIdx.id, { comment: e.target.value })}
-                        className="w-full h-7 px-2.5 rounded bg-[#2b2d30] border border-[#393b40] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5]"
+                        className="w-full h-7 px-2.5 rounded bg-[var(--koda-elevated)] border border-[var(--koda-border-strong)] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5]"
                       />
                     </div>
                       </>
@@ -5873,7 +5873,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
               {/* Case 4: Keys Folder or Primary Key */}
               {(selectedNode.type === 'key' || selectedNode.type === 'keys_folder') && (
                 <div className="p-6 max-w-3xl space-y-4">
-                  <div className="flex items-center gap-2 pb-3 border-b border-[#393b40]/60">
+                  <div className="flex items-center gap-2 pb-3 border-b border-[var(--koda-border-strong)]/60">
                     <Key className="w-4 h-4 text-amber-400" />
                     <span className="font-mono text-sm text-[#dfe1e5] font-semibold">
                       PRIMARY KEY
@@ -5885,11 +5885,11 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                       Select the columns that make up the primary key constraint:
                     </p>
 
-                    <div className="space-y-1.5 border border-[#393b40] rounded p-2 bg-[#2b2d30]/40">
+                    <div className="space-y-1.5 border border-[var(--koda-border-strong)] rounded p-2 bg-[var(--koda-elevated)]/40">
                       {columns.map((c) => (
                         <label
                           key={c.id}
-                          className="flex items-center gap-2 px-2 py-1 hover:bg-[#2b2d30] rounded cursor-pointer"
+                          className="flex items-center gap-2 px-2 py-1 hover:bg-[var(--koda-elevated)] rounded cursor-pointer"
                         >
                           <input
                             type="checkbox"
@@ -5900,7 +5900,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                                 isAutoIncrement: e.target.checked ? c.isAutoIncrement : false,
                               })
                             }
-                            className="w-4 h-4 rounded border-[#393b40] bg-[#2b2d30] text-[#3574f0] focus:ring-0 cursor-pointer accent-[#3574f0]"
+                            className="w-4 h-4 rounded border-[var(--koda-border-strong)] bg-[var(--koda-elevated)] text-[#3574f0] focus:ring-0 cursor-pointer accent-[#3574f0]"
                           />
                           <span className="font-mono text-[#dfe1e5]">{c.name || 'unnamed'}</span>
                           <span className="text-[#999ca3] font-mono text-[10px]">
@@ -5916,7 +5916,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
               {/* Case 5: Columns Folder */}
               {selectedNode.type === 'columns_folder' && (
                 <div className="p-6 max-w-3xl space-y-4">
-                  <div className="flex items-center justify-between pb-3 border-b border-[#393b40]/60">
+                  <div className="flex items-center justify-between pb-3 border-b border-[var(--koda-border-strong)]/60">
                     <div className="flex items-center gap-2">
                       <FolderOpen className="w-4 h-4 text-[#e5a065]" />
                       <span className="font-mono text-sm text-[#dfe1e5] font-semibold">
@@ -5939,7 +5939,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                       <div
                         key={c.id}
                         onClick={() => setSelectedNode({ type: 'column', id: c.id })}
-                        className="flex items-center justify-between p-2 rounded hover:bg-[#2b2d30] border border-[#393b40]/50 cursor-pointer transition-colors"
+                        className="flex items-center justify-between p-2 rounded hover:bg-[var(--koda-elevated)] border border-[var(--koda-border-strong)]/50 cursor-pointer transition-colors"
                       >
                         <div className="flex items-center gap-2 font-mono text-xs">
                           {c.isPrimaryKey && <Key className="w-3 h-3 text-amber-400" />}
@@ -5961,7 +5961,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
               {/* Case 6: Indexes Folder */}
               {selectedNode.type === 'indexes_folder' && (
                 <div className="p-6 max-w-3xl space-y-4">
-                  <div className="flex items-center justify-between pb-3 border-b border-[#393b40]/60">
+                  <div className="flex items-center justify-between pb-3 border-b border-[var(--koda-border-strong)]/60">
                     <div className="flex items-center gap-2">
                       <FolderOpen className="w-4 h-4 text-[#e5a065]" />
                       <span className="font-mono text-sm text-[#dfe1e5] font-semibold">
@@ -5984,7 +5984,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                       <div
                         key={idx.id}
                         onClick={() => setSelectedNode({ type: 'index', id: idx.id })}
-                        className="flex items-center justify-between p-2 rounded hover:bg-[#2b2d30] border border-[#393b40]/50 cursor-pointer transition-colors"
+                        className="flex items-center justify-between p-2 rounded hover:bg-[var(--koda-elevated)] border border-[var(--koda-border-strong)]/50 cursor-pointer transition-colors"
                       >
                         <div className="flex items-center gap-2 font-mono text-xs">
                           <Zap className="w-3 h-3 text-emerald-400" />
@@ -5993,7 +5993,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                             ({idx.columns.map((c) => c.name).join(', ')})
                           </span>
                         </div>
-                        <span className="text-[11px] text-blue-400 font-mono">{idx.type}</span>
+                        <span className="text-[11px] text-[var(--koda-accent)] font-mono">{idx.type}</span>
                       </div>
                     ))}
                   </div>
@@ -6003,7 +6003,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
               {/* Case 7: Checks Folder */}
               {selectedNode.type === 'checks_folder' && (
                 <div className="p-6 max-w-3xl space-y-4">
-                  <div className="flex items-center justify-between pb-3 border-b border-[#393b40]/60">
+                  <div className="flex items-center justify-between pb-3 border-b border-[var(--koda-border-strong)]/60">
                     <div className="flex items-center gap-2">
                       <FolderOpen className="w-4 h-4 text-[#e5a065]" />
                       <span className="font-mono text-sm text-[#dfe1e5] font-semibold">
@@ -6023,7 +6023,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
 
                   <div className="space-y-1">
                     {checkConstraints.length === 0 ? (
-                      <div className="p-4 text-center text-xs text-[#999ca3] border border-dashed border-[#393b40] rounded">
+                      <div className="p-4 text-center text-xs text-[#999ca3] border border-dashed border-[var(--koda-border-strong)] rounded">
                         No check constraints defined. Click &ldquo;Add Check Constraint&rdquo; to create one.
                       </div>
                     ) : (
@@ -6031,7 +6031,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                         <div
                           key={chk.id}
                           onClick={() => setSelectedNode({ type: 'check', id: chk.id })}
-                          className="flex items-center justify-between p-2 rounded hover:bg-[#2b2d30] border border-[#393b40]/50 cursor-pointer transition-colors"
+                          className="flex items-center justify-between p-2 rounded hover:bg-[var(--koda-elevated)] border border-[var(--koda-border-strong)]/50 cursor-pointer transition-colors"
                         >
                           <div className="flex items-center gap-2 font-mono text-xs">
                             <Check className="w-3 h-3 text-cyan-400" />
@@ -6050,7 +6050,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
               {/* Case 8: Check Constraint Properties */}
               {selectedNode.type === 'check' && activeChk && (
                 <div className="p-6 max-w-3xl space-y-4">
-                  <div className="flex items-center justify-between pb-3 border-b border-[#393b40]/60">
+                  <div className="flex items-center justify-between pb-3 border-b border-[var(--koda-border-strong)]/60">
                     <div className="flex items-center gap-2">
                       <Check className="w-4 h-4 text-cyan-400" />
                       <span className="font-mono text-sm text-[#dfe1e5] font-semibold">
@@ -6075,7 +6075,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                         value={activeChk.name}
                         onChange={(e) => handleUpdateCheckConstraint(activeChk.id, { name: e.target.value })}
                         placeholder="e.g. chk_price_positive"
-                        className="w-full h-7 px-2.5 rounded bg-[#2b2d30] border border-[#393b40] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
+                        className="w-full h-7 px-2.5 rounded bg-[var(--koda-elevated)] border border-[var(--koda-border-strong)] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
                       />
                     </div>
 
@@ -6087,7 +6087,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                           value={activeChk.clause}
                           onChange={(e) => handleUpdateCheckConstraint(activeChk.id, { clause: e.target.value })}
                           placeholder="e.g. price > 0 AND quantity >= 0"
-                          className="w-full p-2 rounded bg-[#2b2d30] border border-[#393b40] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono text-xs leading-relaxed"
+                          className="w-full p-2 rounded bg-[var(--koda-elevated)] border border-[var(--koda-border-strong)] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono text-xs leading-relaxed"
                         />
                         <p className="text-[10px] text-[#999ca3]">
                           Enter the boolean expression evaluated on INSERT and UPDATE.
@@ -6101,7 +6101,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
               {/* Case 9: Foreign Keys Folder */}
               {selectedNode.type === 'foreign_keys_folder' && (
                 <div className="p-6 max-w-3xl space-y-4">
-                  <div className="flex items-center justify-between pb-3 border-b border-[#393b40]/60">
+                  <div className="flex items-center justify-between pb-3 border-b border-[var(--koda-border-strong)]/60">
                     <div className="flex items-center gap-2">
                       <FolderOpen className="w-4 h-4 text-[#e5a065]" />
                       <span className="font-mono text-sm text-[#dfe1e5] font-semibold">
@@ -6121,7 +6121,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
 
                   <div className="space-y-1">
                     {foreignKeys.length === 0 ? (
-                      <div className="p-4 text-center text-xs text-[#999ca3] border border-dashed border-[#393b40] rounded">
+                      <div className="p-4 text-center text-xs text-[#999ca3] border border-dashed border-[var(--koda-border-strong)] rounded">
                         No foreign keys defined. Click &ldquo;Add Foreign Key&rdquo; to create one.
                       </div>
                     ) : (
@@ -6132,7 +6132,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                             setSelectedNode({ type: 'foreign_key', id: fk.id });
                             if (fk.refTable) fetchRefTableColumns(fk.refTable, fk.refSchema);
                           }}
-                          className="flex items-center justify-between p-2 rounded hover:bg-[#2b2d30] border border-[#393b40]/50 cursor-pointer transition-colors"
+                          className="flex items-center justify-between p-2 rounded hover:bg-[var(--koda-elevated)] border border-[var(--koda-border-strong)]/50 cursor-pointer transition-colors"
                         >
                           <div className="flex items-center gap-2 font-mono text-xs">
                             <Link2 className="w-3 h-3 text-sky-400" />
@@ -6154,7 +6154,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
               {/* Case 10: Foreign Key Properties */}
               {selectedNode.type === 'foreign_key' && activeFk && (
                 <div className="p-6 max-w-3xl space-y-4">
-                  <div className="flex items-center justify-between pb-3 border-b border-[#393b40]/60">
+                  <div className="flex items-center justify-between pb-3 border-b border-[var(--koda-border-strong)]/60">
                     <div className="flex items-center gap-2">
                       <Link2 className="w-4 h-4 text-sky-400" />
                       <span className="font-mono text-sm text-[#dfe1e5] font-semibold">
@@ -6179,7 +6179,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                         value={activeFk.name}
                         onChange={(e) => handleUpdateForeignKey(activeFk.id, { name: e.target.value })}
                         placeholder="e.g. fk_orders_user_id"
-                        className="w-full h-7 px-2.5 rounded bg-[#2b2d30] border border-[#393b40] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
+                        className="w-full h-7 px-2.5 rounded bg-[var(--koda-elevated)] border border-[var(--koda-border-strong)] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
                       />
                     </div>
 
@@ -6188,7 +6188,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                       <select
                         value={activeFk.columnName}
                         onChange={(e) => handleUpdateForeignKey(activeFk.id, { columnName: e.target.value })}
-                        className="w-full h-7 px-2 rounded bg-[#2b2d30] border border-[#393b40] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
+                        className="w-full h-7 px-2 rounded bg-[var(--koda-elevated)] border border-[var(--koda-border-strong)] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
                       >
                         <option value="">-- Select column --</option>
                         {columns
@@ -6209,7 +6209,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                           value={activeFk.refSchema}
                           onChange={(e) => handleUpdateForeignKey(activeFk.id, { refSchema: e.target.value })}
                           placeholder={targetSchema || database || 'public'}
-                          className="w-full h-7 px-2.5 rounded bg-[#2b2d30] border border-[#393b40] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
+                          className="w-full h-7 px-2.5 rounded bg-[var(--koda-elevated)] border border-[var(--koda-border-strong)] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
                         />
                       </div>
                     )}
@@ -6223,7 +6223,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                           value={activeFk.refTable}
                           onChange={(e) => handleUpdateForeignKey(activeFk.id, { refTable: e.target.value })}
                           placeholder="e.g. users"
-                          className="w-full h-7 px-2.5 rounded bg-[#2b2d30] border border-[#393b40] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
+                          className="w-full h-7 px-2.5 rounded bg-[var(--koda-elevated)] border border-[var(--koda-border-strong)] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
                         />
                         <datalist id={`fk-ref-tables-${activeFk.id}`}>
                           {availableTables.map((t) => (
@@ -6242,7 +6242,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                           value={activeFk.refColumn}
                           onChange={(e) => handleUpdateForeignKey(activeFk.id, { refColumn: e.target.value })}
                           placeholder="e.g. id"
-                          className="w-full h-7 px-2.5 rounded bg-[#2b2d30] border border-[#393b40] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
+                          className="w-full h-7 px-2.5 rounded bg-[var(--koda-elevated)] border border-[var(--koda-border-strong)] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
                         />
                         <datalist id={`fk-ref-cols-${activeFk.id}`}>
                           {(refTableColumnsMap[activeFk.refTable.trim()] || []).map((col) => (
@@ -6257,7 +6257,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                       <select
                         value={activeFk.onDelete}
                         onChange={(e) => handleUpdateForeignKey(activeFk.id, { onDelete: e.target.value })}
-                        className="w-full h-7 px-2 rounded bg-[#2b2d30] border border-[#393b40] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
+                        className="w-full h-7 px-2 rounded bg-[var(--koda-elevated)] border border-[var(--koda-border-strong)] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
                       >
                         <option value="NO ACTION">NO ACTION</option>
                         <option value="RESTRICT">RESTRICT</option>
@@ -6272,7 +6272,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                       <select
                         value={activeFk.onUpdate}
                         onChange={(e) => handleUpdateForeignKey(activeFk.id, { onUpdate: e.target.value })}
-                        className="w-full h-7 px-2 rounded bg-[#2b2d30] border border-[#393b40] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
+                        className="w-full h-7 px-2 rounded bg-[var(--koda-elevated)] border border-[var(--koda-border-strong)] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
                       >
                         <option value="NO ACTION">NO ACTION</option>
                         <option value="RESTRICT">RESTRICT</option>
@@ -6288,7 +6288,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
               {/* Case 11: Triggers Folder */}
               {selectedNode.type === 'triggers_folder' && (
                 <div className="p-6 max-w-3xl space-y-4">
-                  <div className="flex items-center justify-between pb-3 border-b border-[#393b40]/60">
+                  <div className="flex items-center justify-between pb-3 border-b border-[var(--koda-border-strong)]/60">
                     <div className="flex items-center gap-2">
                       <FolderOpen className="w-4 h-4 text-[#e5a065]" />
                       <span className="font-mono text-sm text-[#dfe1e5] font-semibold">
@@ -6308,7 +6308,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
 
                   <div className="space-y-1">
                     {triggers.length === 0 ? (
-                      <div className="p-4 text-center text-xs text-[#999ca3] border border-dashed border-[#393b40] rounded">
+                      <div className="p-4 text-center text-xs text-[#999ca3] border border-dashed border-[var(--koda-border-strong)] rounded">
                         No triggers defined. Click &ldquo;Add Trigger&rdquo; to create one.
                       </div>
                     ) : (
@@ -6316,7 +6316,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                         <div
                           key={trg.id}
                           onClick={() => setSelectedNode({ type: 'trigger', id: trg.id })}
-                          className="flex items-center justify-between p-2 rounded hover:bg-[#2b2d30] border border-[#393b40]/50 cursor-pointer transition-colors"
+                          className="flex items-center justify-between p-2 rounded hover:bg-[var(--koda-elevated)] border border-[var(--koda-border-strong)]/50 cursor-pointer transition-colors"
                         >
                           <div className="flex items-center gap-2 font-mono text-xs">
                             <Zap className="w-3 h-3 text-purple-400" />
@@ -6335,7 +6335,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
               {/* Case 12: Trigger Properties */}
               {selectedNode.type === 'trigger' && activeTrg && (
                 <div className="p-6 max-w-3xl space-y-4">
-                  <div className="flex items-center justify-between pb-3 border-b border-[#393b40]/60">
+                  <div className="flex items-center justify-between pb-3 border-b border-[var(--koda-border-strong)]/60">
                     <div className="flex items-center gap-2">
                       <Zap className="w-4 h-4 text-purple-400" />
                       <span className="font-mono text-sm text-[#dfe1e5] font-semibold">
@@ -6360,7 +6360,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                         value={activeTrg.name}
                         onChange={(e) => handleUpdateTrigger(activeTrg.id, { name: e.target.value })}
                         placeholder="e.g. trg_orders_before_insert"
-                        className="w-full h-7 px-2.5 rounded bg-[#2b2d30] border border-[#393b40] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
+                        className="w-full h-7 px-2.5 rounded bg-[var(--koda-elevated)] border border-[var(--koda-border-strong)] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
                       />
                     </div>
 
@@ -6369,7 +6369,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                       <select
                         value={activeTrg.timing}
                         onChange={(e) => handleUpdateTrigger(activeTrg.id, { timing: e.target.value })}
-                        className="w-full h-7 px-2 rounded bg-[#2b2d30] border border-[#393b40] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
+                        className="w-full h-7 px-2 rounded bg-[var(--koda-elevated)] border border-[var(--koda-border-strong)] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
                       >
                         {driver !== 'mssql' && (
                           <option value="BEFORE">BEFORE</option>
@@ -6386,7 +6386,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                       <select
                         value={activeTrg.event}
                         onChange={(e) => handleUpdateTrigger(activeTrg.id, { event: e.target.value })}
-                        className="w-full h-7 px-2 rounded bg-[#2b2d30] border border-[#393b40] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
+                        className="w-full h-7 px-2 rounded bg-[var(--koda-elevated)] border border-[var(--koda-border-strong)] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
                       >
                         <option value="INSERT">INSERT</option>
                         <option value="UPDATE">UPDATE</option>
@@ -6414,7 +6414,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                               ? 'EXECUTE FUNCTION set_updated_at()'
                               : 'BEGIN\n  SET NEW.updated_at = NOW();\nEND'
                           }
-                          className="w-full p-2 rounded bg-[#2b2d30] border border-[#393b40] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono text-xs leading-relaxed"
+                          className="w-full p-2 rounded bg-[var(--koda-elevated)] border border-[var(--koda-border-strong)] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono text-xs leading-relaxed"
                         />
                         <p className="text-[10px] text-[#999ca3]">
                           {driver === 'postgres'
@@ -6430,7 +6430,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
               {/* Case 13: MySQL / MariaDB Partitions Folder */}
               {selectedNode.type === 'partitions_folder' && (
                 <div className="p-6 max-w-3xl space-y-4">
-                  <div className="flex items-center justify-between pb-3 border-b border-[#393b40]/60">
+                  <div className="flex items-center justify-between pb-3 border-b border-[var(--koda-border-strong)]/60">
                     <div className="flex items-center gap-2">
                       <FolderOpen className="w-4 h-4 text-[#e5a065]" />
                       <span className="font-mono text-sm text-[#dfe1e5] font-semibold">
@@ -6483,7 +6483,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                               ? 'e.g. created_at or region, created_at'
                               : 'e.g. YEAR(created_at) or id'
                           }
-                          className="w-full h-7 px-2.5 rounded bg-[#2b2d30] border border-[#393b40] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
+                          className="w-full h-7 px-2.5 rounded bg-[var(--koda-elevated)] border border-[var(--koda-border-strong)] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
                         />
                       </div>
                     )}
@@ -6499,7 +6499,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                           min={1}
                           value={mysqlPartitionCount}
                           onChange={(e) => setMysqlPartitionCount(e.target.value)}
-                          className="w-32 h-7 px-2.5 rounded bg-[#2b2d30] border border-[#393b40] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
+                          className="w-32 h-7 px-2.5 rounded bg-[var(--koda-elevated)] border border-[var(--koda-border-strong)] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
                         />
                       </div>
                     )}
@@ -6509,7 +6509,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                     mysqlPartitionMethod.toUpperCase().startsWith('LIST')) && (
                     <div className="space-y-1.5 pt-2">
                       {mysqlPartitions.length === 0 ? (
-                        <div className="p-4 text-center text-xs text-[#999ca3] border border-dashed border-[#393b40] rounded">
+                        <div className="p-4 text-center text-xs text-[#999ca3] border border-dashed border-[var(--koda-border-strong)] rounded">
                           No partitions defined. Click &ldquo;Add Partition&rdquo; to create one.
                         </div>
                       ) : (
@@ -6519,7 +6519,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                             <div
                               key={part.id}
                               onClick={() => setSelectedNode({ type: 'partition', id: part.id })}
-                              className="flex items-center justify-between p-2 rounded hover:bg-[#2b2d30] border border-[#393b40]/50 cursor-pointer transition-colors"
+                              className="flex items-center justify-between p-2 rounded hover:bg-[var(--koda-elevated)] border border-[var(--koda-border-strong)]/50 cursor-pointer transition-colors"
                             >
                               <div className="flex items-center gap-2 font-mono text-xs">
                                 <Layers className="w-3.5 h-3.5 text-sky-400" />
@@ -6548,7 +6548,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                                     className={`px-2 py-0.5 rounded border text-[10px] cursor-pointer ${
                                       isTruncating
                                         ? 'border-amber-500/60 bg-amber-500/20 text-amber-300'
-                                        : 'border-[#393b40] text-[#999ca3] hover:text-amber-300'
+                                        : 'border-[var(--koda-border-strong)] text-[#999ca3] hover:text-amber-300'
                                     }`}
                                     title="Queue TRUNCATE PARTITION"
                                   >
@@ -6568,7 +6568,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
               {/* Case 14: Single Partition Properties */}
               {selectedNode.type === 'partition' && activePartition && (
                 <div className="p-6 max-w-3xl space-y-4">
-                  <div className="flex items-center justify-between pb-3 border-b border-[#393b40]/60">
+                  <div className="flex items-center justify-between pb-3 border-b border-[var(--koda-border-strong)]/60">
                     <div className="flex items-center gap-2">
                       <Layers className="w-4 h-4 text-sky-400" />
                       <span className="font-mono text-sm text-[#dfe1e5] font-semibold">
@@ -6583,7 +6583,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                           className={`px-2.5 py-1 rounded border text-xs font-medium cursor-pointer ${
                             pendingTruncatePartitions.includes(activePartition.name.trim())
                               ? 'border-amber-500/60 bg-amber-500/20 text-amber-300'
-                              : 'border-[#393b40] text-[#999ca3] hover:text-amber-300'
+                              : 'border-[var(--koda-border-strong)] text-[#999ca3] hover:text-amber-300'
                           }`}
                         >
                           {pendingTruncatePartitions.includes(activePartition.name.trim())
@@ -6610,7 +6610,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                         value={activePartition.name}
                         onChange={(e) => handleUpdatePartition(activePartition.id, { name: e.target.value })}
                         placeholder="e.g. p2026"
-                        className="w-full h-7 px-2.5 rounded bg-[#2b2d30] border border-[#393b40] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
+                        className="w-full h-7 px-2.5 rounded bg-[var(--koda-elevated)] border border-[var(--koda-border-strong)] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
                       />
                     </div>
 
@@ -6629,14 +6629,14 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                             ? 'e.g. 1, 2, 3'
                             : "e.g. 2027 or '2027-01-01' or MAXVALUE"
                         }
-                        className="w-full h-7 px-2.5 rounded bg-[#2b2d30] border border-[#393b40] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
+                        className="w-full h-7 px-2.5 rounded bg-[var(--koda-elevated)] border border-[var(--koda-border-strong)] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
                       />
                     </div>
 
                     {activePartition.rowEstimate !== undefined && (
                       <div className="grid grid-cols-[140px_1fr] items-center gap-4">
                         <label className="text-[#999ca3] font-medium">Estimated Rows</label>
-                        <div className="text-[#dfe1e5] font-mono text-xs px-2.5 py-1 bg-[#2b2d30]/60 rounded border border-[#393b40]">
+                        <div className="text-[#dfe1e5] font-mono text-xs px-2.5 py-1 bg-[var(--koda-elevated)]/60 rounded border border-[var(--koda-border-strong)]">
                           {activePartition.rowEstimate}
                         </div>
                       </div>
@@ -6648,7 +6648,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
               {/* Case 15: ClickHouse Projections Folder */}
               {selectedNode.type === 'projections_folder' && (
                 <div className="p-6 max-w-3xl space-y-4">
-                  <div className="flex items-center justify-between pb-3 border-b border-[#393b40]/60">
+                  <div className="flex items-center justify-between pb-3 border-b border-[var(--koda-border-strong)]/60">
                     <div className="flex items-center gap-2">
                       <FolderOpen className="w-4 h-4 text-[#e5a065]" />
                       <span className="font-mono text-sm text-[#dfe1e5] font-semibold">
@@ -6668,7 +6668,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
 
                   <div className="space-y-1">
                     {projections.length === 0 ? (
-                      <div className="p-4 text-center text-xs text-[#999ca3] border border-dashed border-[#393b40] rounded">
+                      <div className="p-4 text-center text-xs text-[#999ca3] border border-dashed border-[var(--koda-border-strong)] rounded">
                         No projections defined. Click &ldquo;Add Projection&rdquo; to create one.
                       </div>
                     ) : (
@@ -6676,7 +6676,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                         <div
                           key={proj.id}
                           onClick={() => setSelectedNode({ type: 'projection', id: proj.id })}
-                          className="flex items-center justify-between p-2 rounded hover:bg-[#2b2d30] border border-[#393b40]/50 cursor-pointer transition-colors"
+                          className="flex items-center justify-between p-2 rounded hover:bg-[var(--koda-elevated)] border border-[var(--koda-border-strong)]/50 cursor-pointer transition-colors"
                         >
                           <div className="flex items-center gap-2 font-mono text-xs">
                             <Layers className="w-3.5 h-3.5 text-amber-400" />
@@ -6695,7 +6695,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
               {/* Case 16: Single ClickHouse Projection Properties */}
               {selectedNode.type === 'projection' && activeProjection && (
                 <div className="p-6 max-w-3xl space-y-4">
-                  <div className="flex items-center justify-between pb-3 border-b border-[#393b40]/60">
+                  <div className="flex items-center justify-between pb-3 border-b border-[var(--koda-border-strong)]/60">
                     <div className="flex items-center gap-2">
                       <Layers className="w-4 h-4 text-amber-400" />
                       <span className="font-mono text-sm text-[#dfe1e5] font-semibold">
@@ -6720,7 +6720,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                         value={activeProjection.name}
                         onChange={(e) => handleUpdateProjection(activeProjection.id, { name: e.target.value })}
                         placeholder="e.g. proj_by_user"
-                        className="w-full h-7 px-2.5 rounded bg-[#2b2d30] border border-[#393b40] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
+                        className="w-full h-7 px-2.5 rounded bg-[var(--koda-elevated)] border border-[var(--koda-border-strong)] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono"
                       />
                     </div>
 
@@ -6732,7 +6732,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                           value={activeProjection.query}
                           onChange={(e) => handleUpdateProjection(activeProjection.id, { query: e.target.value })}
                           placeholder="SELECT * ORDER BY user_id"
-                          className="w-full p-2 rounded bg-[#2b2d30] border border-[#393b40] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono text-xs leading-relaxed"
+                          className="w-full p-2 rounded bg-[var(--koda-elevated)] border border-[var(--koda-border-strong)] focus:border-[#3574f0] focus:outline-none text-[#dfe1e5] font-mono text-xs leading-relaxed"
                         />
                         <p className="text-[10px] text-[#999ca3]">
                           Enter the SELECT ... ORDER BY / GROUP BY query inside PROJECTION name (...).
@@ -6746,9 +6746,9 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
           </div>
 
           {/* 3. Live DDL Preview Panel (Collapsible) */}
-          <div className="border-t border-[#393b40] flex flex-col shrink-0 bg-[#1e1f22]">
+          <div className="border-t border-[var(--koda-border-strong)] flex flex-col shrink-0 bg-[var(--koda-surface)]">
             <div
-              className="flex h-7 items-center justify-between px-3 bg-[#1e1f22] border-b border-[#393b40]/70 cursor-pointer select-none hover:bg-[#2b2d30]/60 transition-colors"
+              className="flex h-7 items-center justify-between px-3 bg-[var(--koda-surface)] border-b border-[var(--koda-border-strong)]/70 cursor-pointer select-none hover:bg-[var(--koda-elevated)]/60 transition-colors"
               onClick={() => setShowPreviewPane((prev) => !prev)}
             >
               <div className="flex items-center gap-1.5 text-xs font-semibold text-[#dfe1e5]">
@@ -6800,7 +6800,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
 
             {alterResult && (alterResult.validationErrors.length > 0 || alterResult.requiresRebuild) && (
               <div
-                className={`px-3 py-1.5 text-[11px] border-b border-[#393b40]/60 flex items-start gap-2 ${
+                className={`px-3 py-1.5 text-[11px] border-b border-[var(--koda-border-strong)]/60 flex items-start gap-2 ${
                   alterResult.validationErrors.length > 0
                     ? 'bg-red-950/40 text-red-300'
                     : 'bg-amber-950/40 text-amber-300'
@@ -6821,14 +6821,14 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
             )}
 
             {showPreviewPane && (
-              <div className="h-44 bg-[#141517] overflow-auto p-3 font-mono text-[11px] leading-relaxed text-[#a9b7c6] border-b border-[#393b40]/50">
+              <div className="h-44 bg-[#141517] overflow-auto p-3 font-mono text-[11px] leading-relaxed text-[#a9b7c6] border-b border-[var(--koda-border-strong)]/50">
                 <pre className="whitespace-pre-wrap selection:bg-[#2e436e]">{generatedSql}</pre>
               </div>
             )}
           </div>
 
           {/* 4. Footer Bar */}
-          <div className="flex h-11 items-center justify-between px-4 bg-[#1e1f22] border-t border-[#393b40] shrink-0">
+          <div className="flex h-11 items-center justify-between px-4 bg-[var(--koda-surface)] border-t border-[var(--koda-border-strong)] shrink-0">
             <button
               type="button"
               className="w-5 h-5 rounded-full border border-[#4e5157] text-[#999ca3] hover:text-[#dfe1e5] hover:border-[#6f737a] flex items-center justify-center text-xs font-bold transition-colors cursor-pointer"
@@ -6853,7 +6853,7 @@ export const CreateTableModal: React.FC<CreateTableModalProps> = ({
                 type="button"
                 onClick={onClose}
                 disabled={isSubmitting}
-                className="px-4 py-1 rounded bg-[#2b2d30] hover:bg-[#35373c] active:bg-[#3b3e44] text-[#dfe1e5] border border-[#393b40] text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
+                className="px-4 py-1 rounded bg-[var(--koda-elevated)] hover:bg-[#35373c] active:bg-[#3b3e44] text-[#dfe1e5] border border-[var(--koda-border-strong)] text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
               >
                 Cancel
               </button>

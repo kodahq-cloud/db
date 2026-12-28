@@ -74,29 +74,29 @@ export const QdrantFacetModal: React.FC<QdrantFacetModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-[2px] p-4 select-none">
-      <div className="w-full max-w-lg max-h-[82vh] flex flex-col rounded-xl border border-[#323542] bg-[#1b1c22] text-zinc-200 shadow-2xl overflow-hidden text-xs">
-        <div className="flex items-center justify-between px-4 py-3 border-b border-[#2b2e3a] bg-[#16171d] shrink-0">
+      <div className="w-full max-w-lg max-h-[82vh] flex flex-col rounded-xl border border-[var(--koda-border-strong)] bg-[#1b1c22] text-[var(--koda-text)] shadow-2xl overflow-hidden text-xs">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--koda-border-strong)] bg-[var(--koda-bg)] shrink-0">
           <div className="flex items-center gap-2">
             <BarChart3 className="h-4 w-4 text-cyan-400" />
-            <span className="font-semibold text-sm text-zinc-100">
+            <span className="font-semibold text-sm text-[var(--koda-text)]">
               Facet Distribution: <code className="text-cyan-300 font-mono">{fieldName}</code>
             </span>
           </div>
-          <button type="button" onClick={onClose} className="p-1 rounded text-zinc-400 hover:text-white cursor-pointer">
+          <button type="button" onClick={onClose} className="p-1 rounded text-[var(--koda-text-muted)] hover:text-white cursor-pointer">
             <X className="h-4 w-4" />
           </button>
         </div>
 
         <div className="flex-1 overflow-y-auto p-4">
           {loading ? (
-            <div className="flex items-center justify-center py-10 gap-2 text-zinc-400">
+            <div className="flex items-center justify-center py-10 gap-2 text-[var(--koda-text-muted)]">
               <Loader2 className="h-4 w-4 animate-spin" />
               <span>Computing facet counts...</span>
             </div>
           ) : error ? (
             <div className="rounded-lg bg-rose-950/30 border border-rose-500/40 p-3 text-[11px] text-rose-300">
               {error}
-              <div className="text-zinc-400 mt-1">
+              <div className="text-[var(--koda-text-muted)] mt-1">
                 Tip: Qdrant Facet API requires a payload index (keyword/integer/uuid/bool) on "{fieldName}".
               </div>
             </div>
@@ -110,11 +110,11 @@ export const QdrantFacetModal: React.FC<QdrantFacetModalProps> = ({
                 return (
                   <div
                     key={idx}
-                    className="group flex items-center justify-between gap-3 rounded-lg border border-[#272934] bg-[#14151b] px-3 py-2"
+                    className="group flex items-center justify-between gap-3 rounded-lg border border-[#272934] bg-[var(--koda-bg)] px-3 py-2"
                   >
                     <div className="flex-1 min-w-0 space-y-1">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-mono text-zinc-100 truncate" title={displayVal}>
+                        <span className="font-mono text-[var(--koda-text)] truncate" title={displayVal}>
                           {displayVal}
                         </span>
                         <span className="font-mono text-emerald-300 font-semibold shrink-0">
@@ -143,7 +143,7 @@ export const QdrantFacetModal: React.FC<QdrantFacetModalProps> = ({
                           }
                           onClose();
                         }}
-                        className="opacity-0 group-hover:opacity-100 inline-flex items-center gap-1 px-2 py-1 rounded bg-blue-600/25 hover:bg-blue-600 text-blue-300 hover:text-white text-[10px] cursor-pointer transition-all shrink-0"
+                        className="opacity-0 group-hover:opacity-100 inline-flex items-center gap-1 px-2 py-1 rounded bg-[var(--koda-accent)]/25 hover:bg-[var(--koda-accent)] text-[var(--koda-accent-hover)] hover:text-white text-[10px] cursor-pointer transition-all shrink-0"
                         title="Filter grid by this value"
                       >
                         <Filter className="h-3 w-3" />

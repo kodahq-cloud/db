@@ -92,14 +92,14 @@ export const AlertModal: React.FC = () => {
         );
       case 'confirm':
         return (
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-500/15 border border-blue-500/30 text-blue-400 shadow-[0_0_20px_rgba(59,130,246,0.15)]">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--koda-accent-hover)]/15 border border-[var(--koda-accent)]/30 text-[var(--koda-accent)] shadow-[0_0_20px_rgba(59,130,246,0.15)]">
             <HelpCircle className="h-6 w-6 stroke-[2.2]" />
           </div>
         );
       case 'info':
       default:
         return (
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-500/15 border border-blue-500/30 text-blue-400 shadow-[0_0_20px_rgba(59,130,246,0.15)]">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--koda-accent-hover)]/15 border border-[var(--koda-accent)]/30 text-[var(--koda-accent)] shadow-[0_0_20px_rgba(59,130,246,0.15)]">
             <Info className="h-6 w-6 stroke-[2.2]" />
           </div>
         );
@@ -114,15 +114,15 @@ export const AlertModal: React.FC = () => {
       return 'bg-rose-600 hover:bg-rose-500 text-white shadow-rose-950/40 shadow-sm';
     }
     if (confirmVariant === 'blue') {
-      return 'bg-blue-600 hover:bg-blue-500 text-white shadow-blue-950/40 shadow-sm';
+      return 'bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)] text-white shadow-blue-950/40 shadow-sm';
     }
     if (type === 'error') {
-      return 'bg-[#252834] hover:bg-[#2e3242] border border-[#3b3f52] text-zinc-200';
+      return 'bg-[var(--koda-elevated)] hover:bg-[#2e3242] border border-[#3b3f52] text-[var(--koda-text)]';
     }
     if (type === 'warning') {
       return 'bg-amber-600 hover:bg-amber-500 text-white shadow-amber-950/40 shadow-sm';
     }
-    return 'bg-blue-600 hover:bg-blue-500 text-white shadow-blue-950/40 shadow-sm';
+    return 'bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)] text-white shadow-blue-950/40 shadow-sm';
   };
 
   const env = connectionContext?.envType;
@@ -131,7 +131,7 @@ export const AlertModal: React.FC = () => {
       ? 'border-rose-500/50'
       : env === 'dev'
       ? 'border-emerald-500/45'
-      : 'border-[#2b2e3a]';
+      : 'border-[var(--koda-border-strong)]';
 
   const renderConnectionContext = () => {
     if (!connectionContext) return null;
@@ -147,13 +147,13 @@ export const AlertModal: React.FC = () => {
       ? 'border-rose-500/40 bg-rose-950/30'
       : isDev
       ? 'border-emerald-500/35 bg-emerald-950/25'
-      : 'border-[#2b2e3a] bg-[#1a1c24]';
+      : 'border-[var(--koda-border-strong)] bg-[#1a1c24]';
 
     const badgeClass = isProd
       ? 'bg-rose-500/20 text-rose-300 border-rose-500/40'
       : isDev
       ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
-      : 'bg-zinc-500/15 text-zinc-300 border-zinc-600/40';
+      : 'bg-zinc-500/15 text-[var(--koda-text)] border-zinc-600/40';
 
     const dbDisplay =
       connectionContext.database &&
@@ -171,12 +171,12 @@ export const AlertModal: React.FC = () => {
               className="h-2.5 w-2.5 rounded-full shrink-0 ring-2 ring-white/10"
               style={{ backgroundColor: dotColor }}
             />
-            <Server className="h-3.5 w-3.5 text-zinc-400 shrink-0" />
-            <span className="font-semibold text-zinc-100 truncate">
+            <Server className="h-3.5 w-3.5 text-[var(--koda-text-muted)] shrink-0" />
+            <span className="font-semibold text-[var(--koda-text)] truncate">
               {connectionContext.connectionName}
             </span>
             {connectionContext.driver && (
-              <span className="text-[10px] font-mono uppercase text-zinc-400 shrink-0">
+              <span className="text-[10px] font-mono uppercase text-[var(--koda-text-muted)] shrink-0">
                 ({connectionContext.driver})
               </span>
             )}
@@ -192,8 +192,8 @@ export const AlertModal: React.FC = () => {
           {connectionContext.location && (
             <div className="flex items-center gap-2 min-w-0">
               <MapPin className="h-3.5 w-3.5 text-zinc-500 shrink-0" />
-              <span className="text-zinc-400 shrink-0 w-16">Location</span>
-              <span className="font-mono text-zinc-200 truncate" title={connectionContext.location}>
+              <span className="text-[var(--koda-text-muted)] shrink-0 w-16">Location</span>
+              <span className="font-mono text-[var(--koda-text)] truncate" title={connectionContext.location}>
                 {connectionContext.location}
               </span>
             </div>
@@ -202,8 +202,8 @@ export const AlertModal: React.FC = () => {
           {dbDisplay && (
             <div className="flex items-center gap-2 min-w-0">
               <Database className="h-3.5 w-3.5 text-zinc-500 shrink-0" />
-              <span className="text-zinc-400 shrink-0 w-16">Database</span>
-              <span className="font-mono text-zinc-200 truncate" title={dbDisplay}>
+              <span className="text-[var(--koda-text-muted)] shrink-0 w-16">Database</span>
+              <span className="font-mono text-[var(--koda-text)] truncate" title={dbDisplay}>
                 {dbDisplay}
               </span>
             </div>
@@ -212,11 +212,11 @@ export const AlertModal: React.FC = () => {
           {connectionContext.targetName && (
             <div className="flex items-center gap-2 min-w-0">
               <Table2 className="h-3.5 w-3.5 text-zinc-500 shrink-0" />
-              <span className="text-zinc-400 shrink-0 w-16">
+              <span className="text-[var(--koda-text-muted)] shrink-0 w-16">
                 {connectionContext.targetLabel || 'Table'}
               </span>
               <span
-                className="font-mono font-semibold text-zinc-100 truncate"
+                className="font-mono font-semibold text-[var(--koda-text)] truncate"
                 title={connectionContext.targetName}
               >
                 {connectionContext.targetName}
@@ -237,7 +237,7 @@ export const AlertModal: React.FC = () => {
       }}
     >
       <div
-        className={`w-full max-w-md rounded-2xl border ${modalBorderClass} bg-[#14151a] p-6 shadow-2xl animate-in zoom-in-95 duration-150 flex flex-col gap-4 text-zinc-200`}
+        className={`w-full max-w-md rounded-2xl border ${modalBorderClass} bg-[var(--koda-bg)] p-6 shadow-2xl animate-in zoom-in-95 duration-150 flex flex-col gap-4 text-[var(--koda-text)]`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header: Icon + Title + Close button */}
@@ -245,7 +245,7 @@ export const AlertModal: React.FC = () => {
           <div className="flex items-center gap-3.5">
             {renderIcon()}
             <div>
-              <h3 className="text-base font-semibold text-zinc-100 tracking-tight">
+              <h3 className="text-base font-semibold text-[var(--koda-text)] tracking-tight">
                 {title}
               </h3>
               <span className="text-[11px] font-mono uppercase tracking-wider text-zinc-500">
@@ -260,7 +260,7 @@ export const AlertModal: React.FC = () => {
               if (onCancel) onCancel();
               closeAlert();
             }}
-            className="p-1 rounded-lg text-zinc-500 hover:text-zinc-200 hover:bg-[#20222a] transition-colors cursor-pointer"
+            className="p-1 rounded-lg text-zinc-500 hover:text-[var(--koda-text)] hover:bg-[#20222a] transition-colors cursor-pointer"
             title="Close (Esc)"
           >
             <X className="h-4 w-4" />
@@ -271,7 +271,7 @@ export const AlertModal: React.FC = () => {
         {renderConnectionContext()}
 
         {/* Message Body */}
-        <div className="text-xs text-zinc-300 leading-relaxed pl-0.5">
+        <div className="text-xs text-[var(--koda-text)] leading-relaxed pl-0.5">
           {message}
         </div>
 
@@ -283,7 +283,7 @@ export const AlertModal: React.FC = () => {
               <button
                 type="button"
                 onClick={handleCopy}
-                className="flex items-center gap-1 text-zinc-400 hover:text-white transition-colors cursor-pointer"
+                className="flex items-center gap-1 text-[var(--koda-text-muted)] hover:text-white transition-colors cursor-pointer"
                 title="Copy error details"
               >
                 {copied ? (
@@ -314,10 +314,10 @@ export const AlertModal: React.FC = () => {
                 if (onCancel) onCancel();
                 closeAlert();
               }}
-              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#1f2129] hover:bg-[#2a2d38] border border-[#2d303f] text-zinc-300 hover:text-white text-xs font-medium transition-colors cursor-pointer"
+              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#1f2129] hover:bg-[#2a2d38] border border-[#2d303f] text-[var(--koda-text)] hover:text-white text-xs font-medium transition-colors cursor-pointer"
             >
               <span>{cancelLabel}</span>
-              <kbd className="text-[10px] text-zinc-500 font-mono bg-[#14151a] px-1 rounded border border-[#2d303f]">Esc</kbd>
+              <kbd className="text-[10px] text-zinc-500 font-mono bg-[var(--koda-bg)] px-1 rounded border border-[#2d303f]">Esc</kbd>
             </button>
           )}
 

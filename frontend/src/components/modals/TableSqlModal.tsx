@@ -44,7 +44,7 @@ export const TableSqlModal: React.FC<TableSqlModalProps> = ({
       ? 'bg-[#351d20] border-rose-800/50'
       : env === 'dev'
       ? 'bg-[#193327] border-emerald-800/50'
-      : 'bg-[#14151a] border-[#272932]';
+      : 'bg-[var(--koda-bg)] border-[var(--koda-border)]';
 
   const handleCopy = async () => {
     if (!sql) return;
@@ -66,24 +66,24 @@ export const TableSqlModal: React.FC<TableSqlModalProps> = ({
       onClick={onClose}
     >
       <div
-        className={`w-full max-w-3xl max-h-[85vh] rounded-2xl border bg-[#191a20] shadow-2xl animate-in zoom-in-95 duration-150 flex flex-col overflow-hidden text-xs text-zinc-300 ${
+        className={`w-full max-w-3xl max-h-[85vh] rounded-2xl border bg-[var(--koda-surface)] shadow-2xl animate-in zoom-in-95 duration-150 flex flex-col overflow-hidden text-xs text-[var(--koda-text)] ${
           env === 'prod'
             ? 'border-rose-700/60'
             : env === 'dev'
             ? 'border-emerald-700/60'
-            : 'border-[#2b2e3a]'
+            : 'border-[var(--koda-border-strong)]'
         }`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
         <div className={`flex items-center justify-between border-b px-5 py-3.5 shrink-0 ${headerClass}`}>
           <div className="flex items-center gap-3 min-w-0">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-500/15 border border-blue-500/30 text-blue-400">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--koda-accent-hover)]/15 border border-[var(--koda-accent)]/30 text-[var(--koda-accent)]">
               <FileCode className="h-4 w-4" />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <h3 className="font-semibold text-sm text-zinc-100 truncate">Table Query SQL</h3>
+                <h3 className="font-semibold text-sm text-[var(--koda-text)] truncate">Table Query SQL</h3>
                 {env !== 'local' && (
                   <span
                     className={`px-1.5 py-0.2 rounded text-[10px] font-bold uppercase font-mono border ${
@@ -96,7 +96,7 @@ export const TableSqlModal: React.FC<TableSqlModalProps> = ({
                   </span>
                 )}
               </div>
-              <p className="text-[11px] text-zinc-400 font-mono truncate">
+              <p className="text-[11px] text-[var(--koda-text-muted)] font-mono truncate">
                 {tableName} ({database || (connection?.driver === 'postgres' ? 'postgres' : 'main')})
               </p>
             </div>
@@ -105,7 +105,7 @@ export const TableSqlModal: React.FC<TableSqlModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0"
+            className="p-1.5 rounded-lg text-[var(--koda-text-muted)] hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0"
             title="Close (Esc)"
           >
             <X className="h-4 w-4" />
@@ -114,10 +114,10 @@ export const TableSqlModal: React.FC<TableSqlModalProps> = ({
 
         {/* Body */}
         <div className="flex-1 min-h-0 p-4 flex flex-col gap-3 overflow-hidden">
-          <div className="flex-1 min-h-0 flex flex-col rounded-xl border border-[#272932] bg-[#121317] overflow-hidden">
-            <div className="flex items-center justify-between px-3 py-1.5 border-b border-[#232530] bg-[#16171d] text-[11px] text-zinc-400 shrink-0">
+          <div className="flex-1 min-h-0 flex flex-col rounded-xl border border-[var(--koda-border)] bg-[var(--koda-surface-alt)] overflow-hidden">
+            <div className="flex items-center justify-between px-3 py-1.5 border-b border-[#232530] bg-[var(--koda-bg)] text-[11px] text-[var(--koda-text-muted)] shrink-0">
               <div className="flex items-center gap-1.5 font-mono">
-                <FileCode className="h-3.5 w-3.5 text-blue-400" />
+                <FileCode className="h-3.5 w-3.5 text-[var(--koda-accent)]" />
                 <span>{tableName ? `${tableName}_query.sql` : 'query.sql'}</span>
               </div>
               <span className="font-mono text-zinc-500">{lineCount} lines</span>
@@ -129,7 +129,7 @@ export const TableSqlModal: React.FC<TableSqlModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between gap-2 border-t border-[#272932] px-5 py-3 bg-[#14151a] shrink-0">
+        <div className="flex items-center justify-between gap-2 border-t border-[var(--koda-border)] px-5 py-3 bg-[var(--koda-bg)] shrink-0">
           <div>
             {onOpenInConsole && (
               <button
@@ -139,7 +139,7 @@ export const TableSqlModal: React.FC<TableSqlModalProps> = ({
                   onClose();
                 }}
                 disabled={!sql}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#272932] bg-[#1c1d24] hover:bg-[#252730] text-zinc-300 hover:text-white transition-colors cursor-pointer disabled:opacity-40"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--koda-border)] bg-[var(--koda-surface)] hover:bg-[var(--koda-elevated)] text-[var(--koda-text)] hover:text-white transition-colors cursor-pointer disabled:opacity-40"
               >
                 <Play className="h-3.5 w-3.5 text-emerald-400" />
                 <span>Open in Console</span>
@@ -152,7 +152,7 @@ export const TableSqlModal: React.FC<TableSqlModalProps> = ({
               type="button"
               onClick={handleCopy}
               disabled={!sql}
-              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-medium shadow-sm transition-colors cursor-pointer disabled:opacity-40"
+              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)] text-white font-medium shadow-sm transition-colors cursor-pointer disabled:opacity-40"
             >
               {copied ? (
                 <>
@@ -170,7 +170,7 @@ export const TableSqlModal: React.FC<TableSqlModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="px-3.5 py-1.5 rounded-lg border border-[#272932] hover:bg-[#22242c] text-zinc-300 transition-colors cursor-pointer"
+              className="px-3.5 py-1.5 rounded-lg border border-[var(--koda-border)] hover:bg-[var(--koda-elevated)] text-[var(--koda-text)] transition-colors cursor-pointer"
             >
               Close
             </button>

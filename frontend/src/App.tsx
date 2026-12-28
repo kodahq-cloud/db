@@ -106,9 +106,6 @@ const UserManager = lazy(() =>
 const ActivityMonitor = lazy(() =>
   import('./components/monitor/ActivityMonitor').then((m) => ({ default: m.ActivityMonitor }))
 );
-const AiChatBubble = lazy(() =>
-  import('./components/chat/AiChatBubble').then((m) => ({ default: m.AiChatBubble }))
-);
 import { useAlertStore, alertSuccess, alertError, alertWarning, confirmDialog } from './stores/useAlertStore';
 import { useSettingsStore } from './stores/useSettingsStore';
 import { APP_DEFAULTS } from './config/defaults';
@@ -2687,7 +2684,7 @@ export function App() {
   return (
     <Suspense fallback={null}>
     <div
-      className="flex h-screen w-screen flex-col bg-[#121317] text-zinc-300 font-sans select-none overflow-hidden"
+      className="flex h-screen w-screen flex-col bg-[var(--koda-surface-alt)] text-[var(--koda-text)] font-sans select-none overflow-hidden"
       style={isMobile ? { paddingTop: 'env(safe-area-inset-top)' } : undefined}
     >
       {/* Top Titlebar / Islands Header */}
@@ -2729,8 +2726,8 @@ export function App() {
                 localStorage.setItem('koda_db_left_sidebar_w', String(defaultW));
                 WorkspaceService.SaveSetting('koda_db_left_sidebar_w', String(defaultW)).catch(() => {});
               }}
-              className={`group w-1.5 h-full bg-[#191a20] hover:bg-blue-600/90 cursor-col-resize transition-colors relative z-20 shrink-0 flex items-center justify-center border-r border-[#272932] ${
-                isDraggingLeftResizer ? 'bg-blue-600' : ''
+              className={`group w-1.5 h-full bg-[var(--koda-surface)] hover:bg-[var(--koda-accent)]/90 cursor-col-resize transition-colors relative z-20 shrink-0 flex items-center justify-center border-r border-[var(--koda-border)] ${
+                isDraggingLeftResizer ? 'bg-[var(--koda-accent)]' : ''
               }`}
               title="Drag to resize Left Sidebar (Double-click to reset)"
             >
@@ -2739,7 +2736,7 @@ export function App() {
           </>
         ) : (
           /* Minimized Left Sidebar Strip */
-          <div className="h-full w-9 shrink-0 bg-[#16171d] border-r border-[#272932] flex flex-col items-center py-3 select-none z-10">
+          <div className="h-full w-9 shrink-0 bg-[var(--koda-bg)] border-r border-[var(--koda-border)] flex flex-col items-center py-3 select-none z-10">
             {/* EXPLORER Button */}
             <Popover
               content="Open Explorer"
@@ -2752,10 +2749,10 @@ export function App() {
                   setLeftPanelOpen(true);
                   handleLeftSidebarTabChange('explorer');
                 }}
-                className="flex flex-col items-center cursor-pointer group px-1 py-2 rounded hover:bg-[#22242c]/60 transition-colors"
+                className="flex flex-col items-center cursor-pointer group px-1 py-2 rounded hover:bg-[var(--koda-elevated)]/60 transition-colors"
               >
-                <Database className="h-4 w-4 text-zinc-500 group-hover:text-blue-400 transition-colors mb-2" />
-                <div className="text-[10px] tracking-widest font-semibold uppercase text-zinc-500 group-hover:text-zinc-300 transition-colors [writing-mode:vertical-rl] rotate-180">
+                <Database className="h-4 w-4 text-zinc-500 group-hover:text-[var(--koda-accent)] transition-colors mb-2" />
+                <div className="text-[10px] tracking-widest font-semibold uppercase text-zinc-500 group-hover:text-[var(--koda-text)] transition-colors [writing-mode:vertical-rl] rotate-180">
                   EXPLORER
                 </div>
               </div>
@@ -2773,10 +2770,10 @@ export function App() {
                   setLeftPanelOpen(true);
                   handleLeftSidebarTabChange('workspaces');
                 }}
-                className="mt-6 flex flex-col items-center cursor-pointer group px-1 py-2 rounded hover:bg-[#22242c]/60 transition-colors"
+                className="mt-6 flex flex-col items-center cursor-pointer group px-1 py-2 rounded hover:bg-[var(--koda-elevated)]/60 transition-colors"
               >
-                <Briefcase className="h-4 w-4 text-zinc-500 group-hover:text-blue-400 transition-colors mb-2" />
-                <div className="text-[10px] tracking-widest font-semibold uppercase text-zinc-500 group-hover:text-zinc-300 transition-colors [writing-mode:vertical-rl] rotate-180">
+                <Briefcase className="h-4 w-4 text-zinc-500 group-hover:text-[var(--koda-accent)] transition-colors mb-2" />
+                <div className="text-[10px] tracking-widest font-semibold uppercase text-zinc-500 group-hover:text-[var(--koda-text)] transition-colors [writing-mode:vertical-rl] rotate-180">
                   WORKSPACES
                 </div>
               </div>
@@ -2785,7 +2782,7 @@ export function App() {
         )}
 
         {/* Center Workbench: Tabs + Editor/Grid + Services Bottom Panel */}
-        <div className="flex-1 flex flex-col min-w-0 bg-[#14151a]">
+        <div className="flex-1 flex flex-col min-w-0 bg-[var(--koda-bg)]">
           {/* Tab Bar */}
           {(() => {
             const clampedVisibleCount =
@@ -2796,7 +2793,7 @@ export function App() {
             return (
               <div
                 ref={tabBarContainerRef}
-                className="relative flex h-8 items-center border-b border-[#272932] bg-[#121317] shrink-0"
+                className="relative flex h-8 items-center border-b border-[var(--koda-border)] bg-[var(--koda-surface-alt)] shrink-0"
               >
                 {/* Visible Tabs Strip (no horizontal scrolling, supports drag & drop reordering) */}
                 <div className="flex flex-1 min-w-0 h-full items-center px-1.5 gap-1 overflow-hidden">
@@ -2819,8 +2816,8 @@ export function App() {
                           ? 'bg-emerald-950/75 border-emerald-500 text-emerald-100 font-medium shadow-xs'
                           : 'bg-emerald-950/25 border-emerald-900/50 text-emerald-300/80 hover:text-emerald-100 hover:bg-emerald-950/45'
                         : isActive
-                        ? 'bg-[#191a20] border-zinc-400 text-white font-medium'
-                        : 'border-transparent text-zinc-400 hover:text-zinc-200 hover:bg-[#191a20]/50';
+                        ? 'bg-[var(--koda-surface)] border-zinc-400 text-white font-medium'
+                        : 'border-transparent text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] hover:bg-[var(--koda-surface)]/50';
 
                     return (
                       <div
@@ -2890,7 +2887,7 @@ export function App() {
                         }${tabColorClass}`}
                       >
                         {isDropBefore && (
-                          <div className="absolute -left-0.5 top-1 bottom-1 w-0.5 bg-blue-500 rounded-full z-20 pointer-events-none" />
+                          <div className="absolute -left-0.5 top-1 bottom-1 w-0.5 bg-[var(--koda-accent-hover)] rounded-full z-20 pointer-events-none" />
                         )}
                         {tab.type === 'worksheet' ? (
                           <FileCode
@@ -2899,7 +2896,7 @@ export function App() {
                                 ? 'text-rose-400'
                                 : tabEnv === 'dev'
                                 ? 'text-emerald-400'
-                                : 'text-zinc-400'
+                                : 'text-[var(--koda-text-muted)]'
                             }`}
                           />
                         ) : tab.type === 'users' ? (
@@ -2932,7 +2929,7 @@ export function App() {
                           }}
                         />
                         {isDropAfter && (
-                          <div className="absolute -right-0.5 top-1 bottom-1 w-0.5 bg-blue-500 rounded-full z-20 pointer-events-none" />
+                          <div className="absolute -right-0.5 top-1 bottom-1 w-0.5 bg-[var(--koda-accent-hover)] rounded-full z-20 pointer-events-none" />
                         )}
                       </div>
                     );
@@ -2964,8 +2961,8 @@ export function App() {
                           }}
                           className={`flex h-6 w-6 items-center justify-center rounded transition-colors cursor-pointer ${
                             isNewConsoleDropdownOpen
-                              ? 'bg-[#22242c] text-white'
-                              : 'text-zinc-400 hover:text-zinc-100 hover:bg-[#191a20]'
+                              ? 'bg-[var(--koda-elevated)] text-white'
+                              : 'text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] hover:bg-[var(--koda-surface)]'
                           }`}
                           title="New or Open Console"
                         >
@@ -2979,7 +2976,7 @@ export function App() {
                               top: newConsoleDropdownPos.y,
                               left: newConsoleDropdownPos.x,
                             }}
-                            className="fixed z-50 min-w-[200px] max-w-[280px] max-h-[260px] overflow-y-auto rounded-lg border border-[#2e313d] bg-[#181920]/95 backdrop-blur-md p-1 shadow-2xl text-[12px] text-zinc-300 select-none animate-in fade-in zoom-in-95 duration-100"
+                            className="fixed z-50 min-w-[200px] max-w-[280px] max-h-[260px] overflow-y-auto rounded-lg border border-[#2e313d] bg-[var(--koda-surface)]/95 backdrop-blur-md p-1 shadow-2xl text-[12px] text-[var(--koda-text)] select-none animate-in fade-in zoom-in-95 duration-100"
                           >
                             <button
                               type="button"
@@ -2987,15 +2984,15 @@ export function App() {
                                 setIsNewConsoleDropdownOpen(false);
                                 handleCreateConsoleFromTab(activeTab);
                               }}
-                              className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-200 transition-colors text-left cursor-pointer group"
+                              className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                             >
-                              <Plus className="h-3.5 w-3.5 text-blue-400 group-hover:text-white shrink-0" />
+                              <Plus className="h-3.5 w-3.5 text-[var(--koda-accent)] group-hover:text-white shrink-0" />
                               <span>New Console</span>
                             </button>
 
                             {connectionConsoles.length > 0 && (
                               <>
-                                <div className="my-1 border-t border-[#272932]" />
+                                <div className="my-1 border-t border-[var(--koda-border)]" />
                                 {connectionConsoles.map((consoleRecord) => {
                                   const isOpenTab = tabs.some((t) => t.id === consoleRecord.id);
                                   return (
@@ -3011,10 +3008,10 @@ export function App() {
                                           ? `${consoleRecord.title} (${consoleRecord.database})`
                                           : consoleRecord.title
                                       }
-                                      className="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-300 transition-colors text-left cursor-pointer group"
+                                      className="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
                                     >
                                       <span className="flex items-center gap-2 min-w-0">
-                                        <FileCode className="h-3.5 w-3.5 text-blue-400 group-hover:text-white shrink-0" />
+                                        <FileCode className="h-3.5 w-3.5 text-[var(--koda-accent)] group-hover:text-white shrink-0" />
                                         <span className="truncate">{consoleRecord.title}</span>
                                         {isOpenTab && (
                                           <span
@@ -3059,10 +3056,10 @@ export function App() {
                           return next;
                         });
                       }}
-                      className={`flex h-full items-center gap-0.5 px-2 text-[11px] border-l border-[#272932] transition-colors cursor-pointer ${
+                      className={`flex h-full items-center gap-0.5 px-2 text-[11px] border-l border-[var(--koda-border)] transition-colors cursor-pointer ${
                         isTabDropdownOpen
-                          ? 'bg-[#22242c] text-white'
-                          : 'bg-[#121317] text-zinc-400 hover:text-zinc-100 hover:bg-[#191a20]'
+                          ? 'bg-[var(--koda-elevated)] text-white'
+                          : 'bg-[var(--koda-surface-alt)] text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] hover:bg-[var(--koda-surface)]'
                       }`}
                       title={`Show ${overflowTabs.length} hidden tab(s)`}
                     >
@@ -3091,10 +3088,10 @@ export function App() {
                       return (
                         <div
                           onClick={(e) => e.stopPropagation()}
-                          className="absolute right-0 top-full mt-0.5 z-50 w-72 rounded border border-[#3b3e4f] bg-[#1e2027] shadow-2xl flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-100"
+                          className="absolute right-0 top-full mt-0.5 z-50 w-72 rounded border border-[#3b3e4f] bg-[var(--koda-surface)] shadow-2xl flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-100"
                         >
                           {/* Top Filter Input */}
-                          <div className="p-1.5 border-b border-[#2e313d] bg-[#181920]">
+                          <div className="p-1.5 border-b border-[#2e313d] bg-[var(--koda-surface)]">
                             <input
                               type="text"
                               value={tabDropdownSearch}
@@ -3133,7 +3130,7 @@ export function App() {
                               }}
                               placeholder="Filter hidden tabs..."
                               autoFocus
-                              className="w-full rounded-xs bg-[#121317] px-2 py-1 text-[11px] text-zinc-100 border border-[#323544] focus:border-blue-500 focus:outline-none"
+                              className="w-full rounded-xs bg-[var(--koda-surface-alt)] px-2 py-1 text-[11px] text-[var(--koda-text)] border border-[#323544] focus:border-[var(--koda-accent)] focus:outline-none"
                             />
                           </div>
 
@@ -3186,12 +3183,12 @@ export function App() {
                                           : 'bg-emerald-950/25 text-emerald-200 hover:bg-emerald-950/45 border-l-emerald-500/70'
                                         : isSelected
                                         ? 'bg-[#2b4c7e]/70 text-white border-l-blue-400'
-                                        : 'text-zinc-200 hover:bg-[#262934] border-l-transparent'
+                                        : 'text-[var(--koda-text)] hover:bg-[#262934] border-l-transparent'
                                     }`}
                                   >
                                     <div className="flex items-center gap-1.5 min-w-0 flex-1">
                                       {tab.type === 'worksheet' ? (
-                                        <FileCode className="h-3 w-3 text-blue-400 shrink-0" />
+                                        <FileCode className="h-3 w-3 text-[var(--koda-accent)] shrink-0" />
                                       ) : tab.type === 'users' ? (
                                         <Users className="h-3 w-3 text-amber-400 shrink-0" />
                                       ) : (
@@ -3200,7 +3197,7 @@ export function App() {
                                       <div className="truncate min-w-0 flex-1">
                                         <span>{tab.title}</span>
                                         {(conn?.name || tab.database) && (
-                                          <span className="text-zinc-400/80">
+                                          <span className="text-[var(--koda-text-muted)]/80">
                                             {' - '}
                                             {conn?.name || tab.database}
                                           </span>
@@ -3214,7 +3211,7 @@ export function App() {
                                         setHoveredDropdownTab(null);
                                         closeTab(tab.id);
                                       }}
-                                      className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-white/10 text-zinc-400 hover:text-white transition-opacity shrink-0"
+                                      className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-white/10 text-[var(--koda-text-muted)] hover:text-white transition-opacity shrink-0"
                                       title="Close Tab"
                                     >
                                       <X className="h-2.5 w-2.5" />
@@ -3338,7 +3335,7 @@ export function App() {
                   ? 'bg-rose-950/50 border-rose-900/60'
                   : tableEnv === 'dev'
                   ? 'bg-emerald-950/50 border-emerald-900/60'
-                  : 'bg-[#14151a] border-[#272932]';
+                  : 'bg-[var(--koda-bg)] border-[var(--koda-border)]';
 
               return (
               <div className="flex-1 min-h-0 flex flex-col">
@@ -3398,7 +3395,7 @@ export function App() {
                           objectType,
                         });
                       }}
-                      className="flex items-center gap-2 min-w-0 px-1.5 py-0.5 -ml-1.5 rounded hover:bg-[#22242c]/80 transition-colors cursor-pointer select-none"
+                      className="flex items-center gap-2 min-w-0 px-1.5 py-0.5 -ml-1.5 rounded hover:bg-[var(--koda-elevated)]/80 transition-colors cursor-pointer select-none"
                       title={`${activeTab.table} — Click to copy, double-click to rename`}
                     >
                       <Table className={`h-3.5 w-3.5 shrink-0 ${tableEnv === 'prod' ? 'text-rose-400' : 'text-emerald-400'}`} />
@@ -3447,7 +3444,7 @@ export function App() {
                                 activeTab.table
                               );
                             }}
-                            className="p-1 rounded text-zinc-400 hover:text-white hover:bg-[#22242c] transition-colors cursor-pointer shrink-0"
+                            className="p-1 rounded text-[var(--koda-text-muted)] hover:text-white hover:bg-[var(--koda-elevated)] transition-colors cursor-pointer shrink-0"
                             title={
                               isQdrantTab
                                 ? 'Manage Collection, Indexes & Snapshots'
@@ -3472,7 +3469,7 @@ export function App() {
                                 tableName: activeTab.table,
                               });
                             }}
-                            className="px-1.5 py-0.5 rounded text-[11px] font-mono font-semibold text-zinc-400 hover:text-white hover:bg-[#22242c] transition-colors cursor-pointer shrink-0"
+                            className="px-1.5 py-0.5 rounded text-[11px] font-mono font-semibold text-[var(--koda-text-muted)] hover:text-white hover:bg-[var(--koda-elevated)] transition-colors cursor-pointer shrink-0"
                             title={
                               isQdrantTab
                                 ? 'View Collection Config (JSON)'
@@ -3499,7 +3496,7 @@ export function App() {
                                   sql,
                                 });
                               }}
-                              className="px-1.5 py-0.5 rounded text-[11px] font-mono font-semibold text-zinc-400 hover:text-white hover:bg-[#22242c] transition-colors cursor-pointer shrink-0"
+                              className="px-1.5 py-0.5 rounded text-[11px] font-mono font-semibold text-[var(--koda-text-muted)] hover:text-white hover:bg-[var(--koda-elevated)] transition-colors cursor-pointer shrink-0"
                               title={isMongoTab ? 'View Complete Collection Query (MQL)' : 'View Complete Table Query SQL'}
                             >
                               {isMongoTab ? 'Query' : 'SQL'}
@@ -3547,7 +3544,7 @@ export function App() {
                                 })
                               );
                             }}
-                            className="p-1 rounded text-zinc-400 hover:text-blue-300 hover:bg-[#22242c] transition-colors cursor-pointer shrink-0"
+                            className="p-1 rounded text-[var(--koda-text-muted)] hover:text-[var(--koda-accent-hover)] hover:bg-[var(--koda-elevated)] transition-colors cursor-pointer shrink-0"
                             title="Ask AI about this table"
                           >
                             <Sparkles className="h-3 w-3" />
@@ -3567,7 +3564,7 @@ export function App() {
                                 ts: Date.now(),
                               });
                             }}
-                            className="p-1 rounded text-zinc-400 hover:text-white hover:bg-[#22242c] transition-colors cursor-pointer shrink-0"
+                            className="p-1 rounded text-[var(--koda-text-muted)] hover:text-white hover:bg-[var(--koda-elevated)] transition-colors cursor-pointer shrink-0"
                             title="Reveal Table in Left Sidebar"
                           >
                             <LocateFixed className="h-3 w-3" />
@@ -3579,7 +3576,7 @@ export function App() {
                       <>
                         <span className="text-zinc-600 shrink-0">/</span>
                         <span
-                          className="font-mono text-[11px] text-zinc-400 truncate max-w-[200px]"
+                          className="font-mono text-[11px] text-[var(--koda-text-muted)] truncate max-w-[200px]"
                           title={activeTab.database || getDefaultDatabase(tableConn?.driver)}
                         >
                           {activeTab.database || getDefaultDatabase(tableConn?.driver)}
@@ -3615,10 +3612,10 @@ export function App() {
                     <button
                       type="button"
                       onClick={() => setIsTableExportOpen(true)}
-                      className="flex h-6 w-6 items-center justify-center rounded text-zinc-400 hover:text-white hover:bg-[#22242c] transition-colors cursor-pointer"
+                      className="flex h-6 w-6 items-center justify-center rounded text-[var(--koda-text-muted)] hover:text-white hover:bg-[var(--koda-elevated)] transition-colors cursor-pointer"
                       title="Export Data (CSV, JSON, SQL Insert)"
                     >
-                      <Download className="h-3.5 w-3.5 text-blue-400" />
+                      <Download className="h-3.5 w-3.5 text-[var(--koda-accent)]" />
                     </button>
 
                     {activeTab.table && !tableConn?.isReadOnly && resolveTableTabMeta(activeTab).objectType !== 'view' && resolveTableTabMeta(activeTab).objectType !== 'materialized_view' && (
@@ -3626,7 +3623,7 @@ export function App() {
                         <button
                           type="button"
                           onClick={() => setIsTableImportOpen(true)}
-                          className="flex h-6 w-6 items-center justify-center rounded text-zinc-400 hover:text-white hover:bg-[#22242c] transition-colors cursor-pointer"
+                          className="flex h-6 w-6 items-center justify-center rounded text-[var(--koda-text-muted)] hover:text-white hover:bg-[var(--koda-elevated)] transition-colors cursor-pointer"
                           title="Import Data Wizard (CSV)"
                         >
                           <Upload className="h-3.5 w-3.5 text-emerald-400" />
@@ -3642,7 +3639,7 @@ export function App() {
                           className={`flex h-6 w-6 items-center justify-center rounded transition-colors ${
                             tableEnv === 'prod'
                               ? 'text-zinc-600 opacity-40 cursor-not-allowed'
-                              : 'text-zinc-400 hover:text-white hover:bg-[#22242c] cursor-pointer'
+                              : 'text-[var(--koda-text-muted)] hover:text-white hover:bg-[var(--koda-elevated)] cursor-pointer'
                           }`}
                           title={
                             tableEnv === 'prod'
@@ -3658,7 +3655,7 @@ export function App() {
                     <button
                       onClick={() => loadTableData(activeTab)}
                       disabled={tableDataByTab[activeTab.id]?.isLoading}
-                      className="flex h-6 w-6 items-center justify-center rounded text-zinc-400 hover:text-white hover:bg-[#22242c] transition-colors cursor-pointer"
+                      className="flex h-6 w-6 items-center justify-center rounded text-[var(--koda-text-muted)] hover:text-white hover:bg-[var(--koda-elevated)] transition-colors cursor-pointer"
                       title="Reload Table Data"
                     >
                       <RefreshCw className={`h-3.5 w-3.5 ${tableDataByTab[activeTab.id]?.isLoading ? 'animate-spin' : ''}`} />
@@ -3668,8 +3665,8 @@ export function App() {
 
                 <div className="flex-1 min-h-0">
                   {tableDataByTab[activeTab.id]?.isLoading && (!tableDataByTab[activeTab.id]?.rows || tableDataByTab[activeTab.id]?.rows.length === 0) && !tableDataByTab[activeTab.id]?.error ? (
-                    <div className="flex h-full items-center justify-center text-xs text-zinc-400 gap-2">
-                      <RefreshCw className="h-4 w-4 animate-spin text-blue-400" />
+                    <div className="flex h-full items-center justify-center text-xs text-[var(--koda-text-muted)] gap-2">
+                      <RefreshCw className="h-4 w-4 animate-spin text-[var(--koda-accent)]" />
                       <span>Loading rows from "{activeTab.table}"...</span>
                     </div>
                   ) : (() => {
@@ -4129,8 +4126,8 @@ export function App() {
                       localStorage.setItem('koda_db_bottom_panel_h', String(defaultH));
                       WorkspaceService.SaveSetting('koda_db_bottom_panel_h', String(defaultH)).catch(() => {});
                     }}
-                    className={`group h-2 w-full bg-[#1e2027] hover:bg-blue-600/90 cursor-row-resize transition-colors relative z-20 shrink-0 flex items-center justify-center border-t border-b border-[#272932] ${
-                      isDraggingBottomResizer ? 'bg-blue-600' : ''
+                    className={`group h-2 w-full bg-[var(--koda-surface)] hover:bg-[var(--koda-accent)]/90 cursor-row-resize transition-colors relative z-20 shrink-0 flex items-center justify-center border-t border-b border-[var(--koda-border)] ${
+                      isDraggingBottomResizer ? 'bg-[var(--koda-accent)]' : ''
                     }`}
                     title="Drag to resize Result / Console (Double-click to reset)"
                   >
@@ -4142,7 +4139,7 @@ export function App() {
                 {isBottomPanelOpen ? (
                   <div
                     style={{ height: `${bottomPanelHeight}px` }}
-                    className="flex flex-col bg-[#191a20] shrink-0"
+                    className="flex flex-col bg-[var(--koda-surface)] shrink-0"
                   >
                 {/* Services Bar */}
                 {(() => {
@@ -4157,14 +4154,14 @@ export function App() {
                     '';
 
                   return (
-                    <div className="flex h-8 items-center justify-between border-b border-[#272932] px-3 bg-[#14151a] shrink-0 select-none gap-2">
+                    <div className="flex h-8 items-center justify-between border-b border-[var(--koda-border)] px-3 bg-[var(--koda-bg)] shrink-0 select-none gap-2">
                       <div className="flex items-center gap-2 overflow-x-auto min-w-0">
                         <button
                           onClick={() => setActiveBottomTab('result')}
                           className={`text-xs pb-1 border-b-2 font-medium cursor-pointer whitespace-nowrap ${
                             activeBottomTab === 'result'
                               ? 'border-zinc-400 text-white font-semibold'
-                              : 'border-transparent text-zinc-500 hover:text-zinc-300'
+                              : 'border-transparent text-zinc-500 hover:text-[var(--koda-text)]'
                           }`}
                         >
                           Query Result
@@ -4174,7 +4171,7 @@ export function App() {
                           className={`text-xs pb-1 border-b-2 font-medium cursor-pointer whitespace-nowrap ${
                             activeBottomTab === 'output'
                               ? 'border-zinc-400 text-white font-semibold'
-                              : 'border-transparent text-zinc-500 hover:text-zinc-300'
+                              : 'border-transparent text-zinc-500 hover:text-[var(--koda-text)]'
                           }`}
                         >
                           Output Log
@@ -4184,7 +4181,7 @@ export function App() {
                           className={`text-xs pb-1 border-b-2 font-medium cursor-pointer whitespace-nowrap ${
                             activeBottomTab === 'history'
                               ? 'border-zinc-400 text-white font-semibold'
-                              : 'border-transparent text-zinc-500 hover:text-zinc-300'
+                              : 'border-transparent text-zinc-500 hover:text-[var(--koda-text)]'
                           }`}
                         >
                           Query History
@@ -4202,7 +4199,7 @@ export function App() {
                               className={`text-xs pb-1 border-b-2 font-medium cursor-pointer whitespace-nowrap ${
                                 activeBottomTab === 'explain'
                                   ? 'border-zinc-400 text-white font-semibold'
-                                  : 'border-transparent text-zinc-500 hover:text-zinc-300'
+                                  : 'border-transparent text-zinc-500 hover:text-[var(--koda-text)]'
                               }`}
                             >
                               Explain Plan
@@ -4213,14 +4210,14 @@ export function App() {
 
                       {/* Table / Chart / JSON View Toggle & Raw Query Preview */}
                       {activeBottomTab === 'result' && (currentActiveRes?.columns?.length ?? 0) > 0 && (
-                        <div className="flex items-center rounded bg-[#101115] border border-[#272932] p-0.5 shrink-0">
+                        <div className="flex items-center rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] p-0.5 shrink-0">
                           <button
                             type="button"
                             onClick={() => setResultViewMode('table')}
                             className={`flex items-center gap-1 rounded px-2 py-0.5 text-[11px] transition-colors cursor-pointer ${
                               resultViewMode === 'table'
-                                ? 'bg-blue-600/25 text-blue-300 font-medium'
-                                : 'text-zinc-400 hover:text-zinc-200'
+                                ? 'bg-[var(--koda-accent)]/25 text-[var(--koda-accent-hover)] font-medium'
+                                : 'text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
                             }`}
                           >
                             <Table className="h-3 w-3" />
@@ -4231,8 +4228,8 @@ export function App() {
                             onClick={() => setResultViewMode('chart')}
                             className={`flex items-center gap-1 rounded px-2 py-0.5 text-[11px] transition-colors cursor-pointer ${
                               resultViewMode === 'chart'
-                                ? 'bg-blue-600/25 text-blue-300 font-medium'
-                                : 'text-zinc-400 hover:text-zinc-200'
+                                ? 'bg-[var(--koda-accent)]/25 text-[var(--koda-accent-hover)] font-medium'
+                                : 'text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
                             }`}
                           >
                             <BarChart3 className="h-3 w-3" />
@@ -4243,8 +4240,8 @@ export function App() {
                             onClick={() => setResultViewMode('json')}
                             className={`flex items-center gap-1 rounded px-2 py-0.5 text-[11px] transition-colors cursor-pointer ${
                               resultViewMode === 'json'
-                                ? 'bg-blue-600/25 text-blue-300 font-medium'
-                                : 'text-zinc-400 hover:text-zinc-200'
+                                ? 'bg-[var(--koda-accent)]/25 text-[var(--koda-accent-hover)] font-medium'
+                                : 'text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
                             }`}
                           >
                             <FileCode className="h-3 w-3" />
@@ -4256,7 +4253,7 @@ export function App() {
                       {/* Raw Query Preview & 1-Click Copy in Tab Bar */}
                       {activeBottomTab === 'result' && currentRawSql && (
                         <div className="flex items-center gap-1.5 min-w-0 flex-1 justify-end max-w-xl mx-2">
-                          <div className="flex items-center gap-1.5 min-w-0 bg-[#101115] border border-[#272932] rounded px-2 py-0.5 shadow-xs">
+                          <div className="flex items-center gap-1.5 min-w-0 bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] rounded px-2 py-0.5 shadow-xs">
                             <Terminal className="h-3 w-3 text-amber-400 shrink-0" />
                             <span className="text-[10px] text-zinc-500 font-bold uppercase shrink-0 font-sans tracking-wider">
                               {(() => {
@@ -4272,7 +4269,7 @@ export function App() {
                               })()}
                             </span>
                             <span
-                              className="font-mono text-[11px] text-zinc-300 truncate select-all cursor-pointer hover:text-white transition-colors"
+                              className="font-mono text-[11px] text-[var(--koda-text)] truncate select-all cursor-pointer hover:text-white transition-colors"
                               title={`${currentRawSql}\n\n(Click to copy raw query)`}
                               onClick={() => handleCopyResultRawSql(currentRawSql)}
                             >
@@ -4284,7 +4281,7 @@ export function App() {
                               className={`flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium transition-all shrink-0 cursor-pointer ${
                                 copiedResultRawSql
                                   ? 'bg-emerald-600/30 text-emerald-300 border border-emerald-500/40'
-                                  : 'bg-[#1e2029] hover:bg-[#282b37] text-zinc-300 hover:text-white border border-[#2b2e3a]'
+                                  : 'bg-[#1e2029] hover:bg-[#282b37] text-[var(--koda-text)] hover:text-white border border-[var(--koda-border-strong)]'
                               }`}
                               title="Copy raw query to clipboard"
                             >
@@ -4295,7 +4292,7 @@ export function App() {
                                 </>
                               ) : (
                                 <>
-                                  <Copy className="h-3 w-3 text-zinc-400" />
+                                  <Copy className="h-3 w-3 text-[var(--koda-text-muted)]" />
                                   <span>Copy</span>
                                 </>
                               )}
@@ -4306,7 +4303,7 @@ export function App() {
 
                       <button
                         onClick={toggleBottomPanel}
-                        className="text-zinc-500 hover:text-zinc-300 text-xs cursor-pointer ml-2 shrink-0"
+                        className="text-zinc-500 hover:text-[var(--koda-text)] text-xs cursor-pointer ml-2 shrink-0"
                       >
                         Minimize
                       </button>
@@ -4332,7 +4329,7 @@ export function App() {
                       const hasCols = currentRes?.columns && currentRes.columns.length > 0;
 
                       const multiResultTabsBar = hasMultiResults ? (
-                        <div className="flex items-center gap-1 px-2 py-1 bg-[#14151a] border-b border-[#272932] overflow-x-auto shrink-0">
+                        <div className="flex items-center gap-1 px-2 py-1 bg-[var(--koda-bg)] border-b border-[var(--koda-border)] overflow-x-auto shrink-0">
                           {resultsList.map((r: any, idx: number) => {
                             const isSelected = idx === safeResultIdx;
                             const hasErr = Boolean(r?.error);
@@ -4349,10 +4346,10 @@ export function App() {
                                   isSelected
                                     ? hasErr
                                       ? 'bg-rose-950/60 border-rose-500/50 text-rose-200 font-semibold'
-                                      : 'bg-blue-600/20 border-blue-500/50 text-blue-200 font-semibold'
+                                      : 'bg-[var(--koda-accent)]/20 border-[var(--koda-accent)]/50 text-blue-200 font-semibold'
                                     : hasErr
                                     ? 'bg-transparent border-transparent text-rose-400/80 hover:bg-rose-950/30'
-                                    : 'bg-transparent border-transparent text-zinc-400 hover:text-zinc-200 hover:bg-[#1e2029]'
+                                    : 'bg-transparent border-transparent text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] hover:bg-[#1e2029]'
                                 }`}
                               >
                                 <span>Result #{idx + 1}</span>
@@ -4380,9 +4377,9 @@ export function App() {
                         return (
                           <div className="flex flex-1 flex-col min-h-0">
                             {multiResultTabsBar}
-                            <div className="flex flex-1 flex-col items-center justify-center p-6 text-zinc-400 font-mono text-xs select-none">
+                            <div className="flex flex-1 flex-col items-center justify-center p-6 text-[var(--koda-text-muted)] font-mono text-xs select-none">
                               <CheckCircle className="h-6 w-6 text-emerald-400 mb-2" />
-                              <span className="font-semibold text-zinc-200">Statement executed successfully</span>
+                              <span className="font-semibold text-[var(--koda-text)]">Statement executed successfully</span>
                               <span className="text-zinc-500 mt-1">
                                 {currentRes?.rowsAffected ?? 0} rows affected
                                 {(currentRes as any)?.lastInsertId > 0 ? ` • last insert id: ${(currentRes as any).lastInsertId}` : ''}
@@ -4399,7 +4396,7 @@ export function App() {
                                 </div>
                               )}
                               {(currentRes as any)?.sql && (
-                                <div className="mt-3 px-3 py-1.5 rounded bg-[#121317] border border-[#272932] text-zinc-400 text-[11px] max-w-xl truncate">
+                                <div className="mt-3 px-3 py-1.5 rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] text-[var(--koda-text-muted)] text-[11px] max-w-xl truncate">
                                   {(currentRes as any).sql}
                                 </div>
                               )}
@@ -4452,16 +4449,16 @@ export function App() {
                                   jsonText = JSON.stringify(objs, null, 2);
                                 }
                                 return (
-                                  <div className="relative h-full w-full bg-[#121317] overflow-auto p-3 font-mono text-xs text-emerald-300 select-text">
+                                  <div className="relative h-full w-full bg-[var(--koda-surface-alt)] overflow-auto p-3 font-mono text-xs text-emerald-300 select-text">
                                     <button
                                       type="button"
                                       onClick={() => {
                                         navigator.clipboard.writeText(jsonText).catch(() => {});
                                         alertSuccess('JSON result copied to clipboard', 'Copied JSON');
                                       }}
-                                      className="sticky top-1 float-right flex items-center gap-1 px-2 py-1 rounded bg-[#1e2029] hover:bg-[#282b37] text-zinc-200 border border-[#2e313d] text-[11px] cursor-pointer shadow-md"
+                                      className="sticky top-1 float-right flex items-center gap-1 px-2 py-1 rounded bg-[#1e2029] hover:bg-[#282b37] text-[var(--koda-text)] border border-[#2e313d] text-[11px] cursor-pointer shadow-md"
                                     >
-                                      <Copy className="h-3 w-3 text-blue-400" />
+                                      <Copy className="h-3 w-3 text-[var(--koda-accent)]" />
                                       <span>Copy JSON</span>
                                     </button>
                                     <pre className="whitespace-pre-wrap break-words">{jsonText}</pre>
@@ -4534,20 +4531,20 @@ export function App() {
                       />
                     </div>
                   ) : (
-                    <div className="flex-1 min-h-0 overflow-auto p-3 font-mono text-xs text-zinc-400 space-y-2">
+                    <div className="flex-1 min-h-0 overflow-auto p-3 font-mono text-xs text-[var(--koda-text-muted)] space-y-2">
                       <div>[{new Date().toLocaleTimeString()}] Status: {statusMessage}</div>
                       {queryResult?.results && queryResult.results.length > 1 ? (
-                        <div className="space-y-1.5 border-t border-[#272932] pt-2">
-                          <div className="text-zinc-300 font-semibold">
+                        <div className="space-y-1.5 border-t border-[var(--koda-border)] pt-2">
+                          <div className="text-[var(--koda-text)] font-semibold">
                             Executed {queryResult.results.length} statements ({queryResult.elapsedMs}ms total):
                           </div>
                           {queryResult.results.map((res: any, idx: number) => (
-                            <div key={idx} className="p-2 rounded bg-[#14151a] border border-[#272932] text-[11px]">
-                              <div className="flex items-center justify-between text-zinc-300">
-                                <span className="font-semibold text-blue-400">Statement #{idx + 1}</span>
+                            <div key={idx} className="p-2 rounded bg-[var(--koda-bg)] border border-[var(--koda-border)] text-[11px]">
+                              <div className="flex items-center justify-between text-[var(--koda-text)]">
+                                <span className="font-semibold text-[var(--koda-accent)]">Statement #{idx + 1}</span>
                                 <span className="text-zinc-500">{res.elapsedMs}ms</span>
                               </div>
-                              <div className="text-zinc-400 truncate mt-0.5">{res.sql}</div>
+                              <div className="text-[var(--koda-text-muted)] truncate mt-0.5">{res.sql}</div>
                               <div className="text-zinc-500 text-[10px] mt-0.5">
                                 {res.columns && res.columns.length > 0
                                   ? `${res.rows?.length || 0} rows returned`
@@ -4566,12 +4563,12 @@ export function App() {
                 </div>
               </div>
             ) : (
-              <div className="h-7 border-t border-[#272932] bg-[#14151a] px-3 flex items-center justify-between text-xs text-zinc-400 shrink-0 select-none">
+              <div className="h-7 border-t border-[var(--koda-border)] bg-[var(--koda-bg)] px-3 flex items-center justify-between text-xs text-[var(--koda-text-muted)] shrink-0 select-none">
                 <button
                   onClick={toggleBottomPanel}
-                  className="flex items-center gap-1.5 text-zinc-400 hover:text-white transition-colors cursor-pointer text-[11px]"
+                  className="flex items-center gap-1.5 text-[var(--koda-text-muted)] hover:text-white transition-colors cursor-pointer text-[11px]"
                 >
-                  <Terminal className="h-3 w-3 text-blue-400" />
+                  <Terminal className="h-3 w-3 text-[var(--koda-accent)]" />
                   <span>Show Query Result / Services Panel</span>
                 </button>
               </div>
@@ -4582,11 +4579,11 @@ export function App() {
 
           {/* Optional Right Split View Pane */}
           {splitTab && (
-            <div className="w-[45%] min-w-[320px] max-w-[65%] h-full flex flex-col border-l-2 border-[#2b2e3a] bg-[#14151a] shrink-0">
-              <div className="flex h-8 items-center justify-between border-b border-[#272932] bg-[#16171d] px-3 shrink-0 select-none">
+            <div className="w-[45%] min-w-[320px] max-w-[65%] h-full flex flex-col border-l-2 border-[var(--koda-border-strong)] bg-[var(--koda-bg)] shrink-0">
+              <div className="flex h-8 items-center justify-between border-b border-[var(--koda-border)] bg-[var(--koda-bg)] px-3 shrink-0 select-none">
                 <div className="flex items-center gap-2 min-w-0">
                   <Columns className="h-3.5 w-3.5 text-cyan-400 shrink-0" />
-                  <span className="text-[11px] font-semibold text-zinc-200 truncate" title={splitTab.title}>
+                  <span className="text-[11px] font-semibold text-[var(--koda-text)] truncate" title={splitTab.title}>
                     {splitTab.title}
                   </span>
                   {splitTab.database && (
@@ -4604,7 +4601,7 @@ export function App() {
                       setActiveTabId(splitTab.id);
                       setSplitTabId(prevActive);
                     }}
-                    className="p-1 rounded text-zinc-400 hover:text-white hover:bg-[#22242c] transition-colors cursor-pointer"
+                    className="p-1 rounded text-[var(--koda-text-muted)] hover:text-white hover:bg-[var(--koda-elevated)] transition-colors cursor-pointer"
                     title="Swap Left & Right Panes"
                   >
                     <ArrowLeftRight className="h-3 w-3" />
@@ -4612,7 +4609,7 @@ export function App() {
                   <button
                     type="button"
                     onClick={() => setSplitTabId(null)}
-                    className="p-1 rounded text-zinc-400 hover:text-white hover:bg-[#22242c] transition-colors cursor-pointer"
+                    className="p-1 rounded text-[var(--koda-text-muted)] hover:text-white hover:bg-[var(--koda-elevated)] transition-colors cursor-pointer"
                     title="Close Split View"
                   >
                     <X className="h-3 w-3" />
@@ -4752,8 +4749,8 @@ export function App() {
                 localStorage.setItem('koda_db_right_sidebar_w', String(defaultW));
                 WorkspaceService.SaveSetting('koda_db_right_sidebar_w', String(defaultW)).catch(() => {});
               }}
-              className={`group w-1.5 h-full bg-[#191a20] hover:bg-blue-600/90 cursor-col-resize transition-colors relative z-20 shrink-0 flex items-center justify-center border-l border-[#272932] ${
-                isDraggingRightResizer ? 'bg-blue-600' : ''
+              className={`group w-1.5 h-full bg-[var(--koda-surface)] hover:bg-[var(--koda-accent)]/90 cursor-col-resize transition-colors relative z-20 shrink-0 flex items-center justify-center border-l border-[var(--koda-border)] ${
+                isDraggingRightResizer ? 'bg-[var(--koda-accent)]' : ''
               }`}
               title="Drag to resize Right Sidebar (Double-click to reset)"
             >
@@ -4773,7 +4770,7 @@ export function App() {
           </>
         ) : (
           /* Minimized Right Sidebar Strip */
-          <div className="h-full w-9 shrink-0 bg-[#16171d] border-l border-[#272932] flex flex-col items-center py-3 select-none z-10">
+          <div className="h-full w-9 shrink-0 bg-[var(--koda-bg)] border-l border-[var(--koda-border)] flex flex-col items-center py-3 select-none z-10">
             {/* VIEWS Button */}
             <Popover
               content="Open Views"
@@ -4786,10 +4783,10 @@ export function App() {
                   setRightPanelOpen(true);
                   setActiveRightSidebarTab('views');
                 }}
-                className="flex flex-col items-center cursor-pointer group px-1 py-2 rounded hover:bg-[#22242c]/60 transition-colors"
+                className="flex flex-col items-center cursor-pointer group px-1 py-2 rounded hover:bg-[var(--koda-elevated)]/60 transition-colors"
               >
-                <PanelRight className="h-4 w-4 text-zinc-500 group-hover:text-blue-400 transition-colors mb-2" />
-                <div className="text-[10px] tracking-widest font-semibold uppercase text-zinc-500 group-hover:text-zinc-300 transition-colors [writing-mode:vertical-rl]">
+                <PanelRight className="h-4 w-4 text-zinc-500 group-hover:text-[var(--koda-accent)] transition-colors mb-2" />
+                <div className="text-[10px] tracking-widest font-semibold uppercase text-zinc-500 group-hover:text-[var(--koda-text)] transition-colors [writing-mode:vertical-rl]">
                   VIEWS
                 </div>
               </div>
@@ -4807,10 +4804,10 @@ export function App() {
                   setRightPanelOpen(true);
                   setActiveRightSidebarTab('consoles');
                 }}
-                className="mt-6 flex flex-col items-center cursor-pointer group px-1 py-2 rounded hover:bg-[#22242c]/60 transition-colors"
+                className="mt-6 flex flex-col items-center cursor-pointer group px-1 py-2 rounded hover:bg-[var(--koda-elevated)]/60 transition-colors"
               >
-                <Terminal className="h-4 w-4 text-zinc-500 group-hover:text-blue-400 transition-colors mb-2" />
-                <div className="text-[10px] tracking-widest font-semibold uppercase text-zinc-500 group-hover:text-zinc-300 transition-colors [writing-mode:vertical-rl]">
+                <Terminal className="h-4 w-4 text-zinc-500 group-hover:text-[var(--koda-accent)] transition-colors mb-2" />
+                <div className="text-[10px] tracking-widest font-semibold uppercase text-zinc-500 group-hover:text-[var(--koda-text)] transition-colors [writing-mode:vertical-rl]">
                   CONSOLES
                 </div>
               </div>
@@ -4836,22 +4833,22 @@ export function App() {
         >
           <div className="flex items-start gap-2">
             {hoveredTab.tab.type === 'worksheet' ? (
-              <FileCode className="h-3.5 w-3.5 text-blue-400 shrink-0 mt-0.5" />
+              <FileCode className="h-3.5 w-3.5 text-[var(--koda-accent)] shrink-0 mt-0.5" />
             ) : hoveredTab.tab.type === 'users' ? (
               <Users className="h-3.5 w-3.5 text-amber-400 shrink-0 mt-0.5" />
             ) : (
               <Table className="h-3.5 w-3.5 text-emerald-400 shrink-0 mt-0.5" />
             )}
             <div className="min-w-0 flex-1">
-              <div className="font-semibold text-zinc-100 break-all leading-snug">
+              <div className="font-semibold text-[var(--koda-text)] break-all leading-snug">
                 {hoveredTab.tab.title}
               </div>
-              <div className="flex flex-wrap items-center gap-1.5 mt-1 text-[10px] text-zinc-400 font-mono">
-                <span className="px-1.5 py-0.2 rounded bg-[#22242c] border border-[#2e313d] uppercase text-zinc-300">
+              <div className="flex flex-wrap items-center gap-1.5 mt-1 text-[10px] text-[var(--koda-text-muted)] font-mono">
+                <span className="px-1.5 py-0.2 rounded bg-[var(--koda-elevated)] border border-[#2e313d] uppercase text-[var(--koda-text)]">
                   {hoveredTab.tab.type === 'worksheet' ? 'Query Console' : hoveredTab.tab.type === 'users' ? 'User Management' : 'Table'}
                 </span>
                 {hoveredTab.connName && (
-                  <span className="text-zinc-400 truncate max-w-[140px]">
+                  <span className="text-[var(--koda-text-muted)] truncate max-w-[140px]">
                     {hoveredTab.connName}
                   </span>
                 )}
@@ -4869,11 +4866,11 @@ export function App() {
       {/* Hovered Overflow Dropdown Item Tooltip */}
       {isTabDropdownOpen && hoveredDropdownTab && (
         <div
-          className="fixed z-60 pointer-events-none rounded border border-[#4a4e62] bg-[#2a2d38] shadow-2xl px-2.5 py-1.5 text-[11px] text-zinc-200 font-sans leading-relaxed"
+          className="fixed z-60 pointer-events-none rounded border border-[#4a4e62] bg-[#2a2d38] shadow-2xl px-2.5 py-1.5 text-[11px] text-[var(--koda-text)] font-sans leading-relaxed"
           style={{ top: hoveredDropdownTab.y, left: hoveredDropdownTab.x }}
         >
           <div>
-            <span className="text-zinc-400">
+            <span className="text-[var(--koda-text-muted)]">
               {hoveredDropdownTab.tab.type === 'worksheet' ? 'Console: ' : hoveredDropdownTab.tab.type === 'users' ? 'Users: ' : 'Table: '}
             </span>
             <span className="font-medium text-white">
@@ -4882,14 +4879,14 @@ export function App() {
           </div>
           {hoveredDropdownTab.tab.database && (
             <div>
-              <span className="text-zinc-400">Database: </span>
-              <span className="text-zinc-200">{hoveredDropdownTab.tab.database}</span>
+              <span className="text-[var(--koda-text-muted)]">Database: </span>
+              <span className="text-[var(--koda-text)]">{hoveredDropdownTab.tab.database}</span>
             </div>
           )}
           {hoveredDropdownTab.connName && (
             <div>
-              <span className="text-zinc-400">Connection: </span>
-              <span className="text-zinc-200">{hoveredDropdownTab.connName}</span>
+              <span className="text-[var(--koda-text-muted)]">Connection: </span>
+              <span className="text-[var(--koda-text)]">{hoveredDropdownTab.connName}</span>
             </div>
           )}
         </div>
@@ -5053,9 +5050,6 @@ export function App() {
         <div className="fixed inset-0 z-50 cursor-col-resize select-none" />
       )}
 
-      {/* Floating AI Chat Bubble */}
-      <AiChatBubble />
-
       {/* Modals */}
       <ConnectionDialog />
       <SearchEverywhere />
@@ -5094,13 +5088,13 @@ export function App() {
         />
       )}
       {pendingApproval && authUser && !authUser.is_guest && keyStatus === 'unlocked' && (
-        <div className="fixed bottom-4 right-4 z-50 max-w-sm w-full rounded-xl border border-emerald-500/40 bg-[#111827] p-4 shadow-2xl text-xs text-zinc-200 space-y-2.5">
+        <div className="fixed bottom-4 right-4 z-50 max-w-sm w-full rounded-xl border border-emerald-500/40 bg-[var(--koda-surface)] p-4 shadow-2xl text-xs text-[var(--koda-text)] space-y-2.5">
           <div className="font-semibold text-white">New Device Login Request</div>
-          <p className="text-zinc-400">
-            <span className="font-medium text-zinc-200">{pendingApproval.device_name}</span> wants to
+          <p className="text-[var(--koda-text-muted)]">
+            <span className="font-medium text-[var(--koda-text)]">{pendingApproval.device_name}</span> wants to
             unlock your E2E encryption key.
           </p>
-          <div className="inline-block px-2.5 py-1 rounded bg-[#0A0F1D] border border-[#242E42] font-mono text-sm font-bold text-emerald-400 tracking-widest">
+          <div className="inline-block px-2.5 py-1 rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] font-mono text-sm font-bold text-emerald-400 tracking-widest">
             {pendingApproval.verification_code}
           </div>
           <div className="flex justify-end gap-2 pt-1">
@@ -5116,7 +5110,7 @@ export function App() {
                   setApprovalBusy(false);
                 }
               }}
-              className="px-3 py-1.5 rounded-lg border border-[#242E42] text-zinc-300 hover:bg-white/5 cursor-pointer"
+              className="px-3 py-1.5 rounded-lg border border-[var(--koda-border)] text-[var(--koda-text)] hover:bg-white/5 cursor-pointer"
             >
               Reject
             </button>

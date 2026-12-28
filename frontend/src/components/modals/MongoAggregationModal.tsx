@@ -121,15 +121,15 @@ export const MongoAggregationModal: React.FC<MongoAggregationModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs p-4">
-      <div className="w-full max-w-5xl rounded-xl border border-[#282b36] bg-[#14161d] shadow-2xl flex flex-col max-h-[92vh]">
+      <div className="w-full max-w-5xl rounded-xl border border-[var(--koda-border)] bg-[#14161d] shadow-2xl flex flex-col max-h-[92vh]">
         <div className="flex items-center justify-between px-4 py-3 border-b border-[#222530]">
           <div className="flex items-center gap-2">
             <Layers className="w-4 h-4 text-emerald-400" />
-            <h3 className="text-sm font-semibold text-zinc-100">
+            <h3 className="text-sm font-semibold text-[var(--koda-text)]">
               Aggregation Pipeline Builder — {database}.{collectionName}
             </h3>
           </div>
-          <button type="button" onClick={onClose} className="p-1 rounded hover:bg-[#232633] text-zinc-400 hover:text-white cursor-pointer">
+          <button type="button" onClick={onClose} className="p-1 rounded hover:bg-[#232633] text-[var(--koda-text-muted)] hover:text-white cursor-pointer">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -180,10 +180,10 @@ export const MongoAggregationModal: React.FC<MongoAggregationModalProps> = ({
                     >
                       Preview
                     </button>
-                    <button type="button" onClick={() => moveStage(idx, -1)} className="p-1 text-zinc-400 hover:text-white cursor-pointer">
+                    <button type="button" onClick={() => moveStage(idx, -1)} className="p-1 text-[var(--koda-text-muted)] hover:text-white cursor-pointer">
                       <ArrowUp className="w-3 h-3" />
                     </button>
-                    <button type="button" onClick={() => moveStage(idx, 1)} className="p-1 text-zinc-400 hover:text-white cursor-pointer">
+                    <button type="button" onClick={() => moveStage(idx, 1)} className="p-1 text-[var(--koda-text-muted)] hover:text-white cursor-pointer">
                       <ArrowDown className="w-3 h-3" />
                     </button>
                     <button
@@ -195,7 +195,7 @@ export const MongoAggregationModal: React.FC<MongoAggregationModalProps> = ({
                           ...prev.slice(idx + 1),
                         ])
                       }
-                      className="p-1 text-zinc-400 hover:text-white cursor-pointer"
+                      className="p-1 text-[var(--koda-text-muted)] hover:text-white cursor-pointer"
                       title="Duplicate stage"
                     >
                       <Copy className="w-3 h-3" />
@@ -203,7 +203,7 @@ export const MongoAggregationModal: React.FC<MongoAggregationModalProps> = ({
                     <button
                       type="button"
                       onClick={() => setStages((prev) => prev.filter((x) => x.id !== st.id))}
-                      className="p-1 text-zinc-400 hover:text-rose-400 cursor-pointer"
+                      className="p-1 text-[var(--koda-text-muted)] hover:text-rose-400 cursor-pointer"
                       title="Remove stage"
                     >
                       <Trash2 className="w-3 h-3" />
@@ -219,7 +219,7 @@ export const MongoAggregationModal: React.FC<MongoAggregationModalProps> = ({
                     )
                   }
                   spellCheck={false}
-                  className="w-full rounded border border-[#262936] bg-[#0a0b0f] p-2 font-mono text-[11px] text-zinc-100 outline-none focus:border-emerald-500/60"
+                  className="w-full rounded border border-[#262936] bg-[#0a0b0f] p-2 font-mono text-[11px] text-[var(--koda-text)] outline-none focus:border-emerald-500/60"
                 />
               </div>
             ))}
@@ -227,7 +227,7 @@ export const MongoAggregationModal: React.FC<MongoAggregationModalProps> = ({
 
           <div className="p-4 overflow-y-auto flex flex-col gap-3 bg-[#0e1015]">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-zinc-300">
+              <span className="text-xs font-semibold text-[var(--koda-text)]">
                 Pipeline Preview ({previewRows.length} rows)
               </span>
               <button
@@ -244,7 +244,7 @@ export const MongoAggregationModal: React.FC<MongoAggregationModalProps> = ({
             {previewCols.length > 0 ? (
               <div className="flex-1 overflow-auto rounded-lg border border-[#242733]">
                 <table className="w-full text-left font-mono text-[11px]">
-                  <thead className="bg-[#161820] text-zinc-400 border-b border-[#242733]">
+                  <thead className="bg-[#161820] text-[var(--koda-text-muted)] border-b border-[#242733]">
                     <tr>
                       {previewCols.map((c) => (
                         <th key={c} className="px-2.5 py-1.5 whitespace-nowrap">{c}</th>
@@ -255,7 +255,7 @@ export const MongoAggregationModal: React.FC<MongoAggregationModalProps> = ({
                     {previewRows.map((r, rIdx) => (
                       <tr key={rIdx} className="hover:bg-[#181b24]">
                         {previewCols.map((_, cIdx) => (
-                          <td key={cIdx} className="px-2.5 py-1.5 max-w-[240px] truncate text-zinc-200">
+                          <td key={cIdx} className="px-2.5 py-1.5 max-w-[240px] truncate text-[var(--koda-text)]">
                             {r[cIdx] === null || r[cIdx] === undefined ? 'null' : String(r[cIdx])}
                           </td>
                         ))}
@@ -271,7 +271,7 @@ export const MongoAggregationModal: React.FC<MongoAggregationModalProps> = ({
             )}
 
             <div>
-              <div className="text-[11px] text-zinc-400 mb-1">Generated MQL</div>
+              <div className="text-[11px] text-[var(--koda-text-muted)] mb-1">Generated MQL</div>
               <pre className="rounded-lg border border-[#232633] bg-[#0a0b0f] p-2.5 font-mono text-[11px] text-emerald-300 overflow-x-auto max-h-36">
                 {generatedMql}
               </pre>
@@ -280,7 +280,7 @@ export const MongoAggregationModal: React.FC<MongoAggregationModalProps> = ({
         </div>
 
         <div className="flex items-center justify-end gap-2 px-4 py-3 border-t border-[#222530]">
-          <button type="button" onClick={onClose} className="px-3 py-1.5 rounded-md text-xs bg-[#1e212b] hover:bg-[#282c3a] text-zinc-300 cursor-pointer">
+          <button type="button" onClick={onClose} className="px-3 py-1.5 rounded-md text-xs bg-[#1e212b] hover:bg-[#282c3a] text-[var(--koda-text)] cursor-pointer">
             Close
           </button>
           {onOpenInConsole && (
@@ -290,7 +290,7 @@ export const MongoAggregationModal: React.FC<MongoAggregationModalProps> = ({
                 onOpenInConsole(generatedMql);
                 onClose();
               }}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-xs font-medium bg-blue-600 hover:bg-blue-500 text-white cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-xs font-medium bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)] text-white cursor-pointer"
             >
               <Terminal className="w-3.5 h-3.5" />
               Open in Query Console

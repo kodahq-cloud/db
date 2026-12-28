@@ -2,7 +2,7 @@ import { Call, Browser, Events } from '@wailsio/runtime';
 import { UpdateService } from '../../bindings/github.com/kodahq-cloud/db/internal/services';
 
 export interface UpdateProgress {
-  status: 'idle' | 'downloading' | 'completed' | 'installing' | 'error';
+  status: 'idle' | 'checking' | 'downloading' | 'verifying' | 'completed' | 'installing' | 'error';
   downloaded: number;
   total: number;
   percent: number;
@@ -69,12 +69,12 @@ export async function openUpdateURL(url: string): Promise<void> {
   }
 }
 
-export async function downloadAndStageUpdate(downloadUrl: string, assetFileName: string): Promise<string> {
+export async function downloadAndStageUpdate(info: UpdateInfo): Promise<string> {
   try {
-    return await UpdateService.DownloadAndStage(downloadUrl, assetFileName);
+    return await UpdateService.DownloadAndStage(info as any);
   } catch (err) {
     console.debug('Typed UpdateService.DownloadAndStage fallback:', err);
-    return await Call.ByName('github.com/kodahq-cloud/db/internal/services.UpdateService.DownloadAndStage', downloadUrl, assetFileName);
+    return await Call.ByName('github.com/kodahq-cloud/db/internal/services.UpdateService.DownloadAndStage', info);
   }
 }
 

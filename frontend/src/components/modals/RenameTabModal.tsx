@@ -27,27 +27,27 @@ export const RenameTabModal: React.FC<RenameTabModalProps> = ({
       ? 'bg-rose-950/75 border-rose-800/70'
       : env === 'dev'
       ? 'bg-emerald-950/75 border-emerald-800/70'
-      : 'bg-[#14151a] border-[#272932]';
+      : 'bg-[var(--koda-bg)] border-[var(--koda-border)]';
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs">
-      <div className="w-80 rounded-lg bg-[#191a20] border border-[#272932] overflow-hidden text-xs text-zinc-300 shadow-2xl animate-in fade-in zoom-in-95 duration-100">
+      <div className="w-80 rounded-lg bg-[var(--koda-surface)] border border-[var(--koda-border)] overflow-hidden text-xs text-[var(--koda-text)] shadow-2xl animate-in fade-in zoom-in-95 duration-100">
         <div className={`flex items-center justify-between px-4 py-2.5 border-b ${headerClass}`}>
-          <span className="font-semibold text-sm text-zinc-100 flex items-center gap-1.5">
-            <Pencil className="h-4 w-4 text-blue-400" />
+          <span className="font-semibold text-sm text-[var(--koda-text)] flex items-center gap-1.5">
+            <Pencil className="h-4 w-4 text-[var(--koda-accent)]" />
             Rename Tab / Console
           </span>
-          <button onClick={onClose} className="text-zinc-400 hover:text-white cursor-pointer">
+          <button onClick={onClose} className="text-[var(--koda-text-muted)] hover:text-white cursor-pointer">
             <X className="h-4 w-4" />
           </button>
         </div>
         <form onSubmit={onSubmit} className="p-4">
-          <label className="block text-[11px] text-zinc-400 mb-1.5 font-medium">New Name:</label>
+          <label className="block text-[11px] text-[var(--koda-text-muted)] mb-1.5 font-medium">New Name:</label>
           <input
             type="text"
             value={title}
             onChange={(e) => onChangeTitle(e.target.value)}
-            className="w-full rounded bg-[#121317] px-2.5 py-1.5 text-xs text-zinc-100 border border-[#272932] focus:border-blue-500 focus:outline-none"
+            className="w-full rounded bg-[var(--koda-surface-alt)] px-2.5 py-1.5 text-xs text-[var(--koda-text)] border border-[var(--koda-border)] focus:border-[var(--koda-accent)] focus:outline-none"
             autoFocus
             onFocus={(e) => e.target.select()}
           />
@@ -55,13 +55,13 @@ export const RenameTabModal: React.FC<RenameTabModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="px-3 py-1.5 rounded border border-[#272932] hover:bg-[#22242c] text-zinc-300 cursor-pointer"
+              className="px-3 py-1.5 rounded border border-[var(--koda-border)] hover:bg-[var(--koda-elevated)] text-[var(--koda-text)] cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="px-4 py-1.5 rounded bg-blue-600 hover:bg-blue-500 text-white font-medium shadow-sm cursor-pointer"
+              className="px-4 py-1.5 rounded bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)] text-white font-medium shadow-sm cursor-pointer"
             >
               Save
             </button>

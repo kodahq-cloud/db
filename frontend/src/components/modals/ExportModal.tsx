@@ -145,23 +145,23 @@ export const ExportModal: React.FC<ExportModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-      <div className="w-full max-w-lg rounded-xl border border-[#272932] bg-[#191a20] shadow-2xl flex flex-col overflow-hidden text-zinc-100">
+      <div className="w-full max-w-lg rounded-xl border border-[var(--koda-border)] bg-[var(--koda-surface)] shadow-2xl flex flex-col overflow-hidden text-[var(--koda-text)]">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#272932] px-5 py-4 bg-[#1e2029]">
+        <div className="flex items-center justify-between border-b border-[var(--koda-border)] px-5 py-4 bg-[#1e2029]">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-500/10 text-blue-400">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--koda-accent-hover)]/10 text-[var(--koda-accent)]">
               <Download className="h-4 w-4" />
             </div>
             <div>
-              <h2 className="text-sm font-semibold text-zinc-100">
+              <h2 className="text-sm font-semibold text-[var(--koda-text)]">
                 Export Data {table ? `— ${table}` : sql ? '— Query Result' : ''}
               </h2>
-              <p className="text-xs text-zinc-400">Export {isMongo ? 'collection' : 'table'} or query results to local disk</p>
+              <p className="text-xs text-[var(--koda-text-muted)]">Export {isMongo ? 'collection' : 'table'} or query results to local disk</p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="rounded-lg p-1 text-zinc-400 hover:bg-[#272932] hover:text-zinc-200 transition-colors"
+            className="rounded-lg p-1 text-[var(--koda-text-muted)] hover:bg-[var(--koda-elevated)] hover:text-[var(--koda-text)] transition-colors"
           >
             <X className="h-4 w-4" />
           </button>
@@ -171,7 +171,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
         <div className="p-5 space-y-4 text-xs">
           {/* Format selection */}
           <div>
-            <label className="block font-medium text-zinc-300 mb-1.5">Export Format</label>
+            <label className="block font-medium text-[var(--koda-text)] mb-1.5">Export Format</label>
             <div className="grid grid-cols-3 gap-2">
               {[
                 { id: 'csv', label: 'CSV', desc: 'Delimited text' },
@@ -205,8 +205,8 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                   }}
                   className={`flex flex-col items-center justify-center rounded-lg border p-3 text-center transition-colors ${
                     format === f.id
-                      ? 'border-blue-500 bg-blue-500/10 text-blue-400 font-medium'
-                      : 'border-[#272932] bg-[#22242c] text-zinc-400 hover:border-zinc-600'
+                      ? 'border-[var(--koda-accent)] bg-[var(--koda-accent-hover)]/10 text-[var(--koda-accent)] font-medium'
+                      : 'border-[var(--koda-border)] bg-[var(--koda-elevated)] text-[var(--koda-text-muted)] hover:border-zinc-600'
                   }`}
                 >
                   <span className="text-sm font-semibold">{f.label}</span>
@@ -218,8 +218,8 @@ export const ExportModal: React.FC<ExportModalProps> = ({
 
           {/* Format-specific options */}
           {format === 'ejson' && isMongo && (
-            <div className="rounded-lg border border-[#272932] bg-[#22242c]/50 p-3 space-y-2">
-              <div className="text-zinc-300 font-medium">Extended JSON v2 Mode</div>
+            <div className="rounded-lg border border-[var(--koda-border)] bg-[var(--koda-elevated)]/50 p-3 space-y-2">
+              <div className="text-[var(--koda-text)] font-medium">Extended JSON v2 Mode</div>
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
@@ -227,7 +227,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                   className={`rounded-md border px-2.5 py-2 text-left transition-colors cursor-pointer ${
                     ejsonMode === 'canonical'
                       ? 'border-emerald-500 bg-emerald-500/10 text-emerald-300'
-                      : 'border-[#2a2d3a] bg-[#191a20] text-zinc-400 hover:border-zinc-600'
+                      : 'border-[#2a2d3a] bg-[var(--koda-surface)] text-[var(--koda-text-muted)] hover:border-zinc-600'
                   }`}
                 >
                   <div className="font-semibold text-[11px]">Canonical EJSON v2</div>
@@ -239,7 +239,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                   className={`rounded-md border px-2.5 py-2 text-left transition-colors cursor-pointer ${
                     ejsonMode === 'relaxed'
                       ? 'border-emerald-500 bg-emerald-500/10 text-emerald-300'
-                      : 'border-[#2a2d3a] bg-[#191a20] text-zinc-400 hover:border-zinc-600'
+                      : 'border-[#2a2d3a] bg-[var(--koda-surface)] text-[var(--koda-text-muted)] hover:border-zinc-600'
                   }`}
                 >
                   <div className="font-semibold text-[11px]">Relaxed EJSON v2</div>
@@ -256,13 +256,13 @@ export const ExportModal: React.FC<ExportModalProps> = ({
           )}
 
           {format === 'csv' && (
-            <div className="grid grid-cols-2 gap-3 rounded-lg border border-[#272932] bg-[#22242c]/50 p-3">
+            <div className="grid grid-cols-2 gap-3 rounded-lg border border-[var(--koda-border)] bg-[var(--koda-elevated)]/50 p-3">
               <div>
-                <label className="block text-zinc-400 mb-1">Delimiter</label>
+                <label className="block text-[var(--koda-text-muted)] mb-1">Delimiter</label>
                 <select
                   value={delimiter}
                   onChange={(e) => setDelimiter(e.target.value)}
-                  className="w-full rounded border border-[#272932] bg-[#191a20] px-2 py-1.5 text-zinc-200 outline-none focus:border-blue-500"
+                  className="w-full rounded border border-[var(--koda-border)] bg-[var(--koda-surface)] px-2 py-1.5 text-[var(--koda-text)] outline-none focus:border-[var(--koda-accent)]"
                 >
                   <option value=",">Comma (,)</option>
                   <option value=";">Semicolon (;)</option>
@@ -270,24 +270,24 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                 </select>
               </div>
               <div className="flex items-center pt-5">
-                <label className="flex items-center gap-2 cursor-pointer text-zinc-300">
+                <label className="flex items-center gap-2 cursor-pointer text-[var(--koda-text)]">
                   <input
                     type="checkbox"
                     checked={includeHeader}
                     onChange={(e) => setIncludeHeader(e.target.checked)}
-                    className="rounded border-[#272932] bg-[#191a20] text-blue-500 focus:ring-0"
+                    className="rounded border-[var(--koda-border)] bg-[var(--koda-surface)] text-blue-500 focus:ring-0"
                   />
                   <span>Include Header Row</span>
                 </label>
               </div>
               {activeDriver === 'postgres' && (
-                <div className="col-span-2 pt-1 border-t border-[#272932]">
+                <div className="col-span-2 pt-1 border-t border-[var(--koda-border)]">
                   <label className="flex items-center gap-2 cursor-pointer text-cyan-300">
                     <input
                       type="checkbox"
                       checked={useNativeCopy}
                       onChange={(e) => setUseNativeCopy(e.target.checked)}
-                      className="rounded border-[#272932] bg-[#191a20] text-cyan-500 focus:ring-0"
+                      className="rounded border-[var(--koda-border)] bg-[var(--koda-surface)] text-cyan-500 focus:ring-0"
                     />
                     <span>Use PostgreSQL native COPY TO STDOUT (fast streaming)</span>
                   </label>
@@ -298,19 +298,19 @@ export const ExportModal: React.FC<ExportModalProps> = ({
 
           {/* Destination file path */}
           <div>
-            <label className="block font-medium text-zinc-300 mb-1.5">Destination File</label>
+            <label className="block font-medium text-[var(--koda-text)] mb-1.5">Destination File</label>
             <div className="flex gap-2">
               <input
                 type="text"
                 placeholder="/path/to/destination/file"
                 value={filePath}
                 onChange={(e) => setFilePath(e.target.value)}
-                className="flex-1 rounded-lg border border-[#272932] bg-[#22242c] px-3 py-2 text-zinc-200 outline-none focus:border-blue-500"
+                className="flex-1 rounded-lg border border-[var(--koda-border)] bg-[var(--koda-elevated)] px-3 py-2 text-[var(--koda-text)] outline-none focus:border-[var(--koda-accent)]"
               />
               <button
                 type="button"
                 onClick={handleBrowseSaveFile}
-                className="rounded-lg border border-[#272932] bg-[#22242c] px-3 py-2 text-zinc-300 hover:bg-[#2c2f3a] transition-colors"
+                className="rounded-lg border border-[var(--koda-border)] bg-[var(--koda-elevated)] px-3 py-2 text-[var(--koda-text)] hover:bg-[#2c2f3a] transition-colors"
               >
                 Browse...
               </button>
@@ -342,11 +342,11 @@ export const ExportModal: React.FC<ExportModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-end gap-2.5 border-t border-[#272932] bg-[#1e2029] px-5 py-3">
+        <div className="flex items-center justify-end gap-2.5 border-t border-[var(--koda-border)] bg-[#1e2029] px-5 py-3">
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg px-4 py-1.5 font-medium text-zinc-400 hover:bg-[#272932] hover:text-zinc-200 transition-colors"
+            className="rounded-lg px-4 py-1.5 font-medium text-[var(--koda-text-muted)] hover:bg-[var(--koda-elevated)] hover:text-[var(--koda-text)] transition-colors"
           >
             Close
           </button>
@@ -354,7 +354,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
             type="button"
             disabled={loading || !filePath.trim()}
             onClick={handleExport}
-            className="flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-1.5 font-medium text-white hover:bg-blue-500 disabled:opacity-50 transition-colors shadow-sm"
+            className="flex items-center gap-1.5 rounded-lg bg-[var(--koda-accent)] px-4 py-1.5 font-medium text-white hover:bg-[var(--koda-accent-hover)] disabled:opacity-50 transition-colors shadow-sm"
           >
             {loading ? (
               <>

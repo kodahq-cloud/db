@@ -223,7 +223,7 @@ export const GridToolbar: React.FC<GridToolbarProps> = ({
             ) : (
               <button
                 onClick={onAddRow}
-                className="flex h-7 w-7 items-center justify-center rounded bg-[#22242c] hover:bg-[#2b2d37] text-zinc-300 transition-colors cursor-pointer"
+                className="flex h-7 w-7 items-center justify-center rounded bg-[var(--koda-elevated)] hover:bg-[#2b2d37] text-[var(--koda-text)] transition-colors cursor-pointer"
                 title={`Add New Row (${modKey}+I)`}
               >
                 <Plus className="h-4 w-4 text-emerald-400" />
@@ -232,7 +232,7 @@ export const GridToolbar: React.FC<GridToolbarProps> = ({
 
             <button
               onClick={onDeleteActiveRow}
-              className="flex h-7 w-7 items-center justify-center rounded bg-[#22242c] hover:bg-[#2b2d37] text-zinc-300 transition-colors cursor-pointer"
+              className="flex h-7 w-7 items-center justify-center rounded bg-[var(--koda-elevated)] hover:bg-[#2b2d37] text-[var(--koda-text)] transition-colors cursor-pointer"
               title={`Delete Active Row (${isMac ? 'Cmd+Backspace' : 'Delete'})`}
             >
               <Trash2 className="h-3.5 w-3.5 text-rose-400" />
@@ -247,11 +247,11 @@ export const GridToolbar: React.FC<GridToolbarProps> = ({
             className={`flex h-7 items-center gap-1 px-2 rounded text-[11px] font-medium border transition-colors cursor-pointer select-none ${
               maskSensitiveData
                 ? 'bg-amber-500/20 border-amber-500/40 text-amber-300'
-                : 'bg-[#22242c] hover:bg-[#2b2d37] border-[#272932] text-zinc-400 hover:text-zinc-200'
+                : 'bg-[var(--koda-elevated)] hover:bg-[#2b2d37] border-[var(--koda-border)] text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
             }`}
             title="Mask Sensitive Data (PII / Screen-Share Safe)"
           >
-            <Shield className={`h-3.5 w-3.5 ${maskSensitiveData ? 'text-amber-400' : 'text-zinc-400'}`} />
+            <Shield className={`h-3.5 w-3.5 ${maskSensitiveData ? 'text-amber-400' : 'text-[var(--koda-text-muted)]'}`} />
             {maskSensitiveData && <span>Masked</span>}
           </button>
         )}
@@ -263,7 +263,7 @@ export const GridToolbar: React.FC<GridToolbarProps> = ({
             className={`flex items-center gap-1.5 h-7 px-2.5 rounded font-sans text-xs transition-colors cursor-pointer select-none ${
               copiedRawSql
                 ? 'bg-emerald-600/30 text-emerald-300 border border-emerald-500/40'
-                : 'bg-[#22242c] hover:bg-[#2b2d37] text-zinc-300 hover:text-white border border-[#272932]'
+                : 'bg-[var(--koda-elevated)] hover:bg-[#2b2d37] text-[var(--koda-text)] hover:text-white border border-[var(--koda-border)]'
             }`}
             title={`Copy Raw Query to clipboard:\n${rawSql}`}
           >
@@ -276,7 +276,7 @@ export const GridToolbar: React.FC<GridToolbarProps> = ({
               </>
             ) : (
               <>
-                <Code className="h-3.5 w-3.5 text-blue-400" />
+                <Code className="h-3.5 w-3.5 text-[var(--koda-accent)]" />
                 <span className="text-[11px] font-medium">Copy Query</span>
               </>
             )}
@@ -287,7 +287,7 @@ export const GridToolbar: React.FC<GridToolbarProps> = ({
           <>
             <button
               onClick={onPreviewChanges}
-              className="flex h-7 w-7 items-center justify-center rounded bg-blue-600/20 text-blue-300 hover:bg-blue-600/30 transition-colors cursor-pointer"
+              className="flex h-7 w-7 items-center justify-center rounded bg-[var(--koda-accent)]/20 text-[var(--koda-accent-hover)] hover:bg-[var(--koda-accent)]/30 transition-colors cursor-pointer"
               title={
                 isQdrant
                   ? 'Preview Qdrant REST Operations'
@@ -308,7 +308,7 @@ export const GridToolbar: React.FC<GridToolbarProps> = ({
                 className={`flex h-7 w-7 items-center justify-center rounded transition-colors cursor-pointer ${
                   copiedDml
                     ? 'bg-emerald-600/25 text-emerald-300'
-                    : 'bg-blue-600/20 text-blue-300 hover:bg-blue-600/30'
+                    : 'bg-[var(--koda-accent)]/20 text-[var(--koda-accent-hover)] hover:bg-[var(--koda-accent)]/30'
                 }`}
                 title={
                   isQdrant
@@ -374,8 +374,8 @@ export const GridToolbar: React.FC<GridToolbarProps> = ({
                   </>
                 ) : (
                   <>
-                    <Filter className="h-3 w-3 text-blue-400" />
-                    <span className="text-[10px] font-mono font-bold text-blue-400 uppercase tracking-wider">
+                    <Filter className="h-3 w-3 text-[var(--koda-accent)]" />
+                    <span className="text-[10px] font-mono font-bold text-[var(--koda-accent)] uppercase tracking-wider">
                       WHERE
                     </span>
                   </>
@@ -408,7 +408,7 @@ export const GridToolbar: React.FC<GridToolbarProps> = ({
                   onWhereCursorChange((e.target as HTMLInputElement).selectionStart ?? whereInput.length)
                 }
                 onKeyDown={onWhereKeyDown}
-                className="h-7 w-full rounded bg-[#121317] pl-[68px] pr-14 text-[11px] text-zinc-100 font-mono border border-[#272932] focus:border-blue-500 focus:bg-[#16171d] focus:outline-none placeholder:text-zinc-600 shadow-inner"
+                className="h-7 w-full rounded bg-[var(--koda-surface-alt)] pl-[68px] pr-14 text-[11px] text-[var(--koda-text)] font-mono border border-[var(--koda-border)] focus:border-[var(--koda-accent)] focus:bg-[var(--koda-bg)] focus:outline-none placeholder:text-zinc-600 shadow-inner"
               />
 
               <div className="absolute right-1.5 flex items-center gap-1">
@@ -416,7 +416,7 @@ export const GridToolbar: React.FC<GridToolbarProps> = ({
                   <button
                     type="button"
                     onClick={onClearWhere}
-                    className="p-1 rounded text-zinc-400 hover:text-white hover:bg-[#22242c] cursor-pointer"
+                    className="p-1 rounded text-[var(--koda-text-muted)] hover:text-white hover:bg-[var(--koda-elevated)] cursor-pointer"
                     title="Clear filter"
                   >
                     <X className="h-3 w-3" />
@@ -425,7 +425,7 @@ export const GridToolbar: React.FC<GridToolbarProps> = ({
                 <button
                   type="button"
                   onClick={onApplyWhereClick}
-                  className="px-2 py-0.5 rounded bg-blue-600 hover:bg-blue-500 text-white text-[10px] font-medium font-sans cursor-pointer transition-colors shadow-xs"
+                  className="px-2 py-0.5 rounded bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)] text-white text-[10px] font-medium font-sans cursor-pointer transition-colors shadow-xs"
                   title={isRedis ? 'Scan keys matching pattern (Enter)' : 'Apply WHERE condition (Enter)'}
                 >
                   {isRedis ? 'Scan' : 'Filter'}
@@ -436,9 +436,9 @@ export const GridToolbar: React.FC<GridToolbarProps> = ({
             {showWhereSuggestions && whereSuggestions.length > 0 && (
               <div
                 ref={suggestionListRef}
-                className="absolute left-0 top-full mt-1 w-full max-h-56 overflow-y-auto rounded-md bg-[#16171d] border border-[#2b2e3a] shadow-2xl z-50 p-1 font-mono text-[11px]"
+                className="absolute left-0 top-full mt-1 w-full max-h-56 overflow-y-auto rounded-md bg-[var(--koda-bg)] border border-[var(--koda-border-strong)] shadow-2xl z-50 p-1 font-mono text-[11px]"
               >
-                <div className="px-2 py-1 text-[9px] uppercase font-bold text-zinc-500 font-sans tracking-wider border-b border-[#22242c] mb-1 flex items-center justify-between">
+                <div className="px-2 py-1 text-[9px] uppercase font-bold text-zinc-500 font-sans tracking-wider border-b border-[var(--koda-border)] mb-1 flex items-center justify-between">
                   <span>Suggestions (Tab / Enter to select, Esc to close)</span>
                   <span className="text-zinc-600">Ctrl+Space</span>
                 </div>
@@ -454,8 +454,8 @@ export const GridToolbar: React.FC<GridToolbarProps> = ({
                       }}
                       className={`flex items-center justify-between px-2 py-1 rounded cursor-pointer transition-colors ${
                         isSelected
-                          ? 'bg-blue-600 text-white font-medium'
-                          : 'text-zinc-300 hover:bg-[#22242c]'
+                          ? 'bg-[var(--koda-accent)] text-white font-medium'
+                          : 'text-[var(--koda-text)] hover:bg-[var(--koda-elevated)]'
                       }`}
                     >
                       <div className="flex items-center gap-2 min-w-0">
@@ -467,10 +467,10 @@ export const GridToolbar: React.FC<GridToolbarProps> = ({
                           ) : item.iconType === 'date' ? (
                             <Clock className="h-3 w-3 text-cyan-400 shrink-0" />
                           ) : (
-                            <FileText className="h-3 w-3 text-blue-400 shrink-0" />
+                            <FileText className="h-3 w-3 text-[var(--koda-accent)] shrink-0" />
                           )
                         ) : (
-                          <span className="px-1 rounded bg-[#2b2e3a] text-[9px] font-bold text-amber-400">
+                          <span className="px-1 rounded bg-[var(--koda-elevated)] text-[9px] font-bold text-amber-400">
                             SQL
                           </span>
                         )}
@@ -502,7 +502,7 @@ export const GridToolbar: React.FC<GridToolbarProps> = ({
                 className={`flex items-center gap-1 h-7 px-2 rounded text-[11px] font-mono font-semibold border transition-colors cursor-pointer shrink-0 ${
                   useFinal
                     ? 'bg-amber-500/20 border-amber-500/60 text-amber-300'
-                    : 'bg-[#121317] border-[#272932] text-zinc-400 hover:text-zinc-200 hover:border-[#393b40]'
+                    : 'bg-[var(--koda-surface-alt)] border-[var(--koda-border)] text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] hover:border-[var(--koda-border-strong)]'
                 }`}
                 title="Toggle ClickHouse FINAL modifier (deduplicate/collapse unmerged MergeTree parts at query time)"
               >
@@ -516,22 +516,22 @@ export const GridToolbar: React.FC<GridToolbarProps> = ({
                   e.stopPropagation();
                   setPillContextMenu({ type: 'sort', x: e.clientX, y: e.clientY });
                 }}
-                className="flex items-center gap-1.5 px-1.5 py-0.5 rounded bg-[#101115] border border-[#2b2e3a] text-[11px] font-mono select-none"
+                className="flex items-center gap-1.5 px-1.5 py-0.5 rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border-strong)] text-[11px] font-mono select-none"
                 title="Right-click to manage sorted columns"
               >
                 <div className="flex items-center gap-1">
                   {localSortConfigs.slice(0, 2).map((sc, idx) => (
                     <span
                       key={sc.column}
-                      className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#1e2029] border border-blue-500/30 text-[10px] text-zinc-200"
+                      className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#1e2029] border border-[var(--koda-accent)]/30 text-[10px] text-[var(--koda-text)]"
                       title={`#${idx + 1} priority: ${sc.column} (${sc.direction.toUpperCase()})`}
                     >
-                      <span className="flex items-center justify-center h-3 w-3 rounded-full bg-blue-600 text-white text-[8px] font-bold">
+                      <span className="flex items-center justify-center h-3 w-3 rounded-full bg-[var(--koda-accent)] text-white text-[8px] font-bold">
                         {idx + 1}
                       </span>
-                      <span className="text-zinc-100 font-medium">{sc.column}</span>
+                      <span className="text-[var(--koda-text)] font-medium">{sc.column}</span>
                       {sc.direction === 'asc' ? (
-                        <ArrowDownAZ className="h-3.5 w-3.5 text-blue-400 stroke-[2]" />
+                        <ArrowDownAZ className="h-3.5 w-3.5 text-[var(--koda-accent)] stroke-[2]" />
                       ) : (
                         <ArrowDownZA className="h-3.5 w-3.5 text-amber-400 stroke-[2]" />
                       )}
@@ -552,7 +552,7 @@ export const GridToolbar: React.FC<GridToolbarProps> = ({
                     <button
                       type="button"
                       onClick={onShowAllSorts}
-                      className="inline-flex items-center px-1.5 py-0.5 rounded bg-[#1e2029] hover:bg-[#282b37] border border-blue-500/40 text-[10px] text-blue-300 font-mono font-bold cursor-pointer transition-colors"
+                      className="inline-flex items-center px-1.5 py-0.5 rounded bg-[#1e2029] hover:bg-[#282b37] border border-[var(--koda-accent)]/40 text-[10px] text-[var(--koda-accent-hover)] font-mono font-bold cursor-pointer transition-colors"
                       title={`View all ${localSortConfigs.length} sorted columns (${localSortConfigs.length - 2} more)`}
                     >
                       ...
@@ -577,7 +577,7 @@ export const GridToolbar: React.FC<GridToolbarProps> = ({
                   e.stopPropagation();
                   setPillContextMenu({ type: 'frozen', x: e.clientX, y: e.clientY });
                 }}
-                className="flex items-center gap-1.5 px-1.5 py-0.5 rounded bg-[#101115] border border-cyan-800/40 text-[11px] font-mono select-none"
+                className="flex items-center gap-1.5 px-1.5 py-0.5 rounded bg-[var(--koda-surface-alt)] border border-cyan-800/40 text-[11px] font-mono select-none"
                 title="Right-click to manage frozen columns"
               >
                 <div className="flex items-center gap-1">
@@ -587,14 +587,14 @@ export const GridToolbar: React.FC<GridToolbarProps> = ({
                       className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#0d222b] border border-cyan-500/30 text-[10px] text-cyan-200"
                       title={`Frozen column: ${colName}`}
                     >
-                      <span className="text-zinc-100 font-medium">{colName}</span>
+                      <span className="text-[var(--koda-text)] font-medium">{colName}</span>
                       <button
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
                           onToggleFreeze(colName);
                         }}
-                        className="text-zinc-400 hover:text-rose-400 cursor-pointer ml-0.5"
+                        className="text-[var(--koda-text-muted)] hover:text-rose-400 cursor-pointer ml-0.5"
                         title={`Unfreeze ${colName}`}
                       >
                         <X className="h-2.5 w-2.5" />
@@ -633,7 +633,7 @@ export const GridToolbar: React.FC<GridToolbarProps> = ({
             top: Math.min(pillContextMenu.y, window.innerHeight - 100),
           }}
           onClick={(e) => e.stopPropagation()}
-          className="fixed z-50 min-w-[200px] rounded-lg border border-[#2d303d] bg-[#181920] p-1 text-xs shadow-2xl"
+          className="fixed z-50 min-w-[200px] rounded-lg border border-[var(--koda-border-strong)] bg-[var(--koda-surface)] p-1 text-xs shadow-2xl"
         >
           <button
             type="button"
@@ -646,16 +646,16 @@ export const GridToolbar: React.FC<GridToolbarProps> = ({
                 onShowAllFrozen();
               }
             }}
-            className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-blue-600 hover:text-white text-zinc-200 transition-colors text-left cursor-pointer group"
+            className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
           >
-            <SlidersHorizontal className="h-3.5 w-3.5 text-blue-400 group-hover:text-white shrink-0" />
+            <SlidersHorizontal className="h-3.5 w-3.5 text-[var(--koda-accent)] group-hover:text-white shrink-0" />
             <span>
               {pillContextMenu.type === 'sort'
                 ? `Manage Sort (${localSortConfigs.length})`
                 : `Manage Frozen (${frozenColumns.length})`}
             </span>
           </button>
-          <div className="my-1 border-t border-[#272932]" />
+          <div className="my-1 border-t border-[var(--koda-border)]" />
           <button
             type="button"
             onClick={() => {

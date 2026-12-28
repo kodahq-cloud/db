@@ -33,7 +33,7 @@ export const DangerousQueryModal: React.FC<DangerousQueryModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs p-4">
-      <div className="w-full max-w-lg rounded-xl border border-rose-600/40 bg-[#191a20] shadow-2xl flex flex-col overflow-hidden text-zinc-100 animate-in fade-in zoom-in-95 duration-150">
+      <div className="w-full max-w-lg rounded-xl border border-rose-600/40 bg-[var(--koda-surface)] shadow-2xl flex flex-col overflow-hidden text-[var(--koda-text)] animate-in fade-in zoom-in-95 duration-150">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-rose-900/40 px-5 py-4 bg-rose-950/30">
           <div className="flex items-center gap-2.5">
@@ -55,7 +55,7 @@ export const DangerousQueryModal: React.FC<DangerousQueryModalProps> = ({
           </div>
           <button
             onClick={onClose}
-            className="rounded-lg p-1 text-zinc-400 hover:bg-[#272932] hover:text-zinc-200 transition-colors"
+            className="rounded-lg p-1 text-[var(--koda-text-muted)] hover:bg-[var(--koda-elevated)] hover:text-[var(--koda-text)] transition-colors"
           >
             <X className="h-4 w-4" />
           </button>
@@ -71,16 +71,16 @@ export const DangerousQueryModal: React.FC<DangerousQueryModalProps> = ({
           )}
 
           {isRestCommand ? (
-            <p className="text-zinc-300 leading-relaxed">
+            <p className="text-[var(--koda-text)] leading-relaxed">
               The REST command you are about to execute will permanently <strong className="text-rose-400">delete an entire index/collection</strong> or <strong className="text-rose-400">wipe all documents/points</strong> without a filter. This operation executes immediately and cannot be undone.
             </p>
           ) : isMongoDestructive ? (
-            <p className="text-zinc-300 leading-relaxed">
-              The MongoDB operation you are about to execute will permanently <strong className="text-rose-400">drop a database/collection</strong> or <strong className="text-rose-400">modify/delete all documents</strong> with an empty filter <code className="bg-[#272932] text-amber-300 px-1 py-0.5 rounded">{'{}'}</code>. This operation executes immediately and cannot be undone.
+            <p className="text-[var(--koda-text)] leading-relaxed">
+              The MongoDB operation you are about to execute will permanently <strong className="text-rose-400">drop a database/collection</strong> or <strong className="text-rose-400">modify/delete all documents</strong> with an empty filter <code className="bg-[var(--koda-elevated)] text-amber-300 px-1 py-0.5 rounded">{'{}'}</code>. This operation executes immediately and cannot be undone.
             </p>
           ) : (
-            <p className="text-zinc-300 leading-relaxed">
-              The SQL statement you are about to execute is an <strong className="text-rose-400">UPDATE</strong> or <strong className="text-rose-400">DELETE</strong> without a <code className="bg-[#272932] text-amber-300 px-1 py-0.5 rounded">WHERE</code> clause.
+            <p className="text-[var(--koda-text)] leading-relaxed">
+              The SQL statement you are about to execute is an <strong className="text-rose-400">UPDATE</strong> or <strong className="text-rose-400">DELETE</strong> without a <code className="bg-[var(--koda-elevated)] text-amber-300 px-1 py-0.5 rounded">WHERE</code> clause.
               This operation will affect <strong>ALL rows</strong> in the target table and{' '}
               {driver?.toLowerCase() === 'clickhouse'
                 ? 'cannot be rolled back in ClickHouse.'
@@ -89,22 +89,22 @@ export const DangerousQueryModal: React.FC<DangerousQueryModalProps> = ({
           )}
 
           <div>
-            <label className="block text-[11px] font-medium text-zinc-400 mb-1">
+            <label className="block text-[11px] font-medium text-[var(--koda-text-muted)] mb-1">
               Statement to be executed:
             </label>
-            <pre className="rounded-lg border border-[#272932] bg-[#14151a] p-3 text-[11px] font-mono text-zinc-300 overflow-x-auto max-h-36 whitespace-pre-wrap">
+            <pre className="rounded-lg border border-[var(--koda-border)] bg-[var(--koda-bg)] p-3 text-[11px] font-mono text-[var(--koda-text)] overflow-x-auto max-h-36 whitespace-pre-wrap">
               {sql}
             </pre>
           </div>
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-end gap-2.5 border-t border-[#272932] bg-[#1e2029] px-5 py-3">
+        <div className="flex items-center justify-end gap-2.5 border-t border-[var(--koda-border)] bg-[#1e2029] px-5 py-3">
           <button
             autoFocus
             type="button"
             onClick={onClose}
-            className="rounded-lg px-4 py-1.5 font-medium text-zinc-300 bg-[#272932] hover:bg-[#323541] transition-colors"
+            className="rounded-lg px-4 py-1.5 font-medium text-[var(--koda-text)] bg-[var(--koda-elevated)] hover:bg-[#323541] transition-colors"
           >
             Cancel Execution
           </button>

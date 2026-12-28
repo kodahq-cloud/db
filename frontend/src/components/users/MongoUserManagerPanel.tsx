@@ -205,7 +205,7 @@ export const MongoUserManagerPanel: React.FC<MongoUserManagerPanelProps> = ({ co
           <select
             value={r.role}
             onChange={(e) => setRoles(roles.map((x, j) => (j === i ? { ...x, role: e.target.value } : x)))}
-            className="rounded border border-[#2a2d3a] bg-[#0b0c10] px-2 py-1.5 text-zinc-100"
+            className="rounded border border-[#2a2d3a] bg-[#0b0c10] px-2 py-1.5 text-[var(--koda-text)]"
           >
             {(BUILTIN_ROLES.includes(r.role) ? BUILTIN_ROLES : [r.role, ...BUILTIN_ROLES]).map((n) => (
               <option key={n} value={n}>{n}</option>
@@ -216,12 +216,12 @@ export const MongoUserManagerPanel: React.FC<MongoUserManagerPanelProps> = ({ co
             value={r.db}
             onChange={(e) => setRoles(roles.map((x, j) => (j === i ? { ...x, db: e.target.value } : x)))}
             placeholder="Target DB"
-            className="rounded border border-[#2a2d3a] bg-[#0b0c10] px-2 py-1.5 font-mono text-zinc-100"
+            className="rounded border border-[#2a2d3a] bg-[#0b0c10] px-2 py-1.5 font-mono text-[var(--koda-text)]"
           />
           <button
             type="button"
             onClick={() => setRoles(roles.filter((_, j) => j !== i))}
-            className="p-1.5 rounded hover:bg-rose-500/20 text-zinc-400 hover:text-rose-400 cursor-pointer"
+            className="p-1.5 rounded hover:bg-rose-500/20 text-[var(--koda-text-muted)] hover:text-rose-400 cursor-pointer"
             title="Remove role"
           >
             <Trash2 className="w-3.5 h-3.5" />
@@ -231,7 +231,7 @@ export const MongoUserManagerPanel: React.FC<MongoUserManagerPanelProps> = ({ co
       <button
         type="button"
         onClick={() => setRoles([...roles, { role: 'read', db: authDb }])}
-        className="inline-flex items-center gap-1 px-2 py-1 rounded bg-[#1e212b] text-zinc-300 hover:bg-[#272b3a] cursor-pointer"
+        className="inline-flex items-center gap-1 px-2 py-1 rounded bg-[#1e212b] text-[var(--koda-text)] hover:bg-[#272b3a] cursor-pointer"
       >
         <Plus className="w-3 h-3" /> Add role
       </button>
@@ -243,24 +243,24 @@ export const MongoUserManagerPanel: React.FC<MongoUserManagerPanelProps> = ({ co
       <div className="flex items-center justify-between px-4 py-3 border-b border-[#222530] bg-[#101218]">
         <div className="flex items-center gap-2">
           <Users className="w-4 h-4 text-emerald-400" />
-          <span className="font-semibold text-zinc-100">MongoDB RBAC Users</span>
+          <span className="font-semibold text-[var(--koda-text)]">MongoDB RBAC Users</span>
           <span className="text-zinc-500 font-mono">({connection.name})</span>
         </div>
         <div className="flex items-center gap-2">
           <div className="flex items-center gap-1.5">
-            <span className="text-zinc-400">Auth DB:</span>
+            <span className="text-[var(--koda-text-muted)]">Auth DB:</span>
             <input
               type="text"
               value={authDb}
               onChange={(e) => setAuthDb(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && loadUsers()}
-              className="w-28 rounded border border-[#2a2d3a] bg-[#0b0c10] px-2 py-1 font-mono text-zinc-100 outline-none"
+              className="w-28 rounded border border-[#2a2d3a] bg-[#0b0c10] px-2 py-1 font-mono text-[var(--koda-text)] outline-none"
             />
           </div>
           <button
             type="button"
             onClick={loadUsers}
-            className="p-1.5 rounded bg-[#1d202b] hover:bg-[#272b3a] text-zinc-300 cursor-pointer"
+            className="p-1.5 rounded bg-[#1d202b] hover:bg-[#272b3a] text-[var(--koda-text)] cursor-pointer"
             title="Refresh Users"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
@@ -286,7 +286,7 @@ export const MongoUserManagerPanel: React.FC<MongoUserManagerPanelProps> = ({ co
         )}
 
         {loading && users.length === 0 ? (
-          <div className="flex items-center justify-center py-12 text-zinc-400 gap-2">
+          <div className="flex items-center justify-center py-12 text-[var(--koda-text-muted)] gap-2">
             <Loader2 className="w-4 h-4 animate-spin" /> Loading MongoDB users...
           </div>
         ) : users.length === 0 ? (
@@ -296,7 +296,7 @@ export const MongoUserManagerPanel: React.FC<MongoUserManagerPanelProps> = ({ co
         ) : (
           <div className="rounded-lg border border-[#242733] overflow-hidden">
             <table className="w-full text-left font-mono text-[11px]">
-              <thead className="bg-[#181a22] text-zinc-400 border-b border-[#242733]">
+              <thead className="bg-[#181a22] text-[var(--koda-text-muted)] border-b border-[#242733]">
                 <tr>
                   <th className="px-3 py-2">Username</th>
                   <th className="px-3 py-2">Database</th>
@@ -308,7 +308,7 @@ export const MongoUserManagerPanel: React.FC<MongoUserManagerPanelProps> = ({ co
                 {users.map((u, idx) => (
                   <tr key={idx} className="hover:bg-[#181b24]">
                     <td className="px-3 py-2 text-emerald-300 font-semibold">{u.user}</td>
-                    <td className="px-3 py-2 text-zinc-300">{u.db}</td>
+                    <td className="px-3 py-2 text-[var(--koda-text)]">{u.db}</td>
                     <td className="px-3 py-2">
                       <div className="flex flex-wrap gap-1">
                         {u.roles.map((r, rIdx) => (
@@ -328,7 +328,7 @@ export const MongoUserManagerPanel: React.FC<MongoUserManagerPanelProps> = ({ co
                           <button
                             type="button"
                             onClick={() => openChangePassword(u)}
-                            className="p-1 rounded hover:bg-zinc-700 text-zinc-400 hover:text-amber-300 cursor-pointer"
+                            className="p-1 rounded hover:bg-zinc-700 text-[var(--koda-text-muted)] hover:text-amber-300 cursor-pointer"
                             title="Change Password"
                           >
                             <Key className="w-3.5 h-3.5" />
@@ -336,7 +336,7 @@ export const MongoUserManagerPanel: React.FC<MongoUserManagerPanelProps> = ({ co
                           <button
                             type="button"
                             onClick={() => openEditRoles(u)}
-                            className="p-1 rounded hover:bg-zinc-700 text-zinc-400 hover:text-indigo-300 cursor-pointer"
+                            className="p-1 rounded hover:bg-zinc-700 text-[var(--koda-text-muted)] hover:text-indigo-300 cursor-pointer"
                             title="Edit Roles"
                           >
                             <Pencil className="w-3.5 h-3.5" />
@@ -344,7 +344,7 @@ export const MongoUserManagerPanel: React.FC<MongoUserManagerPanelProps> = ({ co
                           <button
                             type="button"
                             onClick={() => handleDropUser(u)}
-                            className="p-1 rounded hover:bg-rose-500/20 text-zinc-400 hover:text-rose-400 cursor-pointer"
+                            className="p-1 rounded hover:bg-rose-500/20 text-[var(--koda-text-muted)] hover:text-rose-400 cursor-pointer"
                             title="Drop User"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -362,39 +362,39 @@ export const MongoUserManagerPanel: React.FC<MongoUserManagerPanelProps> = ({ co
 
       {showCreate && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-          <div className="w-full max-w-md rounded-xl border border-[#282b36] bg-[#14161d] shadow-2xl">
+          <div className="w-full max-w-md rounded-xl border border-[var(--koda-border)] bg-[#14161d] shadow-2xl">
             <div className="flex items-center justify-between px-4 py-3 border-b border-[#222530]">
-              <span className="font-semibold text-zinc-100">Create MongoDB User ({authDb})</span>
-              <button type="button" onClick={() => setShowCreate(false)} className="text-zinc-400 hover:text-white cursor-pointer">
+              <span className="font-semibold text-[var(--koda-text)]">Create MongoDB User ({authDb})</span>
+              <button type="button" onClick={() => setShowCreate(false)} className="text-[var(--koda-text-muted)] hover:text-white cursor-pointer">
                 <X className="w-4 h-4" />
               </button>
             </div>
             <div className="p-4 space-y-3">
               <div>
-                <label className="block text-zinc-400 mb-1">Username</label>
+                <label className="block text-[var(--koda-text-muted)] mb-1">Username</label>
                 <input
                   type="text"
                   value={newUsername}
                   onChange={(e) => setNewUsername(e.target.value)}
-                  className="w-full rounded border border-[#2a2d3a] bg-[#0b0c10] px-2.5 py-1.5 text-zinc-100 outline-none"
+                  className="w-full rounded border border-[#2a2d3a] bg-[#0b0c10] px-2.5 py-1.5 text-[var(--koda-text)] outline-none"
                 />
               </div>
               <div>
-                <label className="block text-zinc-400 mb-1">Password</label>
+                <label className="block text-[var(--koda-text-muted)] mb-1">Password</label>
                 <input
                   type="password"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  className="w-full rounded border border-[#2a2d3a] bg-[#0b0c10] px-2.5 py-1.5 text-zinc-100 outline-none"
+                  className="w-full rounded border border-[#2a2d3a] bg-[#0b0c10] px-2.5 py-1.5 text-[var(--koda-text)] outline-none"
                 />
               </div>
               <div>
-                <label className="block text-zinc-400 mb-1">Roles</label>
+                <label className="block text-[var(--koda-text-muted)] mb-1">Roles</label>
                 {renderRolesEditor(selectedRoles, setSelectedRoles)}
               </div>
             </div>
             <div className="flex justify-end gap-2 px-4 py-3 border-t border-[#222530]">
-              <button type="button" onClick={() => setShowCreate(false)} className="px-3 py-1.5 rounded bg-[#1e212b] text-zinc-300 cursor-pointer">
+              <button type="button" onClick={() => setShowCreate(false)} className="px-3 py-1.5 rounded bg-[#1e212b] text-[var(--koda-text)] cursor-pointer">
                 Cancel
               </button>
               <button type="button" onClick={handleCreateUser} className="px-3.5 py-1.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-medium cursor-pointer">
@@ -407,30 +407,30 @@ export const MongoUserManagerPanel: React.FC<MongoUserManagerPanelProps> = ({ co
 
       {pwdTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-          <div className="w-full max-w-sm rounded-xl border border-[#282b36] bg-[#14161d] shadow-2xl">
+          <div className="w-full max-w-sm rounded-xl border border-[var(--koda-border)] bg-[#14161d] shadow-2xl">
             <div className="flex items-center justify-between px-4 py-3 border-b border-[#222530]">
-              <span className="font-semibold text-zinc-100">
+              <span className="font-semibold text-[var(--koda-text)]">
                 Change Password ({pwdTarget.user}@{pwdTarget.db})
               </span>
-              <button type="button" onClick={() => setPwdTarget(null)} className="text-zinc-400 hover:text-white cursor-pointer">
+              <button type="button" onClick={() => setPwdTarget(null)} className="text-[var(--koda-text-muted)] hover:text-white cursor-pointer">
                 <X className="w-4 h-4" />
               </button>
             </div>
             <div className="p-4 space-y-3">
               <div>
-                <label className="block text-zinc-400 mb-1">New password</label>
+                <label className="block text-[var(--koda-text-muted)] mb-1">New password</label>
                 <div className="flex gap-1">
                   <input
                     type={showPwd ? 'text' : 'password'}
                     value={pwdValue}
                     autoFocus
                     onChange={(e) => setPwdValue(e.target.value)}
-                    className="flex-1 rounded border border-[#2a2d3a] bg-[#0b0c10] px-2.5 py-1.5 text-zinc-100 outline-none"
+                    className="flex-1 rounded border border-[#2a2d3a] bg-[#0b0c10] px-2.5 py-1.5 text-[var(--koda-text)] outline-none"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPwd((v) => !v)}
-                    className="p-1.5 rounded bg-[#1e212b] text-zinc-300 cursor-pointer"
+                    className="p-1.5 rounded bg-[#1e212b] text-[var(--koda-text)] cursor-pointer"
                     title={showPwd ? 'Hide' : 'Show'}
                   >
                     {showPwd ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
@@ -438,18 +438,18 @@ export const MongoUserManagerPanel: React.FC<MongoUserManagerPanelProps> = ({ co
                 </div>
               </div>
               <div>
-                <label className="block text-zinc-400 mb-1">Confirm password</label>
+                <label className="block text-[var(--koda-text-muted)] mb-1">Confirm password</label>
                 <input
                   type={showPwd ? 'text' : 'password'}
                   value={pwdConfirm}
                   onChange={(e) => setPwdConfirm(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && submitChangePassword()}
-                  className="w-full rounded border border-[#2a2d3a] bg-[#0b0c10] px-2.5 py-1.5 text-zinc-100 outline-none"
+                  className="w-full rounded border border-[#2a2d3a] bg-[#0b0c10] px-2.5 py-1.5 text-[var(--koda-text)] outline-none"
                 />
               </div>
             </div>
             <div className="flex justify-end gap-2 px-4 py-3 border-t border-[#222530]">
-              <button type="button" onClick={() => setPwdTarget(null)} className="px-3 py-1.5 rounded bg-[#1e212b] text-zinc-300 cursor-pointer">
+              <button type="button" onClick={() => setPwdTarget(null)} className="px-3 py-1.5 rounded bg-[#1e212b] text-[var(--koda-text)] cursor-pointer">
                 Cancel
               </button>
               <button type="button" onClick={submitChangePassword} className="px-3.5 py-1.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-medium cursor-pointer">
@@ -462,18 +462,18 @@ export const MongoUserManagerPanel: React.FC<MongoUserManagerPanelProps> = ({ co
 
       {rolesTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-          <div className="w-full max-w-md rounded-xl border border-[#282b36] bg-[#14161d] shadow-2xl">
+          <div className="w-full max-w-md rounded-xl border border-[var(--koda-border)] bg-[#14161d] shadow-2xl">
             <div className="flex items-center justify-between px-4 py-3 border-b border-[#222530]">
-              <span className="font-semibold text-zinc-100">
+              <span className="font-semibold text-[var(--koda-text)]">
                 Edit Roles ({rolesTarget.user}@{rolesTarget.db})
               </span>
-              <button type="button" onClick={() => setRolesTarget(null)} className="text-zinc-400 hover:text-white cursor-pointer">
+              <button type="button" onClick={() => setRolesTarget(null)} className="text-[var(--koda-text-muted)] hover:text-white cursor-pointer">
                 <X className="w-4 h-4" />
               </button>
             </div>
             <div className="p-4">{renderRolesEditor(editRoles, setEditRoles)}</div>
             <div className="flex justify-end gap-2 px-4 py-3 border-t border-[#222530]">
-              <button type="button" onClick={() => setRolesTarget(null)} className="px-3 py-1.5 rounded bg-[#1e212b] text-zinc-300 cursor-pointer">
+              <button type="button" onClick={() => setRolesTarget(null)} className="px-3 py-1.5 rounded bg-[#1e212b] text-[var(--koda-text)] cursor-pointer">
                 Cancel
               </button>
               <button type="button" onClick={submitEditRoles} className="px-3.5 py-1.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-medium cursor-pointer">

@@ -43,12 +43,12 @@ export const CreateDatabaseModal: React.FC<{
       onClick={() => setCreateDbModal((prev) => ({ ...prev, isOpen: false }))}
     >
       <div
-        className={`w-full max-w-md rounded-2xl border bg-[#14151a] shadow-2xl animate-in zoom-in-95 duration-150 flex flex-col overflow-hidden text-zinc-200 ${
+        className={`w-full max-w-md rounded-2xl border bg-[var(--koda-bg)] shadow-2xl animate-in zoom-in-95 duration-150 flex flex-col overflow-hidden text-[var(--koda-text)] ${
           dbModalEnv === 'dev'
             ? 'border-emerald-700/60'
             : dbModalEnv === 'prod'
             ? 'border-rose-700/60'
-            : 'border-[#2b2e3a]'
+            : 'border-[var(--koda-border-strong)]'
         }`}
         onClick={(e) => e.stopPropagation()}
       >
@@ -58,7 +58,7 @@ export const CreateDatabaseModal: React.FC<{
               ? 'bg-emerald-950/60 border-emerald-800/60'
               : dbModalEnv === 'prod'
               ? 'bg-rose-950/60 border-rose-800/60'
-              : 'bg-[#16171f] border-[#272932]'
+              : 'bg-[#16171f] border-[var(--koda-border)]'
           }`}
         >
           <div className="flex items-center gap-3">
@@ -68,14 +68,14 @@ export const CreateDatabaseModal: React.FC<{
                   ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-400'
                   : dbModalEnv === 'prod'
                   ? 'bg-rose-500/20 border-rose-500/40 text-rose-400'
-                  : 'bg-blue-500/15 border-blue-500/30 text-blue-400'
+                  : 'bg-[var(--koda-accent-hover)]/15 border-[var(--koda-accent)]/30 text-[var(--koda-accent)]'
               }`}
             >
               <Database className="h-5 w-5" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="text-base font-semibold text-zinc-100">Create New Database</h3>
+                <h3 className="text-base font-semibold text-[var(--koda-text)]">Create New Database</h3>
                 {dbModalEnv !== 'local' && (
                   <span
                     className={`px-1.5 py-0.5 rounded text-[10px] font-bold uppercase font-mono border ${
@@ -88,7 +88,7 @@ export const CreateDatabaseModal: React.FC<{
                   </span>
                 )}
               </div>
-              <p className="text-[11px] text-zinc-400 font-mono">
+              <p className="text-[11px] text-[var(--koda-text-muted)] font-mono">
                 Connection: {createDbModal.connection?.name} ({createDbModal.connection?.driver?.toUpperCase()})
               </p>
             </div>
@@ -96,7 +96,7 @@ export const CreateDatabaseModal: React.FC<{
           <button
             type="button"
             onClick={() => setCreateDbModal((prev) => ({ ...prev, isOpen: false }))}
-            className="p-1 rounded-lg text-zinc-400 hover:text-zinc-100 hover:bg-white/10 transition-colors cursor-pointer"
+            className="p-1 rounded-lg text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] hover:bg-white/10 transition-colors cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
@@ -104,7 +104,7 @@ export const CreateDatabaseModal: React.FC<{
 
         <form onSubmit={handleConfirmCreateDatabase} className="p-6 space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-1.5">
+            <label className="block text-xs font-semibold text-[var(--koda-text)] uppercase tracking-wider mb-1.5">
               Database Name <span className="text-rose-400">*</span>
             </label>
             <input
@@ -114,28 +114,28 @@ export const CreateDatabaseModal: React.FC<{
               placeholder="e.g. sales_db"
               value={createDbModal.dbName}
               onChange={(e) => setCreateDbModal((prev) => ({ ...prev, dbName: e.target.value }))}
-              className="w-full rounded-lg bg-[#101115] border border-[#2b2e3a] px-3 py-2 text-xs font-mono text-zinc-100 placeholder-zinc-500 focus:border-blue-500 focus:outline-none transition-colors"
+              className="w-full rounded-lg bg-[var(--koda-surface-alt)] border border-[var(--koda-border-strong)] px-3 py-2 text-xs font-mono text-[var(--koda-text)] placeholder-zinc-500 focus:border-[var(--koda-accent)] focus:outline-none transition-colors"
             />
           </div>
 
           {(createDbModal.connection?.driver === 'mysql' || createDbModal.connection?.driver === 'mariadb') && (
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] font-medium text-zinc-400 mb-1">Character Set</label>
+                <label className="block text-[11px] font-medium text-[var(--koda-text-muted)] mb-1">Character Set</label>
                 <input
                   type="text"
                   value={createDbModal.charset}
                   onChange={(e) => setCreateDbModal((prev) => ({ ...prev, charset: e.target.value }))}
-                  className="w-full rounded bg-[#101115] border border-[#2b2e3a] px-2.5 py-1.5 text-xs font-mono text-zinc-200 focus:border-blue-500 focus:outline-none"
+                  className="w-full rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border-strong)] px-2.5 py-1.5 text-xs font-mono text-[var(--koda-text)] focus:border-[var(--koda-accent)] focus:outline-none"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-zinc-400 mb-1">Collation</label>
+                <label className="block text-[11px] font-medium text-[var(--koda-text-muted)] mb-1">Collation</label>
                 <input
                   type="text"
                   value={createDbModal.collation}
                   onChange={(e) => setCreateDbModal((prev) => ({ ...prev, collation: e.target.value }))}
-                  className="w-full rounded bg-[#101115] border border-[#2b2e3a] px-2.5 py-1.5 text-xs font-mono text-zinc-200 focus:border-blue-500 focus:outline-none"
+                  className="w-full rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border-strong)] px-2.5 py-1.5 text-xs font-mono text-[var(--koda-text)] focus:border-[var(--koda-accent)] focus:outline-none"
                 />
               </div>
             </div>
@@ -143,12 +143,12 @@ export const CreateDatabaseModal: React.FC<{
 
           {createDbModal.connection?.driver === 'postgres' && (
             <div>
-              <label className="block text-[11px] font-medium text-zinc-400 mb-1">Encoding</label>
+              <label className="block text-[11px] font-medium text-[var(--koda-text-muted)] mb-1">Encoding</label>
               <input
                 type="text"
                 value={createDbModal.charset}
                 onChange={(e) => setCreateDbModal((prev) => ({ ...prev, charset: e.target.value }))}
-                className="w-full rounded bg-[#101115] border border-[#2b2e3a] px-2.5 py-1.5 text-xs font-mono text-zinc-200 focus:border-blue-500 focus:outline-none"
+                className="w-full rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border-strong)] px-2.5 py-1.5 text-xs font-mono text-[var(--koda-text)] focus:border-[var(--koda-accent)] focus:outline-none"
               />
             </div>
           )}
@@ -157,14 +157,14 @@ export const CreateDatabaseModal: React.FC<{
             <button
               type="button"
               onClick={() => setCreateDbModal((prev) => ({ ...prev, isOpen: false }))}
-              className="px-3.5 py-1.5 rounded-lg bg-[#20222a] hover:bg-[#2b2d38] border border-[#2d303f] text-zinc-300 text-xs font-medium cursor-pointer transition-colors"
+              className="px-3.5 py-1.5 rounded-lg bg-[#20222a] hover:bg-[#2b2d38] border border-[#2d303f] text-[var(--koda-text)] text-xs font-medium cursor-pointer transition-colors"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={!createDbModal.dbName.trim()}
-              className="px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-colors shadow-sm"
+              className="px-4 py-1.5 rounded-lg bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)] disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-colors shadow-sm"
             >
               Create Database
             </button>
@@ -188,7 +188,7 @@ export const CreateSchemaModal: React.FC<{
       onClick={() => setCreateSchemaModal((prev) => ({ ...prev, isOpen: false }))}
     >
       <div
-        className="w-full max-w-md rounded-2xl border border-[#2b2e3a] bg-[#14151a] p-6 shadow-2xl animate-in zoom-in-95 duration-150 flex flex-col gap-4 text-zinc-200"
+        className="w-full max-w-md rounded-2xl border border-[var(--koda-border-strong)] bg-[var(--koda-bg)] p-6 shadow-2xl animate-in zoom-in-95 duration-150 flex flex-col gap-4 text-[var(--koda-text)]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3">
@@ -197,8 +197,8 @@ export const CreateSchemaModal: React.FC<{
               <Layers className="h-5 w-5" />
             </div>
             <div>
-              <h3 className="text-base font-semibold text-zinc-100">Create New Schema</h3>
-              <p className="text-[11px] text-zinc-400">
+              <h3 className="text-base font-semibold text-[var(--koda-text)]">Create New Schema</h3>
+              <p className="text-[11px] text-[var(--koda-text-muted)]">
                 Database: <span className="font-mono text-cyan-300 font-medium">{createSchemaModal.database}</span>
               </p>
             </div>
@@ -206,7 +206,7 @@ export const CreateSchemaModal: React.FC<{
           <button
             type="button"
             onClick={() => setCreateSchemaModal((prev) => ({ ...prev, isOpen: false }))}
-            className="p-1 rounded-lg text-zinc-500 hover:text-zinc-200 hover:bg-[#20222a] transition-colors cursor-pointer"
+            className="p-1 rounded-lg text-zinc-500 hover:text-[var(--koda-text)] hover:bg-[#20222a] transition-colors cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
@@ -214,7 +214,7 @@ export const CreateSchemaModal: React.FC<{
 
         <form onSubmit={handleConfirmCreateSchema} className="space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-1.5">
+            <label className="block text-xs font-semibold text-[var(--koda-text)] uppercase tracking-wider mb-1.5">
               Schema Name <span className="text-rose-400">*</span>
             </label>
             <input
@@ -224,7 +224,7 @@ export const CreateSchemaModal: React.FC<{
               placeholder="e.g. analytics, staging, v1"
               value={createSchemaModal.schemaName}
               onChange={(e) => setCreateSchemaModal((prev) => ({ ...prev, schemaName: e.target.value }))}
-              className="w-full rounded-lg bg-[#101115] border border-[#2b2e3a] px-3 py-2 text-xs text-zinc-100 placeholder-zinc-500 focus:border-cyan-500 focus:outline-none font-mono transition-colors"
+              className="w-full rounded-lg bg-[var(--koda-surface-alt)] border border-[var(--koda-border-strong)] px-3 py-2 text-xs text-[var(--koda-text)] placeholder-zinc-500 focus:border-cyan-500 focus:outline-none font-mono transition-colors"
             />
             <p className="mt-1 text-[11px] text-zinc-500">
               Must start with a letter or underscore and contain only alphanumeric characters and underscores.
@@ -232,7 +232,7 @@ export const CreateSchemaModal: React.FC<{
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-1.5">
+            <label className="block text-xs font-semibold text-[var(--koda-text)] uppercase tracking-wider mb-1.5">
               Authorization / Owner <span className="text-zinc-500 text-[10px] font-normal lowercase">(optional)</span>
             </label>
             <input
@@ -240,7 +240,7 @@ export const CreateSchemaModal: React.FC<{
               placeholder="e.g. postgres or custom role name"
               value={createSchemaModal.authorization}
               onChange={(e) => setCreateSchemaModal((prev) => ({ ...prev, authorization: e.target.value }))}
-              className="w-full rounded-lg bg-[#101115] border border-[#2b2e3a] px-3 py-2 text-xs text-zinc-100 placeholder-zinc-500 focus:border-cyan-500 focus:outline-none font-mono transition-colors"
+              className="w-full rounded-lg bg-[var(--koda-surface-alt)] border border-[var(--koda-border-strong)] px-3 py-2 text-xs text-[var(--koda-text)] placeholder-zinc-500 focus:border-cyan-500 focus:outline-none font-mono transition-colors"
             />
             <p className="mt-1 text-[11px] text-zinc-500">
               Leave empty to create the schema under current logged-in user.
@@ -251,7 +251,7 @@ export const CreateSchemaModal: React.FC<{
             <button
               type="button"
               onClick={() => setCreateSchemaModal((prev) => ({ ...prev, isOpen: false }))}
-              className="px-3.5 py-1.5 rounded-lg bg-[#20222a] hover:bg-[#2b2d38] border border-[#2d303f] text-zinc-300 text-xs font-medium cursor-pointer transition-colors"
+              className="px-3.5 py-1.5 rounded-lg bg-[#20222a] hover:bg-[#2b2d38] border border-[#2d303f] text-[var(--koda-text)] text-xs font-medium cursor-pointer transition-colors"
             >
               Cancel
             </button>
@@ -284,7 +284,7 @@ export const MoveTableModal: React.FC<{
       onClick={() => setMoveTableModal((prev) => ({ ...prev, isOpen: false }))}
     >
       <div
-        className="w-full max-w-md rounded-2xl border border-[#2b2e3a] bg-[#14151a] p-6 shadow-2xl animate-in zoom-in-95 duration-150 flex flex-col gap-4 text-zinc-200"
+        className="w-full max-w-md rounded-2xl border border-[var(--koda-border-strong)] bg-[var(--koda-bg)] p-6 shadow-2xl animate-in zoom-in-95 duration-150 flex flex-col gap-4 text-[var(--koda-text)]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3">
@@ -293,32 +293,32 @@ export const MoveTableModal: React.FC<{
               <ArrowRightLeft className="h-5 w-5" />
             </div>
             <div>
-              <h3 className="text-base font-semibold text-zinc-100">
+              <h3 className="text-base font-semibold text-[var(--koda-text)]">
                 Move {moveTableModal.objectType === 'view' ? 'View' : moveTableModal.objectType === 'materialized_view' ? 'Materialized View' : 'Table'} to Another{' '}
                 {isMysqlLike ? 'Database' : 'Schema'}
               </h3>
-              <p className="text-[11px] text-zinc-400">
-                Database: <span className="font-mono text-zinc-200">{moveTableModal.database}</span>
+              <p className="text-[11px] text-[var(--koda-text-muted)]">
+                Database: <span className="font-mono text-[var(--koda-text)]">{moveTableModal.database}</span>
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={() => setMoveTableModal((prev) => ({ ...prev, isOpen: false }))}
-            className="p-1 rounded-lg text-zinc-500 hover:text-zinc-200 hover:bg-[#20222a] transition-colors cursor-pointer"
+            className="p-1 rounded-lg text-zinc-500 hover:text-[var(--koda-text)] hover:bg-[#20222a] transition-colors cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         <form onSubmit={handleConfirmMoveTable} className="space-y-4">
-          <div className="rounded-lg bg-[#101115] border border-[#232530] p-3 space-y-2">
+          <div className="rounded-lg bg-[var(--koda-surface-alt)] border border-[#232530] p-3 space-y-2">
             <div className="flex items-center justify-between text-xs">
-              <span className="text-zinc-400">Object Name:</span>
-              <span className="font-mono text-zinc-100 font-semibold">{moveTableModal.tableName}</span>
+              <span className="text-[var(--koda-text-muted)]">Object Name:</span>
+              <span className="font-mono text-[var(--koda-text)] font-semibold">{moveTableModal.tableName}</span>
             </div>
             <div className="flex items-center justify-between text-xs">
-              <span className="text-zinc-400">Current {isMysqlLike ? 'Database' : 'Schema'}:</span>
+              <span className="text-[var(--koda-text-muted)]">Current {isMysqlLike ? 'Database' : 'Schema'}:</span>
               <span className="font-mono text-cyan-300 bg-cyan-950/50 border border-cyan-800/50 px-2 py-0.5 rounded text-[11px]">
                 {moveTableModal.sourceSchema}
               </span>
@@ -326,14 +326,14 @@ export const MoveTableModal: React.FC<{
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-1.5">
+            <label className="block text-xs font-semibold text-[var(--koda-text)] uppercase tracking-wider mb-1.5">
               Target {isMysqlLike ? 'Database' : 'Schema'} <span className="text-rose-400">*</span>
             </label>
             <div className="space-y-2">
               <select
                 value={moveTableModal.targetSchema}
                 onChange={(e) => setMoveTableModal((prev) => ({ ...prev, targetSchema: e.target.value }))}
-                className="w-full rounded-lg bg-[#101115] border border-[#2b2e3a] px-3 py-2 text-xs text-zinc-100 focus:border-cyan-500 focus:outline-none font-mono transition-colors"
+                className="w-full rounded-lg bg-[var(--koda-surface-alt)] border border-[var(--koda-border-strong)] px-3 py-2 text-xs text-[var(--koda-text)] focus:border-cyan-500 focus:outline-none font-mono transition-colors"
               >
                 <option value="" disabled>
                   -- Select a target {isMysqlLike ? 'database' : 'schema'} --
@@ -345,7 +345,7 @@ export const MoveTableModal: React.FC<{
                 ))}
               </select>
 
-              <div className="text-[11px] text-zinc-400">
+              <div className="text-[11px] text-[var(--koda-text-muted)]">
                 Or enter another {isMysqlLike ? 'database' : 'schema'} name:
               </div>
               <input
@@ -353,7 +353,7 @@ export const MoveTableModal: React.FC<{
                 placeholder={isMysqlLike ? 'Enter database name' : 'Enter schema name'}
                 value={moveTableModal.targetSchema}
                 onChange={(e) => setMoveTableModal((prev) => ({ ...prev, targetSchema: e.target.value }))}
-                className="w-full rounded-lg bg-[#101115] border border-[#2b2e3a] px-3 py-2 text-xs text-zinc-100 placeholder-zinc-500 focus:border-cyan-500 focus:outline-none font-mono transition-colors"
+                className="w-full rounded-lg bg-[var(--koda-surface-alt)] border border-[var(--koda-border-strong)] px-3 py-2 text-xs text-[var(--koda-text)] placeholder-zinc-500 focus:border-cyan-500 focus:outline-none font-mono transition-colors"
               />
             </div>
             <p className="mt-1.5 text-[11px] text-zinc-500 font-mono">
@@ -367,7 +367,7 @@ export const MoveTableModal: React.FC<{
             <button
               type="button"
               onClick={() => setMoveTableModal((prev) => ({ ...prev, isOpen: false }))}
-              className="px-3.5 py-1.5 rounded-lg bg-[#20222a] hover:bg-[#2b2d38] border border-[#2d303f] text-zinc-300 text-xs font-medium cursor-pointer transition-colors"
+              className="px-3.5 py-1.5 rounded-lg bg-[#20222a] hover:bg-[#2b2d38] border border-[#2d303f] text-[var(--koda-text)] text-xs font-medium cursor-pointer transition-colors"
             >
               Cancel
             </button>

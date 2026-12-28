@@ -136,12 +136,12 @@ export const Popover: React.FC<PopoverProps> = ({
       {isOpen &&
         createPortal(
           <div
-            className="fixed z-[9999] pointer-events-none rounded border border-[#3b3e4f] bg-[#16171f]/95 backdrop-blur-md shadow-2xl px-2 py-1 text-xs text-zinc-200 flex items-center gap-1.5 whitespace-nowrap animate-in fade-in zoom-in-95 duration-100"
+            className="fixed z-[9999] pointer-events-none rounded border border-[#3b3e4f] bg-[#16171f]/95 backdrop-blur-md shadow-2xl px-2 py-1 text-xs text-[var(--koda-text)] flex items-center gap-1.5 whitespace-nowrap animate-in fade-in zoom-in-95 duration-100"
             style={coords}
           >
-            <span className="font-medium text-[11px] text-zinc-200">{content}</span>
+            <span className="font-medium text-[11px] text-[var(--koda-text)]">{content}</span>
             {shortcut && (
-              <kbd className="text-[9px] font-mono font-semibold text-zinc-400 bg-[#252834] px-1 py-0.5 rounded border border-[#363a48]">
+              <kbd className="text-[9px] font-mono font-semibold text-[var(--koda-text-muted)] bg-[var(--koda-elevated)] px-1 py-0.5 rounded border border-[#363a48]">
                 {shortcut}
               </kbd>
             )}
