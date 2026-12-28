@@ -27,7 +27,6 @@ interface AuthState {
   checkSession: () => Promise<KodaUser | null>;
   syncKeyStatus: (user?: KodaUser | null) => Promise<void>;
   pullAndRefreshLocalState: () => Promise<void>;
-  loginGuest: () => Promise<KodaUser | null>;
   logout: () => Promise<void>;
   handleSessionExpired: () => void;
 
@@ -110,19 +109,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       useWorkspaceSessionStore.getState().loadWorkspaces(),
       useSettingsStore.getState().reloadSettings(),
     ]);
-  },
-
-  loginGuest: async () => {
-    try {
-      const resp = await authApi.loginGuest();
-      if (resp?.user) {
-        set({ user: resp.user, keyStatus: 'unlocked', isAuthModalOpen: false, authNotice: null });
-        return resp.user;
-      }
-    } catch (err) {
-      console.warn('Guest login failed:', err);
-    }
-    return null;
   },
 
   logout: async () => {

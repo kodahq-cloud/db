@@ -2,15 +2,9 @@ package services
 
 import (
 	"context"
-	"math/rand/v2"
-	"time"
-)
 
-const (
-	autoSyncHeartbeatInterval = 5 * time.Minute
-	autoSyncRetryOnErrDelay   = 3 * time.Second
-	autoSyncReconnectBackoff  = 1 * time.Second
-	autoSyncIdleTokenPoll     = 2 * time.Second
+	"github.com/kodahq-cloud/core/autosync"
+	kodaapiv1 "github.com/kodahq-cloud/proto/gen/go/koda-api/v1"
 )
 
 func (s *AuthService) emitSyncUpdated(workspaceID string) {
@@ -22,154 +16,60 @@ func (s *AuthService) emitSyncUpdated(workspaceID string) {
 	}
 }
 
-func (s *AuthService) triggerAutoPull() {
+func (s *AuthService) triggerAutoPull(workspaceID string) {
 	if !s.IsProActive() {
 		return
 	}
 	if err := s.PullConfig(); err == nil {
-		s.emitSyncUpdated("")
+		s.emitSyncUpdated(workspaceID)
 	}
 }
 
-// StartAutoSync mirrors koda-api's live gRPC event streaming sync worker:
-//  1. Initial catch-up PullConfig on startup/login
-//  2. 5-minute heartbeat safety net in a dedicated goroutine
-//  3. Live EventService.StreamEvents subscription with reconnect & 100-500ms jitter
+// StartAutoSync uses the shared core/autosync worker:
+//  1. Initial catch-up PullConfig on startup/login (Pro only — no guest tier)
+//  2. 5-minute heartbeat safety net
+//  3. Live EventService.StreamEvents subscription with targeted per-event handling
 func (s *AuthService) StartAutoSync(ctx context.Context) {
 	s.syncMu.Lock()
-	if s.syncStopCh != nil {
+	if s.syncWorker != nil {
 		s.syncMu.Unlock()
 		return
 	}
-	stopCh := make(chan struct{})
-	s.syncStopCh = stopCh
+	worker := autosync.NewWorker(autosync.Config{
+		GetToken: func() string {
+			s.mu.RLock()
+			defer s.mu.RUnlock()
+			return s.accessToken
+		},
+		IsProActive: func() bool {
+			return s.IsProActive()
+		},
+		OpenStream: func(streamCtx context.Context, token string) (autosync.EventStream, func(), error) {
+			if s.client == nil {
+				return nil, nil, context.Canceled
+			}
+			stream, err := s.client.StreamEvents(streamCtx, token)
+			return stream, nil, err
+		},
+		OnCatchUp: func(_ context.Context) {
+			s.triggerAutoPull("")
+		},
+		OnHeartbeat: func(_ context.Context) {
+			s.triggerAutoPull("")
+		},
+		OnEvent: func(_ context.Context, event *kodaapiv1.WorkspaceEvent) {
+			switch event.GetType() {
+			case kodaapiv1.EventType_EVENT_TYPE_SUBSCRIPTION_CHANGED,
+				kodaapiv1.EventType_EVENT_TYPE_WORKSPACE_UPDATED:
+				_, _ = s.GetCurrentUser()
+			}
+			s.triggerAutoPull(event.GetWorkspaceId())
+		},
+	})
+	s.syncWorker = worker
 	s.syncMu.Unlock()
 
-	go func() {
-		// 1. Initial catch-up sync on startup
-		s.triggerAutoPull()
-
-		// 2. Heartbeat safety net (5 minutes)
-		go func() {
-			heartbeat := time.NewTicker(autoSyncHeartbeatInterval)
-			defer heartbeat.Stop()
-			for {
-				select {
-				case <-stopCh:
-					return
-				case <-ctx.Done():
-					return
-				case <-heartbeat.C:
-					s.triggerAutoPull()
-				}
-			}
-		}()
-
-		// 3. Live gRPC event stream loop
-		for {
-			select {
-			case <-stopCh:
-				return
-			case <-ctx.Done():
-				return
-			default:
-			}
-
-			s.mu.RLock()
-			token := s.accessToken
-			s.mu.RUnlock()
-
-			if token == "" || s.client == nil || !s.IsProActive() {
-				select {
-				case <-stopCh:
-					return
-				case <-ctx.Done():
-					return
-				case <-time.After(autoSyncIdleTokenPoll):
-					continue
-				}
-			}
-
-			streamCtx, streamCancel := context.WithCancel(ctx)
-			stopWatcherDone := make(chan struct{})
-			go func() {
-				defer close(stopWatcherDone)
-				select {
-				case <-stopCh:
-					streamCancel()
-				case <-ctx.Done():
-					streamCancel()
-				case <-streamCtx.Done():
-				}
-			}()
-
-			stream, err := s.client.StreamEvents(streamCtx, token)
-			if err != nil {
-				streamCancel()
-				<-stopWatcherDone
-				select {
-				case <-stopCh:
-					return
-				case <-ctx.Done():
-					return
-				case <-time.After(autoSyncRetryOnErrDelay):
-					continue
-				}
-			}
-
-			// Catch-up sync on stream connect/reconnect
-			s.triggerAutoPull()
-
-			for {
-				select {
-				case <-stopCh:
-					streamCancel()
-					<-stopWatcherDone
-					return
-				case <-ctx.Done():
-					streamCancel()
-					<-stopWatcherDone
-					return
-				default:
-				}
-
-				event, recvErr := stream.Recv()
-				if recvErr != nil {
-					break
-				}
-				if event == nil {
-					continue
-				}
-
-				// Small jitter (100-500ms) avoids thundering-herd pulls across clients.
-				jitter := time.Duration(100+rand.IntN(400)) * time.Millisecond
-				select {
-				case <-stopCh:
-					streamCancel()
-					<-stopWatcherDone
-					return
-				case <-ctx.Done():
-					streamCancel()
-					<-stopWatcherDone
-					return
-				case <-time.After(jitter):
-				}
-
-				s.triggerAutoPull()
-			}
-
-			streamCancel()
-			<-stopWatcherDone
-
-			select {
-			case <-stopCh:
-				return
-			case <-ctx.Done():
-				return
-			case <-time.After(autoSyncReconnectBackoff):
-			}
-		}
-	}()
+	worker.Start(ctx)
 }
 
 // StopAutoSync stops the background auto-sync worker and any pending push debounce timer.
@@ -179,9 +79,10 @@ func (s *AuthService) StopAutoSync() {
 		s.syncTimer.Stop()
 		s.syncTimer = nil
 	}
-	if s.syncStopCh != nil {
-		close(s.syncStopCh)
-		s.syncStopCh = nil
-	}
+	worker := s.syncWorker
+	s.syncWorker = nil
 	s.syncMu.Unlock()
+	if worker != nil {
+		worker.Stop()
+	}
 }

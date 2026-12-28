@@ -22,6 +22,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/kodahq-cloud/core/autosync"
+	"github.com/kodahq-cloud/core/mobile"
 	"github.com/kodahq-cloud/db/internal/platform"
 	"github.com/kodahq-cloud/db/internal/security"
 	"github.com/kodahq-cloud/db/internal/store"
@@ -42,7 +44,7 @@ type AuthService struct {
 	refreshMu      sync.Mutex
 	syncMu         sync.Mutex
 	syncTimer      *time.Timer
-	syncStopCh     chan struct{}
+	syncWorker     *autosync.Worker
 	isPulling      atomic.Bool
 	syncRevision   int64
 	currentUser    *platform.User
@@ -347,26 +349,6 @@ func (s *AuthService) ResetPassword(email, otp, newPassword string) error {
 	return s.client.ResetPassword(ctx, email, otp, newPassword, "", "")
 }
 
-func (s *AuthService) LoginGuest() (*platform.AuthResponse, error) {
-	guest := platform.User{
-		ID:      "guest",
-		Email:   "guest@local",
-		Name:    "Developer",
-		IsGuest: true,
-		Plan:    "free",
-	}
-	s.mu.Lock()
-	s.currentUser = &guest
-	s.accessToken = ""
-	s.refreshToken = ""
-	s.mu.Unlock()
-
-	return &platform.AuthResponse{
-		User:      guest,
-		KeyStatus: "unlocked",
-	}, nil
-}
-
 func (s *AuthService) Logout() error {
 	s.mu.Lock()
 	token := s.accessToken
@@ -602,6 +584,8 @@ func (s *AuthService) runOAuthBrowserFlow(ctx context.Context, cfg *platform.OAu
 	q.Set("code_challenge_method", "S256")
 	u.RawQuery = q.Encode()
 
+	stopKeepAlive := mobile.StartOAuthKeepAlive("Koda DB")
+	defer stopKeepAlive()
 	if err := s.openBrowserURL(u.String()); err != nil {
 		return "", "", "", fmt.Errorf("failed to open browser: %w", err)
 	}
@@ -732,6 +716,10 @@ func (s *AuthService) UnlockWithRecoveryCode(recoveryCode string) error {
 	}
 	_ = s.keyManager.SaveRecoveryCode(u.Email, recoveryCode)
 	return nil
+}
+
+func (s *AuthService) StartDeviceApproval() (*platform.DeviceApprovalInfo, error) {
+	return s.RequestDeviceApproval()
 }
 
 func (s *AuthService) RequestDeviceApproval() (*platform.DeviceApprovalInfo, error) {

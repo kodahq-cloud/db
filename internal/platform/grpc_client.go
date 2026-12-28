@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	corebilling "github.com/kodahq-cloud/core/billing"
 	"github.com/kodahq-cloud/db/internal/config"
 
 	kodaapiv1 "github.com/kodahq-cloud/proto/gen/go/koda-api/v1"
@@ -476,42 +477,54 @@ func pbInvoiceToModel(inv *platformpb.Invoice) *Invoice {
 	if inv == nil {
 		return nil
 	}
+	return billingItemToModel(corebilling.InvToItem(inv))
+}
+
+func billingItemToModel(inv corebilling.InvoiceItem) *Invoice {
 	var pStart, pEnd, paidAt *string
-	if inv.GetPeriodStart() != "" {
-		val := inv.GetPeriodStart()
+	if inv.PeriodStart != "" {
+		val := inv.PeriodStart
 		pStart = &val
 	}
-	if inv.GetPeriodEnd() != "" {
-		val := inv.GetPeriodEnd()
+	if inv.PeriodEnd != "" {
+		val := inv.PeriodEnd
 		pEnd = &val
 	}
-	if inv.GetPaidAt() != "" {
-		val := inv.GetPaidAt()
+	if inv.PaidAt != "" {
+		val := inv.PaidAt
 		paidAt = &val
 	}
 	return &Invoice{
-		ID:             inv.GetId(),
-		UserID:         inv.GetUserId(),
-		WorkspaceID:    inv.GetWorkspaceId(),
-		PlanID:         inv.GetPlanId(),
-		PlanPricingID:  inv.GetPlanPricingId(),
-		BillingPeriod:  inv.GetBillingPeriod(),
-		Product:        inv.GetProduct(),
-		Products:       inv.GetProducts(),
-		Type:           strings.ToLower(strings.TrimPrefix(inv.GetType().String(), "INVOICE_TYPE_")),
-		Seats:          int(inv.GetSeats()),
-		Price:          inv.GetPrice(),
-		TotalAmount:    float64(inv.GetAmount()),
+		ID:             inv.ID,
+		UserID:         inv.UserID,
+		WorkspaceID:    inv.WorkspaceID,
+		PlanID:         inv.PlanID,
+		PlanPricingID:  inv.PlanPricingID,
+		BillingPeriod:  inv.BillingPeriod,
+		Product:        inv.Product,
+		Products:       inv.Products,
+		Type:           inv.Type,
+		Seats:          int(inv.Seats),
+		Price:          inv.Price,
+		TotalAmount:    float64(inv.Amount),
 		PeriodStart:    pStart,
 		PeriodEnd:      pEnd,
-		Status:         strings.ToLower(strings.TrimPrefix(inv.GetStatus().String(), "INVOICE_STATUS_")),
-		PaymentMethod:  inv.GetPaymentMethod(),
-		VoucherCode:    inv.GetVoucherCode(),
-		DiscountAmount: inv.GetDiscountAmount(),
+		Status:         inv.Status,
+		PaymentMethod:  inv.PaymentMethod,
+		VoucherCode:    inv.VoucherCode,
+		DiscountAmount: inv.DiscountAmount,
 		PaidAt:         paidAt,
-		CreatedAt:      inv.GetCreatedAt(),
-		UpdatedAt:      inv.GetUpdatedAt(),
+		CreatedAt:      inv.CreatedAt,
+		UpdatedAt:      inv.UpdatedAt,
 	}
+}
+
+func (c *Client) billingClient() *corebilling.Client {
+	return corebilling.NewClient(corebilling.Config{
+		Service:        c.invoiceClient,
+		CleanError:     cleanGRPCError,
+		DefaultProduct: "db",
+	})
 }
 
 func (c *Client) CreateInvoice(ctx context.Context, accessToken, workspaceID, planID, planPricingID string, seats int, voucherCode string) (*Invoice, error) {
@@ -530,26 +543,19 @@ func (c *Client) CreateInvoice(ctx context.Context, accessToken, workspaceID, pl
 }
 
 func (c *Client) ListInvoices(ctx context.Context, accessToken, workspaceID string, page, limit int, statuses []string, search string) (*InvoiceListResponse, error) {
-	res, err := c.invoiceClient.ListInvoices(c.authCtx(ctx, accessToken), &platformpb.ListInvoicesRequest{
-		WorkspaceId: workspaceID,
-		Page:        int32(page),
-		Limit:       int32(limit),
-		Statuses:    statuses,
-		Search:      search,
-		Product:     "db",
-	})
+	res, err := c.billingClient().ListInvoicesFilteredCtx(ctx, accessToken, workspaceID, int32(page), int32(limit), "db", statuses, search)
 	if err != nil {
-		return nil, cleanGRPCError(err)
+		return nil, err
 	}
-	invoices := make([]*Invoice, 0, len(res.GetInvoices()))
-	for _, inv := range res.GetInvoices() {
-		invoices = append(invoices, pbInvoiceToModel(inv))
+	invoices := make([]*Invoice, 0, len(res.Invoices))
+	for _, inv := range res.Invoices {
+		invoices = append(invoices, billingItemToModel(inv))
 	}
 	return &InvoiceListResponse{
 		Invoices: invoices,
-		Total:    int64(res.GetTotal()),
-		Page:     int(res.GetPage()),
-		Limit:    int(res.GetLimit()),
+		Total:    int64(res.Total),
+		Page:     int(res.Page),
+		Limit:    int(res.Limit),
 	}, nil
 }
 

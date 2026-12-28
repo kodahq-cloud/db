@@ -179,7 +179,6 @@ export const authApi = {
     Call.ByName(`${svc}.ForgotPassword`, email),
   resetPassword: (email: string, otp: string, newPassword: string): Promise<void> =>
     Call.ByName(`${svc}.ResetPassword`, email, otp, newPassword),
-  loginGuest: (): Promise<AuthResponse> => Call.ByName(`${svc}.LoginGuest`),
   oauthLogin: async (provider: 'google' | 'github'): Promise<AuthResponse> => {
     const win = window as Window & {
       wails?: { googleSignIn?: (callbackId: string, serverClientId: string) => void };
