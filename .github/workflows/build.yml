@@ -308,12 +308,12 @@ jobs:
         env:
           ENV_FILE: ${{ secrets.ENV_FILE }}
         run: |
-          if [ -n "$ENV_FILE" ]; then
-            printf '%s\n' "$ENV_FILE" > .env
-            grep -E '^(VITE_SENTRY_DSN|APP_ENV)=' .env >> "$GITHUB_ENV" || true
-          elif [ -f .env.example ]; then
-            cp .env.example .env
+          if [ -z "$ENV_FILE" ]; then
+            echo "Error: secrets.ENV_FILE is not set" >&2
+            exit 1
           fi
+          printf '%s\n' "$ENV_FILE" > .env
+          grep -E '^(VITE_SENTRY_DSN|APP_ENV)=' .env >> "$GITHUB_ENV" || true
 
       - name: Build Linux & Package (.deb / .rpm)
         env:
@@ -434,12 +434,12 @@ jobs:
         env:
           ENV_FILE: ${{ secrets.ENV_FILE }}
         run: |
-          if [ -n "$ENV_FILE" ]; then
-            printf '%s\n' "$ENV_FILE" > .env
-            grep -E '^(VITE_SENTRY_DSN|APP_ENV)=' .env >> "$GITHUB_ENV" || true
-          elif [ -f .env.example ]; then
-            cp .env.example .env
+          if [ -z "$ENV_FILE" ]; then
+            echo "Error: secrets.ENV_FILE is not set" >&2
+            exit 1
           fi
+          printf '%s\n' "$ENV_FILE" > .env
+          grep -E '^(VITE_SENTRY_DSN|APP_ENV)=' .env >> "$GITHUB_ENV" || true
 
       - name: Build Windows Installers (amd64 & arm64)
         env:
@@ -535,12 +535,12 @@ jobs:
         env:
           ENV_FILE: ${{ secrets.ENV_FILE }}
         run: |
-          if [ -n "$ENV_FILE" ]; then
-            printf '%s\n' "$ENV_FILE" > .env
-            grep -E '^(VITE_SENTRY_DSN|APP_ENV)=' .env >> "$GITHUB_ENV" || true
-          elif [ -f .env.example ]; then
-            cp .env.example .env
+          if [ -z "$ENV_FILE" ]; then
+            echo "Error: secrets.ENV_FILE is not set" >&2
+            exit 1
           fi
+          printf '%s\n' "$ENV_FILE" > .env
+          grep -E '^(VITE_SENTRY_DSN|APP_ENV)=' .env >> "$GITHUB_ENV" || true
 
       - name: Disable Spotlight indexing (avoid hdiutil detach race)
         run: sudo mdutil -a -i off || true
@@ -644,7 +644,7 @@ jobs:
         env:
           API_BASE_URL: ${{ secrets.API_BASE_URL }}
           RELEASE_PUBLISH_SECRET: ${{ secrets.RELEASE_PUBLISH_SECRET }}
-          R2_PUBLIC_BASE_URL: ${{ vars.R2_PUBLIC_BASE_URL }}
+          R2_PUBLIC_BASE_URL: ${{ vars.R2_PUBLIC_BASE_URL || 'https://download.kodahq.cloud' }}
           R2_PREFIX: ${{ vars.R2_PREFIX || 'db' }}
           TAG_NAME: ${{ needs.prepare-version.outputs.tag_name }}
           VERSION: ${{ needs.prepare-version.outputs.version }}

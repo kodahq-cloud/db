@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
-import { Eye, EyeOff, Lock, Mail, X, ArrowLeft, Loader2, LogIn, AlertCircle } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Eye, EyeOff, Lock, Mail, X, ArrowLeft, Loader2, LogIn, AlertCircle, Minus, Square, Copy, Maximize2 } from 'lucide-react';
+import { Window, System } from '@wailsio/runtime';
 import { authApi } from '../../services/authApi';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { KodaDBLogo } from '../common/KodaDBLogo';
@@ -40,7 +41,61 @@ const GitHubLogo: React.FC<{ className?: string }> = ({ className = 'w-5 h-5 shr
   </svg>
 );
 
+const dragStyle = { '--wails-draggable': 'drag' } as React.CSSProperties;
+const noDragStyle = { '--wails-draggable': 'no-drag' } as React.CSSProperties;
+
+function detectControlsOnLeft(): boolean {
+  try {
+    if (System.IsMac() || System.IsLinux()) return true;
+    if (System.IsWindows()) return false;
+  } catch {}
+  if (typeof navigator !== 'undefined') {
+    const ua = `${navigator.userAgent || ''} ${navigator.platform || ''}`;
+    if (/Mac|Linux|X11/i.test(ua) && !/Win/i.test(ua)) return true;
+  }
+  return false;
+}
+
 export const AuthModal: React.FC<AuthModalProps> = ({ fullScreen = false }) => {
+  const [isMaximised, setIsMaximised] = useState(false);
+  const [controlsOnLeft] = useState(() => detectControlsOnLeft());
+
+  useEffect(() => {
+    if (!fullScreen) return;
+    let mounted = true;
+    const syncMax = async () => {
+      try {
+        const max = await Window.IsMaximised();
+        if (mounted) setIsMaximised(Boolean(max));
+      } catch {}
+    };
+    syncMax();
+    window.addEventListener('resize', syncMax);
+    return () => {
+      mounted = false;
+      window.removeEventListener('resize', syncMax);
+    };
+  }, [fullScreen]);
+
+  const handleMinimize = async () => {
+    try {
+      await Window.Minimise();
+    } catch {}
+  };
+
+  const handleToggleMaximize = async () => {
+    try {
+      await Window.ToggleMaximise();
+      const max = await Window.IsMaximised();
+      setIsMaximised(Boolean(max));
+    } catch {}
+  };
+
+  const handleCloseWindow = async () => {
+    try {
+      await Window.Close();
+    } catch {}
+  };
   const isAuthModalOpen = useAuthStore((s) => s.isAuthModalOpen);
   const authModalView = useAuthStore((s) => s.authModalView);
   const authNotice = useAuthStore((s) => s.authNotice);
@@ -224,7 +279,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ fullScreen = false }) => {
       : 'Unified Database Management, Query & Studio Suite';
 
   const inputClass =
-    'block w-full pl-9 pr-3 py-2 bg-[var(--koda-surface)] border border-[var(--koda-border)] rounded text-[var(--koda-text)] font-mono text-[13px] leading-5 placeholder:text-[var(--koda-text-muted)]/50 focus:ring-1 focus:ring-[#10B981] focus:border-[var(--koda-accent)] focus:outline-none transition-colors';
+    'block w-full pl-9 pr-3 py-2 bg-[var(--koda-surface)] border border-[var(--koda-border)] rounded text-[var(--koda-text)] font-mono text-[13px] leading-5 placeholder:text-[var(--koda-text-muted)]/50 focus:ring-1 focus:ring-[var(--koda-accent)] focus:border-[var(--koda-accent)] focus:outline-none transition-colors';
 
   const regInputClass =
     'bg-[var(--koda-surface)] border border-[var(--koda-border)] rounded px-3 py-2 text-[13px] leading-5 text-[var(--koda-text)] focus:outline-none focus:border-[var(--koda-accent)] transition-colors placeholder:text-[var(--koda-text-muted)]/50';
@@ -279,13 +334,98 @@ export const AuthModal: React.FC<AuthModalProps> = ({ fullScreen = false }) => {
   return (
     <div className={wrapperClass}>
       {fullScreen && (
-        <div
-          className="fixed inset-0 z-0 pointer-events-none opacity-30"
-          style={{
-            background:
-              'radial-gradient(ellipse at center, rgba(16, 185, 129, 0.15) 0%, #0A0F1D 70%)',
-          }}
-        />
+        <>
+          <div
+            className="fixed inset-0 z-0 pointer-events-none opacity-30"
+            style={{
+              background:
+                'radial-gradient(ellipse at center, color-mix(in srgb, var(--koda-accent) 15%, transparent) 0%, var(--koda-bg) 70%)',
+            }}
+          />
+          <header
+            style={dragStyle}
+            onDoubleClick={(e) => {
+              if (e.target === e.currentTarget) handleToggleMaximize();
+            }}
+            className={`fixed top-0 left-0 right-0 z-20 flex h-10 items-center justify-between border-b border-[var(--koda-border)]/60 bg-[var(--koda-bg)]/85 backdrop-blur-sm select-none ${
+              controlsOnLeft ? 'px-3' : 'pl-3 pr-0'
+            }`}
+          >
+            <div className="flex items-center gap-3 shrink-0" style={noDragStyle}>
+              {controlsOnLeft && (
+                <>
+                  <div className="group/traffic flex items-center gap-2 pr-0.5">
+                    <button
+                      type="button"
+                      onClick={handleCloseWindow}
+                      className="flex h-3 w-3 items-center justify-center rounded-full bg-[#ff5f57] hover:bg-[#ff5f57]/90 text-black/80 transition-opacity cursor-pointer"
+                      title="Close"
+                      aria-label="Close window"
+                    >
+                      <X className="h-2 w-2 stroke-[3] opacity-0 group-hover/traffic:opacity-100 transition-opacity" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleMinimize}
+                      className="flex h-3 w-3 items-center justify-center rounded-full bg-[#febc2e] hover:bg-[#febc2e]/90 text-black/80 transition-opacity cursor-pointer"
+                      title="Minimize"
+                      aria-label="Minimize window"
+                    >
+                      <Minus className="h-2 w-2 stroke-[3] opacity-0 group-hover/traffic:opacity-100 transition-opacity" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleToggleMaximize}
+                      className="flex h-3 w-3 items-center justify-center rounded-full bg-[#28c840] hover:bg-[#28c840]/90 text-black/80 transition-opacity cursor-pointer"
+                      title={isMaximised ? 'Restore' : 'Zoom / Maximize'}
+                      aria-label={isMaximised ? 'Restore window' : 'Maximize window'}
+                    >
+                      <Maximize2 className="h-1.5 w-1.5 stroke-[3] opacity-0 group-hover/traffic:opacity-100 transition-opacity" />
+                    </button>
+                  </div>
+                  <div className="h-4 w-px bg-[var(--koda-elevated)]" />
+                </>
+              )}
+              <KodaDBLogo variant="full" size={22} />
+            </div>
+
+            {!controlsOnLeft && (
+              <div className="flex items-center h-full border-l border-[var(--koda-border)]" style={noDragStyle}>
+                <button
+                  type="button"
+                  onClick={handleMinimize}
+                  className="flex h-full w-11 items-center justify-center text-[var(--koda-text-muted)] hover:bg-white/[0.07] hover:text-[var(--koda-text)] transition-colors cursor-pointer"
+                  title="Minimize"
+                  aria-label="Minimize window"
+                >
+                  <Minus className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleToggleMaximize}
+                  className="flex h-full w-11 items-center justify-center text-[var(--koda-text-muted)] hover:bg-white/[0.07] hover:text-[var(--koda-text)] transition-colors cursor-pointer"
+                  title={isMaximised ? 'Restore' : 'Maximize'}
+                  aria-label={isMaximised ? 'Restore window' : 'Maximize window'}
+                >
+                  {isMaximised ? (
+                    <Copy className="h-3 w-3 rotate-90" />
+                  ) : (
+                    <Square className="h-3 w-3" />
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCloseWindow}
+                  className="flex h-full w-11 items-center justify-center text-[var(--koda-text-muted)] hover:bg-rose-600 hover:text-white transition-colors cursor-pointer"
+                  title="Close"
+                  aria-label="Close window"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            )}
+          </header>
+        </>
       )}
 
       {isRegisterView ? (
@@ -303,7 +443,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ fullScreen = false }) => {
           )}
 
           <div className="flex flex-col items-center mb-6">
-            <div className="w-16 h-16 mb-2 flex items-center justify-center rounded-2xl shadow-lg shadow-[#10B981]/20">
+            <div className="w-16 h-16 mb-2 flex items-center justify-center rounded-2xl shadow-lg shadow-[var(--koda-accent)]/20">
               <KodaDBLogo variant="badge" size={64} />
             </div>
             <div className="text-[18px] leading-6 text-[var(--koda-text)] mb-1 font-semibold">
@@ -454,7 +594,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ fullScreen = false }) => {
         <main className="relative z-10 w-full max-w-100 px-3">
           {/* Brand Header outside card (exact match to koda-api Login.tsx, Koda DB emerald primary color) */}
           <div className="flex flex-col items-center text-center mb-8">
-            <div className="w-20 h-20 mb-3 flex items-center justify-center rounded-2xl shadow-xl shadow-[#10B981]/20">
+            <div className="w-20 h-20 mb-3 flex items-center justify-center rounded-2xl shadow-xl shadow-[var(--koda-accent)]/20">
               <KodaDBLogo variant="badge" size={80} />
             </div>
             <h1 className="text-[18px] leading-6 text-[var(--koda-text)] font-semibold">
@@ -529,7 +669,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ fullScreen = false }) => {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)] text-white font-semibold text-[11px] leading-4 tracking-[0.02em] py-2.5 px-4 rounded flex items-center justify-center gap-2 transition-colors focus:outline-none focus:ring-2 focus:ring-[#10B981] focus:ring-offset-2 focus:ring-offset-[#111827] shadow-sm cursor-pointer disabled:opacity-50"
+                  className="w-full bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)] text-white font-semibold text-[11px] leading-4 tracking-[0.02em] py-2.5 px-4 rounded flex items-center justify-center gap-2 transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--koda-accent)] focus:ring-offset-2 focus:ring-offset-[var(--koda-surface)] shadow-sm cursor-pointer disabled:opacity-50"
                 >
                   {loading && <Loader2 className="h-4 w-4 animate-spin" />}
                   Verify &amp; Login
@@ -547,7 +687,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ fullScreen = false }) => {
                     value={otp}
                     onChange={(e) => setOtp(e.target.value)}
                     placeholder="OTP code"
-                    className="block w-full px-3 py-2 bg-[var(--koda-surface)] border border-[var(--koda-border)] rounded text-[var(--koda-text)] font-mono text-[13px] leading-5 placeholder:text-[var(--koda-text-muted)]/50 focus:ring-1 focus:ring-[#10B981] focus:border-[var(--koda-accent)] focus:outline-none transition-colors"
+                    className="block w-full px-3 py-2 bg-[var(--koda-surface)] border border-[var(--koda-border)] rounded text-[var(--koda-text)] font-mono text-[13px] leading-5 placeholder:text-[var(--koda-text-muted)]/50 focus:ring-1 focus:ring-[var(--koda-accent)] focus:border-[var(--koda-accent)] focus:outline-none transition-colors"
                   />
                 </div>
                 <div className="space-y-1">
@@ -571,7 +711,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ fullScreen = false }) => {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)] text-white font-semibold text-[11px] leading-4 tracking-[0.02em] py-2.5 px-4 rounded flex items-center justify-center gap-2 transition-colors focus:outline-none focus:ring-2 focus:ring-[#10B981] focus:ring-offset-2 focus:ring-offset-[#111827] shadow-sm cursor-pointer disabled:opacity-50"
+                  className="w-full bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)] text-white font-semibold text-[11px] leading-4 tracking-[0.02em] py-2.5 px-4 rounded flex items-center justify-center gap-2 transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--koda-accent)] focus:ring-offset-2 focus:ring-offset-[var(--koda-surface)] shadow-sm cursor-pointer disabled:opacity-50"
                 >
                   {loading && <Loader2 className="h-4 w-4 animate-spin" />}
                   Reset Password
@@ -608,7 +748,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ fullScreen = false }) => {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)] text-white font-semibold text-[11px] leading-4 tracking-[0.02em] py-2.5 px-4 rounded flex items-center justify-center gap-2 transition-colors focus:outline-none focus:ring-2 focus:ring-[#10B981] focus:ring-offset-2 focus:ring-offset-[#111827] shadow-sm cursor-pointer disabled:opacity-50"
+                  className="w-full bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)] text-white font-semibold text-[11px] leading-4 tracking-[0.02em] py-2.5 px-4 rounded flex items-center justify-center gap-2 transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--koda-accent)] focus:ring-offset-2 focus:ring-offset-[var(--koda-surface)] shadow-sm cursor-pointer disabled:opacity-50"
                 >
                   {loading && <Loader2 className="h-4 w-4 animate-spin" />}
                   Send Reset Code
@@ -690,7 +830,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ fullScreen = false }) => {
                     <button
                       type="submit"
                       disabled={loading || oauthLoading !== null}
-                      className="w-full bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)] text-white font-semibold text-[11px] leading-4 tracking-[0.02em] py-2.5 px-4 rounded flex items-center justify-center gap-2 transition-colors focus:outline-none focus:ring-2 focus:ring-[#10B981] focus:ring-offset-2 focus:ring-offset-[#111827] shadow-sm cursor-pointer disabled:opacity-50"
+                      className="w-full bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)] text-white font-semibold text-[11px] leading-4 tracking-[0.02em] py-2.5 px-4 rounded flex items-center justify-center gap-2 transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--koda-accent)] focus:ring-offset-2 focus:ring-offset-[var(--koda-surface)] shadow-sm cursor-pointer disabled:opacity-50"
                     >
                       {loading ? (
                         <Loader2 className="h-4 w-4 animate-spin" />

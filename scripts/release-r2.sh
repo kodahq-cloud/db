@@ -59,7 +59,7 @@ if cs_file.exists():
 prefix = os.environ.get("R2_PREFIX", "db").strip("/")
 tag = os.environ["TAG_NAME"]
 version = os.environ["VERSION"]
-public_base = os.environ.get("R2_PUBLIC_BASE_URL", "").strip().rstrip("/")
+public_base = (os.environ.get("R2_PUBLIC_BASE_URL", "").strip() or "https://download.kodahq.cloud").rstrip("/")
 
 downloads = []
 for p in sorted(dist_dir.iterdir()):

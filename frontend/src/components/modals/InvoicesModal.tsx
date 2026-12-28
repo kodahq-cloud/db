@@ -21,6 +21,7 @@ import {
   PaymentTransactionResponse,
 } from '../../services/authApi';
 import { useAuthStore } from '../../stores/useAuthStore';
+import { isUserExpired, isUserProActive } from '../../utils/plan';
 import { QrCodeImage } from '../QrCodeImage';
 
 const QRIS_CODES = new Set(['NQ', 'SP', 'LQ', 'SQ', 'DQ', 'QR']);
@@ -57,11 +58,16 @@ export const InvoicesModal: React.FC = () => {
   const isOpen = useAuthStore((s) => s.isInvoicesModalOpen);
   const closeInvoicesModal = useAuthStore((s) => s.closeInvoicesModal);
   const openAuthModal = useAuthStore((s) => s.openAuthModal);
+  const openPlanModal = useAuthStore((s) => s.openPlanModal);
   const user = useAuthStore((s) => s.user);
   const setUser = useAuthStore((s) => s.setUser);
+  const userProActive = isUserProActive(user);
+  const userProExpired = isUserExpired(user);
 
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
   const [statusFilter, setStatusFilter] = useState<string>('');
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(false);
@@ -83,8 +89,8 @@ export const InvoicesModal: React.FC = () => {
     setError(null);
     try {
       const res = await authApi.listInvoices(
-        1,
-        30,
+        page,
+        limit,
         statusFilter ? [statusFilter] : [],
         search.trim()
       );
@@ -95,7 +101,7 @@ export const InvoicesModal: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [user, statusFilter, search]);
+  }, [user, page, limit, statusFilter, search]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -462,20 +468,64 @@ export const InvoicesModal: React.FC = () => {
             </div>
           ) : (
             <>
+              {/* Account Subscription Overview Card (matches koda-api InvoicesView) */}
+              <div className="p-4 rounded-xl bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <span className="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border bg-emerald-500/10 text-emerald-400 border-emerald-500/20">
+                      {userProActive
+                        ? 'Pro Plan'
+                        : userProExpired
+                        ? 'Pro Expired (Locked)'
+                        : 'Free (Offline)'}
+                    </span>
+                    {user.db_subscription_end_at && (
+                      <span className="text-xs text-[var(--koda-text-muted)]">
+                        {userProExpired ? 'Expired on ' : 'Valid until '}
+                        {new Date(user.db_subscription_end_at).toLocaleDateString()}
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs text-[var(--koda-text-muted)]">
+                    {userProActive
+                      ? 'Cloud sync, unlimited connections, and Pro studio features are active for your account.'
+                      : userProExpired
+                      ? 'Your Pro subscription has ended. Renew Pro to unlock cloud sync and all Pro features.'
+                      : 'You are on the Free offline plan. Upgrade to Pro to unlock cloud sync and Pro features.'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    closeInvoicesModal();
+                    openPlanModal();
+                  }}
+                  className="shrink-0 px-3.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-[#0A0F1D] text-xs font-bold transition-colors cursor-pointer"
+                >
+                  {userProActive ? 'Extend Pro' : userProExpired ? 'Renew Pro' : 'Upgrade to Pro'}
+                </button>
+              </div>
+
               <div className="flex flex-wrap items-center gap-2">
                 <div className="relative flex-1 min-w-[180px]">
                   <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-zinc-500" />
                   <input
                     type="text"
                     value={search}
-                    onChange={(e) => setSearch(e.target.value)}
+                    onChange={(e) => {
+                      setSearch(e.target.value);
+                      setPage(1);
+                    }}
                     placeholder="Search invoice ID or voucher..."
                     className="w-full rounded-lg border border-[var(--koda-border)] bg-[var(--koda-surface-alt)] pl-8 pr-3 py-1.5 text-xs text-white focus:border-emerald-500 focus:outline-none"
                   />
                 </div>
                 <select
                   value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value)}
+                  onChange={(e) => {
+                    setStatusFilter(e.target.value);
+                    setPage(1);
+                  }}
                   className="rounded-lg border border-[var(--koda-border)] bg-[var(--koda-surface-alt)] px-3 py-1.5 text-xs text-[var(--koda-text)] focus:border-emerald-500 focus:outline-none"
                 >
                   <option value="">All Statuses</option>
@@ -589,6 +639,79 @@ export const InvoicesModal: React.FC = () => {
                   })}
                 </div>
               )}
+
+              {/* Pagination Footer (matches koda-api InvoicesView) */}
+              {!loading && total > 0 && (() => {
+                const totalPages = Math.max(1, Math.ceil(total / limit));
+                const safePage = Math.min(page, totalPages);
+                const startRecord = (safePage - 1) * limit + 1;
+                const endRecord = Math.min(safePage * limit, total);
+                return (
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[var(--koda-border)] text-xs text-[var(--koda-text-muted)]">
+                    <div className="flex items-center gap-3">
+                      <span>
+                        Showing {startRecord}–{endRecord} of {total}
+                      </span>
+                      <label className="flex items-center gap-1.5">
+                        <span>Per page</span>
+                        <select
+                          value={limit}
+                          onChange={(e) => {
+                            setLimit(Number(e.target.value) || 10);
+                            setPage(1);
+                          }}
+                          className="rounded border border-[var(--koda-border)] bg-[var(--koda-surface-alt)] px-2 py-0.5 text-xs text-[var(--koda-text)] focus:border-emerald-500 focus:outline-none"
+                        >
+                          <option value={10}>10</option>
+                          <option value={20}>20</option>
+                          <option value={50}>50</option>
+                        </select>
+                      </label>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        disabled={safePage <= 1}
+                        onClick={() => setPage(1)}
+                        className="px-2 py-1 rounded border border-[var(--koda-border)] bg-[var(--koda-surface-alt)] hover:bg-[#1A2234] disabled:opacity-40 cursor-pointer"
+                        title="First page"
+                      >
+                        «
+                      </button>
+                      <button
+                        type="button"
+                        disabled={safePage <= 1}
+                        onClick={() => setPage((p) => Math.max(1, p - 1))}
+                        className="px-2 py-1 rounded border border-[var(--koda-border)] bg-[var(--koda-surface-alt)] hover:bg-[#1A2234] disabled:opacity-40 cursor-pointer"
+                        title="Previous page"
+                      >
+                        ‹
+                      </button>
+                      <span className="px-2 font-mono text-[var(--koda-text)]">
+                        Page {safePage} of {totalPages}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={safePage >= totalPages}
+                        onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                        className="px-2 py-1 rounded border border-[var(--koda-border)] bg-[var(--koda-surface-alt)] hover:bg-[#1A2234] disabled:opacity-40 cursor-pointer"
+                        title="Next page"
+                      >
+                        ›
+                      </button>
+                      <button
+                        type="button"
+                        disabled={safePage >= totalPages}
+                        onClick={() => setPage(totalPages)}
+                        className="px-2 py-1 rounded border border-[var(--koda-border)] bg-[var(--koda-surface-alt)] hover:bg-[#1A2234] disabled:opacity-40 cursor-pointer"
+                        title="Last page"
+                      >
+                        »
+                      </button>
+                    </div>
+                  </div>
+                );
+              })()}
             </>
           )}
         </div>

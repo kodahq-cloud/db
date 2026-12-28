@@ -11,7 +11,7 @@ android {
     }
 
     defaultConfig {
-        applicationId "com.wails.app"
+        applicationId "cloud.kodahq.db"
         minSdk 21
         targetSdk 35
         versionCode 1
