@@ -186,7 +186,7 @@ export const authApi = {
       _kodaGoogleSignInCallback?: (callbackId: string, idToken: string | null, error: string | null) => void;
     };
     if (provider === 'google' && typeof win.wails?.googleSignIn === 'function') {
-      const serverClientId = await Call.ByName<string>(`${svc}.GetGoogleWebClientID`);
+      const serverClientId = (await Call.ByName(`${svc}.GetGoogleWebClientID`)) as string;
       const idToken = await new Promise<string>((resolve, reject) => {
         const callbackId = `gsignin_${Date.now()}_${Math.random().toString(36).slice(2)}`;
         const prev = win._kodaGoogleSignInCallback;
@@ -219,7 +219,7 @@ export const authApi = {
           reject(err instanceof Error ? err : new Error(String(err)));
         }
       });
-      return Call.ByName<AuthResponse>(`${svc}.OAuthLoginWithIDToken`, 'google', idToken);
+      return Call.ByName(`${svc}.OAuthLoginWithIDToken`, 'google', idToken) as Promise<AuthResponse>;
     }
     return Call.ByName(`${svc}.OAuthLogin`, provider);
   },
