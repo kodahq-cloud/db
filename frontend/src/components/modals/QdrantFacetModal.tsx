@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Dialog } from '../../../../../core/ui';
 import { X, BarChart3, Loader2, Filter } from 'lucide-react';
 import { QueryService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';
 
@@ -73,35 +74,34 @@ export const QdrantFacetModal: React.FC<QdrantFacetModalProps> = ({
   const maxCount = hits.reduce((m, h) => Math.max(m, h.count), 1);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-[2px] p-4 select-none">
-      <div className="w-full max-w-lg max-h-[82vh] flex flex-col rounded-xl border border-[var(--koda-border-strong)] bg-[#1b1c22] text-[var(--koda-text)] shadow-2xl overflow-hidden text-xs">
-        <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--koda-border-strong)] bg-[var(--koda-bg)] shrink-0">
+    <Dialog open={isOpen} onClose={onClose} closeOnBackdrop={false} overlayClassName="z-50 bg-black/65 backdrop-blur-[2px] select-none" className="w-full max-w-lg max-h-[82vh] rounded-xl border border-border-strong bg-surface text-foreground shadow-2xl text-xs">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-border-strong bg-background shrink-0">
           <div className="flex items-center gap-2">
-            <BarChart3 className="h-4 w-4 text-cyan-400" />
-            <span className="font-semibold text-sm text-[var(--koda-text)]">
-              Facet Distribution: <code className="text-cyan-300 font-mono">{fieldName}</code>
+            <BarChart3 className="size-4 text-accent-cyan" />
+            <span className="font-semibold text-sm text-foreground">
+              Facet Distribution: <code className="text-accent-cyan-soft font-mono">{fieldName}</code>
             </span>
           </div>
-          <button type="button" onClick={onClose} className="p-1 rounded text-[var(--koda-text-muted)] hover:text-white cursor-pointer">
-            <X className="h-4 w-4" />
+          <button type="button" onClick={onClose} className="p-1 rounded text-muted-foreground hover:text-white cursor-pointer">
+            <X className="size-4" />
           </button>
         </div>
 
         <div className="flex-1 overflow-y-auto p-4">
           {loading ? (
-            <div className="flex items-center justify-center py-10 gap-2 text-[var(--koda-text-muted)]">
-              <Loader2 className="h-4 w-4 animate-spin" />
+            <div className="flex items-center justify-center py-10 gap-2 text-muted-foreground">
+              <Loader2 className="size-4 animate-spin" />
               <span>Computing facet counts...</span>
             </div>
           ) : error ? (
-            <div className="rounded-lg bg-rose-950/30 border border-rose-500/40 p-3 text-[11px] text-rose-300">
+            <div className="rounded-lg bg-destructive/15 border border-destructive/40 p-3 text-label text-destructive">
               {error}
-              <div className="text-[var(--koda-text-muted)] mt-1">
+              <div className="text-muted-foreground mt-1">
                 Tip: Qdrant Facet API requires a payload index (keyword/integer/uuid/bool) on "{fieldName}".
               </div>
             </div>
           ) : hits.length === 0 ? (
-            <div className="py-8 text-center text-zinc-500">No values found for "{fieldName}".</div>
+            <div className="py-8 text-center text-muted-foreground">No values found for "{fieldName}".</div>
           ) : (
             <div className="space-y-2">
               {hits.map((h, idx) => {
@@ -110,19 +110,19 @@ export const QdrantFacetModal: React.FC<QdrantFacetModalProps> = ({
                 return (
                   <div
                     key={idx}
-                    className="group flex items-center justify-between gap-3 rounded-lg border border-[#272934] bg-[var(--koda-bg)] px-3 py-2"
+                    className="group flex items-center justify-between gap-3 rounded-lg border border-border bg-background px-3 py-2"
                   >
                     <div className="flex-1 min-w-0 space-y-1">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-mono text-[var(--koda-text)] truncate" title={displayVal}>
+                        <span className="font-mono text-foreground truncate" title={displayVal}>
                           {displayVal}
                         </span>
-                        <span className="font-mono text-emerald-300 font-semibold shrink-0">
+                        <span className="font-mono text-success font-semibold shrink-0">
                           {h.count.toLocaleString()}
                         </span>
                       </div>
-                      <div className="h-1.5 w-full rounded bg-[#1f222c] overflow-hidden">
-                        <div className="h-full bg-cyan-500/70 rounded" style={{ width: `${pct}%` }} />
+                      <div className="h-1.5 w-full rounded bg-elevated overflow-hidden">
+                        <div className="h-full bg-accent-cyan/70 rounded" style={{ width: `${pct}%` }} />
                       </div>
                     </div>
                     {onFilterByValue && (
@@ -143,10 +143,10 @@ export const QdrantFacetModal: React.FC<QdrantFacetModalProps> = ({
                           }
                           onClose();
                         }}
-                        className="opacity-0 group-hover:opacity-100 inline-flex items-center gap-1 px-2 py-1 rounded bg-[var(--koda-accent)]/25 hover:bg-[var(--koda-accent)] text-[var(--koda-accent-hover)] hover:text-white text-[10px] cursor-pointer transition-all shrink-0"
+                        className="opacity-0 group-hover:opacity-100 inline-flex items-center gap-1 px-2 py-1 rounded bg-primary/25 hover:bg-primary text-primary-hover hover:text-white text-2xs cursor-pointer transition-all shrink-0"
                         title="Filter grid by this value"
                       >
-                        <Filter className="h-3 w-3" />
+                        <Filter className="size-3" />
                         <span>Filter</span>
                       </button>
                     )}
@@ -156,7 +156,6 @@ export const QdrantFacetModal: React.FC<QdrantFacetModalProps> = ({
             </div>
           )}
         </div>
-      </div>
-    </div>
+      </Dialog>
   );
 };

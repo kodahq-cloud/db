@@ -1,9 +1,111 @@
 @import "tailwindcss";
 @source "../..";
+@source "../../../core/ui";
+
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
+  /* Shared Koda semantic tokens (mapped to core/ui/themes.css) */
+  --color-background: var(--koda-bg);
+  --color-foreground: var(--koda-text);
+  --color-surface: var(--koda-surface);
+  --color-surface-alt: var(--koda-surface-alt);
+  --color-elevated: var(--koda-elevated);
+  --color-hover: var(--koda-hover);
+  --color-border: var(--koda-border);
+  --color-border-strong: var(--koda-border-strong);
+  --color-card: var(--koda-surface);
+  --color-card-foreground: var(--koda-text);
+  --color-muted: var(--koda-elevated);
+  --color-muted-foreground: var(--koda-text-muted);
+  --color-primary: var(--koda-accent);
+  --color-primary-hover: var(--koda-accent-hover);
+  --color-primary-foreground: #ffffff;
+  --color-secondary: var(--koda-elevated);
+  --color-secondary-foreground: var(--koda-text);
+  --color-accent: var(--koda-hover);
+  --color-accent-foreground: var(--koda-text);
+  --color-success: var(--koda-success);
+  --color-warning: var(--koda-warning);
+  --color-destructive: var(--koda-danger);
+  --color-destructive-foreground: #ffffff;
+  --color-ring: var(--koda-accent);
+  --color-window-close: #ff5f57;
+  --color-window-min: #febc2e;
+  --color-window-max: #28c840;
+  --color-ink-inverse: #0a0f1d;
+  --color-syntax-keyword: #cf8e6d;
+  --color-syntax-param: #e5a065;
+  --color-selection-row: #2e436e;
+  --color-selection-row-alt: #17284a;
+  --color-selection-row-strong: #2b4c7e;
+  --color-selection-cell: #1b4ea3;
+  --color-selection-active: #1e293b;
+  --color-selection-accent: #2b5ec2;
+  --color-surface-subtle: #222c42;
+  --color-diff-del-bg: #2a1219;
+  --color-diff-del-surface: #5a2d31;
+  --color-diff-del-border: #7a3b3f;
+  --color-diff-add-bg: #0d1e17;
+  --color-diff-add-surface: #244f3d;
+  --color-diff-add-strong: #0c3b2a;
+  --color-diff-add-border: #2f6b52;
+  --color-grid-info-bg: #0d222b;
+  --color-grid-info-hover: #13303d;
+  --color-accent-emerald: #10b981;
+  --color-accent-emerald-strong: #059669;
+  --color-accent-emerald-soft: #6ee7b7;
+  --color-accent-emerald-deep: #022c22;
+  --color-accent-cyan: #06b6d4;
+  --color-accent-cyan-soft: #67e8f9;
+  --color-accent-cyan-deep: #083344;
+  --color-accent-sky: #38bdf8;
+  --color-accent-sky-soft: #7dd3fc;
+  --color-accent-sky-deep: #082f49;
+  --color-accent-blue: #3b82f6;
+  --color-accent-blue-strong: #2563eb;
+  --color-accent-blue-soft: #93c5fd;
+  --color-accent-blue-deep: #172554;
+  --color-accent-indigo: #6366f1;
+  --color-accent-indigo-soft: #a5b4fc;
+  --color-accent-indigo-deep: #1e1b4b;
+  --color-accent-violet: #8b5cf6;
+  --color-accent-violet-soft: #c4b5fd;
+  --color-accent-violet-deep: #2e1065;
+  --color-accent-purple: #a855f7;
+  --color-accent-purple-soft: #d8b4fe;
+  --color-accent-purple-deep: #3b0764;
+  --color-accent-amber: #f59e0b;
+  --color-accent-amber-soft: #fcd34d;
+  --color-accent-amber-deep: #451a03;
+  --color-accent-rose: #f43f5e;
+  --color-accent-rose-strong: #e11d48;
+  --color-accent-rose-soft: #fda4af;
+  --color-accent-rose-deep: #4c0519;
+  --color-accent-teal: #14b8a6;
+  --color-accent-pink: #ec4899;
+  --color-neutral-tint: #71717a;
+  --color-neutral-tint-soft: #d4d4d8;
+  --color-neutral-tint-deep: #27272a;
+
+  /* Fonts */
   --font-sans: "Inter", "Inter Local", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Shared Font Size Scale */
+  --text-3xs: 0.5625rem;
+  --text-2xs: 0.625rem;
+  --text-label: 0.6875rem;
+  --text-ui: 0.8125rem;
+  --text-icon-sm: 0.9375rem;
+
+  /* Border Radius */
+  --radius-sm: 0.25rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.75rem;
+  --radius-2xl: 1rem;
+  --radius-full: 9999px;
 }
 
 @font-face {
@@ -52,6 +154,16 @@
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
   }
+
+  button:focus-visible,
+  a:focus-visible,
+  [role="button"]:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid var(--koda-accent);
+    outline-offset: 2px;
+  }
 }
 
 /* Custom scrollbars */
@@ -63,124 +175,41 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #242E42;
+  background: var(--koda-border-strong, #242E42);
   border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #374151;
+  background: var(--koda-text-muted, #374151);
 }
 
-/* Select & Options dark defaults */
+/* Select & Options theme-aware defaults */
 select {
   -webkit-appearance: none;
   -moz-appearance: none;
   appearance: none;
-  background-color: #111827;
-  color: #F9FAFB;
+  background-color: var(--koda-surface, #111827);
+  color: var(--koda-text, #F9FAFB);
 }
 select option,
 select optgroup {
-  background-color: #1A2234;
-  color: #F9FAFB;
+  background-color: var(--koda-elevated, #1A2234);
+  color: var(--koda-text, #F9FAFB);
 }
 
-/* Koda DB Dark Canvas Palette Overrides */
+/* Koda DB Dark Canvas Palette Overrides (selection helpers) */
 html:not(.light):not([data-theme="light"]) {
-  .bg-\[\#121317\],
-  .bg-\[\#101115\],
-  .bg-\[\#0e0f14\] {
-    background-color: #0A0F1D !important;
+  .bg-selection-cell {
+    background-color: #214283;
   }
 
-  .bg-\[\#14151a\],
-  .bg-\[\#16171d\],
-  .bg-\[\#16171f\],
-  .bg-\[\#181920\],
-  .bg-\[\#191a20\] {
-    background-color: #111827 !important;
-  }
-
-  .bg-\[\#1c1d28\],
-  .bg-\[\#1e2027\],
-  .bg-\[\#1e2029\],
-  .bg-\[\#1f2129\],
-  .bg-\[\#20222a\],
-  .bg-\[\#20222b\],
-  .bg-\[\#22242c\],
-  .bg-\[\#23252c\],
-  .bg-\[\#252834\],
-  .bg-\[\#272932\],
-  .bg-\[\#282a35\],
-  .bg-\[\#2a2d37\],
-  .bg-\[\#2a2d38\],
-  .bg-\[\#2b2d37\],
-  .bg-\[\#2b2d38\],
-  .bg-\[\#2b2e3b\],
-  .bg-\[\#2c303c\],
-  .bg-\[\#2d303b\],
-  .bg-\[\#2e3242\],
-  .bg-\[\#303342\],
-  .bg-\[\#323541\] {
-    background-color: #1A2234 !important;
-  }
-
-  .bg-\[\#23252c\]\/95 {
-    background-color: rgba(26, 34, 52, 0.96) !important;
-  }
-
-  .bg-\[\#181920\]\/95,
-  .bg-\[\#16171f\]\/95 {
-    background-color: rgba(17, 24, 39, 0.96) !important;
-  }
-
-  .bg-\[\#14151a\]\/60 {
-    background-color: rgba(10, 15, 29, 0.78) !important;
-  }
-
-  .hover\:bg-\[\#1c1d28\]:hover,
-  .hover\:bg-\[\#20222a\]:hover,
-  .hover\:bg-\[\#20222b\]:hover,
-  .hover\:bg-\[\#22242c\]:hover,
-  .hover\:bg-\[\#252834\]:hover,
-  .hover\:bg-\[\#2a2d38\]:hover,
-  .hover\:bg-\[\#2b2d37\]:hover,
-  .hover\:bg-\[\#2b2d38\]:hover,
-  .hover\:bg-\[\#2c2f3a\]:hover,
-  .hover\:bg-\[\#2c303c\]:hover,
-  .hover\:bg-\[\#2e3242\]:hover,
-  .hover\:bg-\[\#323541\]:hover {
-    background-color: #1F293D !important;
-  }
-
-  .border-\[\#22242c\],
-  .border-\[\#232530\],
-  .border-\[\#272932\],
-  .border-\[\#2b2e3a\],
-  .border-\[\#2d303d\],
-  .border-\[\#2d303e\],
-  .border-\[\#2d303f\],
-  .border-\[\#2e313d\],
-  .border-\[\#2e313f\] {
-    border-color: #242E42 !important;
-  }
-
-  .border-\[\#3b3e4f\],
-  .border-\[\#3b3f52\] {
-    border-color: #374151 !important;
-  }
-
-  .bg-\[\#1b4ea3\] {
-    background-color: #214283 !important;
-  }
-
-  .bg-\[\#1e293b\] {
-    background-color: #1A2234 !important;
+  .bg-selection-active {
+    background-color: #1A2234;
   }
 }
 
 /* Koda DB Component Utilities */
 .btn-run-query {
-  background-color: #10B981;
+  background-color: var(--koda-success, #10B981);
   color: #0A0F1D;
   font-family: var(--font-ui);
   font-size: 13px;
@@ -188,16 +217,16 @@ html:not(.light):not([data-theme="light"]) {
   border-radius: 6px;
   border: none;
   cursor: pointer;
-  transition: background-color 0.15s ease;
+  transition: filter 0.15s ease;
 }
 .btn-run-query:hover {
-  background-color: #059669;
+  filter: brightness(0.92);
 }
 
 .koda-db-badge.connected {
-  background: rgba(16, 185, 129, 0.12);
-  color: #10B981;
-  border: 1px solid rgba(16, 185, 129, 0.3);
+  background: color-mix(in oklab, var(--koda-success, #10B981) 12%, transparent);
+  color: var(--koda-success, #10B981);
+  border: 1px solid color-mix(in oklab, var(--koda-success, #10B981) 30%, transparent);
   font-family: var(--font-mono);
   font-size: 12px;
   padding: 4px 8px;
@@ -209,7 +238,7 @@ html:not(.light):not([data-theme="light"]) {
 .koda-db-badge .dot {
   width: 6px;
   height: 6px;
-  background-color: #10B981;
+  background-color: var(--koda-success, #10B981);
   border-radius: 50%;
 }
 
@@ -231,190 +260,74 @@ html[data-theme="light"],
 html.light,
 [data-theme="light"],
 .light {
-  /* Canvas & Recessed Backgrounds */
-  .bg-\[\#121317\],
-  .bg-\[\#101115\],
-  .bg-\[\#0e0f14\] {
-    background-color: #f7f8fa !important;
-  }
-
-  /* Header, Grid Body, Modals & Island Base */
-  .bg-\[\#14151a\],
-  .bg-\[\#16171d\],
-  .bg-\[\#16171f\] {
-    background-color: #ffffff !important;
-  }
-
-  /* Middle Surfaces, Sidebars, Cards, Inactive Tabs */
-  .bg-\[\#181920\],
-  .bg-\[\#191a20\],
-  .bg-\[\#1c1d28\],
-  .bg-\[\#1e2027\],
-  .bg-\[\#1e2029\],
-  .bg-\[\#1f2129\],
-  .bg-\[\#20222a\],
-  .bg-\[\#20222b\] {
-    background-color: #f7f8fa !important;
-  }
-
-  .bg-\[\#181920\]\/95,
-  .bg-\[\#16171f\]\/95,
-  .bg-\[\#23252c\]\/95 {
-    background-color: rgba(255, 255, 255, 0.96) !important;
-  }
-  .bg-\[\#14151a\]\/60 {
-    background-color: rgba(247, 248, 250, 0.85) !important;
-  }
-
   /* Active Tab in Light Mode */
-  div[class*="border-zinc-400"].bg-\[\#191a20\],
-  div[class*="border-blue-500"].bg-\[\#191a20\] {
-    background-color: #ffffff !important;
-    color: #1e1f22 !important;
+  div[class*="border-neutral-tint"].bg-surface,
+  div[class*="border-accent-blue"].bg-surface {
+    background-color: #ffffff;
+    color: #1e1f22;
   }
 
   /* Inputs, Selects, and Textareas */
   input:not([type="checkbox"]):not([type="radio"]),
   select,
   textarea {
-    color: #1e1f22 !important;
-    background-color: #ffffff !important;
+    color: #1e1f22;
+    background-color: #ffffff;
   }
 
   select option,
   select optgroup {
-    color: #1e1f22 !important;
-    background-color: #ffffff !important;
-  }
-
-  /* Upper Surfaces, Hover Buttons, Badges */
-  .bg-\[\#22242c\],
-  .bg-\[\#23252c\],
-  .bg-\[\#252834\],
-  .bg-\[\#272932\],
-  .bg-\[\#282a35\],
-  .bg-\[\#2a2d37\],
-  .bg-\[\#2a2d38\],
-  .bg-\[\#2b2d37\],
-  .bg-\[\#2b2d38\],
-  .bg-\[\#2b2e3b\],
-  .bg-\[\#2c303c\],
-  .bg-\[\#2d303b\],
-  .bg-\[\#2e3242\],
-  .bg-\[\#303342\],
-  .bg-\[\#323541\] {
-    background-color: #ebecf0 !important;
-  }
-
-  /* Hover overrides */
-  .hover\:bg-\[\#20222a\]:hover,
-  .hover\:bg-\[\#20222b\]:hover,
-  .hover\:bg-\[\#22242c\]:hover,
-  .hover\:bg-\[\#252834\]:hover,
-  .hover\:bg-\[\#2a2d38\]:hover,
-  .hover\:bg-\[\#2b2d37\]:hover,
-  .hover\:bg-\[\#2b2d38\]:hover,
-  .hover\:bg-\[\#2c2f3a\]:hover,
-  .hover\:bg-\[\#2c303c\]:hover,
-  .hover\:bg-\[\#2e3242\]:hover,
-  .hover\:bg-\[\#323541\]:hover,
-  .hover\:bg-\[\#1c1d28\]:hover {
-    background-color: #ebecf0 !important;
-  }
-
-  /* Borders */
-  .border-\[\#22242c\],
-  .border-\[\#232530\],
-  .border-\[\#272932\],
-  .border-\[\#2b2e3a\],
-  .border-\[\#2d303d\],
-  .border-\[\#2d303e\],
-  .border-\[\#2d303f\],
-  .border-\[\#2e313d\],
-  .border-\[\#2e313f\] {
-    border-color: #ebecf0 !important;
-  }
-
-  .border-\[\#3b3e4f\],
-  .border-\[\#3b3f52\] {
-    border-color: #dfe1e5 !important;
-  }
-
-  /* Text Colors */
-  .text-zinc-100 {
-    color: #1e1f22 !important;
-  }
-  .text-zinc-200 {
-    color: #26282e !important;
-  }
-  .text-zinc-300 {
-    color: #393b40 !important;
-  }
-  .text-zinc-400 {
-    color: #6c707e !important;
-  }
-  .text-zinc-500 {
-    color: #818594 !important;
-  }
-  .text-zinc-600 {
-    color: #a8adbd !important;
+    color: #1e1f22;
+    background-color: #ffffff;
   }
 
   /* Hover text colors for non-accent buttons */
   .hover\:text-white:hover {
-    color: #1e1f22 !important;
+    color: #1e1f22;
   }
   .group-hover\:text-white:hover,
   .group:hover .group-hover\:text-white {
-    color: #1e1f22 !important;
-  }
-  .hover\:text-zinc-200:hover {
-    color: #1e1f22 !important;
+    color: #1e1f22;
   }
 
   /* Data Grid Cell Selection (JetBrains Light Selection Blue) */
-  .bg-\[\#1b4ea3\] {
-    background-color: #a6d2ff !important;
-    color: #000000 !important;
+  .bg-selection-cell {
+    background-color: #a6d2ff;
+    color: #000000;
   }
-  .bg-\[\#1e293b\] {
-    background-color: #dfe1e5 !important;
-    color: #1e1f22 !important;
+  .bg-selection-active {
+    background-color: #dfe1e5;
+    color: #1e1f22;
   }
 
   /* Active blue/emerald/rose states should preserve their readable text */
-  .bg-blue-600,
-  .bg-emerald-600,
-  .bg-rose-600,
-  .hover\:bg-blue-600:hover,
-  .hover\:bg-emerald-600:hover,
-  .hover\:bg-rose-600:hover {
-    color: #ffffff !important;
+  .bg-accent-blue-strong,
+  .bg-accent-emerald-strong,
+  .bg-accent-rose-strong,
+  .hover\:bg-accent-blue-strong:hover,
+  .hover\:bg-accent-emerald-strong:hover,
+  .hover\:bg-accent-rose-strong:hover {
+    color: #ffffff;
   }
-  .hover\:bg-blue-600:hover *,
-  .hover\:bg-emerald-600:hover *,
-  .hover\:bg-rose-600:hover * {
-    color: #ffffff !important;
+  .hover\:bg-accent-blue-strong:hover *,
+  .hover\:bg-accent-emerald-strong:hover *,
+  .hover\:bg-accent-rose-strong:hover * {
+    color: #ffffff;
   }
 
   /* Row states for Light Mode Data Grid */
-  tr.bg-blue-600\/15 {
-    background-color: #eff6ff !important;
+  tr.bg-accent-blue-strong\/15 {
+    background-color: #eff6ff;
   }
-  tr.bg-emerald-950\/25 {
-    background-color: #ecfdf5 !important;
+  tr.bg-accent-emerald-deep\/25 {
+    background-color: #ecfdf5;
   }
-  tr.bg-rose-950\/20 {
-    background-color: #fff1f2 !important;
+  tr.bg-accent-rose-deep\/20 {
+    background-color: #fff1f2;
   }
-  td.bg-blue-900\/30 {
-    background-color: #dbeafe !important;
-    color: #1e40af !important;
-  }
-
-  /* HTML5 Pickers (Date / Time) */
-  [color-scheme\:dark] {
-    color-scheme: light !important;
+  td.bg-accent-blue-deep\/30 {
+    background-color: #dbeafe;
+    color: #1e40af;
   }
 
   /* Custom Light Scrollbars */

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { Dialog } from '../../../../../core/ui';
 import {
   X,
   Radio,
@@ -204,29 +205,28 @@ export const RedisPubSubModal: React.FC<RedisPubSubModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs p-4">
-      <div className="w-full max-w-5xl rounded-xl border border-[var(--koda-border)] bg-[#14161d] shadow-2xl flex flex-col max-h-[88vh]">
+    <Dialog open={isOpen} onClose={onClose} closeOnBackdrop={false} overlayClassName="z-50 bg-black/70 backdrop-blur-xs" className="w-full max-w-5xl rounded-xl border border-border bg-surface shadow-2xl max-h-[88vh]">
         {/* Header */}
-        <div className="flex items-center justify-between px-4 py-3 border-b border-[#222530]">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-border">
           <div className="flex items-center gap-2.5">
             <Radio
-              className={`w-4 h-4 ${
+              className={`size-4 ${
                 isSubscribed && !isPaused
-                  ? 'text-emerald-400 animate-pulse'
+                  ? 'text-success animate-pulse'
                   : isSubscribed
-                  ? 'text-amber-400'
-                  : 'text-zinc-500'
+                  ? 'text-warning'
+                  : 'text-muted-foreground'
               }`}
             />
-            <h3 className="text-sm font-semibold text-[var(--koda-text)]">
+            <h3 className="text-sm font-semibold text-foreground">
               Redis Pub/Sub Monitor — {connectionName}
             </h3>
-            <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-zinc-800 text-[var(--koda-text)] border border-zinc-700">
+            <span className="text-2xs font-mono px-1.5 py-0.5 rounded bg-elevated text-foreground border border-border">
               {isSubscribed ? (isPaused ? 'Paused' : 'Live') : 'Disconnected'}
             </span>
             {isReadOnly && (
-              <span className="inline-flex items-center gap-1 text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-300 border border-amber-500/30">
-                <Lock className="w-2.5 h-2.5" />
+              <span className="inline-flex items-center gap-1 text-2xs font-mono px-1.5 py-0.5 rounded bg-warning/10 text-warning border border-warning/30">
+                <Lock className="size-2.5" />
                 Read-Only (Publish disabled)
               </span>
             )}
@@ -234,18 +234,18 @@ export const RedisPubSubModal: React.FC<RedisPubSubModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-1 rounded hover:bg-[#232633] text-[var(--koda-text-muted)] hover:text-white cursor-pointer"
+            className="p-1 rounded hover:bg-hover text-muted-foreground hover:text-white cursor-pointer"
             title="Close"
           >
-            <X className="w-4 h-4" />
+            <X className="size-4" />
           </button>
         </div>
 
         {/* Subscription Controls */}
-        <div className="px-4 py-3 border-b border-[#222530] bg-[#101218] flex flex-wrap items-end gap-3">
+        <div className="px-4 py-3 border-b border-border bg-surface-alt flex flex-wrap items-end gap-3">
           <div className="flex-1 min-w-[200px]">
-            <label className="block text-[11px] font-medium text-[var(--koda-text-muted)] mb-1">
-              Channels (<span className="font-mono text-[var(--koda-text)]">SUBSCRIBE</span>, comma-separated)
+            <label className="block text-label font-medium text-muted-foreground mb-1">
+              Channels (<span className="font-mono text-foreground">SUBSCRIBE</span>, comma-separated)
             </label>
             <input
               type="text"
@@ -253,12 +253,12 @@ export const RedisPubSubModal: React.FC<RedisPubSubModalProps> = ({
               onChange={(e) => setChannelsInput(e.target.value)}
               placeholder="e.g. alerts, orders:created"
               disabled={isSubscribed}
-              className="w-full px-2.5 py-1.5 rounded bg-[#181b24] border border-[#2a2e3d] text-xs font-mono text-[var(--koda-text)] placeholder-zinc-600 focus:outline-none focus:border-[var(--koda-accent)] disabled:opacity-60"
+              className="w-full px-2.5 py-1.5 rounded bg-surface border border-border text-xs font-mono text-foreground placeholder-neutral-tint focus:outline-hidden focus:border-primary disabled:opacity-60"
             />
           </div>
           <div className="flex-1 min-w-[200px]">
-            <label className="block text-[11px] font-medium text-[var(--koda-text-muted)] mb-1">
-              Patterns (<span className="font-mono text-[var(--koda-text)]">PSUBSCRIBE</span>, comma-separated)
+            <label className="block text-label font-medium text-muted-foreground mb-1">
+              Patterns (<span className="font-mono text-foreground">PSUBSCRIBE</span>, comma-separated)
             </label>
             <input
               type="text"
@@ -266,7 +266,7 @@ export const RedisPubSubModal: React.FC<RedisPubSubModalProps> = ({
               onChange={(e) => setPatternsInput(e.target.value)}
               placeholder="e.g. *, events:*"
               disabled={isSubscribed}
-              className="w-full px-2.5 py-1.5 rounded bg-[#181b24] border border-[#2a2e3d] text-xs font-mono text-[var(--koda-text)] placeholder-zinc-600 focus:outline-none focus:border-[var(--koda-accent)] disabled:opacity-60"
+              className="w-full px-2.5 py-1.5 rounded bg-surface border border-border text-xs font-mono text-foreground placeholder-neutral-tint focus:outline-hidden focus:border-primary disabled:opacity-60"
             />
           </div>
           <div className="flex items-center gap-2">
@@ -275,18 +275,18 @@ export const RedisPubSubModal: React.FC<RedisPubSubModalProps> = ({
                 type="button"
                 onClick={startSubscription}
                 disabled={isStarting}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-xs font-medium text-white cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-accent-emerald-strong hover:bg-success disabled:opacity-50 text-xs font-medium text-white cursor-pointer"
               >
-                <Play className="w-3.5 h-3.5" />
+                <Play className="size-3.5" />
                 {isStarting ? 'Subscribing...' : 'Subscribe'}
               </button>
             ) : (
               <button
                 type="button"
                 onClick={stopSubscription}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-rose-600 hover:bg-rose-500 text-xs font-medium text-white cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-accent-rose-strong hover:bg-accent-rose text-xs font-medium text-white cursor-pointer"
               >
-                <Square className="w-3.5 h-3.5" />
+                <Square className="size-3.5" />
                 Stop
               </button>
             )}
@@ -294,9 +294,9 @@ export const RedisPubSubModal: React.FC<RedisPubSubModalProps> = ({
               type="button"
               onClick={() => setIsPaused((p) => !p)}
               disabled={!isSubscribed}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-[#1d202b] hover:bg-[#272b3a] disabled:opacity-40 text-xs text-[var(--koda-text)] cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-elevated hover:bg-hover disabled:opacity-40 text-xs text-foreground cursor-pointer"
             >
-              {isPaused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
+              {isPaused ? <Play className="size-3.5" /> : <Pause className="size-3.5" />}
               {isPaused ? 'Resume' : 'Pause'}
             </button>
             <button
@@ -305,34 +305,34 @@ export const RedisPubSubModal: React.FC<RedisPubSubModalProps> = ({
                 setMessages([]);
                 setSelectedMsgId(null);
               }}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-[#1d202b] hover:bg-[#272b3a] text-xs text-[var(--koda-text)] cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-elevated hover:bg-hover text-xs text-foreground cursor-pointer"
               title="Clear Feed"
             >
-              <Trash2 className="w-3.5 h-3.5" />
+              <Trash2 className="size-3.5" />
               Clear
             </button>
           </div>
         </div>
 
         {/* Filter bar & Error banner */}
-        <div className="px-4 py-2 border-b border-[#222530] flex items-center justify-between gap-3 bg-[#12141b]">
+        <div className="px-4 py-2 border-b border-border flex items-center justify-between gap-3 bg-surface">
           <div className="relative flex-1 max-w-md">
-            <Search className="w-3.5 h-3.5 text-zinc-500 absolute left-2.5 top-1/2 -translate-y-1/2" />
+            <Search className="size-3.5 text-muted-foreground absolute left-2.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={filterText}
               onChange={(e) => setFilterText(e.target.value)}
               placeholder="Filter messages by channel, pattern, or payload..."
-              className="w-full pl-8 pr-3 py-1 rounded bg-[#181b24] border border-[#262a38] text-xs text-[var(--koda-text)] placeholder-zinc-600 focus:outline-none focus:border-[var(--koda-accent)]"
+              className="w-full pl-8 pr-3 py-1 rounded bg-surface border border-border text-xs text-foreground placeholder-neutral-tint focus:outline-hidden focus:border-primary"
             />
           </div>
-          <div className="text-[11px] font-mono text-[var(--koda-text-muted)]">
+          <div className="text-label font-mono text-muted-foreground">
             {filteredMessages.length} / {messages.length} message{messages.length === 1 ? '' : 's'}
           </div>
         </div>
 
         {errorMsg && (
-          <div className="mx-4 mt-3 rounded border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
+          <div className="mx-4 mt-3 rounded border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
             {errorMsg}
           </div>
         )}
@@ -341,14 +341,14 @@ export const RedisPubSubModal: React.FC<RedisPubSubModalProps> = ({
         <div className="flex-1 min-h-0 flex overflow-hidden">
           <div className="flex-1 overflow-y-auto">
             {filteredMessages.length === 0 ? (
-              <div className="p-10 text-center text-xs text-zinc-500">
+              <div className="p-10 text-center text-xs text-muted-foreground">
                 {isSubscribed
                   ? 'Listening on dedicated Pub/Sub connection... Waiting for messages.'
                   : 'Configure channels or patterns above and click Subscribe to monitor live messages.'}
               </div>
             ) : (
               <table className="w-full text-left border-collapse text-xs font-mono">
-                <thead className="sticky top-0 bg-[#181b24] text-[11px] text-[var(--koda-text-muted)] border-b border-[#252836]">
+                <thead className="sticky top-0 bg-surface text-label text-muted-foreground border-b border-border">
                   <tr>
                     <th className="py-2 px-3 w-28 font-medium">Time</th>
                     <th className="py-2 px-3 w-40 font-medium">Pattern</th>
@@ -356,7 +356,7 @@ export const RedisPubSubModal: React.FC<RedisPubSubModalProps> = ({
                     <th className="py-2 px-3 font-medium">Payload</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#1f222d]">
+                <tbody className="divide-y divide-border">
                   {filteredMessages.map((msg) => {
                     const isSelected = msg.id === selectedMsgId;
                     return (
@@ -364,19 +364,19 @@ export const RedisPubSubModal: React.FC<RedisPubSubModalProps> = ({
                         key={msg.id}
                         onClick={() => setSelectedMsgId(isSelected ? null : msg.id)}
                         className={`cursor-pointer transition-colors ${
-                          isSelected ? 'bg-[var(--koda-accent-hover)]/15' : 'hover:bg-[#1a1d27]'
+                          isSelected ? 'bg-primary-hover/15' : 'hover:bg-hover'
                         }`}
                       >
-                        <td className="py-1.5 px-3 text-zinc-500 whitespace-nowrap align-top">
+                        <td className="py-1.5 px-3 text-muted-foreground whitespace-nowrap align-top">
                           {msg.timestamp}
                         </td>
-                        <td className="py-1.5 px-3 text-purple-300 whitespace-nowrap align-top truncate max-w-[160px]">
-                          {msg.pattern || <span className="text-zinc-600">—</span>}
+                        <td className="py-1.5 px-3 text-accent-purple-soft whitespace-nowrap align-top truncate max-w-[160px]">
+                          {msg.pattern || <span className="text-muted-foreground/75">—</span>}
                         </td>
-                        <td className="py-1.5 px-3 text-emerald-300 whitespace-nowrap align-top truncate max-w-[200px]">
+                        <td className="py-1.5 px-3 text-success whitespace-nowrap align-top truncate max-w-[200px]">
                           {msg.channel}
                         </td>
-                        <td className="py-1.5 px-3 text-[var(--koda-text)] break-all align-top">
+                        <td className="py-1.5 px-3 text-foreground break-all align-top">
                           <span className="line-clamp-2">{msg.payload}</span>
                         </td>
                       </tr>
@@ -388,34 +388,34 @@ export const RedisPubSubModal: React.FC<RedisPubSubModalProps> = ({
           </div>
 
           {selectedMessage && (
-            <div className="w-80 border-l border-[#222530] bg-[#101218] p-3 overflow-y-auto flex flex-col gap-2">
+            <div className="w-80 border-l border-border bg-surface-alt p-3 overflow-y-auto flex flex-col gap-2">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold text-[var(--koda-text)]">Payload Inspector</span>
+                <span className="text-label font-semibold text-foreground">Payload Inspector</span>
                 <button
                   type="button"
                   onClick={() => setSelectedMsgId(null)}
-                  className="text-zinc-500 hover:text-[var(--koda-text)] cursor-pointer"
+                  className="text-muted-foreground hover:text-foreground cursor-pointer"
                 >
-                  <X className="w-3.5 h-3.5" />
+                  <X className="size-3.5" />
                 </button>
               </div>
-              <div className="text-[11px] font-mono text-[var(--koda-text-muted)] space-y-1">
+              <div className="text-label font-mono text-muted-foreground space-y-1">
                 <div>
-                  <span className="text-zinc-500">Channel: </span>
-                  <span className="text-emerald-300">{selectedMessage.channel}</span>
+                  <span className="text-muted-foreground">Channel: </span>
+                  <span className="text-success">{selectedMessage.channel}</span>
                 </div>
                 {selectedMessage.pattern && (
                   <div>
-                    <span className="text-zinc-500">Pattern: </span>
-                    <span className="text-purple-300">{selectedMessage.pattern}</span>
+                    <span className="text-muted-foreground">Pattern: </span>
+                    <span className="text-accent-purple-soft">{selectedMessage.pattern}</span>
                   </div>
                 )}
                 <div>
-                  <span className="text-zinc-500">Time: </span>
+                  <span className="text-muted-foreground">Time: </span>
                   <span>{selectedMessage.timestamp}</span>
                 </div>
               </div>
-              <pre className="flex-1 p-2.5 rounded bg-[#181b24] border border-[#262a38] text-[11px] font-mono text-[var(--koda-text)] whitespace-pre-wrap break-all overflow-y-auto">
+              <pre className="flex-1 p-2.5 rounded bg-surface border border-border text-label font-mono text-foreground whitespace-pre-wrap break-all overflow-y-auto">
                 {tryFormatJson(selectedMessage.payload).formatted}
               </pre>
             </div>
@@ -426,16 +426,16 @@ export const RedisPubSubModal: React.FC<RedisPubSubModalProps> = ({
         {!isReadOnly && (
           <form
             onSubmit={handlePublish}
-            className="px-4 py-3 border-t border-[#222530] bg-[#101218] space-y-2"
+            className="px-4 py-3 border-t border-border bg-surface-alt space-y-2"
           >
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-semibold text-[var(--koda-text)] uppercase tracking-wider">
+              <span className="text-label font-semibold text-foreground uppercase tracking-wider">
                 Publish Message (<span className="font-mono">PUBLISH</span>)
               </span>
               {pubStatus && (
                 <span
-                  className={`text-[11px] font-mono ${
-                    pubStatus.startsWith('Error:') ? 'text-rose-400' : 'text-emerald-400'
+                  className={`text-label font-mono ${
+                    pubStatus.startsWith('Error:') ? 'text-destructive' : 'text-success'
                   }`}
                 >
                   {pubStatus}
@@ -448,27 +448,26 @@ export const RedisPubSubModal: React.FC<RedisPubSubModalProps> = ({
                 value={pubChannel}
                 onChange={(e) => setPubChannel(e.target.value)}
                 placeholder="Channel (e.g. events:login)"
-                className="w-56 px-2.5 py-1.5 rounded bg-[#181b24] border border-[#2a2e3d] text-xs font-mono text-[var(--koda-text)] placeholder-zinc-600 focus:outline-none focus:border-[var(--koda-accent)]"
+                className="w-56 px-2.5 py-1.5 rounded bg-surface border border-border text-xs font-mono text-foreground placeholder-neutral-tint focus:outline-hidden focus:border-primary"
               />
               <input
                 type="text"
                 value={pubPayload}
                 onChange={(e) => setPubPayload(e.target.value)}
                 placeholder='Payload (e.g. {"user":"budi"})'
-                className="flex-1 px-2.5 py-1.5 rounded bg-[#181b24] border border-[#2a2e3d] text-xs font-mono text-[var(--koda-text)] placeholder-zinc-600 focus:outline-none focus:border-[var(--koda-accent)]"
+                className="flex-1 px-2.5 py-1.5 rounded bg-surface border border-border text-xs font-mono text-foreground placeholder-neutral-tint focus:outline-hidden focus:border-primary"
               />
               <button
                 type="submit"
                 disabled={isPublishing}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)] disabled:opacity-50 text-xs font-medium text-white cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-primary hover:bg-primary-hover disabled:opacity-50 text-xs font-medium text-white cursor-pointer"
               >
-                <Send className="w-3.5 h-3.5" />
+                <Send className="size-3.5" />
                 {isPublishing ? 'Sending...' : 'Publish'}
               </button>
             </div>
           </form>
         )}
-      </div>
-    </div>
+      </Dialog>
   );
 };

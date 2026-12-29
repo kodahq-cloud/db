@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { Button, Dialog, DialogFooter, DialogHeader, DialogTitle } from '../../../../../core/ui';
 import { X, Copy, Check } from 'lucide-react';
 import { ConnectionConfig, resolveConnectionEnv } from '../../types/domain';
 import { getDriverCapabilities, isClickHouseDriver } from '../../utils/driverCapabilities';
@@ -49,83 +50,81 @@ export const DmlPreviewModal: React.FC<DmlPreviewModalProps> = ({
   const env = resolveConnectionEnv(connection);
   const headerClass =
     env === 'prod'
-      ? 'bg-rose-950/75 border-rose-800/70'
+      ? 'bg-accent-rose-deep/75 border-accent-rose-deep/70'
       : env === 'dev'
-      ? 'bg-emerald-950/75 border-emerald-800/70'
-      : 'bg-[var(--koda-bg)] border-[var(--koda-border)]';
+      ? 'bg-accent-emerald-deep/75 border-accent-emerald-deep/70'
+      : 'bg-background border-border';
 
   const caps = getDriverCapabilities(connection?.driver);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs">
-      <div className="w-[600px] rounded-lg bg-[var(--koda-surface)] border border-[var(--koda-border)] overflow-hidden text-xs text-[var(--koda-text)] shadow-2xl">
-        <div className={`flex items-center justify-between border-b px-4 py-3 ${headerClass}`}>
-          <span className="font-semibold text-sm text-[var(--koda-text)]">
-            {caps.supportsSqlDmlCopy
-              ? 'Pending DML Statements'
-              : `Pending ${caps.queryLanguageLabel} Operations`}
-          </span>
-          <button onClick={onClose} className="text-[var(--koda-text-muted)] hover:text-white cursor-pointer">
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-        <div className="p-4">
-          {isClickHouseDriver(connection?.driver) &&
-            statements.some((s) => /^\s*ALTER\s+TABLE\s+[\s\S]*\b(?:UPDATE|DELETE)\b/i.test(s)) && (
-              <div className="mb-3 rounded border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-200">
-                <strong>ClickHouse Mutation:</strong> UPDATE/DELETE executes an asynchronous{' '}
-                <code className="font-mono">ALTER TABLE ... SETTINGS mutations_sync = 1</code> mutation.
-                In ClickHouse, primary/sorting keys are not guaranteed to be unique — verify the{' '}
-                <code className="font-mono">WHERE</code> clause before applying.
-              </div>
-            )}
-          <pre className="p-3 bg-[var(--koda-surface-alt)] rounded border border-[var(--koda-border)] font-mono text-xs text-emerald-400 max-h-60 overflow-auto">
-            {sqlText}
-          </pre>
-          <div className="flex items-center justify-between gap-2 mt-4">
-            <button
-              type="button"
-              onClick={handleCopy}
-              disabled={!sqlText}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded border border-[var(--koda-border)] hover:bg-[var(--koda-elevated)] text-[var(--koda-text)] cursor-pointer disabled:opacity-40"
-            >
-              {copied ? (
-                <>
-                  <Check className="h-3.5 w-3.5 text-emerald-400" />
-                  <span>Copied</span>
-                </>
-              ) : (
-                <>
-                  <Copy className="h-3.5 w-3.5" />
-                  <span>
-                    {caps.supportsSqlDmlCopy ? 'Copy Query' : `Copy ${caps.queryLanguageLabel}`}
-                  </span>
-                </>
-              )}
-            </button>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={onClose}
-                className="px-3 py-1.5 rounded border border-[var(--koda-border)] hover:bg-[var(--koda-elevated)] cursor-pointer"
-              >
-                Close
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  onClose();
-                  onApply();
-                }}
-                className="px-4 py-1.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-medium shadow-sm cursor-pointer"
-              >
-                Apply Changes
-              </button>
+    <Dialog
+      open={Boolean(statements)}
+      onClose={onClose}
+      overlayClassName="z-50"
+      className="w-[600px] max-w-[600px] rounded-lg bg-surface border-border text-xs text-foreground shadow-2xl"
+    >
+      <DialogHeader className={`border-b px-4 py-3 ${headerClass}`}>
+        <DialogTitle className="font-semibold text-sm text-foreground">
+          {caps.supportsSqlDmlCopy
+            ? 'Pending DML Statements'
+            : `Pending ${caps.queryLanguageLabel} Operations`}
+        </DialogTitle>
+        <Button variant="ghost" size="icon" onClick={onClose} className="size-6 text-muted-foreground hover:text-white">
+          <X className="size-4" />
+        </Button>
+      </DialogHeader>
+      <div className="p-4">
+        {isClickHouseDriver(connection?.driver) &&
+          statements.some((s) => /^\s*ALTER\s+TABLE\s+[\s\S]*\b(?:UPDATE|DELETE)\b/i.test(s)) && (
+            <div className="mb-3 rounded border border-warning/40 bg-warning/10 px-3 py-2 text-label text-warning">
+              <strong>ClickHouse Mutation:</strong> UPDATE/DELETE executes an asynchronous{' '}
+              <code className="font-mono">ALTER TABLE ... SETTINGS mutations_sync = 1</code> mutation.
+              In ClickHouse, primary/sorting keys are not guaranteed to be unique — verify the{' '}
+              <code className="font-mono">WHERE</code> clause before applying.
             </div>
+          )}
+        <pre className="p-3 bg-surface-alt rounded border border-border font-mono text-xs text-success max-h-60 overflow-auto">
+          {sqlText}
+        </pre>
+        <DialogFooter className="p-0 mt-4 bg-transparent border-0 justify-between">
+          <Button
+            variant="outline"
+            onClick={handleCopy}
+            disabled={!sqlText}
+            className="border-border hover:bg-elevated text-foreground"
+          >
+            {copied ? (
+              <>
+                <Check className="size-3.5 text-success" />
+                <span>Copied</span>
+              </>
+            ) : (
+              <>
+                <Copy className="size-3.5" />
+                <span>
+                  {caps.supportsSqlDmlCopy ? 'Copy Query' : `Copy ${caps.queryLanguageLabel}`}
+                </span>
+              </>
+            )}
+          </Button>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" onClick={onClose} className="border-border hover:bg-elevated">
+              Close
+            </Button>
+            <Button
+              onClick={() => {
+                onClose();
+                onApply();
+              }}
+              className="bg-accent-emerald-strong hover:bg-success text-white font-medium shadow-sm"
+            >
+              Apply Changes
+            </Button>
           </div>
-        </div>
+        </DialogFooter>
       </div>
-    </div>
+    </Dialog>
   );
 };
 

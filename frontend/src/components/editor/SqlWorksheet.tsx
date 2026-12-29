@@ -2082,31 +2082,31 @@ export const SqlWorksheet: React.FC<SqlWorksheetProps> = ({
   const connEnv = resolveConnectionEnv(connection);
   const toolbarBgClass =
     connEnv === 'prod'
-      ? 'bg-rose-950/35 border-rose-900/50'
+      ? 'bg-accent-rose-deep/35 border-accent-rose-deep/50'
       : connEnv === 'dev'
-      ? 'bg-emerald-950/35 border-emerald-900/50'
-      : 'bg-[var(--koda-bg)] border-[var(--koda-border)]';
+      ? 'bg-accent-emerald-deep/35 border-accent-emerald-deep/50'
+      : 'bg-background border-border';
 
   return (
-    <div className="flex h-full flex-col bg-[var(--koda-surface)]">
+    <div className="flex h-full flex-col bg-surface">
       {/* Worksheet Toolbar */}
       <div className={`flex h-10 items-center justify-between border-b px-3 text-xs transition-colors ${toolbarBgClass}`}>
         <div className="flex items-center gap-2">
           {!isRunning ? (
             <button
               onClick={() => executeWithChecks(extractActiveStatement(), database)}
-              className="flex items-center justify-center rounded-[6px] bg-[#10B981] p-1.5 font-semibold text-[#0A0F1D] hover:bg-[#059669] transition-colors shadow-sm cursor-pointer"
+              className="flex items-center justify-center rounded-[6px] bg-success p-1.5 font-semibold text-ink-inverse hover:bg-success/90 transition-colors shadow-sm cursor-pointer"
               title={`Run — Execute Statement at Cursor (${modKey}+Enter)`}
             >
-              <Play className="h-3.5 w-3.5 fill-current" />
+              <Play className="size-3.5 fill-current" />
             </button>
           ) : (
             <button
               onClick={onCancel}
-              className="flex items-center gap-1.5 rounded bg-rose-600/90 px-2.5 py-1 font-medium text-white hover:bg-rose-500 transition-colors shadow-sm cursor-pointer"
+              className="flex items-center gap-1.5 rounded bg-accent-rose-strong/90 px-2.5 py-1 font-medium text-white hover:bg-accent-rose transition-colors shadow-sm cursor-pointer"
               title={`Stop Execution (${modKey}+Shift+D)`}
             >
-              <Square className="h-3.5 w-3.5 fill-current" />
+              <Square className="size-3.5 fill-current" />
               <span>Stop</span>
             </button>
           )}
@@ -2114,12 +2114,12 @@ export const SqlWorksheet: React.FC<SqlWorksheetProps> = ({
           {!isRunning && (
             <button
               onClick={() => executeWithChecks(extractAllStatements(), database)}
-              className="flex items-center justify-center rounded bg-[var(--koda-elevated)] hover:bg-[#2b2e3b] border border-[var(--koda-border)] p-1.5 text-[var(--koda-text)] hover:text-white transition-colors cursor-pointer"
+              className="flex items-center justify-center rounded bg-elevated hover:bg-hover border border-border p-1.5 text-foreground hover:text-white transition-colors cursor-pointer"
               title="Run All — Execute All Statements in Editor"
             >
               <span className="flex items-center">
-                <Play className="h-3.5 w-3.5 text-emerald-400" />
-                <Play className="h-3.5 w-3.5 text-emerald-400 -ml-1.5" />
+                <Play className="size-3.5 text-success" />
+                <Play className="size-3.5 text-success -ml-1.5" />
               </span>
             </button>
           )}
@@ -2127,31 +2127,31 @@ export const SqlWorksheet: React.FC<SqlWorksheetProps> = ({
           {/* Explain Split Button (hidden for Qdrant, Elasticsearch & Vault) */}
           {connection?.driver !== 'qdrant' && connection?.driver !== 'elasticsearch' && connection?.driver !== 'vault' && (
           <div className="relative" ref={explainDropdownRef}>
-            <div className="flex items-center rounded bg-[var(--koda-elevated)] border border-[var(--koda-border)]">
+            <div className="flex items-center rounded bg-elevated border border-border">
               <button
                 type="button"
                 onClick={() => handleExplain(false)}
-                className="flex items-center gap-1 px-2 py-1 text-[var(--koda-text)] hover:text-white hover:bg-[#2b2e3b] rounded-l transition-colors cursor-pointer"
+                className="flex items-center gap-1 px-2 py-1 text-foreground hover:text-white hover:bg-hover rounded-l transition-colors cursor-pointer"
                 title="Explain Query Execution Plan"
               >
-                <Activity className="h-3.5 w-3.5 text-[var(--koda-accent)]" />
+                <Activity className="size-3.5 text-primary" />
                 <span>Explain</span>
               </button>
               <button
                 type="button"
                 onClick={() => setIsExplainOpen(!isExplainOpen)}
-                className="px-1 py-1 text-[var(--koda-text-muted)] hover:text-white hover:bg-[#2b2e3b] rounded-r border-l border-[var(--koda-border)] transition-colors cursor-pointer"
+                className="px-1 py-1 text-muted-foreground hover:text-white hover:bg-hover rounded-r border-l border-border transition-colors cursor-pointer"
                 title="Explain Options"
               >
-                <ChevronDown className="h-3 w-3" />
+                <ChevronDown className="size-3" />
               </button>
             </div>
             {isExplainOpen && (
-              <div className="absolute top-full left-0 mt-1 w-44 rounded-md border border-[#3b3e4f] bg-[var(--koda-surface)] shadow-xl p-1 z-50 animate-in fade-in zoom-in-95 duration-100">
+              <div className="absolute top-full left-0 mt-1 w-44 rounded-md border border-border-strong bg-surface shadow-xl p-1 z-50 animate-in fade-in zoom-in-95 duration-100">
                 <button
                   type="button"
                   onClick={() => handleExplain(false)}
-                  className="w-full text-left px-2.5 py-1.5 rounded hover:bg-[#2c303c] text-[var(--koda-text)] text-xs flex items-center justify-between"
+                  className="w-full text-left px-2.5 py-1.5 rounded hover:bg-hover text-foreground text-xs flex items-center justify-between"
                 >
                   <span>
                     {getDriverCapabilities(connection?.driver).category === 'document' ? 'Explain (queryPlanner)' : 'Explain Plan'}
@@ -2160,12 +2160,12 @@ export const SqlWorksheet: React.FC<SqlWorksheetProps> = ({
                 <button
                   type="button"
                   onClick={() => handleExplain(true)}
-                  className="w-full text-left px-2.5 py-1.5 rounded hover:bg-[#2c303c] text-amber-300 text-xs flex items-center justify-between"
+                  className="w-full text-left px-2.5 py-1.5 rounded hover:bg-hover text-warning text-xs flex items-center justify-between"
                 >
                   <span>
                     {getDriverCapabilities(connection?.driver).category === 'document' ? 'Explain (executionStats)' : 'Explain Analyze'}
                   </span>
-                  <Zap className="h-3 w-3 text-amber-400" />
+                  <Zap className="size-3 text-warning" />
                 </button>
               </div>
             )}
@@ -2174,14 +2174,14 @@ export const SqlWorksheet: React.FC<SqlWorksheetProps> = ({
           <button
             type="button"
             onClick={handleFormatSql}
-            className="flex items-center justify-center rounded bg-[var(--koda-elevated)] hover:bg-[#2b2e3b] border border-[var(--koda-border)] p-1.5 text-[var(--koda-text)] hover:text-white transition-colors cursor-pointer"
+            className="flex items-center justify-center rounded bg-elevated hover:bg-hover border border-border p-1.5 text-foreground hover:text-white transition-colors cursor-pointer"
             title={
               connection?.driver === 'elasticsearch' || connection?.driver === 'qdrant'
                 ? 'Format REST JSON Body (Shift+Alt+F)'
                 : 'Format SQL (Shift+Alt+F)'
             }
           >
-            <AlignLeft className="h-3.5 w-3.5 text-[var(--koda-text-muted)]" />
+            <AlignLeft className="size-3.5 text-muted-foreground" />
           </button>
 
           {(connection?.driver === 'elasticsearch' || connection?.driver === 'qdrant') && (
@@ -2227,10 +2227,10 @@ export const SqlWorksheet: React.FC<SqlWorksheetProps> = ({
                   alertSuccess('cURL command copied to clipboard', 'Copied as cURL');
                 }
               }}
-              className="flex items-center gap-1 rounded bg-[var(--koda-elevated)] hover:bg-[#2b2e3b] border border-[var(--koda-border)] px-2 py-1 text-[var(--koda-text)] hover:text-white transition-colors cursor-pointer"
+              className="flex items-center gap-1 rounded bg-elevated hover:bg-hover border border-border px-2 py-1 text-foreground hover:text-white transition-colors cursor-pointer"
               title="Copy active statement as cURL command"
             >
-              <Terminal className="h-3.5 w-3.5 text-amber-400" />
+              <Terminal className="size-3.5 text-warning" />
               <span>cURL</span>
             </button>
           )}
@@ -2238,31 +2238,31 @@ export const SqlWorksheet: React.FC<SqlWorksheetProps> = ({
           {/* Transaction Controls (shown only for drivers supporting transactions) */}
           {getDriverCapabilities(connection?.driver).supportsTransactions && (
             <>
-              <div className="h-4 w-[1px] bg-[var(--koda-elevated)] mx-1" />
+              <div className="h-4 w-[1px] bg-elevated mx-1" />
               <div className="flex items-center gap-1.5">
             <div className="relative" ref={txDropdownRef}>
               <button
                 type="button"
                 onClick={() => setIsTxDropdownOpen((prev) => !prev)}
-                className={`flex items-center gap-1 h-6 px-2 rounded-md text-[11px] font-sans font-medium transition-colors cursor-pointer select-none ${
+                className={`flex items-center gap-1 h-6 px-2 rounded-md text-label font-sans font-medium transition-colors cursor-pointer select-none ${
                   txMode === 'manual'
-                    ? 'bg-amber-500/15 border border-amber-500/40 text-amber-300 hover:bg-amber-500/25'
+                    ? 'bg-warning/15 border border-warning/40 text-warning hover:bg-accent-amber/25'
                     : isTxDropdownOpen
-                    ? 'bg-[#2b2d38] text-white'
-                    : 'bg-transparent hover:bg-[#2b2d38] text-[var(--koda-text)] hover:text-white'
+                    ? 'bg-elevated text-white'
+                    : 'bg-transparent hover:bg-hover text-foreground hover:text-white'
                 }`}
                 title="Transaction Mode"
               >
                 {txMode === 'manual' && isTxOpen && (
-                  <span className="h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse mr-0.5" />
+                  <span className="size-1.5 rounded-full bg-warning animate-pulse mr-0.5" />
                 )}
                 <span>Tx: {txMode === 'manual' ? 'Manual' : 'Auto'}</span>
-                <ChevronDown className="h-3 w-3 text-[var(--koda-text-muted)]" />
+                <ChevronDown className="size-3 text-muted-foreground" />
               </button>
 
               {isTxDropdownOpen && (
-                <div className="absolute left-0 top-full mt-1 min-w-[140px] rounded-lg border border-[#2e313d] bg-[var(--koda-surface)]/95 backdrop-blur-md p-1 shadow-2xl z-50 text-[11px] text-[var(--koda-text)] animate-in fade-in zoom-in-95 duration-100">
-                  <div className="px-2 py-1 text-[9px] font-semibold uppercase tracking-wider text-zinc-500 border-b border-[var(--koda-border)] mb-1">
+                <div className="absolute left-0 top-full mt-1 min-w-[140px] rounded-lg border border-border bg-surface/95 backdrop-blur-md p-1 shadow-2xl z-50 text-label text-foreground animate-in fade-in zoom-in-95 duration-100">
+                  <div className="px-2 py-1 text-3xs font-semibold uppercase tracking-wider text-muted-foreground border-b border-border mb-1">
                     Transaction Mode
                   </div>
                   {(
@@ -2282,12 +2282,12 @@ export const SqlWorksheet: React.FC<SqlWorksheetProps> = ({
                       }}
                       className={`w-full flex items-center justify-between px-2 py-1.5 rounded-md text-left transition-colors cursor-pointer ${
                         txMode === opt.id
-                          ? 'bg-[var(--koda-accent)] text-white font-medium'
-                          : 'hover:bg-zinc-800 text-[var(--koda-text)]'
+                          ? 'bg-primary text-white font-medium'
+                          : 'hover:bg-hover text-foreground'
                       }`}
                     >
                       <span>{opt.label}</span>
-                      {txMode === opt.id && <Check className="h-3 w-3 text-white ml-2" />}
+                      {txMode === opt.id && <Check className="size-3 text-white ml-2" />}
                     </button>
                   ))}
                 </div>
@@ -2302,12 +2302,12 @@ export const SqlWorksheet: React.FC<SqlWorksheetProps> = ({
                   onClick={handleCommitTx}
                   className={`flex items-center justify-center p-1.5 rounded border transition-colors ${
                     isTxOpen && !isRunning
-                      ? 'bg-emerald-600/20 hover:bg-emerald-600/30 border-emerald-500/40 text-emerald-400 cursor-pointer'
-                      : 'bg-[var(--koda-elevated)]/60 border-[var(--koda-border)] text-zinc-500 cursor-not-allowed opacity-60'
+                      ? 'bg-accent-emerald-strong/20 hover:bg-accent-emerald-strong/30 border-success/40 text-success cursor-pointer'
+                      : 'bg-elevated/60 border-border text-muted-foreground cursor-not-allowed opacity-60'
                   }`}
                   title={`Commit (${modKey}+Shift+Enter)`}
                 >
-                  <Check className="h-3.5 w-3.5" />
+                  <Check className="size-3.5" />
                 </button>
 
                 <button
@@ -2316,12 +2316,12 @@ export const SqlWorksheet: React.FC<SqlWorksheetProps> = ({
                   onClick={handleRollbackTx}
                   className={`flex items-center justify-center p-1.5 rounded border transition-colors ${
                     isTxOpen && !isRunning
-                      ? 'bg-rose-600/20 hover:bg-rose-600/30 border-rose-500/40 text-rose-400 cursor-pointer'
-                      : 'bg-[var(--koda-elevated)]/60 border-[var(--koda-border)] text-zinc-500 cursor-not-allowed opacity-60'
+                      ? 'bg-accent-rose-strong/20 hover:bg-accent-rose-strong/30 border-destructive/40 text-destructive cursor-pointer'
+                      : 'bg-elevated/60 border-border text-muted-foreground cursor-not-allowed opacity-60'
                   }`}
                   title={`Rollback (${modKey}+Shift+R)`}
                 >
-                  <RotateCcw className="h-3.5 w-3.5" />
+                  <RotateCcw className="size-3.5" />
                 </button>
 
                 {getDriverCapabilities(connection?.driver).supportsSavepoints && (
@@ -2330,10 +2330,10 @@ export const SqlWorksheet: React.FC<SqlWorksheetProps> = ({
                       type="button"
                       disabled={!isTxOpen || isRunning}
                       onClick={() => onExecute('SAVEPOINT koda_db_sp;', database)}
-                      className={`px-1.5 py-1 rounded border text-[10px] font-mono transition-colors ${
+                      className={`px-1.5 py-1 rounded border text-2xs font-mono transition-colors ${
                         isTxOpen && !isRunning
-                          ? 'bg-[var(--koda-accent)]/15 hover:bg-[var(--koda-accent)]/25 border-[var(--koda-accent)]/40 text-[var(--koda-accent-hover)] cursor-pointer'
-                          : 'bg-[var(--koda-elevated)]/60 border-[var(--koda-border)] text-zinc-500 cursor-not-allowed opacity-60'
+                          ? 'bg-primary/15 hover:bg-primary/25 border-primary/40 text-primary-hover cursor-pointer'
+                          : 'bg-elevated/60 border-border text-muted-foreground cursor-not-allowed opacity-60'
                       }`}
                       title="Create SAVEPOINT koda_db_sp"
                     >
@@ -2343,10 +2343,10 @@ export const SqlWorksheet: React.FC<SqlWorksheetProps> = ({
                       type="button"
                       disabled={!isTxOpen || isRunning}
                       onClick={() => onExecute('ROLLBACK TO SAVEPOINT koda_db_sp;', database)}
-                      className={`px-1.5 py-1 rounded border text-[10px] font-mono transition-colors ${
+                      className={`px-1.5 py-1 rounded border text-2xs font-mono transition-colors ${
                         isTxOpen && !isRunning
-                          ? 'bg-amber-600/15 hover:bg-amber-600/25 border-amber-500/40 text-amber-300 cursor-pointer'
-                          : 'bg-[var(--koda-elevated)]/60 border-[var(--koda-border)] text-zinc-500 cursor-not-allowed opacity-60'
+                          ? 'bg-accent-amber/15 hover:bg-accent-amber/25 border-warning/40 text-warning cursor-pointer'
+                          : 'bg-elevated/60 border-border text-muted-foreground cursor-not-allowed opacity-60'
                       }`}
                       title="Rollback to SAVEPOINT koda_db_sp"
                     >
@@ -2360,12 +2360,12 @@ export const SqlWorksheet: React.FC<SqlWorksheetProps> = ({
 
               {getDriverCapabilities(connection?.driver).hasSeparateSchemas && onSchemaChange && (
                 <>
-                  <span className="text-zinc-600 font-mono">.</span>
+                  <span className="text-muted-foreground/75 font-mono">.</span>
                   <select
                     value={schema || getDefaultSchema(connection?.driver, database)}
                     onChange={(e) => onSchemaChange(e.target.value)}
                     title="Active schema"
-                    className="px-2 py-1 rounded bg-[var(--koda-elevated)] hover:bg-[#2b2e3b] border border-[#3b3e4f] text-cyan-300 font-mono text-xs font-semibold outline-none cursor-pointer max-w-[140px]"
+                    className="px-2 py-1 rounded bg-elevated hover:bg-hover border border-border-strong text-accent-cyan-soft font-mono text-xs font-semibold outline-hidden cursor-pointer max-w-[140px]"
                   >
                     {(availableSchemas.length > 0 ? availableSchemas : [schema || getDefaultSchema(connection?.driver, database)]).map((s) => (
                       <option key={s} value={s}>
@@ -2378,28 +2378,28 @@ export const SqlWorksheet: React.FC<SqlWorksheetProps> = ({
             </>
           )}
 
-          <div className="h-4 w-[1px] bg-[var(--koda-elevated)] mx-1" />
+          <div className="h-4 w-[1px] bg-elevated mx-1" />
 
           {/* Fixed Connection Display - No connection switching */}
           <div
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded border text-[var(--koda-text)] ${
+            className={`flex items-center gap-1.5 px-2.5 py-1 rounded border text-foreground ${
               connEnv === 'prod'
-                ? 'bg-rose-950/60 border-rose-700/60 text-rose-100'
+                ? 'bg-accent-rose-deep/60 border-accent-rose-strong/60 text-accent-rose-soft'
                 : connEnv === 'dev'
-                ? 'bg-emerald-950/60 border-emerald-700/60 text-emerald-100'
-                : 'bg-[var(--koda-surface)] border-[#2e313d]'
+                ? 'bg-accent-emerald-deep/60 border-accent-emerald-strong/60 text-accent-emerald-soft'
+                : 'bg-surface border-border'
             }`}
             title={connection ? `${connection.name} (${connection.driver.toUpperCase()})` : 'Console'}
           >
             {connEnv !== 'local' && (
               <span
-                className={`h-2 w-2 rounded-full shrink-0 ${
-                  connEnv === 'prod' ? 'bg-rose-500' : 'bg-emerald-500'
+                className={`size-2 rounded-full shrink-0 ${
+                  connEnv === 'prod' ? 'bg-accent-rose' : 'bg-success'
                 }`}
               />
             )}
             {connection?.driver && (
-              <DbDriverIcon driver={connection.driver} className="h-3.5 w-3.5 shrink-0" />
+              <DbDriverIcon driver={connection.driver} className="size-3.5 shrink-0" />
             )}
             <span className="font-semibold text-xs truncate max-w-[150px]">
               {connection ? connection.name : 'Console'}
@@ -2418,31 +2418,31 @@ export const SqlWorksheet: React.FC<SqlWorksheetProps> = ({
             const activeVaultTable = schema && schema !== 'main' ? schema : '';
             return (
               <>
-                <span className="text-zinc-600 font-mono">/</span>
+                <span className="text-muted-foreground/75 font-mono">/</span>
                 <div className="relative" ref={dbDropdownRef}>
                   <button
                     type="button"
                     onClick={() => setIsDbOpen(!isDbOpen)}
-                    className="flex items-center gap-2 px-2.5 py-1 rounded bg-[var(--koda-elevated)] hover:bg-[#2b2e3b] border border-[#3b3e4f] text-emerald-300 font-mono text-xs font-semibold transition-colors cursor-pointer shadow-xs"
+                    className="flex items-center gap-2 px-2.5 py-1 rounded bg-elevated hover:bg-hover border border-border-strong text-success font-mono text-xs font-semibold transition-colors cursor-pointer shadow-xs"
                     title={activeVaultTable ? `Table: ${activeVaultTable} (Click to switch table)` : 'Select Vault Table'}
                   >
-                    <Table className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+                    <Table className="size-3.5 text-success shrink-0" />
                     <span className="truncate max-w-[160px]">{activeVaultTable || 'Select Table'}</span>
                     <ChevronDown
-                      className={`h-3 w-3 text-[var(--koda-text-muted)] shrink-0 transition-transform duration-150 ${
+                      className={`size-3 text-muted-foreground shrink-0 transition-transform duration-150 ${
                         isDbOpen ? 'rotate-180' : ''
                       }`}
                     />
                   </button>
 
                   {isDbOpen && (
-                    <div className="absolute top-full left-0 mt-1 min-w-[200px] max-w-[300px] max-h-64 overflow-auto rounded-md border border-[#3b3e4f] bg-[var(--koda-surface)] shadow-2xl p-1 z-50">
-                      <div className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--koda-text-muted)] border-b border-[var(--koda-border)] mb-1 flex items-center justify-between">
+                    <div className="absolute top-full left-0 mt-1 min-w-[200px] max-w-[300px] max-h-64 overflow-auto rounded-md border border-border-strong bg-surface shadow-2xl p-1 z-50">
+                      <div className="px-2.5 py-1 text-2xs font-semibold uppercase tracking-wider text-muted-foreground border-b border-border mb-1 flex items-center justify-between">
                         <span>Vault Tables</span>
-                        <span className="font-mono text-zinc-500">{tableNames.length}</span>
+                        <span className="font-mono text-muted-foreground">{tableNames.length}</span>
                       </div>
                       {tableNames.length === 0 ? (
-                        <div className="px-2.5 py-2 text-[11px] text-zinc-500 italic">No vault tables found</div>
+                        <div className="px-2.5 py-2 text-label text-muted-foreground italic">No vault tables found</div>
                       ) : (
                         tableNames.map((name) => {
                           const isSelected = name === activeVaultTable;
@@ -2456,12 +2456,12 @@ export const SqlWorksheet: React.FC<SqlWorksheetProps> = ({
                               title={name}
                               className={`flex items-center justify-between px-2.5 py-1.5 rounded cursor-pointer font-mono text-xs transition-colors ${
                                 isSelected
-                                  ? 'bg-emerald-600 text-white font-bold'
-                                  : 'text-[var(--koda-text)] hover:bg-[#2c303c] hover:text-white'
+                                  ? 'bg-accent-emerald-strong text-white font-bold'
+                                  : 'text-foreground hover:bg-hover hover:text-white'
                               }`}
                             >
                               <span className="truncate">{name}</span>
-                              {isSelected && <Check className="h-3.5 w-3.5 text-white shrink-0 ml-2" />}
+                              {isSelected && <Check className="size-3.5 text-white shrink-0 ml-2" />}
                             </div>
                           );
                         })
@@ -2475,7 +2475,7 @@ export const SqlWorksheet: React.FC<SqlWorksheetProps> = ({
 
           {connection?.driver !== 'qdrant' && connection?.driver !== 'elasticsearch' && connection?.driver !== 'vault' && (
             <>
-              <span className="text-zinc-600 font-mono">/</span>
+              <span className="text-muted-foreground/75 font-mono">/</span>
 
               {/* High-Contrast Custom Database Dropdown */}
               <div className="relative" ref={dbDropdownRef}>
@@ -2483,7 +2483,7 @@ export const SqlWorksheet: React.FC<SqlWorksheetProps> = ({
                   type="button"
                   disabled={isTxOpen}
                   onClick={() => !isTxOpen && setIsDbOpen(!isDbOpen)}
-                  className="flex items-center gap-2 px-2.5 py-1 rounded bg-[var(--koda-elevated)] hover:bg-[#2b2e3b] border border-[#3b3e4f] text-amber-300 font-mono text-xs font-semibold transition-colors cursor-pointer shadow-xs disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="flex items-center gap-2 px-2.5 py-1 rounded bg-elevated hover:bg-hover border border-border-strong text-warning font-mono text-xs font-semibold transition-colors cursor-pointer shadow-xs disabled:opacity-50 disabled:cursor-not-allowed"
                   title={
                     isTxOpen
                       ? 'Commit or rollback the active transaction before switching databases'
@@ -2492,24 +2492,24 @@ export const SqlWorksheet: React.FC<SqlWorksheetProps> = ({
                       : 'Click to select database'
                   }
                 >
-                  <Database className="h-3.5 w-3.5 text-[var(--koda-accent)] shrink-0" />
+                  <Database className="size-3.5 text-primary shrink-0" />
                   <span className="truncate max-w-[160px]">{database || 'Select Database'}</span>
                   <ChevronDown
-                    className={`h-3 w-3 text-[var(--koda-text-muted)] shrink-0 transition-transform duration-150 ${
+                    className={`size-3 text-muted-foreground shrink-0 transition-transform duration-150 ${
                       isDbOpen ? 'rotate-180' : ''
                     }`}
                   />
                 </button>
 
                 {isDbOpen && (
-                  <div className="absolute top-full left-0 mt-1 min-w-[210px] max-w-[320px] max-h-64 overflow-auto rounded-md border border-[#3b3e4f] bg-[var(--koda-surface)] shadow-2xl p-1 z-50 animate-in fade-in zoom-in-95 duration-100">
-                    <div className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--koda-text-muted)] border-b border-[var(--koda-border)] mb-1 flex items-center justify-between">
+                  <div className="absolute top-full left-0 mt-1 min-w-[210px] max-w-[320px] max-h-64 overflow-auto rounded-md border border-border-strong bg-surface shadow-2xl p-1 z-50 animate-in fade-in zoom-in-95 duration-100">
+                    <div className="px-2.5 py-1 text-2xs font-semibold uppercase tracking-wider text-muted-foreground border-b border-border mb-1 flex items-center justify-between">
                       <span>Databases</span>
-                      <span className="font-mono text-zinc-500">{displayedDatabases.length}</span>
+                      <span className="font-mono text-muted-foreground">{displayedDatabases.length}</span>
                     </div>
 
                     {displayedDatabases.length === 0 ? (
-                      <div className="px-2.5 py-2 text-[11px] text-zinc-500 italic">No databases found</div>
+                      <div className="px-2.5 py-2 text-label text-muted-foreground italic">No databases found</div>
                     ) : (
                       displayedDatabases.map((db) => {
                         const isSelected = db === database;
@@ -2524,12 +2524,12 @@ export const SqlWorksheet: React.FC<SqlWorksheetProps> = ({
                             title={db}
                             className={`flex items-center justify-between px-2.5 py-1.5 rounded cursor-pointer font-mono text-xs transition-colors ${
                               isSelected
-                                ? 'bg-[var(--koda-accent)] text-white font-bold'
-                                : 'text-[var(--koda-text)] hover:bg-[#2c303c] hover:text-white'
+                                ? 'bg-primary text-white font-bold'
+                                : 'text-foreground hover:bg-hover hover:text-white'
                             }`}
                           >
                             <span className="truncate">{db}</span>
-                            {isSelected && <Check className="h-3.5 w-3.5 text-white shrink-0 ml-2" />}
+                            {isSelected && <Check className="size-3.5 text-white shrink-0 ml-2" />}
                           </div>
                         );
                       })
@@ -2540,12 +2540,12 @@ export const SqlWorksheet: React.FC<SqlWorksheetProps> = ({
 
               {getDriverCapabilities(connection?.driver).hasSeparateSchemas && onSchemaChange && (
                 <>
-                  <span className="text-zinc-600 font-mono">.</span>
+                  <span className="text-muted-foreground/75 font-mono">.</span>
                   <select
                     value={schema || getDefaultSchema(connection?.driver, database)}
                     onChange={(e) => onSchemaChange(e.target.value)}
                     title="Active schema"
-                    className="px-2 py-1 rounded bg-[var(--koda-elevated)] hover:bg-[#2b2e3b] border border-[#3b3e4f] text-cyan-300 font-mono text-xs font-semibold outline-none cursor-pointer max-w-[140px]"
+                    className="px-2 py-1 rounded bg-elevated hover:bg-hover border border-border-strong text-accent-cyan-soft font-mono text-xs font-semibold outline-hidden cursor-pointer max-w-[140px]"
                   >
                     {(availableSchemas.length > 0 ? availableSchemas : [schema || getDefaultSchema(connection?.driver, database)]).map((s) => (
                       <option key={s} value={s}>
@@ -2559,20 +2559,20 @@ export const SqlWorksheet: React.FC<SqlWorksheetProps> = ({
           )}
         </div>
 
-        <div className="flex items-center gap-2.5 text-[var(--koda-text-muted)]">
+        <div className="flex items-center gap-2.5 text-muted-foreground">
           {/* Driver-Aware Syntax & Help Popover */}
           <div className="relative" ref={syntaxHelpRef}>
             <button
               type="button"
               onClick={() => setIsSyntaxHelpOpen((prev) => !prev)}
-              className={`flex items-center justify-center p-1.5 rounded border text-[11px] font-medium transition-colors cursor-pointer ${
+              className={`flex items-center justify-center p-1.5 rounded border text-label font-medium transition-colors cursor-pointer ${
                 isSyntaxHelpOpen
-                  ? 'bg-[var(--koda-accent)]/20 border-[var(--koda-accent)]/50 text-[var(--koda-accent-hover)]'
-                  : 'bg-[var(--koda-elevated)] hover:bg-[#2b2e3b] border-[var(--koda-border)] text-[var(--koda-text)] hover:text-white'
+                  ? 'bg-primary/20 border-primary/50 text-primary-hover'
+                  : 'bg-elevated hover:bg-hover border-border text-foreground hover:text-white'
               }`}
               title="Syntax & Help — Driver-aware query cheat-sheet"
             >
-              <HelpCircle className="h-3.5 w-3.5 text-[var(--koda-accent)]" />
+              <HelpCircle className="size-3.5 text-primary" />
             </button>
 
             {isSyntaxHelpOpen && (() => {
@@ -2688,17 +2688,17 @@ export const SqlWorksheet: React.FC<SqlWorksheetProps> = ({
               };
 
               return (
-                <div className="absolute right-0 top-full mt-1.5 w-80 rounded-lg border border-[#3b3e4f] bg-[var(--koda-surface)] shadow-2xl p-2.5 z-50 animate-in fade-in zoom-in-95 duration-100">
-                  <div className="pb-2 mb-2 border-b border-[var(--koda-border)]">
-                    <div className="text-xs font-semibold text-[var(--koda-text)]">{title}</div>
-                    <div className="text-[10px] text-[var(--koda-text-muted)] mt-0.5">{subtitle}</div>
+                <div className="absolute right-0 top-full mt-1.5 w-80 rounded-lg border border-border-strong bg-surface shadow-2xl p-2.5 z-50 animate-in fade-in zoom-in-95 duration-100">
+                  <div className="pb-2 mb-2 border-b border-border">
+                    <div className="text-xs font-semibold text-foreground">{title}</div>
+                    <div className="text-2xs text-muted-foreground mt-0.5">{subtitle}</div>
                   </div>
 
                   {!isMongo && !isRedis && !isQdrant && !isElasticsearch && (
-                    <ul className="mb-2.5 space-y-1 text-[10px] text-[var(--koda-text-muted)] bg-[var(--koda-bg)] border border-[var(--koda-border)] rounded p-2">
-                      <li>• <strong className="text-[var(--koda-text)]">FK Join Autocomplete:</strong> Type <code>JOIN </code> after a table to get foreign-key <code>ON</code> hints.</li>
-                      <li>• <strong className="text-[var(--koda-text)]">Transactions:</strong> Click <code>Tx: AUTO</code> to toggle manual Commit/Rollback.</li>
-                      <li>• <strong className="text-[var(--koda-text)]">Format SQL:</strong> Press <code>Shift+Alt+F</code> to format in active dialect.</li>
+                    <ul className="mb-2.5 space-y-1 text-2xs text-muted-foreground bg-background border border-border rounded p-2">
+                      <li>• <strong className="text-foreground">FK Join Autocomplete:</strong> Type <code>JOIN </code> after a table to get foreign-key <code>ON</code> hints.</li>
+                      <li>• <strong className="text-foreground">Transactions:</strong> Click <code>Tx: AUTO</code> to toggle manual Commit/Rollback.</li>
+                      <li>• <strong className="text-foreground">Format SQL:</strong> Press <code>Shift+Alt+F</code> to format in active dialect.</li>
                     </ul>
                   )}
 
@@ -2708,22 +2708,22 @@ export const SqlWorksheet: React.FC<SqlWorksheetProps> = ({
                         key={i}
                         type="button"
                         onClick={() => insertSnippet(ex.code)}
-                        className="w-full text-left p-2 rounded-md bg-[var(--koda-bg)] hover:bg-[var(--koda-elevated)] border border-[var(--koda-border)] hover:border-[var(--koda-accent)]/40 transition-colors cursor-pointer group"
+                        className="w-full text-left p-2 rounded-md bg-background hover:bg-elevated border border-border hover:border-primary/40 transition-colors cursor-pointer group"
                       >
-                        <div className="flex items-center justify-between text-[10px] text-[var(--koda-text-muted)] group-hover:text-[var(--koda-text)] mb-0.5">
+                        <div className="flex items-center justify-between text-2xs text-muted-foreground group-hover:text-foreground mb-0.5">
                           <span>{ex.label}</span>
-                          <span className="text-[var(--koda-accent)] opacity-0 group-hover:opacity-100 transition-opacity">
+                          <span className="text-primary opacity-0 group-hover:opacity-100 transition-opacity">
                             Insert
                           </span>
                         </div>
-                        <div className="font-mono text-[11px] text-sky-300 truncate">
+                        <div className="font-mono text-label text-accent-sky-soft truncate">
                           {ex.code}
                         </div>
                       </button>
                     ))}
                   </div>
 
-                  <div className="pt-2 mt-2 border-t border-[var(--koda-border)]">
+                  <div className="pt-2 mt-2 border-t border-border">
                     <button
                       type="button"
                       onClick={() => {
@@ -2732,9 +2732,9 @@ export const SqlWorksheet: React.FC<SqlWorksheetProps> = ({
                           .getState()
                           .openHelpModal(isVault ? 'vault' : isMongo || isRedis ? 'databases' : 'editor');
                       }}
-                      className="w-full flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-md bg-[var(--koda-accent)]/15 hover:bg-[var(--koda-accent)]/25 border border-[var(--koda-accent)]/30 text-[var(--koda-accent-hover)] text-[11px] font-medium transition-colors cursor-pointer"
+                      className="w-full flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-md bg-primary/15 hover:bg-primary/25 border border-primary/30 text-primary-hover text-label font-medium transition-colors cursor-pointer"
                     >
-                      <BookOpen className="h-3.5 w-3.5" />
+                      <BookOpen className="size-3.5" />
                       <span>
                         {isVault
                           ? 'Open Full Koda Vault Guide'

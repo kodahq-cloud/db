@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { Dialog } from '../../../../../core/ui';
 import { X, Copy, Loader2 } from 'lucide-react';
 import { QueryService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';
 import { alertError, alertSuccess } from '../../stores/useAlertStore';
@@ -237,35 +238,34 @@ export const QdrantCloneModal: React.FC<QdrantCloneModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-[2px] p-4 select-none">
-      <div className="w-full max-w-lg rounded-xl border border-[var(--koda-border-strong)] bg-[#1b1c22] text-[var(--koda-text)] shadow-2xl overflow-hidden text-xs">
-        <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--koda-border-strong)] bg-[var(--koda-bg)]">
+    <Dialog open={isOpen} onClose={onClose} closeOnBackdrop={false} overlayClassName="z-50 bg-black/65 backdrop-blur-[2px] select-none" className="w-full max-w-lg rounded-xl border border-border-strong bg-surface text-foreground shadow-2xl text-xs">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-border-strong bg-background">
           <div className="flex items-center gap-2">
-            <Copy className="h-4 w-4 text-[var(--koda-accent)]" />
-            <span className="font-semibold text-sm text-[var(--koda-text)]">Clone / Reindex — {sourceCollection}</span>
+            <Copy className="size-4 text-primary" />
+            <span className="font-semibold text-sm text-foreground">Clone / Reindex — {sourceCollection}</span>
           </div>
-          <button type="button" onClick={onClose} disabled={isRunning} className="p-1 rounded text-[var(--koda-text-muted)] hover:text-white cursor-pointer">
-            <X className="h-4 w-4" />
+          <button type="button" onClick={onClose} disabled={isRunning} className="p-1 rounded text-muted-foreground hover:text-white cursor-pointer">
+            <X className="size-4" />
           </button>
         </div>
 
         <form onSubmit={handleStartClone} className="p-4 space-y-4">
           <div>
-            <label className="block font-medium text-[var(--koda-text)] mb-1">Target Collection Name</label>
+            <label className="block font-medium text-foreground mb-1">Target Collection Name</label>
             <input
               type="text"
               value={targetName}
               onChange={(e) => setTargetName(e.target.value)}
-              className="w-full rounded-lg border border-[var(--koda-border-strong)] bg-[var(--koda-surface-alt)] px-3 py-1.5 font-mono text-[var(--koda-text)] focus:border-[var(--koda-accent)] focus:outline-none"
+              className="w-full rounded-lg border border-border-strong bg-surface-alt px-3 py-1.5 font-mono text-foreground focus:border-primary focus:outline-hidden"
             />
           </div>
 
           <div>
-            <label className="block font-medium text-[var(--koda-text)] mb-1">Quantization on Target</label>
+            <label className="block font-medium text-foreground mb-1">Quantization on Target</label>
             <select
               value={quantization}
               onChange={(e) => setQuantization(e.target.value as any)}
-              className="w-full rounded-lg border border-[var(--koda-border-strong)] bg-[var(--koda-surface-alt)] px-3 py-1.5 text-[var(--koda-text)]"
+              className="w-full rounded-lg border border-border-strong bg-surface-alt px-3 py-1.5 text-foreground"
             >
               <option value="preserve">Preserve source quantization</option>
               <option value="none">None (uncompressed)</option>
@@ -275,56 +275,55 @@ export const QdrantCloneModal: React.FC<QdrantCloneModalProps> = ({
           </div>
 
           <div>
-            <label className="block font-medium text-[var(--koda-text)] mb-1">
-              Atomic Alias Swap After Clone <span className="text-zinc-500 font-normal">(optional)</span>
+            <label className="block font-medium text-foreground mb-1">
+              Atomic Alias Swap After Clone <span className="text-muted-foreground font-normal">(optional)</span>
             </label>
             <input
               type="text"
               placeholder="e.g. docs_live"
               value={swapAlias}
               onChange={(e) => setSwapAlias(e.target.value)}
-              className="w-full rounded-lg border border-[var(--koda-border-strong)] bg-[var(--koda-surface-alt)] px-3 py-1.5 font-mono text-[var(--koda-text)]"
+              className="w-full rounded-lg border border-border-strong bg-surface-alt px-3 py-1.5 font-mono text-foreground"
             />
           </div>
 
           {progressMsg && (
-            <div className="rounded-lg border border-[var(--koda-accent)]/30 bg-blue-950/20 p-2.5 text-[11px] text-[var(--koda-accent-hover)] font-mono">
+            <div className="rounded-lg border border-primary/30 bg-accent-blue-deep/20 p-2.5 text-label text-primary-hover font-mono">
               {progressMsg} ({copiedPoints.toLocaleString()} points)
             </div>
           )}
 
           {error && (
-            <div className="rounded-lg bg-rose-950/30 border border-rose-500/40 px-3 py-2 text-[11px] text-rose-300">
+            <div className="rounded-lg bg-destructive/15 border border-destructive/40 px-3 py-2 text-label text-destructive">
               {error}
             </div>
           )}
 
-          <div className="flex justify-end gap-2 pt-2 border-t border-[#272934]">
+          <div className="flex justify-end gap-2 pt-2 border-t border-border">
             {isRunning && (
               <button
                 type="button"
                 onClick={() => {
                   cancelRef.current = true;
                 }}
-                className="px-3 py-1.5 rounded-lg bg-rose-600/20 border border-rose-500/40 text-rose-300 cursor-pointer"
+                className="px-3 py-1.5 rounded-lg bg-accent-rose-strong/20 border border-destructive/40 text-destructive cursor-pointer"
               >
                 Cancel
               </button>
             )}
-            <button type="button" onClick={onClose} disabled={isRunning} className="px-3 py-1.5 rounded-lg bg-[#23252f] text-[var(--koda-text)] cursor-pointer">
+            <button type="button" onClick={onClose} disabled={isRunning} className="px-3 py-1.5 rounded-lg bg-elevated text-foreground cursor-pointer">
               Close
             </button>
             <button
               type="submit"
               disabled={isRunning}
-              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)] disabled:opacity-50 text-white font-medium cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-primary hover:bg-primary-hover disabled:opacity-50 text-white font-medium cursor-pointer"
             >
-              {isRunning && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+              {isRunning && <Loader2 className="size-3.5 animate-spin" />}
               <span>Start Clone &amp; Reindex</span>
             </button>
           </div>
         </form>
-      </div>
-    </div>
+      </Dialog>
   );
 };

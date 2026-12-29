@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Dialog } from '../../../../../core/ui';
 import {
   X,
   HelpCircle,
@@ -493,41 +494,41 @@ const SnippetBlock: React.FC<{
   };
 
   return (
-    <div className="rounded-lg border border-[var(--koda-border)] bg-[var(--koda-bg)] overflow-hidden">
-      <div className="flex items-center justify-between px-3 py-1.5 bg-[var(--koda-surface)] border-b border-[var(--koda-border)]">
-        <span className="text-[11px] font-semibold text-[var(--koda-text)]">{item.label}</span>
+    <div className="rounded-lg border border-border bg-background overflow-hidden">
+      <div className="flex items-center justify-between px-3 py-1.5 bg-surface border-b border-border">
+        <span className="text-label font-semibold text-foreground">{item.label}</span>
         <div className="flex items-center gap-1.5">
           {canInsert && (
             <button
               type="button"
               onClick={() => onInsert(item.code)}
-              className="flex items-center gap-1 px-2 py-0.5 rounded bg-[var(--koda-accent)]/20 hover:bg-[var(--koda-accent)]/35 border border-[var(--koda-accent)]/40 text-[var(--koda-accent-hover)] text-[10px] font-medium transition-colors cursor-pointer"
+              className="flex items-center gap-1 px-2 py-0.5 rounded bg-primary/20 hover:bg-primary/35 border border-primary/40 text-primary-hover text-2xs font-medium transition-colors cursor-pointer"
               title="Insert snippet into active Query Console"
             >
-              <Play className="h-2.5 w-2.5" />
+              <Play className="size-2.5" />
               <span>Insert</span>
             </button>
           )}
           <button
             type="button"
             onClick={handleCopy}
-            className={`flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium border transition-colors cursor-pointer ${
+            className={`flex items-center gap-1 px-2 py-0.5 rounded text-2xs font-medium border transition-colors cursor-pointer ${
               copied
-                ? 'bg-emerald-600/25 border-emerald-500/40 text-emerald-300'
-                : 'bg-[var(--koda-elevated)] hover:bg-[#2a2d37] border-[#2e313d] text-[var(--koda-text)]'
+                ? 'bg-accent-emerald-strong/25 border-success/40 text-success'
+                : 'bg-elevated hover:bg-hover border-border text-foreground'
             }`}
             title="Copy snippet to clipboard"
           >
-            {copied ? <Check className="h-2.5 w-2.5" /> : <Copy className="h-2.5 w-2.5" />}
+            {copied ? <Check className="size-2.5" /> : <Copy className="size-2.5" />}
             <span>{copied ? 'Copied' : 'Copy'}</span>
           </button>
         </div>
       </div>
-      <pre className="p-2.5 text-[11px] font-mono text-sky-300 overflow-x-auto leading-relaxed whitespace-pre-wrap">
+      <pre className="p-2.5 text-label font-mono text-accent-sky-soft overflow-x-auto leading-relaxed whitespace-pre-wrap">
         {item.code}
       </pre>
       {item.description && (
-        <div className="px-3 py-1.5 text-[11px] text-[var(--koda-text-muted)] border-t border-[#20222a] bg-[var(--koda-bg)]">
+        <div className="px-3 py-1.5 text-label text-muted-foreground border-t border-border bg-background">
           {item.description}
         </div>
       )}
@@ -611,74 +612,67 @@ export const HelpModal: React.FC = () => {
   const activeConn = connections.find((c) => c.id === (activeTab?.connectionId || activeConnectionId));
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs select-none p-4 animate-in fade-in duration-150"
-      onClick={closeHelpModal}
-    >
-      <div
-        className="w-full h-full max-w-none max-h-none rounded-none md:rounded-xl md:max-w-4xl md:h-[680px] md:max-h-[88vh] bg-[var(--koda-surface)] md:border border-[var(--koda-border-strong)] shadow-2xl overflow-hidden flex flex-col"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <Dialog open={isHelpModalOpen} onClose={closeHelpModal} closeOnEscape={false} overlayClassName="z-50 bg-black/70 backdrop-blur-xs select-none animate-in fade-in duration-150" className="w-full h-full max-w-none max-h-none rounded-none md:rounded-xl md:max-w-4xl md:h-[680px] md:max-h-[88vh] bg-surface md:border border-border-strong shadow-2xl">
         {/* Header */}
-        <div className="flex flex-col gap-2.5 border-b border-[var(--koda-border)] px-5 py-3.5 bg-[var(--koda-bg)] shrink-0">
+        <div className="flex flex-col gap-2.5 border-b border-border px-5 py-3.5 bg-background shrink-0">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <div className="p-1.5 rounded-lg bg-[var(--koda-accent)]/15 border border-[var(--koda-accent)]/30 text-[var(--koda-accent)]">
-                <BookOpen className="h-4 w-4" />
+              <div className="p-1.5 rounded-lg bg-primary/15 border border-primary/30 text-primary">
+                <BookOpen className="size-4" />
               </div>
               <div>
-                <h2 className="text-sm font-semibold text-[var(--koda-text)] flex items-center gap-2">
+                <h2 className="text-sm font-semibold text-foreground flex items-center gap-2">
                   <span>Koda DB Help &amp; User Guide</span>
                   {activeConn && (
-                    <span className="inline-flex items-center gap-1 rounded bg-[var(--koda-surface)] border border-[#2e313d] px-1.5 py-0.5 text-[10px] font-mono text-[var(--koda-text)] font-normal">
-                      <DbDriverIcon driver={activeConn.driver} className="h-3 w-3" />
+                    <span className="inline-flex items-center gap-1 rounded bg-surface border border-border px-1.5 py-0.5 text-2xs font-mono text-foreground font-normal">
+                      <DbDriverIcon driver={activeConn.driver} className="size-3" />
                       <span>Active: {activeConn.name}</span>
                     </span>
                   )}
                 </h2>
-                <p className="text-[11px] text-[var(--koda-text-muted)]">
+                <p className="text-label text-muted-foreground">
                   Interactive documentation, engine query syntax, keyboard shortcuts, and troubleshooting
                 </p>
               </div>
             </div>
 
             <div className="flex items-center gap-2">
-              <kbd className="hidden sm:inline-block rounded bg-[var(--koda-elevated)] px-1.5 py-0.5 text-[10px] text-[var(--koda-text-muted)] font-mono border border-[var(--koda-border-strong)]">
+              <kbd className="hidden sm:inline-block rounded bg-elevated px-1.5 py-0.5 text-2xs text-muted-foreground font-mono border border-border-strong">
                 {isMac ? '⌘H' : 'Ctrl+H'}
               </kbd>
-              <kbd className="hidden sm:inline-block rounded bg-[var(--koda-elevated)] px-1.5 py-0.5 text-[10px] text-[var(--koda-text-muted)] font-mono border border-[var(--koda-border-strong)]">
+              <kbd className="hidden sm:inline-block rounded bg-elevated px-1.5 py-0.5 text-2xs text-muted-foreground font-mono border border-border-strong">
                 ESC
               </kbd>
               <button
                 type="button"
                 onClick={closeHelpModal}
-                className="p-1.5 rounded-lg text-[var(--koda-text-muted)] hover:text-white hover:bg-[var(--koda-elevated)] transition-colors cursor-pointer"
+                className="p-1.5 rounded-lg text-muted-foreground hover:text-white hover:bg-elevated transition-colors cursor-pointer"
                 title="Close Help"
               >
-                <X className="h-4 w-4" />
+                <X className="size-4" />
               </button>
             </div>
           </div>
 
           {/* Search input */}
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-zinc-500" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
             <input
               ref={searchInputRef}
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search guide topics, MongoDB/Redis commands, shortcuts, or FAQ..."
-              className="w-full rounded-lg bg-[var(--koda-surface-alt)] border border-[var(--koda-border-strong)] pl-9 pr-8 py-1.5 text-xs text-[var(--koda-text)] placeholder-zinc-500 focus:border-[var(--koda-accent)] focus:outline-none"
+              className="w-full rounded-lg bg-surface-alt border border-border-strong pl-9 pr-8 py-1.5 text-xs text-foreground placeholder-neutral-tint focus:border-primary focus:outline-hidden"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-[var(--koda-text)] cursor-pointer"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
                 title="Clear search"
               >
-                <X className="h-3.5 w-3.5" />
+                <X className="size-3.5" />
               </button>
             )}
           </div>
@@ -687,7 +681,7 @@ export const HelpModal: React.FC = () => {
         {/* Body */}
         <div className="flex flex-col md:flex-row flex-1 min-h-0">
           {/* Left Navigation */}
-          <div className="w-full md:w-52 border-b md:border-b-0 md:border-r border-[var(--koda-border)] bg-[var(--koda-bg)]/60 p-2 md:p-2.5 flex flex-row md:flex-col gap-1 shrink-0 overflow-x-auto md:overflow-y-auto">
+          <div className="w-full md:w-52 border-b md:border-b-0 md:border-r border-border bg-background/60 p-2 md:p-2.5 flex flex-row md:flex-col gap-1 shrink-0 overflow-x-auto md:overflow-y-auto">
             {HELP_TABS.map((tab) => {
               const Icon = tab.icon;
               const isSelected = !searchQuery.trim() && activeHelpTab === tab.id;
@@ -701,11 +695,11 @@ export const HelpModal: React.FC = () => {
                   }}
                   className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-colors text-left cursor-pointer ${
                     isSelected
-                      ? 'bg-[var(--koda-accent)] text-white shadow-xs'
-                      : 'text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] hover:bg-[var(--koda-elevated)]'
+                      ? 'bg-primary text-white shadow-xs'
+                      : 'text-muted-foreground hover:text-foreground hover:bg-elevated'
                   }`}
                 >
-                  <Icon className="h-4 w-4 shrink-0" />
+                  <Icon className="size-4 shrink-0" />
                   <span className="truncate">{tab.label}</span>
                 </button>
               );
@@ -717,50 +711,50 @@ export const HelpModal: React.FC = () => {
             {searchQuery.trim() ? (
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--koda-text-muted)]">
+                  <span className="text-label font-semibold uppercase tracking-wider text-muted-foreground">
                     Search Results ({searchResults.length})
                   </span>
                   <button
                     type="button"
                     onClick={() => setSearchQuery('')}
-                    className="text-[11px] text-[var(--koda-accent)] hover:text-[var(--koda-accent-hover)] cursor-pointer"
+                    className="text-label text-primary hover:text-primary-hover cursor-pointer"
                   >
                     Clear Filter
                   </button>
                 </div>
 
                 {searchResults.length === 0 ? (
-                  <div className="rounded-xl border border-[var(--koda-border)] bg-[var(--koda-bg)] p-8 text-center text-zinc-500">
+                  <div className="rounded-xl border border-border bg-background p-8 text-center text-muted-foreground">
                     No help topics matched &quot;{searchQuery}&quot;. Try keywords like{' '}
-                    <span className="text-[var(--koda-text)]">mongodb</span>,{' '}
-                    <span className="text-[var(--koda-text)]">redis</span>,{' '}
-                    <span className="text-[var(--koda-text)]">ssh</span>, or{' '}
-                    <span className="text-[var(--koda-text)]">shortcut</span>.
+                    <span className="text-foreground">mongodb</span>,{' '}
+                    <span className="text-foreground">redis</span>,{' '}
+                    <span className="text-foreground">ssh</span>, or{' '}
+                    <span className="text-foreground">shortcut</span>.
                   </div>
                 ) : (
                   <div className="space-y-3">
                     {searchResults.map((topic) => (
                       <div
                         key={topic.id}
-                        className="rounded-xl border border-[var(--koda-border)] bg-[var(--koda-surface)] p-4 space-y-2.5"
+                        className="rounded-xl border border-border bg-surface p-4 space-y-2.5"
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <h4 className="text-xs font-semibold text-[var(--koda-text)]">{topic.title}</h4>
+                          <h4 className="text-xs font-semibold text-foreground">{topic.title}</h4>
                           <button
                             type="button"
                             onClick={() => {
                               setSearchQuery('');
                               openHelpModal(topic.tab);
                             }}
-                            className="shrink-0 flex items-center gap-1 px-2 py-0.5 rounded bg-[var(--koda-bg)] border border-[#2e313d] text-[10px] text-[var(--koda-accent)] hover:text-[var(--koda-accent-hover)] cursor-pointer"
+                            className="shrink-0 flex items-center gap-1 px-2 py-0.5 rounded bg-background border border-border text-2xs text-primary hover:text-primary-hover cursor-pointer"
                           >
                             <span>{topic.tabLabel}</span>
-                            <ArrowRight className="h-2.5 w-2.5" />
+                            <ArrowRight className="size-2.5" />
                           </button>
                         </div>
-                        <p className="text-[11px] text-[var(--koda-text)] leading-relaxed">{topic.summary}</p>
+                        <p className="text-label text-foreground leading-relaxed">{topic.summary}</p>
                         {topic.bullets && (
-                          <ul className="list-disc pl-4 space-y-1 text-[11px] text-[var(--koda-text-muted)]">
+                          <ul className="list-disc pl-4 space-y-1 text-label text-muted-foreground">
                             {topic.bullets.map((b, i) => (
                               <li key={i}>{b}</li>
                             ))}
@@ -789,10 +783,10 @@ export const HelpModal: React.FC = () => {
                 {activeHelpTab === 'quickstart' && (
                   <div className="space-y-6">
                     <div>
-                      <h3 className="text-sm font-semibold text-[var(--koda-text)]">
+                      <h3 className="text-sm font-semibold text-foreground">
                         Welcome to Koda DB
                       </h3>
-                      <p className="text-[11px] text-[var(--koda-text-muted)] mt-1 leading-relaxed">
+                      <p className="text-label text-muted-foreground mt-1 leading-relaxed">
                         Koda DB is a keyboard-first multi-database IDE supporting 11 SQL, OLAP, &amp; NoSQL
                         engines with high-speed virtualized grids, safe inline editing, SSH/SSL
                         tunneling, schema tools, and workspace sessions.
@@ -807,11 +801,11 @@ export const HelpModal: React.FC = () => {
                           closeHelpModal();
                           setConnectionDialogOpen(true);
                         }}
-                        className="flex flex-col items-start gap-1.5 p-3 rounded-xl bg-[var(--koda-surface)] hover:bg-[var(--koda-elevated)] border border-[var(--koda-border-strong)] hover:border-[var(--koda-accent)]/50 transition-colors text-left cursor-pointer"
+                        className="flex flex-col items-start gap-1.5 p-3 rounded-xl bg-surface hover:bg-elevated border border-border-strong hover:border-primary/50 transition-colors text-left cursor-pointer"
                       >
-                        <Plus className="h-4 w-4 text-[var(--koda-accent)]" />
-                        <span className="font-semibold text-[var(--koda-text)]">New Connection</span>
-                        <span className="text-[10px] text-[var(--koda-text-muted)]">Add SQL or NoSQL DB</span>
+                        <Plus className="size-4 text-primary" />
+                        <span className="font-semibold text-foreground">New Connection</span>
+                        <span className="text-2xs text-muted-foreground">Add SQL or NoSQL DB</span>
                       </button>
 
                       <button
@@ -820,11 +814,11 @@ export const HelpModal: React.FC = () => {
                           closeHelpModal();
                           setSearchEverywhereOpen(true);
                         }}
-                        className="flex flex-col items-start gap-1.5 p-3 rounded-xl bg-[var(--koda-surface)] hover:bg-[var(--koda-elevated)] border border-[var(--koda-border-strong)] hover:border-[var(--koda-accent)]/50 transition-colors text-left cursor-pointer"
+                        className="flex flex-col items-start gap-1.5 p-3 rounded-xl bg-surface hover:bg-elevated border border-border-strong hover:border-primary/50 transition-colors text-left cursor-pointer"
                       >
-                        <Search className="h-4 w-4 text-emerald-400" />
-                        <span className="font-semibold text-[var(--koda-text)]">Search Everywhere</span>
-                        <span className="text-[10px] text-[var(--koda-text-muted)]">
+                        <Search className="size-4 text-success" />
+                        <span className="font-semibold text-foreground">Search Everywhere</span>
+                        <span className="text-2xs text-muted-foreground">
                           {isMac ? '⌘P' : 'Ctrl+P'}
                         </span>
                       </button>
@@ -835,11 +829,11 @@ export const HelpModal: React.FC = () => {
                           closeHelpModal();
                           openSettings('appearance');
                         }}
-                        className="flex flex-col items-start gap-1.5 p-3 rounded-xl bg-[var(--koda-surface)] hover:bg-[var(--koda-elevated)] border border-[var(--koda-border-strong)] hover:border-[var(--koda-accent)]/50 transition-colors text-left cursor-pointer"
+                        className="flex flex-col items-start gap-1.5 p-3 rounded-xl bg-surface hover:bg-elevated border border-border-strong hover:border-primary/50 transition-colors text-left cursor-pointer"
                       >
-                        <SettingsIcon className="h-4 w-4 text-amber-400" />
-                        <span className="font-semibold text-[var(--koda-text)]">Preferences</span>
-                        <span className="text-[10px] text-[var(--koda-text-muted)]">
+                        <SettingsIcon className="size-4 text-warning" />
+                        <span className="font-semibold text-foreground">Preferences</span>
+                        <span className="text-2xs text-muted-foreground">
                           Theme, Grid &amp; Editor
                         </span>
                       </button>
@@ -850,77 +844,77 @@ export const HelpModal: React.FC = () => {
                           closeHelpModal();
                           openSettings('backup');
                         }}
-                        className="flex flex-col items-start gap-1.5 p-3 rounded-xl bg-[var(--koda-surface)] hover:bg-[var(--koda-elevated)] border border-[var(--koda-border-strong)] hover:border-[var(--koda-accent)]/50 transition-colors text-left cursor-pointer"
+                        className="flex flex-col items-start gap-1.5 p-3 rounded-xl bg-surface hover:bg-elevated border border-border-strong hover:border-primary/50 transition-colors text-left cursor-pointer"
                       >
-                        <ArrowDownUp className="h-4 w-4 text-purple-400" />
-                        <span className="font-semibold text-[var(--koda-text)]">Import / Export</span>
-                        <span className="text-[10px] text-[var(--koda-text-muted)]">Backup JSON config</span>
+                        <ArrowDownUp className="size-4 text-accent-purple" />
+                        <span className="font-semibold text-foreground">Import / Export</span>
+                        <span className="text-2xs text-muted-foreground">Backup JSON config</span>
                       </button>
                     </div>
 
                     {/* 5-Step Guide */}
-                    <div className="rounded-xl border border-[var(--koda-border)] bg-[var(--koda-surface)] p-4 space-y-3">
-                      <h4 className="text-xs font-semibold text-[var(--koda-text)] uppercase tracking-wider">
+                    <div className="rounded-xl border border-border bg-surface p-4 space-y-3">
+                      <h4 className="text-xs font-semibold text-foreground uppercase tracking-wider">
                         5-Step Quick Start
                       </h4>
-                      <ol className="space-y-2.5 text-[11px] text-[var(--koda-text)]">
+                      <ol className="space-y-2.5 text-label text-foreground">
                         <li className="flex items-start gap-2.5">
-                          <span className="h-5 w-5 rounded-full bg-[var(--koda-accent)]/20 border border-[var(--koda-accent)]/40 text-[var(--koda-accent-hover)] font-mono text-[10px] flex items-center justify-center shrink-0">
+                          <span className="size-5 rounded-full bg-primary/20 border border-primary/40 text-primary-hover font-mono text-2xs flex items-center justify-center shrink-0">
                             1
                           </span>
                           <div>
-                            <strong className="text-[var(--koda-text)]">Connect to a Database:</strong> Click{' '}
-                            <span className="text-[var(--koda-text)] font-medium">+</span> in the Left
+                            <strong className="text-foreground">Connect to a Database:</strong> Click{' '}
+                            <span className="text-foreground font-medium">+</span> in the Left
                             Explorer, select an engine (e.g., PostgreSQL, MySQL, SQLite, MongoDB,
-                            Redis), and run <span className="text-[var(--koda-text)] font-medium">Test Connection</span>.
+                            Redis), and run <span className="text-foreground font-medium">Test Connection</span>.
                           </div>
                         </li>
                         <li className="flex items-start gap-2.5">
-                          <span className="h-5 w-5 rounded-full bg-[var(--koda-accent)]/20 border border-[var(--koda-accent)]/40 text-[var(--koda-accent-hover)] font-mono text-[10px] flex items-center justify-center shrink-0">
+                          <span className="size-5 rounded-full bg-primary/20 border border-primary/40 text-primary-hover font-mono text-2xs flex items-center justify-center shrink-0">
                             2
                           </span>
                           <div>
-                            <strong className="text-[var(--koda-text)]">Tag Your Environment:</strong> Choose{' '}
-                            <span className="text-[var(--koda-text)]">Local</span>,{' '}
-                            <span className="text-emerald-300">DEV</span>, or{' '}
-                            <span className="text-rose-300">PROD</span>. Production tabs display
+                            <strong className="text-foreground">Tag Your Environment:</strong> Choose{' '}
+                            <span className="text-foreground">Local</span>,{' '}
+                            <span className="text-success">DEV</span>, or{' '}
+                            <span className="text-destructive">PROD</span>. Production tabs display
                             a red safety accent and extra warnings for destructive operations.
                           </div>
                         </li>
                         <li className="flex items-start gap-2.5">
-                          <span className="h-5 w-5 rounded-full bg-[var(--koda-accent)]/20 border border-[var(--koda-accent)]/40 text-[var(--koda-accent-hover)] font-mono text-[10px] flex items-center justify-center shrink-0">
+                          <span className="size-5 rounded-full bg-primary/20 border border-primary/40 text-primary-hover font-mono text-2xs flex items-center justify-center shrink-0">
                             3
                           </span>
                           <div>
-                            <strong className="text-[var(--koda-text)]">Explore Objects:</strong> Expand
+                            <strong className="text-foreground">Explore Objects:</strong> Expand
                             databases, schemas, tables, views, routines, or collections in the
-                            Explorer tree. Click the <span className="font-mono text-[var(--koda-text)]">X of Y</span>{' '}
+                            Explorer tree. Click the <span className="font-mono text-foreground">X of Y</span>{' '}
                             badge to filter visible databases.
                           </div>
                         </li>
                         <li className="flex items-start gap-2.5">
-                          <span className="h-5 w-5 rounded-full bg-[var(--koda-accent)]/20 border border-[var(--koda-accent)]/40 text-[var(--koda-accent-hover)] font-mono text-[10px] flex items-center justify-center shrink-0">
+                          <span className="size-5 rounded-full bg-primary/20 border border-primary/40 text-primary-hover font-mono text-2xs flex items-center justify-center shrink-0">
                             4
                           </span>
                           <div>
-                            <strong className="text-[var(--koda-text)]">Browse &amp; Edit Data:</strong>{' '}
+                            <strong className="text-foreground">Browse &amp; Edit Data:</strong>{' '}
                             Double-click any table to open its Data Grid. Edit cells inline, preview
                             generated DML statements, and press{' '}
-                            <kbd className="font-mono bg-[var(--koda-bg)] px-1 rounded border border-[var(--koda-border-strong)]">
+                            <kbd className="font-mono bg-background px-1 rounded border border-border-strong">
                               {isMac ? '⌘S' : 'Ctrl+S'}
                             </kbd>{' '}
                             to apply changes.
                           </div>
                         </li>
                         <li className="flex items-start gap-2.5">
-                          <span className="h-5 w-5 rounded-full bg-[var(--koda-accent)]/20 border border-[var(--koda-accent)]/40 text-[var(--koda-accent-hover)] font-mono text-[10px] flex items-center justify-center shrink-0">
+                          <span className="size-5 rounded-full bg-primary/20 border border-primary/40 text-primary-hover font-mono text-2xs flex items-center justify-center shrink-0">
                             5
                           </span>
                           <div>
-                            <strong className="text-[var(--koda-text)]">Run Queries:</strong> Right-click a
+                            <strong className="text-foreground">Run Queries:</strong> Right-click a
                             connection or database to open a Query Console, write SQL/Mongo/Redis
                             commands, and execute with{' '}
-                            <kbd className="font-mono bg-[var(--koda-bg)] px-1 rounded border border-[var(--koda-border-strong)]">
+                            <kbd className="font-mono bg-background px-1 rounded border border-border-strong">
                               {isMac ? '⌘Enter' : 'Ctrl+Enter'}
                             </kbd>.
                           </div>
@@ -930,20 +924,20 @@ export const HelpModal: React.FC = () => {
 
                     {/* UI Layout Map */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div className="rounded-xl border border-[var(--koda-border)] bg-[var(--koda-bg)] p-3.5 space-y-1.5">
-                        <div className="font-semibold text-[var(--koda-text)]">
+                      <div className="rounded-xl border border-border bg-background p-3.5 space-y-1.5">
+                        <div className="font-semibold text-foreground">
                           Left Sidebar ({isMac ? '⌘B' : 'Ctrl+B'})
                         </div>
-                        <p className="text-[11px] text-[var(--koda-text-muted)] leading-relaxed">
+                        <p className="text-label text-muted-foreground leading-relaxed">
                           Switch between <strong>Explorer</strong> (connections, folders, schema
                           objects) and <strong>Workspaces</strong> (saved multi-tab sessions).
                         </p>
                       </div>
-                      <div className="rounded-xl border border-[var(--koda-border)] bg-[var(--koda-bg)] p-3.5 space-y-1.5">
-                        <div className="font-semibold text-[var(--koda-text)]">
+                      <div className="rounded-xl border border-border bg-background p-3.5 space-y-1.5">
+                        <div className="font-semibold text-foreground">
                           Right Sidebar ({isMac ? '⌘R' : 'Ctrl+R'})
                         </div>
-                        <p className="text-[11px] text-[var(--koda-text-muted)] leading-relaxed">
+                        <p className="text-label text-muted-foreground leading-relaxed">
                           Switch between <strong>Console</strong> (saved worksheets) and{' '}
                           <strong>Views</strong> (<code>{isMac ? '⌘T' : 'Ctrl+T'}</code> full-cell text/JSON editor).
                         </p>
@@ -956,10 +950,10 @@ export const HelpModal: React.FC = () => {
                 {activeHelpTab === 'databases' && (
                   <div className="space-y-6">
                     <div>
-                      <h3 className="text-sm font-semibold text-[var(--koda-text)]">
+                      <h3 className="text-sm font-semibold text-foreground">
                         Supported Database Engines &amp; Query Guides
                       </h3>
-                      <p className="text-[11px] text-[var(--koda-text-muted)] mt-1">
+                      <p className="text-label text-muted-foreground mt-1">
                         Koda DB ships with built-in drivers. Select any example below to copy it or
                         insert it directly into your active Query Console.
                       </p>
@@ -982,14 +976,14 @@ export const HelpModal: React.FC = () => {
                       ].map((drv) => (
                         <div
                           key={drv.id}
-                          className="flex items-center gap-2 rounded-lg border border-[var(--koda-border)] bg-[var(--koda-surface)] p-2.5"
+                          className="flex items-center gap-2 rounded-lg border border-border bg-surface p-2.5"
                         >
-                          <DbDriverIcon driver={drv.id} className="h-4 w-4 shrink-0" />
+                          <DbDriverIcon driver={drv.id} className="size-4 shrink-0" />
                           <div className="min-w-0">
-                            <div className="font-semibold text-[var(--koda-text)] text-[11px] truncate">
+                            <div className="font-semibold text-foreground text-label truncate">
                               {drv.name}
                             </div>
-                            <div className="text-[10px] text-zinc-500 font-mono">
+                            <div className="text-2xs text-muted-foreground font-mono">
                               {drv.tag} • {drv.port}
                             </div>
                           </div>
@@ -1000,12 +994,12 @@ export const HelpModal: React.FC = () => {
                     {/* MongoDB Guide */}
                     <div className="space-y-3">
                       <div className="flex items-center gap-2">
-                        <DbDriverIcon driver="mongodb" className="h-4 w-4" />
-                        <h4 className="text-xs font-semibold text-[var(--koda-text)] uppercase tracking-wider">
+                        <DbDriverIcon driver="mongodb" className="size-4" />
+                        <h4 className="text-xs font-semibold text-foreground uppercase tracking-wider">
                           MongoDB Query Guide
                         </h4>
                       </div>
-                      <p className="text-[11px] text-[var(--koda-text-muted)] leading-relaxed">
+                      <p className="text-label text-muted-foreground leading-relaxed">
                         Koda DB automatically samples up to 50 documents to infer collection fields and
                         indexes. In the Query Console, you can mix <strong>Mongo Shell methods</strong>,{' '}
                         <strong>SQL-like SELECT queries</strong>, or <strong>raw JSON commands</strong>.
@@ -1025,12 +1019,12 @@ export const HelpModal: React.FC = () => {
                     {/* Redis Guide */}
                     <div className="space-y-3">
                       <div className="flex items-center gap-2">
-                        <DbDriverIcon driver="redis" className="h-4 w-4" />
-                        <h4 className="text-xs font-semibold text-[var(--koda-text)] uppercase tracking-wider">
+                        <DbDriverIcon driver="redis" className="size-4" />
+                        <h4 className="text-xs font-semibold text-foreground uppercase tracking-wider">
                           Redis Query &amp; Command Guide
                         </h4>
                       </div>
-                      <p className="text-[11px] text-[var(--koda-text-muted)] leading-relaxed">
+                      <p className="text-label text-muted-foreground leading-relaxed">
                         Browse logical databases <code>db0</code>–<code>db15</code>, inspect key types
                         (<code>string</code>, <code>hash</code>, <code>list</code>, <code>set</code>,{' '}
                         <code>zset</code>) and TTLs, use context-menu tools (Add Key, Flush DB,
@@ -1051,12 +1045,12 @@ export const HelpModal: React.FC = () => {
                     {/* Qdrant Guide */}
                     <div className="space-y-3">
                       <div className="flex items-center gap-2">
-                        <DbDriverIcon driver="qdrant" className="h-4 w-4" />
-                        <h4 className="text-xs font-semibold text-[var(--koda-text)] uppercase tracking-wider">
+                        <DbDriverIcon driver="qdrant" className="size-4" />
+                        <h4 className="text-xs font-semibold text-foreground uppercase tracking-wider">
                           Qdrant Vector Database Guide
                         </h4>
                       </div>
-                      <p className="text-[11px] text-[var(--koda-text-muted)] leading-relaxed">
+                      <p className="text-label text-muted-foreground leading-relaxed">
                         Browse collections, run <strong>Vector Search</strong> (raw array or text-to-embedding),
                         visualize 2D/3D PCA projections, manage <strong>Payload Indexes</strong> and{' '}
                         <strong>Snapshots</strong>, or execute pseudo-SQL and Qdrant REST API commands.
@@ -1076,12 +1070,12 @@ export const HelpModal: React.FC = () => {
                     {/* Elasticsearch & OpenSearch Guide */}
                     <div className="space-y-3">
                       <div className="flex items-center gap-2">
-                        <DbDriverIcon driver="elasticsearch" className="h-4 w-4" />
-                        <h4 className="text-xs font-semibold text-[var(--koda-text)] uppercase tracking-wider">
+                        <DbDriverIcon driver="elasticsearch" className="size-4" />
+                        <h4 className="text-xs font-semibold text-foreground uppercase tracking-wider">
                           Elasticsearch &amp; OpenSearch Guide
                         </h4>
                       </div>
-                      <p className="text-[11px] text-[var(--koda-text-muted)] leading-relaxed">
+                      <p className="text-label text-muted-foreground leading-relaxed">
                         Manage indices, mappings, shards, aliases, and async reindex jobs; use the{' '}
                         <strong>Search Studio</strong> (BM25, kNN, Hybrid, More Like This),{' '}
                         <strong>Text Analyzer Playground</strong>, <strong>Aggregations</strong>,{' '}
@@ -1102,8 +1096,8 @@ export const HelpModal: React.FC = () => {
                     {/* SQL Engines Guide */}
                     <div className="space-y-3">
                       <div className="flex items-center gap-2">
-                        <DbDriverIcon driver="postgres" className="h-4 w-4" />
-                        <h4 className="text-xs font-semibold text-[var(--koda-text)] uppercase tracking-wider">
+                        <DbDriverIcon driver="postgres" className="size-4" />
+                        <h4 className="text-xs font-semibold text-foreground uppercase tracking-wider">
                           Relational SQL Tips
                         </h4>
                       </div>
@@ -1125,22 +1119,22 @@ export const HelpModal: React.FC = () => {
                 {activeHelpTab === 'editor' && (
                   <div className="space-y-5">
                     <div>
-                      <h3 className="text-sm font-semibold text-[var(--koda-text)]">
+                      <h3 className="text-sm font-semibold text-foreground">
                         Query Console &amp; SQL Editor
                       </h3>
-                      <p className="text-[11px] text-[var(--koda-text-muted)] mt-1">
+                      <p className="text-label text-muted-foreground mt-1">
                         Powered by Monaco Editor with schema-aware intelligence, transaction control,
                         and safety guards.
                       </p>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div className="rounded-xl border border-[var(--koda-border)] bg-[var(--koda-surface)] p-4 space-y-2">
-                        <div className="flex items-center gap-2 font-semibold text-[var(--koda-text)]">
-                          <Sparkles className="h-4 w-4 text-[var(--koda-accent)]" />
+                      <div className="rounded-xl border border-border bg-surface p-4 space-y-2">
+                        <div className="flex items-center gap-2 font-semibold text-foreground">
+                          <Sparkles className="size-4 text-primary" />
                           <span>Context-Aware Autocomplete</span>
                         </div>
-                        <ul className="list-disc pl-4 space-y-1 text-[11px] text-[var(--koda-text-muted)]">
+                        <ul className="list-disc pl-4 space-y-1 text-label text-muted-foreground">
                           <li>Suggests tables, views, columns, and primary keys.</li>
                           <li>Resolves table aliases automatically (e.g., <code>u.email</code>).</li>
                           <li>Offers foreign-key <code>JOIN ... ON</code> conditions when joining related tables.</li>
@@ -1148,12 +1142,12 @@ export const HelpModal: React.FC = () => {
                         </ul>
                       </div>
 
-                      <div className="rounded-xl border border-[var(--koda-border)] bg-[var(--koda-surface)] p-4 space-y-2">
-                        <div className="flex items-center gap-2 font-semibold text-[var(--koda-text)]">
-                          <Terminal className="h-4 w-4 text-emerald-400" />
+                      <div className="rounded-xl border border-border bg-surface p-4 space-y-2">
+                        <div className="flex items-center gap-2 font-semibold text-foreground">
+                          <Terminal className="size-4 text-success" />
                           <span>Execution &amp; Parameter Prompts</span>
                         </div>
-                        <ul className="list-disc pl-4 space-y-1 text-[11px] text-[var(--koda-text-muted)]">
+                        <ul className="list-disc pl-4 space-y-1 text-label text-muted-foreground">
                           <li>Runs highlighted SQL selection, or the statement at your cursor (<code>{isMac ? '⌘Enter' : 'Ctrl+Enter'}</code>).</li>
                           <li>Supports multi-statement execution with separate Result tabs in the bottom panel.</li>
                           <li>Use <code>:name</code>, <code>$1</code>, or <code>?</code> to trigger an interactive parameter input dialog.</li>
@@ -1161,12 +1155,12 @@ export const HelpModal: React.FC = () => {
                         </ul>
                       </div>
 
-                      <div className="rounded-xl border border-[var(--koda-border)] bg-[var(--koda-surface)] p-4 space-y-2">
-                        <div className="flex items-center gap-2 font-semibold text-[var(--koda-text)]">
-                          <Layers className="h-4 w-4 text-amber-400" />
+                      <div className="rounded-xl border border-border bg-surface p-4 space-y-2">
+                        <div className="flex items-center gap-2 font-semibold text-foreground">
+                          <Layers className="size-4 text-warning" />
                           <span>Manual vs. Auto Transactions</span>
                         </div>
-                        <p className="text-[11px] text-[var(--koda-text-muted)] leading-relaxed">
+                        <p className="text-label text-muted-foreground leading-relaxed">
                           Click <strong>Tx: AUTO</strong> / <strong>Tx: MANUAL</strong> in the
                           console toolbar to switch modes. In Manual mode, executing your first
                           query starts a transaction and enables <strong>Commit</strong> and{' '}
@@ -1175,12 +1169,12 @@ export const HelpModal: React.FC = () => {
                         </p>
                       </div>
 
-                      <div className="rounded-xl border border-[var(--koda-border)] bg-[var(--koda-surface)] p-4 space-y-2">
-                        <div className="flex items-center gap-2 font-semibold text-[var(--koda-text)]">
-                          <AlertTriangle className="h-4 w-4 text-rose-400" />
+                      <div className="rounded-xl border border-border bg-surface p-4 space-y-2">
+                        <div className="flex items-center gap-2 font-semibold text-foreground">
+                          <AlertTriangle className="size-4 text-destructive" />
                           <span>Dangerous Query Guard &amp; Explain</span>
                         </div>
-                        <p className="text-[11px] text-[var(--koda-text-muted)] leading-relaxed">
+                        <p className="text-label text-muted-foreground leading-relaxed">
                           Executing an <code>UPDATE</code> or <code>DELETE</code> without a{' '}
                           <code>WHERE</code> clause pauses and prompts for confirmation—with an
                           extra warning banner on <strong>PROD</strong> connections. Use{' '}
@@ -1196,45 +1190,45 @@ export const HelpModal: React.FC = () => {
                 {activeHelpTab === 'datagrid' && (
                   <div className="space-y-5">
                     <div>
-                      <h3 className="text-sm font-semibold text-[var(--koda-text)]">
+                      <h3 className="text-sm font-semibold text-foreground">
                         Data Grid, Filtering &amp; Safe Inline Editing
                       </h3>
-                      <p className="text-[11px] text-[var(--koda-text-muted)] mt-1">
+                      <p className="text-label text-muted-foreground mt-1">
                         Designed for speed and safety when inspecting and modifying table rows or
                         MongoDB documents.
                       </p>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div className="rounded-xl border border-[var(--koda-border)] bg-[var(--koda-surface)] p-4 space-y-1.5">
-                        <div className="font-semibold text-[var(--koda-text)] flex items-center gap-2">
-                          <Layers className="h-4 w-4 text-[var(--koda-accent)]" />
+                      <div className="rounded-xl border border-border bg-surface p-4 space-y-1.5">
+                        <div className="font-semibold text-foreground flex items-center gap-2">
+                          <Layers className="size-4 text-primary" />
                           <span>Pagination &amp; Lazy Load</span>
                         </div>
-                        <p className="text-[11px] text-[var(--koda-text-muted)] leading-relaxed">
+                        <p className="text-label text-muted-foreground leading-relaxed">
                           Switch between numbered pages and continuous infinite scrolling in
                           Settings or the grid footer. Customize batch sizes from 10 up to 5000 rows.
                         </p>
                       </div>
 
-                      <div className="rounded-xl border border-[var(--koda-border)] bg-[var(--koda-surface)] p-4 space-y-1.5">
-                        <div className="font-semibold text-[var(--koda-text)] flex items-center gap-2">
-                          <Filter className="h-4 w-4 text-emerald-400" />
+                      <div className="rounded-xl border border-border bg-surface p-4 space-y-1.5">
+                        <div className="font-semibold text-foreground flex items-center gap-2">
+                          <Filter className="size-4 text-success" />
                           <span>WHERE Filter, Sorting &amp; Freeze</span>
                         </div>
-                        <p className="text-[11px] text-[var(--koda-text-muted)] leading-relaxed">
+                        <p className="text-label text-muted-foreground leading-relaxed">
                           Type SQL conditions in the <code>WHERE</code> bar above a table (e.g.,{' '}
                           <code>status = &apos;active&apos;</code>), click headers for multi-column
                           sorting, and freeze key columns while scrolling horizontally.
                         </p>
                       </div>
 
-                      <div className="rounded-xl border border-[var(--koda-border)] bg-[var(--koda-surface)] p-4 space-y-1.5">
-                        <div className="font-semibold text-[var(--koda-text)] flex items-center gap-2">
-                          <Check className="h-4 w-4 text-amber-400" />
+                      <div className="rounded-xl border border-border bg-surface p-4 space-y-1.5">
+                        <div className="font-semibold text-foreground flex items-center gap-2">
+                          <Check className="size-4 text-warning" />
                           <span>Staged Edits &amp; DML Preview</span>
                         </div>
-                        <p className="text-[11px] text-[var(--koda-text-muted)] leading-relaxed">
+                        <p className="text-label text-muted-foreground leading-relaxed">
                           Double-click a cell to edit, press{' '}
                           <code>{isMac ? '⌘D' : 'Ctrl+D'}</code> to duplicate a row, or{' '}
                           <code>{isMac ? '⌘⌫' : 'Delete'}</code> to mark a row for deletion. Click{' '}
@@ -1243,12 +1237,12 @@ export const HelpModal: React.FC = () => {
                         </p>
                       </div>
 
-                      <div className="rounded-xl border border-[var(--koda-border)] bg-[var(--koda-surface)] p-4 space-y-1.5">
-                        <div className="font-semibold text-[var(--koda-text)] flex items-center gap-2">
-                          <Eye className="h-4 w-4 text-purple-400" />
+                      <div className="rounded-xl border border-border bg-surface p-4 space-y-1.5">
+                        <div className="font-semibold text-foreground flex items-center gap-2">
+                          <Eye className="size-4 text-accent-purple" />
                           <span>Value Viewer ({isMac ? '⌘T' : 'Ctrl+T'}) &amp; Copy Formats</span>
                         </div>
-                        <p className="text-[11px] text-[var(--koda-text-muted)] leading-relaxed">
+                        <p className="text-label text-muted-foreground leading-relaxed">
                           Press <code>{isMac ? '⌘T' : 'Ctrl+T'}</code> on any cell to inspect or edit formatted JSON and
                           long text in the side panel. Choose your preferred copy format (
                           <strong>CSV</strong>, <strong>JSON</strong>, <strong>SQL INSERT</strong>,{' '}
@@ -1258,8 +1252,8 @@ export const HelpModal: React.FC = () => {
                       </div>
                     </div>
 
-                    <div className="rounded-xl border border-[var(--koda-border)] bg-[var(--koda-bg)] p-4 text-[11px] text-[var(--koda-text)] leading-relaxed">
-                      <strong className="text-[var(--koda-text)]">Export, Import &amp; Mock Data:</strong>{' '}
+                    <div className="rounded-xl border border-border bg-background p-4 text-label text-foreground leading-relaxed">
+                      <strong className="text-foreground">Export, Import &amp; Mock Data:</strong>{' '}
                       Use the table toolbar icons to export table rows to CSV/JSON/SQL, import CSV
                       files with interactive column mapping, or generate up to 10,000 realistic mock
                       rows based on column names and data types (disabled on PROD connections).
@@ -1271,22 +1265,22 @@ export const HelpModal: React.FC = () => {
                 {activeHelpTab === 'tools' && (
                   <div className="space-y-5">
                     <div>
-                      <h3 className="text-sm font-semibold text-[var(--koda-text)]">
+                      <h3 className="text-sm font-semibold text-foreground">
                         Schema Tools, Workspaces &amp; Security
                       </h3>
-                      <p className="text-[11px] text-[var(--koda-text-muted)] mt-1">
+                      <p className="text-label text-muted-foreground mt-1">
                         Built-in utilities for database design, migration diffs, access management,
                         and secure connectivity.
                       </p>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div className="rounded-xl border border-[var(--koda-border)] bg-[var(--koda-surface)] p-4 space-y-1.5 sm:col-span-2">
-                        <div className="font-semibold text-[var(--koda-text)] flex items-center gap-2">
-                          <Briefcase className="h-4 w-4 text-sky-400" />
+                      <div className="rounded-xl border border-border bg-surface p-4 space-y-1.5 sm:col-span-2">
+                        <div className="font-semibold text-foreground flex items-center gap-2">
+                          <Briefcase className="size-4 text-accent-sky" />
                           <span>Workspaces &amp; Connection Filtering</span>
                         </div>
-                        <p className="text-[11px] text-[var(--koda-text-muted)] leading-relaxed">
+                        <p className="text-label text-muted-foreground leading-relaxed">
                           Group your work into separate <strong>Workspaces</strong> using the header
                           selector or the <strong>Workspaces</strong> panel in the Left Sidebar.
                           Each workspace saves its own open console &amp; table tabs so you can
@@ -1298,12 +1292,12 @@ export const HelpModal: React.FC = () => {
                         </p>
                       </div>
 
-                      <div className="rounded-xl border border-[var(--koda-border)] bg-[var(--koda-surface)] p-4 space-y-1.5">
-                        <div className="font-semibold text-[var(--koda-text)] flex items-center gap-2">
-                          <GitCompare className="h-4 w-4 text-[var(--koda-accent)]" />
+                      <div className="rounded-xl border border-border bg-surface p-4 space-y-1.5">
+                        <div className="font-semibold text-foreground flex items-center gap-2">
+                          <GitCompare className="size-4 text-primary" />
                           <span>Schema Diff &amp; ER Diagrams</span>
                         </div>
-                        <p className="text-[11px] text-[var(--koda-text-muted)] leading-relaxed">
+                        <p className="text-label text-muted-foreground leading-relaxed">
                           Open <strong>Schema Diff</strong> from the header to compare two
                           databases or schemas and generate migration DDL directly into a console.
                           Right-click any database/schema in Explorer to launch an interactive{' '}
@@ -1311,35 +1305,35 @@ export const HelpModal: React.FC = () => {
                         </p>
                       </div>
 
-                      <div className="rounded-xl border border-[var(--koda-border)] bg-[var(--koda-surface)] p-4 space-y-1.5">
-                        <div className="font-semibold text-[var(--koda-text)] flex items-center gap-2">
-                          <Users className="h-4 w-4 text-amber-400" />
+                      <div className="rounded-xl border border-border bg-surface p-4 space-y-1.5">
+                        <div className="font-semibold text-foreground flex items-center gap-2">
+                          <Users className="size-4 text-warning" />
                           <span>User &amp; Privilege Manager</span>
                         </div>
-                        <p className="text-[11px] text-[var(--koda-text-muted)] leading-relaxed">
+                        <p className="text-label text-muted-foreground leading-relaxed">
                           Right-click PostgreSQL, MySQL, or MariaDB connections to manage database
                           users, passwords, login locks, and object/admin privileges.
                         </p>
                       </div>
 
-                      <div className="rounded-xl border border-[var(--koda-border)] bg-[var(--koda-surface)] p-4 space-y-1.5">
-                        <div className="font-semibold text-[var(--koda-text)] flex items-center gap-2">
-                          <Shield className="h-4 w-4 text-emerald-400" />
+                      <div className="rounded-xl border border-border bg-surface p-4 space-y-1.5">
+                        <div className="font-semibold text-foreground flex items-center gap-2">
+                          <Shield className="size-4 text-success" />
                           <span>SSH Tunneling (TOFU) &amp; SSL/TLS</span>
                         </div>
-                        <p className="text-[11px] text-[var(--koda-text-muted)] leading-relaxed">
+                        <p className="text-label text-muted-foreground leading-relaxed">
                           Configure SSH bastion tunnels (Private Key, Password, or SSH Agent) with
                           automatic Trust-On-First-Use host key verification, plus custom SSL/TLS
                           CA, client certificates, and keys.
                         </p>
                       </div>
 
-                      <div className="rounded-xl border border-[var(--koda-border)] bg-[var(--koda-surface)] p-4 space-y-1.5">
-                        <div className="font-semibold text-[var(--koda-text)] flex items-center gap-2">
-                          <Lock className="h-4 w-4 text-rose-400" />
+                      <div className="rounded-xl border border-border bg-surface p-4 space-y-1.5">
+                        <div className="font-semibold text-foreground flex items-center gap-2">
+                          <Lock className="size-4 text-destructive" />
                           <span>Environment Guards &amp; Keyring</span>
                         </div>
-                        <p className="text-[11px] text-[var(--koda-text-muted)] leading-relaxed">
+                        <p className="text-label text-muted-foreground leading-relaxed">
                           Passwords and SSH secrets are stored in your OS Keyring. Enable{' '}
                           <strong>Read-Only</strong> on sensitive connections to block writes, and
                           use <strong>DEV</strong> / <strong>PROD</strong> tags for visual alerts.
@@ -1347,13 +1341,13 @@ export const HelpModal: React.FC = () => {
                       </div>
                     </div>
 
-                    <div className="rounded-xl border border-[var(--koda-border)] bg-[var(--koda-bg)] p-4 flex items-center justify-between gap-3">
+                    <div className="rounded-xl border border-border bg-background p-4 flex items-center justify-between gap-3">
                       <div className="space-y-0.5">
-                        <div className="font-semibold text-[var(--koda-text)] flex items-center gap-1.5">
-                          <KeyRound className="h-3.5 w-3.5 text-[var(--koda-accent)]" />
+                        <div className="font-semibold text-foreground flex items-center gap-1.5">
+                          <KeyRound className="size-3.5 text-primary" />
                           <span>Portable Configuration Backup</span>
                         </div>
-                        <p className="text-[11px] text-[var(--koda-text-muted)]">
+                        <p className="text-label text-muted-foreground">
                           Export or import settings, folders, and connections as JSON from Settings.
                         </p>
                       </div>
@@ -1363,7 +1357,7 @@ export const HelpModal: React.FC = () => {
                           closeHelpModal();
                           openSettings('backup');
                         }}
-                        className="shrink-0 px-3 py-1.5 rounded-lg bg-[var(--koda-elevated)] hover:bg-[#2c2f3b] border border-[#353847] text-[var(--koda-text)] text-xs font-medium cursor-pointer"
+                        className="shrink-0 px-3 py-1.5 rounded-lg bg-elevated hover:bg-hover border border-border-strong text-foreground text-xs font-medium cursor-pointer"
                       >
                         Open Backup
                       </button>
@@ -1375,27 +1369,27 @@ export const HelpModal: React.FC = () => {
                 {activeHelpTab === 'shortcuts' && (
                   <div className="space-y-5">
                     <div>
-                      <h3 className="text-sm font-semibold text-[var(--koda-text)]">
+                      <h3 className="text-sm font-semibold text-foreground">
                         Keyboard Shortcuts Reference
                       </h3>
-                      <p className="text-[11px] text-[var(--koda-text-muted)] mt-1">
+                      <p className="text-label text-muted-foreground mt-1">
                         Koda DB is built for keyboard-first navigation across Windows, Linux, and macOS.
                       </p>
                     </div>
 
                     {KEYBOARD_SHORTCUT_GROUPS.map((group) => (
                       <div key={group.title} className="space-y-2">
-                        <h4 className="text-[11px] font-semibold uppercase tracking-wider text-[var(--koda-text-muted)]">
+                        <h4 className="text-label font-semibold uppercase tracking-wider text-muted-foreground">
                           {group.title}
                         </h4>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                           {group.items.map((item) => (
                             <div
                               key={item.action}
-                              className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-[var(--koda-surface)] border border-[var(--koda-border)]"
+                              className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-surface border border-border"
                             >
-                              <span className="text-[11px] text-[var(--koda-text)]">{item.action}</span>
-                              <kbd className="shrink-0 font-mono text-[10px] bg-[var(--koda-bg)] border border-[#2e313f] px-1.5 py-0.5 rounded text-[var(--koda-text)]">
+                              <span className="text-label text-foreground">{item.action}</span>
+                              <kbd className="shrink-0 font-mono text-2xs bg-background border border-border px-1.5 py-0.5 rounded text-foreground">
                                 {item.win === item.mac ? item.win : `${item.win} / ${item.mac}`}
                               </kbd>
                             </div>
@@ -1410,37 +1404,37 @@ export const HelpModal: React.FC = () => {
                 {activeHelpTab === 'vault' && (
                   <div className="space-y-4">
                     <div>
-                      <h3 className="text-sm font-semibold text-[var(--koda-text)] flex items-center gap-2">
-                        <Lock className="h-4 w-4 text-emerald-400" />
+                      <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
+                        <Lock className="size-4 text-success" />
                         <span>Koda Vault (Encrypted Key-Value Store)</span>
                       </h3>
-                      <p className="text-[11px] text-[var(--koda-text-muted)] mt-1">
+                      <p className="text-label text-muted-foreground mt-1">
                         Internal key-value database built directly into Koda DB. No external server required.
-                        Create named tables and store secrets with <span className="font-mono text-[var(--koda-text)]">SET</span> / <span className="font-mono text-[var(--koda-text)]">GET</span> or directly from the table view.
+                        Create named tables and store secrets with <span className="font-mono text-foreground">SET</span> / <span className="font-mono text-foreground">GET</span> or directly from the table view.
                       </p>
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                      <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/5 p-3.5 space-y-1.5">
-                        <h4 className="text-xs font-semibold text-emerald-300 flex items-center gap-1.5">
-                          <Shield className="h-3.5 w-3.5" />
+                      <div className="rounded-xl border border-accent-emerald/25 bg-accent-emerald/5 p-3.5 space-y-1.5">
+                        <h4 className="text-xs font-semibold text-success flex items-center gap-1.5">
+                          <Shield className="size-3.5" />
                           <span>Encryption &amp; E2E Sync</span>
                         </h4>
-                        <ul className="text-[11px] text-[var(--koda-text)] space-y-1 list-disc list-inside">
-                          <li>Values encrypted at rest in local SQLite using <span className="font-mono text-emerald-200">AES-256-GCM</span> with AAD bound to connection, table, and key.</li>
+                        <ul className="text-label text-foreground space-y-1 list-disc list-inside">
+                          <li>Values encrypted at rest in local SQLite using <span className="font-mono text-accent-emerald-soft">AES-256-GCM</span> with AAD bound to connection, table, and key.</li>
                           <li>Master key stored in OS Keychain first, with local <span className="font-mono">0600</span> fallback.</li>
                           <li>Synced via dedicated E2E encrypted <span className="font-mono">vault_tables</span> &amp; <span className="font-mono">vault_entries</span> entities.</li>
                           <li>Vault console commands are skipped from <span className="font-mono">query_history</span> automatically.</li>
                         </ul>
                       </div>
 
-                      <div className="rounded-xl border border-[var(--koda-border)] bg-[var(--koda-surface)] p-3.5 space-y-1.5">
-                        <h4 className="text-xs font-semibold text-[var(--koda-text)] flex items-center gap-1.5">
-                          <Eye className="h-3.5 w-3.5 text-[var(--koda-accent)]" />
+                      <div className="rounded-xl border border-border bg-surface p-3.5 space-y-1.5">
+                        <h4 className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                          <Eye className="size-3.5 text-primary" />
                           <span>Table View Features</span>
                         </h4>
-                        <ul className="text-[11px] text-[var(--koda-text)] space-y-1 list-disc list-inside">
-                          <li>Values are masked as <span className="font-mono text-[var(--koda-text-muted)]">••••••••••••</span> by default; click the eye icon to reveal per row or all at once.</li>
+                        <ul className="text-label text-foreground space-y-1 list-disc list-inside">
+                          <li>Values are masked as <span className="font-mono text-muted-foreground">••••••••••••</span> by default; click the eye icon to reveal per row or all at once.</li>
                           <li>Double-click any <span className="font-mono">Key</span> (re-encrypts with new AAD) or <span className="font-mono">Value</span> to edit inline.</li>
                           <li>Checkboxes for single or multi-delete with confirmation dialog.</li>
                           <li>New keys appear at the bottom; drag the grip handle to reorder, with pagination built in.</li>
@@ -1448,18 +1442,18 @@ export const HelpModal: React.FC = () => {
                       </div>
                     </div>
 
-                    <div className="rounded-xl border border-[var(--koda-border)] bg-[var(--koda-surface)] p-4 space-y-3">
-                      <h4 className="text-xs font-semibold text-[var(--koda-text)]">Console Command Reference</h4>
+                    <div className="rounded-xl border border-border bg-surface p-4 space-y-3">
+                      <h4 className="text-xs font-semibold text-foreground">Console Command Reference</h4>
                       <div className="overflow-x-auto">
-                        <table className="w-full text-[11px] border-collapse">
+                        <table className="w-full text-label border-collapse">
                           <thead>
-                            <tr className="border-b border-[#2a2d3a] text-[var(--koda-text-muted)] text-left">
+                            <tr className="border-b border-border text-muted-foreground text-left">
                               <th className="py-1.5 pr-3 font-medium">Command</th>
                               <th className="py-1.5 pr-3 font-medium">Syntax</th>
                               <th className="py-1.5 font-medium">Description</th>
                             </tr>
                           </thead>
-                          <tbody className="text-[var(--koda-text)] font-mono">
+                          <tbody className="text-foreground font-mono">
                             {[
                               ['CREATE TABLE', 'CREATE TABLE [IF NOT EXISTS] <table>', 'Create a new vault table'],
                               ['DROP TABLE', 'DROP TABLE [IF EXISTS] <table>', 'Delete a table and all keys inside it'],
@@ -1474,10 +1468,10 @@ export const HelpModal: React.FC = () => {
                               ['COUNT', 'SELECT COUNT(*) FROM <table>', 'Count keys in a table'],
                               ['PING / HELP', 'PING | HELP', 'Check vault status or show help'],
                             ].map(([cmd, syntax, desc]) => (
-                              <tr key={cmd} className="border-b border-[#242630]">
-                                <td className="py-1.5 pr-3 text-emerald-300 whitespace-nowrap">{cmd}</td>
-                                <td className="py-1.5 pr-3 text-[var(--koda-text)] whitespace-nowrap">{syntax}</td>
-                                <td className="py-1.5 font-sans text-[var(--koda-text-muted)]">{desc}</td>
+                              <tr key={cmd} className="border-b border-border">
+                                <td className="py-1.5 pr-3 text-success whitespace-nowrap">{cmd}</td>
+                                <td className="py-1.5 pr-3 text-foreground whitespace-nowrap">{syntax}</td>
+                                <td className="py-1.5 font-sans text-muted-foreground">{desc}</td>
                               </tr>
                             ))}
                           </tbody>
@@ -1486,30 +1480,30 @@ export const HelpModal: React.FC = () => {
                     </div>
 
                     <div className="space-y-2.5">
-                      <h4 className="text-xs font-semibold text-[var(--koda-text)]">Quick Examples</h4>
+                      <h4 className="text-xs font-semibold text-foreground">Quick Examples</h4>
                       {VAULT_SNIPPETS.map((sn) => (
                         <div
                           key={sn.label}
-                          className="rounded-lg border border-[var(--koda-border)] bg-[#181a20] p-3 space-y-1.5"
+                          className="rounded-lg border border-border bg-surface p-3 space-y-1.5"
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-xs font-medium text-[var(--koda-text)]">{sn.label}</span>
+                            <span className="text-xs font-medium text-foreground">{sn.label}</span>
                             <button
                               type="button"
                               onClick={() => {
                                 navigator.clipboard.writeText(sn.code).catch(() => {});
                                 alertSuccess(`Copied "${sn.label}"`, 'Copied');
                               }}
-                              className="flex items-center gap-1 px-2 py-0.5 rounded text-[10px] text-[var(--koda-text-muted)] hover:text-white hover:bg-[#2a2d3a] transition-colors cursor-pointer"
+                              className="flex items-center gap-1 px-2 py-0.5 rounded text-2xs text-muted-foreground hover:text-white hover:bg-hover transition-colors cursor-pointer"
                             >
-                              <Copy className="h-3 w-3" />
+                              <Copy className="size-3" />
                               <span>Copy</span>
                             </button>
                           </div>
-                          <pre className="rounded bg-[#111217] border border-[#232530] px-2.5 py-2 text-[11px] font-mono text-emerald-300 overflow-x-auto">
+                          <pre className="rounded bg-surface-alt border border-border px-2.5 py-2 text-label font-mono text-success overflow-x-auto">
                             {sn.code}
                           </pre>
-                          <p className="text-[11px] text-[var(--koda-text-muted)]">{sn.description}</p>
+                          <p className="text-label text-muted-foreground">{sn.description}</p>
                         </div>
                       ))}
                     </div>
@@ -1520,10 +1514,10 @@ export const HelpModal: React.FC = () => {
                 {activeHelpTab === 'faq' && (
                   <div className="space-y-4">
                     <div>
-                      <h3 className="text-sm font-semibold text-[var(--koda-text)]">
+                      <h3 className="text-sm font-semibold text-foreground">
                         Frequently Asked Questions &amp; Troubleshooting
                       </h3>
-                      <p className="text-[11px] text-[var(--koda-text-muted)] mt-1">
+                      <p className="text-label text-muted-foreground mt-1">
                         Answers to common questions about editing, database filters, SSH security,
                         and NoSQL support.
                       </p>
@@ -1533,13 +1527,13 @@ export const HelpModal: React.FC = () => {
                       {FAQ_ITEMS.map((item, idx) => (
                         <div
                           key={idx}
-                          className="rounded-xl border border-[var(--koda-border)] bg-[var(--koda-surface)] p-4 space-y-1.5"
+                          className="rounded-xl border border-border bg-surface p-4 space-y-1.5"
                         >
-                          <h4 className="text-xs font-semibold text-[var(--koda-text)] flex items-start gap-2">
-                            <HelpCircle className="h-3.5 w-3.5 text-[var(--koda-accent)] shrink-0 mt-0.5" />
+                          <h4 className="text-xs font-semibold text-foreground flex items-start gap-2">
+                            <HelpCircle className="size-3.5 text-primary shrink-0 mt-0.5" />
                             <span>{item.q}</span>
                           </h4>
-                          <p className="text-[11px] text-[var(--koda-text-muted)] leading-relaxed pl-5">
+                          <p className="text-label text-muted-foreground leading-relaxed pl-5">
                             {item.a}
                           </p>
                         </div>
@@ -1553,10 +1547,10 @@ export const HelpModal: React.FC = () => {
         </div>
 
         {/* Footer */}
-        <div className="flex h-12 items-center justify-between border-t border-[var(--koda-border)] px-5 bg-[var(--koda-bg)] shrink-0">
-          <div className="flex items-center gap-3 text-[11px] text-[var(--koda-text-muted)]">
+        <div className="flex h-12 items-center justify-between border-t border-border px-5 bg-background shrink-0">
+          <div className="flex items-center gap-3 text-label text-muted-foreground">
             <span className="font-mono">Koda DB v{APP_VERSION}</span>
-            <span className="text-zinc-600">•</span>
+            <span className="text-muted-foreground/75">•</span>
             <span>Full offline guide also available in docs/USER_GUIDE.md</span>
           </div>
 
@@ -1567,20 +1561,19 @@ export const HelpModal: React.FC = () => {
                 closeHelpModal();
                 openSettings('version');
               }}
-              className="px-3 py-1.5 rounded-lg border border-[#2f3242] text-[var(--koda-text)] hover:text-white hover:bg-[var(--koda-elevated)] text-xs transition-colors cursor-pointer"
+              className="px-3 py-1.5 rounded-lg border border-border-strong text-foreground hover:text-white hover:bg-elevated text-xs transition-colors cursor-pointer"
             >
               Settings &amp; Updates
             </button>
             <button
               type="button"
               onClick={closeHelpModal}
-              className="px-4 py-1.5 rounded-lg bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)] text-white text-xs font-semibold shadow-sm transition-colors cursor-pointer"
+              className="px-4 py-1.5 rounded-lg bg-primary hover:bg-primary-hover text-white text-xs font-semibold shadow-sm transition-colors cursor-pointer"
             >
               Close
             </button>
           </div>
         </div>
-      </div>
-    </div>
+      </Dialog>
   );
 };

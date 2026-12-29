@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Button, Dialog, DialogBody, DialogFooter, DialogHeader, DialogTitle } from '../../../../../core/ui';
 import {
   X,
   Download,
@@ -298,54 +299,48 @@ export const BlobViewerModal: React.FC<BlobViewerModalProps> = ({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs p-4"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
+    <Dialog
+      open={isOpen}
+      onClose={onClose}
+      overlayClassName="z-50 bg-black/70 backdrop-blur-xs"
+      className="w-full max-w-4xl max-h-[85vh] rounded-xl border-border bg-surface text-foreground shadow-2xl"
     >
-      <div className="w-full max-w-4xl max-h-[85vh] flex flex-col rounded-xl border border-[#2c303c] bg-[#16181f] text-[var(--koda-text)] shadow-2xl overflow-hidden">
-        {/* Header */}
-        <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--koda-border)] bg-[#1a1c24] shrink-0">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <FileCode2 className="h-4 w-4 text-cyan-400 shrink-0" />
-            <span className="font-semibold text-sm text-[var(--koda-text)] truncate">
-              BLOB Inspector — {columnName}
+      {/* Header */}
+      <DialogHeader className="px-4 py-3 border-border bg-surface">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <FileCode2 className="size-4 text-accent-cyan shrink-0" />
+          <DialogTitle className="font-semibold text-sm text-foreground truncate">
+            BLOB Inspector — {columnName}
+          </DialogTitle>
+          {columnType && (
+            <span className="px-1.5 py-0.5 rounded bg-elevated text-muted-foreground text-label font-mono">
+              {columnType}
             </span>
-            {columnType && (
-              <span className="px-1.5 py-0.5 rounded bg-[var(--koda-elevated)] text-[var(--koda-text-muted)] text-[11px] font-mono">
-                {columnType}
-              </span>
-            )}
-            <span className="px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 text-[11px] font-mono">
-              {bytes === null ? 'NULL' : `${formatBlobSize(bytes.length)} (${bytes.length.toLocaleString()} bytes)`}
+          )}
+          <span className="px-2 py-0.5 rounded bg-accent-cyan/15 text-accent-cyan-soft border border-accent-cyan/30 text-label font-mono">
+            {bytes === null ? 'NULL' : `${formatBlobSize(bytes.length)} (${bytes.length.toLocaleString()} bytes)`}
+          </span>
+          {detectedImage && (
+            <span className="px-2 py-0.5 rounded bg-success/15 text-success border border-success/30 text-label font-mono">
+              {detectedImage.label}
             </span>
-            {detectedImage && (
-              <span className="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-[11px] font-mono">
-                {detectedImage.label}
-              </span>
-            )}
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-1 rounded-md text-[var(--koda-text-muted)] hover:text-white hover:bg-[var(--koda-elevated)] transition-colors cursor-pointer"
-            title="Close"
-          >
-            <X className="h-4 w-4" />
-          </button>
+          )}
         </div>
+        <Button variant="ghost" size="icon" onClick={onClose} className="size-7 text-muted-foreground hover:text-white hover:bg-elevated" title="Close">
+          <X className="size-4" />
+        </Button>
+      </DialogHeader>
 
         {/* Toolbar */}
-        <div className="flex items-center justify-between px-4 py-2 border-b border-[var(--koda-border)] bg-[var(--koda-bg)] shrink-0 gap-2 flex-wrap">
-          <div className="flex items-center gap-1 bg-[#1e2028] p-0.5 rounded-lg border border-[var(--koda-border)]">
+        <div className="flex items-center justify-between px-4 py-2 border-b border-border bg-background shrink-0 gap-2 flex-wrap">
+          <div className="flex items-center gap-1 bg-elevated p-0.5 rounded-lg border border-border">
             <button
               type="button"
               onClick={() => setActiveTab('hex')}
               className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
                 activeTab === 'hex'
-                  ? 'bg-[var(--koda-accent)] text-white'
-                  : 'text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
+                  ? 'bg-primary text-white'
+                  : 'text-muted-foreground hover:text-foreground'
               }`}
             >
               Hex Dump
@@ -356,11 +351,11 @@ export const BlobViewerModal: React.FC<BlobViewerModalProps> = ({
                 onClick={() => setActiveTab('preview')}
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
                   activeTab === 'preview'
-                    ? 'bg-[var(--koda-accent)] text-white'
-                    : 'text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
+                    ? 'bg-primary text-white'
+                    : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
-                <ImageIcon className="h-3.5 w-3.5" />
+                <ImageIcon className="size-3.5" />
                 <span>Image Preview</span>
               </button>
             )}
@@ -374,11 +369,11 @@ export const BlobViewerModal: React.FC<BlobViewerModalProps> = ({
                 }}
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
                   activeTab === 'edit'
-                    ? 'bg-[var(--koda-accent)] text-white'
-                    : 'text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
+                    ? 'bg-primary text-white'
+                    : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
-                <Pencil className="h-3.5 w-3.5" />
+                <Pencil className="size-3.5" />
                 <span>Edit Hex</span>
               </button>
             )}
@@ -396,18 +391,18 @@ export const BlobViewerModal: React.FC<BlobViewerModalProps> = ({
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#232631] hover:bg-[#2d3140] text-[var(--koda-text)] border border-[#323646] text-xs transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-elevated hover:bg-hover text-foreground border border-border-strong text-xs transition-colors cursor-pointer"
                 >
-                  <Upload className="h-3.5 w-3.5 text-cyan-400" />
+                  <Upload className="size-3.5 text-accent-cyan" />
                   <span>Import from file…</span>
                 </button>
                 <button
                   type="button"
                   onClick={handleSetNull}
                   disabled={bytes === null}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#232631] hover:bg-rose-950/60 text-[var(--koda-text)] hover:text-rose-200 border border-[#323646] disabled:opacity-40 disabled:pointer-events-none text-xs transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-elevated hover:bg-accent-rose-deep/60 text-foreground hover:text-destructive border border-border-strong disabled:opacity-40 disabled:pointer-events-none text-xs transition-colors cursor-pointer"
                 >
-                  <Ban className="h-3.5 w-3.5 text-rose-400" />
+                  <Ban className="size-3.5 text-destructive" />
                   <span>Set NULL</span>
                 </button>
               </>
@@ -416,91 +411,91 @@ export const BlobViewerModal: React.FC<BlobViewerModalProps> = ({
               type="button"
               onClick={handleExport}
               disabled={!bytes || bytes.length === 0}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#232631] hover:bg-[#2d3140] text-[var(--koda-text)] border border-[#323646] disabled:opacity-40 disabled:pointer-events-none text-xs transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-elevated hover:bg-hover text-foreground border border-border-strong disabled:opacity-40 disabled:pointer-events-none text-xs transition-colors cursor-pointer"
             >
-              <Download className="h-3.5 w-3.5 text-emerald-400" />
+              <Download className="size-3.5 text-success" />
               <span>Export to file…</span>
             </button>
             <button
               type="button"
               onClick={handleCopyHex}
               disabled={!bytes}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#232631] hover:bg-[#2d3140] text-[var(--koda-text)] border border-[#323646] disabled:opacity-40 disabled:pointer-events-none text-xs transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-elevated hover:bg-hover text-foreground border border-border-strong disabled:opacity-40 disabled:pointer-events-none text-xs transition-colors cursor-pointer"
             >
-              {copied ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5 text-[var(--koda-text-muted)]" />}
+              {copied ? <Check className="size-3.5 text-success" /> : <Copy className="size-3.5 text-muted-foreground" />}
               <span>{copied ? 'Copied' : 'Copy Hex'}</span>
             </button>
           </div>
         </div>
 
         {/* Body */}
-        <div className="flex-1 min-h-0 overflow-auto p-4 bg-[#111217]">
+        <div className="flex-1 min-h-0 overflow-auto p-4 bg-surface-alt">
           {activeTab === 'preview' && imageUrl && detectedImage ? (
             <div className="flex flex-col items-center justify-center min-h-[260px] gap-3">
-              <div className="p-3 rounded-lg border border-[var(--koda-border)] bg-[#181a22] max-w-full overflow-auto">
+              <div className="p-3 rounded-lg border border-border bg-surface max-w-full overflow-auto">
                 <img
                   src={imageUrl}
                   alt={columnName}
                   className="max-w-full max-h-[52vh] object-contain rounded"
                 />
               </div>
-              <div className="text-xs text-[var(--koda-text-muted)] font-mono">
+              <div className="text-xs text-muted-foreground font-mono">
                 {detectedImage.mime} · {formatBlobSize(bytes?.length ?? 0)}
               </div>
             </div>
           ) : activeTab === 'edit' && isEditable ? (
             <div className="flex flex-col gap-2 h-full">
-              <div className="text-xs text-[var(--koda-text-muted)]">
-                Enter hexadecimal bytes (optional <code className="text-cyan-300">0x</code> prefix, whitespace ignored):
+              <div className="text-xs text-muted-foreground">
+                Enter hexadecimal bytes (optional <code className="text-accent-cyan-soft">0x</code> prefix, whitespace ignored):
               </div>
               <textarea
                 value={hexInput}
                 onChange={(e) => handleHexInputChange(e.target.value)}
                 spellCheck={false}
                 placeholder="0x89504e47..."
-                className="w-full min-h-[260px] flex-1 p-3 rounded-lg bg-[#16181f] border border-[var(--koda-border-strong)] focus:border-[var(--koda-accent)] focus:outline-none font-mono text-xs text-[var(--koda-text)] resize-y"
+                className="w-full min-h-[260px] flex-1 p-3 rounded-lg bg-surface border border-border-strong focus:border-primary focus:outline-hidden font-mono text-xs text-foreground resize-y"
               />
               {hexError && (
-                <div className="text-xs text-rose-400 font-medium">{hexError}</div>
+                <div className="text-xs text-destructive font-medium">{hexError}</div>
               )}
             </div>
           ) : bytes === null ? (
-            <div className="py-16 text-center text-zinc-500 italic text-sm">
+            <div className="py-16 text-center text-muted-foreground italic text-sm">
               NULL (no binary data)
             </div>
           ) : bytes.length === 0 ? (
-            <div className="py-16 text-center text-zinc-500 italic text-sm">
+            <div className="py-16 text-center text-muted-foreground italic text-sm">
               Empty BLOB (0 bytes)
             </div>
           ) : (
             <div className="flex flex-col gap-2">
-              <div className="rounded-lg border border-[#252832] bg-[#15171e] overflow-x-auto">
+              <div className="rounded-lg border border-border bg-surface overflow-x-auto">
                 <div className="min-w-[660px] font-mono text-xs leading-5 p-3 select-text">
-                  <div className="flex items-center gap-4 pb-1.5 mb-1.5 border-b border-[#252832] text-zinc-500 text-[11px]">
+                  <div className="flex items-center gap-4 pb-1.5 mb-1.5 border-b border-border text-muted-foreground text-label">
                     <span className="w-20 shrink-0">Offset</span>
                     <span className="w-[388px] shrink-0">00 01 02 03 04 05 06 07  08 09 0A 0B 0C 0D 0E 0F</span>
                     <span>ASCII</span>
                   </div>
                   {hexDumpRows.map((row) => (
-                    <div key={row.offset} className="flex items-center gap-4 hover:bg-[#1e212b] px-1 rounded">
-                      <span className="w-20 shrink-0 text-cyan-400/80">{row.offset}</span>
-                      <span className="w-[388px] shrink-0 text-[var(--koda-text)] whitespace-pre">
+                    <div key={row.offset} className="flex items-center gap-4 hover:bg-hover px-1 rounded">
+                      <span className="w-20 shrink-0 text-accent-cyan/80">{row.offset}</span>
+                      <span className="w-[388px] shrink-0 text-foreground whitespace-pre">
                         {row.hexLeft}  {row.hexRight}
                       </span>
-                      <span className="text-amber-300/90 whitespace-pre">{row.ascii}</span>
+                      <span className="text-accent-amber-soft/90 whitespace-pre">{row.ascii}</span>
                     </div>
                   ))}
                 </div>
               </div>
               {!showAllHex && bytes.length > DEFAULT_HEX_PREVIEW_LIMIT && (
-                <div className="flex items-center justify-between px-2 py-1.5 rounded bg-[#191b23] border border-[var(--koda-border)] text-xs text-[var(--koda-text-muted)]">
+                <div className="flex items-center justify-between px-2 py-1.5 rounded bg-surface border border-border text-xs text-muted-foreground">
                   <span>
                     Showing first {formatBlobSize(DEFAULT_HEX_PREVIEW_LIMIT)} of {formatBlobSize(bytes.length)}.
                   </span>
                   <button
                     type="button"
                     onClick={() => setShowAllHex(true)}
-                    className="px-2.5 py-1 rounded bg-[var(--koda-accent)]/20 hover:bg-[var(--koda-accent)] text-[var(--koda-accent-hover)] hover:text-white border border-[var(--koda-accent)]/30 transition-colors cursor-pointer"
+                    className="px-2.5 py-1 rounded bg-primary/20 hover:bg-primary text-primary-hover hover:text-white border border-primary/30 transition-colors cursor-pointer"
                   >
                     Show all ({bytes.length.toLocaleString()} bytes)
                   </button>
@@ -511,8 +506,8 @@ export const BlobViewerModal: React.FC<BlobViewerModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between px-4 py-3 border-t border-[var(--koda-border)] bg-[#1a1c24] shrink-0">
-          <div className="text-xs text-zinc-500">
+        <DialogFooter className="justify-between px-4 py-3 border-border bg-surface">
+          <div className="text-xs text-muted-foreground">
             {isEditable
               ? isDirty
                 ? 'Unsaved changes — click Apply to stage cell update.'
@@ -520,26 +515,16 @@ export const BlobViewerModal: React.FC<BlobViewerModalProps> = ({
               : 'Read-only view'}
           </div>
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-3 py-1.5 rounded-md bg-[#242733] hover:bg-[#2d3140] text-[var(--koda-text)] text-xs font-medium transition-colors cursor-pointer"
-            >
+            <Button variant="secondary" onClick={onClose} className="bg-elevated hover:bg-hover text-foreground">
               {isEditable ? 'Cancel' : 'Close'}
-            </button>
+            </Button>
             {isEditable && (
-              <button
-                type="button"
-                onClick={handleApply}
-                disabled={!isDirty || !!hexError}
-                className="px-3.5 py-1.5 rounded-md bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)] disabled:opacity-40 disabled:pointer-events-none text-white text-xs font-medium transition-colors cursor-pointer"
-              >
+              <Button onClick={handleApply} disabled={!isDirty || !!hexError} className="bg-primary hover:bg-primary-hover text-white">
                 Apply
-              </button>
+              </Button>
             )}
           </div>
-        </div>
-      </div>
-    </div>
+        </DialogFooter>
+    </Dialog>
   );
 };

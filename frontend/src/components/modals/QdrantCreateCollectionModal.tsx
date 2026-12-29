@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { Dialog } from '../../../../../core/ui';
 import { X, Plus, Trash2, ChevronDown, ChevronRight, Layers, Loader2 } from 'lucide-react';
 import { ConnectionConfig } from '../../types/domain';
 import { QueryService, SchemaService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';
@@ -343,26 +344,25 @@ export const QdrantCreateCollectionModal: React.FC<QdrantCreateCollectionModalPr
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-[2px] p-4 select-none">
-      <div className="w-full max-w-xl max-h-[90vh] flex flex-col rounded-xl border border-[var(--koda-border-strong)] bg-[#1b1c22] text-[var(--koda-text)] shadow-2xl overflow-hidden">
+    <Dialog open={isOpen} onClose={onClose} closeOnBackdrop={false} closeOnEscape={false} overlayClassName="z-50 bg-black/65 backdrop-blur-[2px] select-none" className="w-full max-w-xl max-h-[90vh] rounded-xl border border-border-strong bg-surface text-foreground shadow-2xl">
         {/* Header */}
-        <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--koda-border-strong)] bg-[var(--koda-bg)] shrink-0">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-border-strong bg-background shrink-0">
           <div className="flex items-center gap-2 text-xs">
-            <span className="flex h-6 w-6 items-center justify-center rounded-md bg-rose-500/15 text-rose-400 border border-rose-500/30">
-              <Layers className="h-3.5 w-3.5" />
+            <span className="flex size-6 items-center justify-center rounded-md bg-destructive/15 text-destructive border border-destructive/30">
+              <Layers className="size-3.5" />
             </span>
-            <span className="text-[var(--koda-text-muted)] font-mono">{connection?.name || 'Qdrant'}</span>
-            <span className="text-zinc-600">→</span>
-            <span className="font-semibold text-[var(--koda-text)] text-sm">New Collection</span>
+            <span className="text-muted-foreground font-mono">{connection?.name || 'Qdrant'}</span>
+            <span className="text-muted-foreground/75">→</span>
+            <span className="font-semibold text-foreground text-sm">New Collection</span>
           </div>
           <button
             type="button"
             onClick={onClose}
             disabled={isSubmitting}
-            className="p-1 rounded-md text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] hover:bg-white/[0.06] transition-colors cursor-pointer"
+            className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-white/[0.06] transition-colors cursor-pointer"
             title="Close (Esc)"
           >
-            <X className="h-4 w-4" />
+            <X className="size-4" />
           </button>
         </div>
 
@@ -371,12 +371,12 @@ export const QdrantCreateCollectionModal: React.FC<QdrantCreateCollectionModalPr
           {/* General */}
           <section className="space-y-2.5">
             <div>
-              <h3 className="text-sm font-semibold text-[var(--koda-text)]">General</h3>
-              <p className="text-[11px] text-[var(--koda-text-muted)]">Basic collection settings</p>
+              <h3 className="text-sm font-semibold text-foreground">General</h3>
+              <p className="text-label text-muted-foreground">Basic collection settings</p>
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-[var(--koda-text)] mb-1">
-                <span className="text-rose-400 mr-1">*</span>Collection Name
+              <label className="block text-label font-medium text-foreground mb-1">
+                <span className="text-destructive mr-1">*</span>Collection Name
               </label>
               <input
                 type="text"
@@ -384,21 +384,21 @@ export const QdrantCreateCollectionModal: React.FC<QdrantCreateCollectionModalPr
                 value={collectionName}
                 onChange={(e) => setCollectionName(e.target.value)}
                 placeholder="e.g. documents"
-                className="w-full rounded-lg border border-[var(--koda-border-strong)] bg-[var(--koda-surface-alt)] px-3 py-2 text-xs text-[var(--koda-text)] font-mono placeholder-zinc-500 focus:border-[var(--koda-accent)] focus:outline-none"
+                className="w-full rounded-lg border border-border-strong bg-surface-alt px-3 py-2 text-xs text-foreground font-mono placeholder-neutral-tint focus:border-primary focus:outline-hidden"
               />
-              <p className="mt-1 text-[10px] text-zinc-500">Unique name for your collection</p>
+              <p className="mt-1 text-2xs text-muted-foreground">Unique name for your collection</p>
             </div>
           </section>
 
           {/* Vector Configuration */}
-          <section className="space-y-3 border-t border-[#272934] pt-4">
+          <section className="space-y-3 border-t border-border pt-4">
             <div>
-              <h3 className="text-sm font-semibold text-[var(--koda-text)]">Vector Configuration</h3>
-              <p className="text-[11px] text-[var(--koda-text-muted)]">Configure vector storage and indexing</p>
+              <h3 className="text-sm font-semibold text-foreground">Vector Configuration</h3>
+              <p className="text-label text-muted-foreground">Configure vector storage and indexing</p>
             </div>
 
             <div className="space-y-2">
-              <label className="block text-[11px] font-medium text-[var(--koda-text)]">
+              <label className="block text-label font-medium text-foreground">
                 Vector Configuration Type
               </label>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -407,20 +407,20 @@ export const QdrantCreateCollectionModal: React.FC<QdrantCreateCollectionModalPr
                   onClick={() => setVectorType('single')}
                   className={`flex items-start gap-2.5 p-2.5 rounded-lg border text-left transition-colors cursor-pointer ${
                     vectorType === 'single'
-                      ? 'bg-[var(--koda-accent)]/15 border-[var(--koda-accent)] text-[var(--koda-text)]'
-                      : 'bg-[var(--koda-bg)] border-[var(--koda-border-strong)] text-[var(--koda-text)] hover:border-zinc-500'
+                      ? 'bg-primary/15 border-primary text-foreground'
+                      : 'bg-background border-border-strong text-foreground hover:border-border-strong'
                   }`}
                 >
                   <span
-                    className={`mt-0.5 h-3.5 w-3.5 rounded-full border flex items-center justify-center shrink-0 ${
-                      vectorType === 'single' ? 'border-blue-400' : 'border-zinc-500'
+                    className={`mt-0.5 size-3.5 rounded-full border flex items-center justify-center shrink-0 ${
+                      vectorType === 'single' ? 'border-accent-blue' : 'border-neutral-tint'
                     }`}
                   >
-                    {vectorType === 'single' && <span className="h-2 w-2 rounded-full bg-blue-400" />}
+                    {vectorType === 'single' && <span className="size-2 rounded-full bg-accent-blue" />}
                   </span>
                   <div>
                     <div className="font-medium text-xs">Single Vector</div>
-                    <div className="text-[10px] text-[var(--koda-text-muted)]">One dense vector per point</div>
+                    <div className="text-2xs text-muted-foreground">One dense vector per point</div>
                   </div>
                 </button>
 
@@ -429,20 +429,20 @@ export const QdrantCreateCollectionModal: React.FC<QdrantCreateCollectionModalPr
                   onClick={() => setVectorType('named')}
                   className={`flex items-start gap-2.5 p-2.5 rounded-lg border text-left transition-colors cursor-pointer ${
                     vectorType === 'named'
-                      ? 'bg-[var(--koda-accent)]/15 border-[var(--koda-accent)] text-[var(--koda-text)]'
-                      : 'bg-[var(--koda-bg)] border-[var(--koda-border-strong)] text-[var(--koda-text)] hover:border-zinc-500'
+                      ? 'bg-primary/15 border-primary text-foreground'
+                      : 'bg-background border-border-strong text-foreground hover:border-border-strong'
                   }`}
                 >
                   <span
-                    className={`mt-0.5 h-3.5 w-3.5 rounded-full border flex items-center justify-center shrink-0 ${
-                      vectorType === 'named' ? 'border-blue-400' : 'border-zinc-500'
+                    className={`mt-0.5 size-3.5 rounded-full border flex items-center justify-center shrink-0 ${
+                      vectorType === 'named' ? 'border-accent-blue' : 'border-neutral-tint'
                     }`}
                   >
-                    {vectorType === 'named' && <span className="h-2 w-2 rounded-full bg-blue-400" />}
+                    {vectorType === 'named' && <span className="size-2 rounded-full bg-accent-blue" />}
                   </span>
                   <div>
                     <div className="font-medium text-xs">Named Vectors</div>
-                    <div className="text-[10px] text-[var(--koda-text-muted)]">Multiple named dense vectors</div>
+                    <div className="text-2xs text-muted-foreground">Multiple named dense vectors</div>
                   </div>
                 </button>
 
@@ -456,20 +456,20 @@ export const QdrantCreateCollectionModal: React.FC<QdrantCreateCollectionModalPr
                   }}
                   className={`flex items-start gap-2.5 p-2.5 rounded-lg border text-left transition-colors cursor-pointer ${
                     vectorType === 'sparse_only'
-                      ? 'bg-[var(--koda-accent)]/15 border-[var(--koda-accent)] text-[var(--koda-text)]'
-                      : 'bg-[var(--koda-bg)] border-[var(--koda-border-strong)] text-[var(--koda-text)] hover:border-zinc-500'
+                      ? 'bg-primary/15 border-primary text-foreground'
+                      : 'bg-background border-border-strong text-foreground hover:border-border-strong'
                   }`}
                 >
                   <span
-                    className={`mt-0.5 h-3.5 w-3.5 rounded-full border flex items-center justify-center shrink-0 ${
-                      vectorType === 'sparse_only' ? 'border-blue-400' : 'border-zinc-500'
+                    className={`mt-0.5 size-3.5 rounded-full border flex items-center justify-center shrink-0 ${
+                      vectorType === 'sparse_only' ? 'border-accent-blue' : 'border-neutral-tint'
                     }`}
                   >
-                    {vectorType === 'sparse_only' && <span className="h-2 w-2 rounded-full bg-blue-400" />}
+                    {vectorType === 'sparse_only' && <span className="size-2 rounded-full bg-accent-blue" />}
                   </span>
                   <div>
                     <div className="font-medium text-xs">Sparse Only</div>
-                    <div className="text-[10px] text-[var(--koda-text-muted)]">Pure BM25 / SPLADE collection</div>
+                    <div className="text-2xs text-muted-foreground">Pure BM25 / SPLADE collection</div>
                   </div>
                 </button>
               </div>
@@ -479,26 +479,26 @@ export const QdrantCreateCollectionModal: React.FC<QdrantCreateCollectionModalPr
               <div className="space-y-3">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-[11px] font-medium text-[var(--koda-text)] mb-1">
-                    <span className="text-rose-400 mr-1">*</span>Vector Dimensions
+                  <label className="block text-label font-medium text-foreground mb-1">
+                    <span className="text-destructive mr-1">*</span>Vector Dimensions
                   </label>
                   <input
                     type="number"
                     min={1}
                     value={dimensions}
                     onChange={(e) => setDimensions(e.target.value)}
-                    className="w-full rounded-lg border border-[var(--koda-border-strong)] bg-[var(--koda-surface-alt)] px-3 py-2 text-xs text-[var(--koda-text)] font-mono focus:border-[var(--koda-accent)] focus:outline-none"
+                    className="w-full rounded-lg border border-border-strong bg-surface-alt px-3 py-2 text-xs text-foreground font-mono focus:border-primary focus:outline-hidden"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-medium text-[var(--koda-text)] mb-1">
-                    <span className="text-rose-400 mr-1">*</span>Distance Metric
+                  <label className="block text-label font-medium text-foreground mb-1">
+                    <span className="text-destructive mr-1">*</span>Distance Metric
                   </label>
                   <select
                     value={distance}
                     onChange={(e) => setDistance(e.target.value as DistanceMetric)}
-                    className="w-full rounded-lg border border-[var(--koda-border-strong)] bg-[var(--koda-surface-alt)] px-3 py-2 text-xs text-[var(--koda-text)] focus:border-[var(--koda-accent)] focus:outline-none"
+                    className="w-full rounded-lg border border-border-strong bg-surface-alt px-3 py-2 text-xs text-foreground focus:border-primary focus:outline-hidden"
                   >
                     {DISTANCE_METRICS.map((m) => (
                       <option key={m} value={m}>
@@ -509,11 +509,11 @@ export const QdrantCreateCollectionModal: React.FC<QdrantCreateCollectionModalPr
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-medium text-[var(--koda-text)] mb-1">Datatype</label>
+                  <label className="block text-label font-medium text-foreground mb-1">Datatype</label>
                   <select
                     value={singleDatatype}
                     onChange={(e) => setSingleDatatype(e.target.value as VectorDatatype)}
-                    className="w-full rounded-lg border border-[var(--koda-border-strong)] bg-[var(--koda-surface-alt)] px-3 py-2 text-xs text-[var(--koda-text)] focus:border-[var(--koda-accent)] focus:outline-none"
+                    className="w-full rounded-lg border border-border-strong bg-surface-alt px-3 py-2 text-xs text-foreground focus:border-primary focus:outline-hidden"
                   >
                     <option value="float32">float32 (default)</option>
                     <option value="float16">float16 (half RAM)</option>
@@ -521,7 +521,7 @@ export const QdrantCreateCollectionModal: React.FC<QdrantCreateCollectionModalPr
                   </select>
                 </div>
               </div>
-              <div className="flex flex-wrap items-center gap-4 text-[11px] text-[var(--koda-text)]">
+              <div className="flex flex-wrap items-center gap-4 text-label text-foreground">
                 <label className="flex items-center gap-1.5 cursor-pointer">
                   <input type="checkbox" checked={singleOnDisk} onChange={(e) => setSingleOnDisk(e.target.checked)} />
                   <span>Store vectors on disk (mmap)</span>
@@ -535,7 +535,7 @@ export const QdrantCreateCollectionModal: React.FC<QdrantCreateCollectionModalPr
             ) : vectorType === 'named' ? (
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-medium text-[var(--koda-text)]">Named Vectors</span>
+                  <span className="text-label font-medium text-foreground">Named Vectors</span>
                   <button
                     type="button"
                     onClick={() =>
@@ -552,9 +552,9 @@ export const QdrantCreateCollectionModal: React.FC<QdrantCreateCollectionModalPr
                         },
                       ])
                     }
-                    className="inline-flex items-center gap-1 px-2 py-1 rounded bg-[#232632] hover:bg-[#2d3140] text-[var(--koda-text)] border border-[#343848] text-[11px] cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded bg-elevated hover:bg-hover text-foreground border border-border-strong text-label cursor-pointer"
                   >
-                    <Plus className="h-3 w-3" />
+                    <Plus className="size-3" />
                     <span>Add Vector</span>
                   </button>
                 </div>
@@ -562,7 +562,7 @@ export const QdrantCreateCollectionModal: React.FC<QdrantCreateCollectionModalPr
                   {namedVectors.map((vec) => (
                     <div
                       key={vec.id}
-                      className="space-y-2 p-2 rounded-lg bg-[var(--koda-bg)] border border-[var(--koda-border)]"
+                      className="space-y-2 p-2 rounded-lg bg-background border border-border"
                     >
                       <div className="grid grid-cols-12 gap-2 items-center">
                         <input
@@ -576,7 +576,7 @@ export const QdrantCreateCollectionModal: React.FC<QdrantCreateCollectionModalPr
                             )
                           }
                           placeholder="Vector name"
-                          className="col-span-4 rounded border border-[var(--koda-border-strong)] bg-[#101116] px-2 py-1.5 text-xs text-[var(--koda-text)] font-mono focus:border-[var(--koda-accent)] focus:outline-none"
+                          className="col-span-4 rounded border border-border-strong bg-surface-alt px-2 py-1.5 text-xs text-foreground font-mono focus:border-primary focus:outline-hidden"
                         />
                         <input
                           type="number"
@@ -590,7 +590,7 @@ export const QdrantCreateCollectionModal: React.FC<QdrantCreateCollectionModalPr
                             )
                           }
                           placeholder="Dims"
-                          className="col-span-2 rounded border border-[var(--koda-border-strong)] bg-[#101116] px-2 py-1.5 text-xs text-[var(--koda-text)] font-mono focus:border-[var(--koda-accent)] focus:outline-none"
+                          className="col-span-2 rounded border border-border-strong bg-surface-alt px-2 py-1.5 text-xs text-foreground font-mono focus:border-primary focus:outline-hidden"
                         />
                         <select
                           value={vec.distance}
@@ -603,7 +603,7 @@ export const QdrantCreateCollectionModal: React.FC<QdrantCreateCollectionModalPr
                               )
                             )
                           }
-                          className="col-span-3 rounded border border-[var(--koda-border-strong)] bg-[#101116] px-2 py-1.5 text-xs text-[var(--koda-text)] focus:border-[var(--koda-accent)] focus:outline-none"
+                          className="col-span-3 rounded border border-border-strong bg-surface-alt px-2 py-1.5 text-xs text-foreground focus:border-primary focus:outline-hidden"
                         >
                           {DISTANCE_METRICS.map((m) => (
                             <option key={m} value={m}>
@@ -622,7 +622,7 @@ export const QdrantCreateCollectionModal: React.FC<QdrantCreateCollectionModalPr
                               )
                             )
                           }
-                          className="col-span-2 rounded border border-[var(--koda-border-strong)] bg-[#101116] px-1.5 py-1.5 text-[11px] text-[var(--koda-text)] focus:border-[var(--koda-accent)] focus:outline-none"
+                          className="col-span-2 rounded border border-border-strong bg-surface-alt px-1.5 py-1.5 text-label text-foreground focus:border-primary focus:outline-hidden"
                         >
                           <option value="float32">f32</option>
                           <option value="float16">f16</option>
@@ -634,13 +634,13 @@ export const QdrantCreateCollectionModal: React.FC<QdrantCreateCollectionModalPr
                           onClick={() =>
                             setNamedVectors((prev) => prev.filter((item) => item.id !== vec.id))
                           }
-                          className="col-span-1 flex items-center justify-center p-1 text-zinc-500 hover:text-rose-400 disabled:opacity-30 cursor-pointer"
+                          className="col-span-1 flex items-center justify-center p-1 text-muted-foreground hover:text-destructive disabled:opacity-30 cursor-pointer"
                           title="Remove vector"
                         >
-                          <Trash2 className="h-3.5 w-3.5" />
+                          <Trash2 className="size-3.5" />
                         </button>
                       </div>
-                      <div className="flex items-center gap-4 text-[10px] text-[var(--koda-text-muted)]">
+                      <div className="flex items-center gap-4 text-2xs text-muted-foreground">
                         <label className="flex items-center gap-1 cursor-pointer">
                           <input
                             type="checkbox"
@@ -675,10 +675,10 @@ export const QdrantCreateCollectionModal: React.FC<QdrantCreateCollectionModalPr
             ) : null}
 
             {/* Sparse Vectors (BM25 / SPLADE) */}
-            <div className="pt-2 border-t border-[#222530] space-y-2">
+            <div className="pt-2 border-t border-border space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-medium text-[var(--koda-text)]">
-                  Sparse Vectors <span className="text-zinc-500 font-normal">(optional, e.g. BM25 / SPLADE for hybrid search)</span>
+                <span className="text-label font-medium text-foreground">
+                  Sparse Vectors <span className="text-muted-foreground font-normal">(optional, e.g. BM25 / SPLADE for hybrid search)</span>
                 </span>
                 <button
                   type="button"
@@ -688,14 +688,14 @@ export const QdrantCreateCollectionModal: React.FC<QdrantCreateCollectionModalPr
                       { id: `sparse-${Date.now()}`, name: prev.length === 0 ? 'bm25' : `sparse_${prev.length + 1}`, onDisk: false, idf: false },
                     ])
                   }
-                  className="inline-flex items-center gap-1 px-2 py-1 rounded bg-[#232632] hover:bg-[#2d3140] text-[var(--koda-text)] border border-[#343848] text-[11px] cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded bg-elevated hover:bg-hover text-foreground border border-border-strong text-label cursor-pointer"
                 >
-                  <Plus className="h-3 w-3" />
+                  <Plus className="size-3" />
                   <span>Add Sparse</span>
                 </button>
               </div>
               {sparseVectors.map((sv) => (
-                <div key={sv.id} className="flex items-center gap-2 p-2 rounded-lg bg-[var(--koda-bg)] border border-[var(--koda-border)]">
+                <div key={sv.id} className="flex items-center gap-2 p-2 rounded-lg bg-background border border-border">
                   <input
                     type="text"
                     value={sv.name}
@@ -705,9 +705,9 @@ export const QdrantCreateCollectionModal: React.FC<QdrantCreateCollectionModalPr
                       )
                     }
                     placeholder="Sparse vector name (e.g. bm25)"
-                    className="flex-1 rounded border border-[var(--koda-border-strong)] bg-[#101116] px-2 py-1 text-xs text-[var(--koda-text)] font-mono"
+                    className="flex-1 rounded border border-border-strong bg-surface-alt px-2 py-1 text-xs text-foreground font-mono"
                   />
-                  <label className="flex items-center gap-1 text-[11px] text-[var(--koda-text-muted)] cursor-pointer" title="Enable IDF modifier for BM25">
+                  <label className="flex items-center gap-1 text-label text-muted-foreground cursor-pointer" title="Enable IDF modifier for BM25">
                     <input
                       type="checkbox"
                       checked={sv.idf}
@@ -719,7 +719,7 @@ export const QdrantCreateCollectionModal: React.FC<QdrantCreateCollectionModalPr
                     />
                     <span>IDF (BM25)</span>
                   </label>
-                  <label className="flex items-center gap-1 text-[11px] text-[var(--koda-text-muted)] cursor-pointer">
+                  <label className="flex items-center gap-1 text-label text-muted-foreground cursor-pointer">
                     <input
                       type="checkbox"
                       checked={sv.onDisk}
@@ -734,9 +734,9 @@ export const QdrantCreateCollectionModal: React.FC<QdrantCreateCollectionModalPr
                   <button
                     type="button"
                     onClick={() => setSparseVectors((prev) => prev.filter((item) => item.id !== sv.id))}
-                    className="p-1 text-zinc-500 hover:text-rose-400 cursor-pointer"
+                    className="p-1 text-muted-foreground hover:text-destructive cursor-pointer"
                   >
-                    <Trash2 className="h-3.5 w-3.5" />
+                    <Trash2 className="size-3.5" />
                   </button>
                 </div>
               ))}
@@ -744,64 +744,64 @@ export const QdrantCreateCollectionModal: React.FC<QdrantCreateCollectionModalPr
           </section>
 
           {/* HNSW Index Configuration */}
-          <section className="border-t border-[#272934] pt-3">
+          <section className="border-t border-border pt-3">
             <button
               type="button"
               onClick={() => setShowHnsw((v) => !v)}
-              className="flex items-center gap-1.5 text-xs font-semibold text-[var(--koda-text)] hover:text-white cursor-pointer"
+              className="flex items-center gap-1.5 text-xs font-semibold text-foreground hover:text-white cursor-pointer"
             >
               {showHnsw ? (
-                <ChevronDown className="h-3.5 w-3.5 text-[var(--koda-text-muted)]" />
+                <ChevronDown className="size-3.5 text-muted-foreground" />
               ) : (
-                <ChevronRight className="h-3.5 w-3.5 text-[var(--koda-text-muted)]" />
+                <ChevronRight className="size-3.5 text-muted-foreground" />
               )}
               <span>HNSW Index Configuration</span>
             </button>
-            <p className="text-[11px] text-zinc-500 ml-5 mt-0.5">
+            <p className="text-label text-muted-foreground ml-5 mt-0.5">
               Optional HNSW index tuning parameters
             </p>
 
             {showHnsw && (
               <div className="mt-3 ml-5 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 <div>
-                  <label className="block text-[10px] text-[var(--koda-text-muted)] mb-1">M (Max Connections)</label>
+                  <label className="block text-2xs text-muted-foreground mb-1">M (Max Connections)</label>
                   <input
                     type="number"
                     min={0}
                     placeholder="16"
                     value={hnswM}
                     onChange={(e) => setHnswM(e.target.value)}
-                    className="w-full rounded border border-[var(--koda-border-strong)] bg-[var(--koda-surface-alt)] px-2.5 py-1.5 text-xs text-[var(--koda-text)] font-mono focus:border-[var(--koda-accent)] focus:outline-none"
+                    className="w-full rounded border border-border-strong bg-surface-alt px-2.5 py-1.5 text-xs text-foreground font-mono focus:border-primary focus:outline-hidden"
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] text-[var(--koda-text-muted)] mb-1">ef_construct</label>
+                  <label className="block text-2xs text-muted-foreground mb-1">ef_construct</label>
                   <input
                     type="number"
                     min={4}
                     placeholder="100"
                     value={hnswEfConstruct}
                     onChange={(e) => setHnswEfConstruct(e.target.value)}
-                    className="w-full rounded border border-[var(--koda-border-strong)] bg-[var(--koda-surface-alt)] px-2.5 py-1.5 text-xs text-[var(--koda-text)] font-mono focus:border-[var(--koda-accent)] focus:outline-none"
+                    className="w-full rounded border border-border-strong bg-surface-alt px-2.5 py-1.5 text-xs text-foreground font-mono focus:border-primary focus:outline-hidden"
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] text-[var(--koda-text-muted)] mb-1">full_scan_threshold</label>
+                  <label className="block text-2xs text-muted-foreground mb-1">full_scan_threshold</label>
                   <input
                     type="number"
                     min={0}
                     placeholder="10000"
                     value={hnswFullScanThreshold}
                     onChange={(e) => setHnswFullScanThreshold(e.target.value)}
-                    className="w-full rounded border border-[var(--koda-border-strong)] bg-[var(--koda-surface-alt)] px-2.5 py-1.5 text-xs text-[var(--koda-text)] font-mono focus:border-[var(--koda-accent)] focus:outline-none"
+                    className="w-full rounded border border-border-strong bg-surface-alt px-2.5 py-1.5 text-xs text-foreground font-mono focus:border-primary focus:outline-hidden"
                   />
                 </div>
-                <label className="sm:col-span-3 inline-flex items-center gap-2 text-[11px] text-[var(--koda-text)] cursor-pointer pt-1">
+                <label className="sm:col-span-3 inline-flex items-center gap-2 text-label text-foreground cursor-pointer pt-1">
                   <input
                     type="checkbox"
                     checked={hnswOnDisk}
                     onChange={(e) => setHnswOnDisk(e.target.checked)}
-                    className="rounded border-zinc-600 bg-[var(--koda-surface-alt)]"
+                    className="rounded border-border-strong bg-surface-alt"
                   />
                   <span>Store HNSW index on disk (on_disk)</span>
                 </label>
@@ -810,20 +810,20 @@ export const QdrantCreateCollectionModal: React.FC<QdrantCreateCollectionModalPr
           </section>
 
           {/* Quantization, Sharding & Initial Payload Indexes */}
-          <section className="border-t border-[#272934] pt-3">
+          <section className="border-t border-border pt-3">
             <button
               type="button"
               onClick={() => setShowAdvanced((v) => !v)}
-              className="flex items-center gap-1.5 text-xs font-semibold text-[var(--koda-text)] hover:text-white cursor-pointer"
+              className="flex items-center gap-1.5 text-xs font-semibold text-foreground hover:text-white cursor-pointer"
             >
               {showAdvanced ? (
-                <ChevronDown className="h-3.5 w-3.5 text-[var(--koda-text-muted)]" />
+                <ChevronDown className="size-3.5 text-muted-foreground" />
               ) : (
-                <ChevronRight className="h-3.5 w-3.5 text-[var(--koda-text-muted)]" />
+                <ChevronRight className="size-3.5 text-muted-foreground" />
               )}
               <span>Quantization, Sharding &amp; Payload Indexes</span>
             </button>
-            <p className="text-[11px] text-zinc-500 ml-5 mt-0.5">
+            <p className="text-label text-muted-foreground ml-5 mt-0.5">
               Optional vector quantization, shard topology, and initial payload indexes
             </p>
 
@@ -831,11 +831,11 @@ export const QdrantCreateCollectionModal: React.FC<QdrantCreateCollectionModalPr
               <div className="mt-3 ml-5 space-y-3">
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                   <div>
-                    <label className="block text-[10px] text-[var(--koda-text-muted)] mb-1">Quantization</label>
+                    <label className="block text-2xs text-muted-foreground mb-1">Quantization</label>
                     <select
                       value={quantType}
                       onChange={(e) => setQuantType(e.target.value as QuantizationType)}
-                      className="w-full rounded border border-[var(--koda-border-strong)] bg-[var(--koda-surface-alt)] px-2.5 py-1.5 text-xs text-[var(--koda-text)] focus:border-[var(--koda-accent)] focus:outline-none"
+                      className="w-full rounded border border-border-strong bg-surface-alt px-2.5 py-1.5 text-xs text-foreground focus:border-primary focus:outline-hidden"
                     >
                       <option value="none">None</option>
                       <option value="scalar">Scalar (int8)</option>
@@ -844,36 +844,36 @@ export const QdrantCreateCollectionModal: React.FC<QdrantCreateCollectionModalPr
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[10px] text-[var(--koda-text-muted)] mb-1">Shard Number</label>
+                    <label className="block text-2xs text-muted-foreground mb-1">Shard Number</label>
                     <input
                       type="number"
                       min={1}
                       placeholder="1"
                       value={shardNumber}
                       onChange={(e) => setShardNumber(e.target.value)}
-                      className="w-full rounded border border-[var(--koda-border-strong)] bg-[var(--koda-surface-alt)] px-2.5 py-1.5 text-xs text-[var(--koda-text)] font-mono focus:border-[var(--koda-accent)] focus:outline-none"
+                      className="w-full rounded border border-border-strong bg-surface-alt px-2.5 py-1.5 text-xs text-foreground font-mono focus:border-primary focus:outline-hidden"
                     />
                   </div>
                   <div>
-                    <label className="block text-[10px] text-[var(--koda-text-muted)] mb-1">Sharding Method</label>
+                    <label className="block text-2xs text-muted-foreground mb-1">Sharding Method</label>
                     <select
                       value={shardingMethod}
                       onChange={(e) => setShardingMethod(e.target.value as 'auto' | 'custom')}
-                      className="w-full rounded border border-[var(--koda-border-strong)] bg-[var(--koda-surface-alt)] px-2.5 py-1.5 text-xs text-[var(--koda-text)] focus:border-[var(--koda-accent)] focus:outline-none"
+                      className="w-full rounded border border-border-strong bg-surface-alt px-2.5 py-1.5 text-xs text-foreground focus:border-primary focus:outline-hidden"
                     >
                       <option value="auto">Auto (default)</option>
                       <option value="custom">Custom (Shard Keys)</option>
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[10px] text-[var(--koda-text-muted)] mb-1">Replication Factor</label>
+                    <label className="block text-2xs text-muted-foreground mb-1">Replication Factor</label>
                     <input
                       type="number"
                       min={1}
                       placeholder="1"
                       value={replicationFactor}
                       onChange={(e) => setReplicationFactor(e.target.value)}
-                      className="w-full rounded border border-[var(--koda-border-strong)] bg-[var(--koda-surface-alt)] px-2.5 py-1.5 text-xs text-[var(--koda-text)] font-mono focus:border-[var(--koda-accent)] focus:outline-none"
+                      className="w-full rounded border border-border-strong bg-surface-alt px-2.5 py-1.5 text-xs text-foreground font-mono focus:border-primary focus:outline-hidden"
                     />
                   </div>
                 </div>
@@ -882,11 +882,11 @@ export const QdrantCreateCollectionModal: React.FC<QdrantCreateCollectionModalPr
                   <div className="flex flex-wrap items-center gap-4">
                     {quantType === 'product' && (
                       <div className="flex items-center gap-2">
-                        <span className="text-[11px] text-[var(--koda-text-muted)]">Compression:</span>
+                        <span className="text-label text-muted-foreground">Compression:</span>
                         <select
                           value={productCompression}
                           onChange={(e) => setProductCompression(e.target.value as any)}
-                          className="rounded border border-[var(--koda-border-strong)] bg-[var(--koda-surface-alt)] px-2 py-1 text-xs text-[var(--koda-text)]"
+                          className="rounded border border-border-strong bg-surface-alt px-2 py-1 text-xs text-foreground"
                         >
                           {(['x4', 'x8', 'x16', 'x32', 'x64'] as const).map((c) => (
                             <option key={c} value={c}>
@@ -896,31 +896,31 @@ export const QdrantCreateCollectionModal: React.FC<QdrantCreateCollectionModalPr
                         </select>
                       </div>
                     )}
-                    <label className="inline-flex items-center gap-2 text-[11px] text-[var(--koda-text)] cursor-pointer">
+                    <label className="inline-flex items-center gap-2 text-label text-foreground cursor-pointer">
                       <input
                         type="checkbox"
                         checked={quantAlwaysRam}
                         onChange={(e) => setQuantAlwaysRam(e.target.checked)}
-                        className="rounded border-zinc-600 bg-[var(--koda-surface-alt)]"
+                        className="rounded border-border-strong bg-surface-alt"
                       />
                       <span>Keep quantized vectors in RAM (always_ram)</span>
                     </label>
                   </div>
                 )}
 
-                <label className="inline-flex items-center gap-2 text-[11px] text-[var(--koda-text)] cursor-pointer">
+                <label className="inline-flex items-center gap-2 text-label text-foreground cursor-pointer">
                   <input
                     type="checkbox"
                     checked={onDiskPayload}
                     onChange={(e) => setOnDiskPayload(e.target.checked)}
-                    className="rounded border-zinc-600 bg-[var(--koda-surface-alt)]"
+                    className="rounded border-border-strong bg-surface-alt"
                   />
                   <span>Store payload on disk (on_disk_payload)</span>
                 </label>
 
                 <div className="space-y-2 pt-1">
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-medium text-[var(--koda-text)]">Initial Payload Indexes</span>
+                    <span className="text-label font-medium text-foreground">Initial Payload Indexes</span>
                     <button
                       type="button"
                       onClick={() =>
@@ -929,9 +929,9 @@ export const QdrantCreateCollectionModal: React.FC<QdrantCreateCollectionModalPr
                           { id: `idx-${Date.now()}`, field: '', schema: 'keyword' },
                         ])
                       }
-                      className="inline-flex items-center gap-1 px-2 py-1 rounded bg-[#232632] hover:bg-[#2d3140] text-[var(--koda-text)] border border-[#343848] text-[11px] cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded bg-elevated hover:bg-hover text-foreground border border-border-strong text-label cursor-pointer"
                     >
-                      <Plus className="h-3 w-3" />
+                      <Plus className="size-3" />
                       <span>Add Index</span>
                     </button>
                   </div>
@@ -946,7 +946,7 @@ export const QdrantCreateCollectionModal: React.FC<QdrantCreateCollectionModalPr
                           )
                         }
                         placeholder="Field name (e.g. category)"
-                        className="col-span-7 rounded border border-[var(--koda-border-strong)] bg-[#101116] px-2 py-1 text-xs text-[var(--koda-text)] font-mono focus:border-[var(--koda-accent)] focus:outline-none"
+                        className="col-span-7 rounded border border-border-strong bg-surface-alt px-2 py-1 text-xs text-foreground font-mono focus:border-primary focus:outline-hidden"
                       />
                       <select
                         value={idx.schema}
@@ -957,7 +957,7 @@ export const QdrantCreateCollectionModal: React.FC<QdrantCreateCollectionModalPr
                             )
                           )
                         }
-                        className="col-span-4 rounded border border-[var(--koda-border-strong)] bg-[#101116] px-2 py-1 text-xs text-[var(--koda-text)] focus:border-[var(--koda-accent)] focus:outline-none"
+                        className="col-span-4 rounded border border-border-strong bg-surface-alt px-2 py-1 text-xs text-foreground focus:border-primary focus:outline-hidden"
                       >
                         {PAYLOAD_SCHEMA_TYPES.map((st) => (
                           <option key={st} value={st}>
@@ -968,9 +968,9 @@ export const QdrantCreateCollectionModal: React.FC<QdrantCreateCollectionModalPr
                       <button
                         type="button"
                         onClick={() => setInitialIndexes((prev) => prev.filter((item) => item.id !== idx.id))}
-                        className="col-span-1 flex items-center justify-center p-1 text-zinc-500 hover:text-rose-400 cursor-pointer"
+                        className="col-span-1 flex items-center justify-center p-1 text-muted-foreground hover:text-destructive cursor-pointer"
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
+                        <Trash2 className="size-3.5" />
                       </button>
                     </div>
                   ))}
@@ -980,36 +980,35 @@ export const QdrantCreateCollectionModal: React.FC<QdrantCreateCollectionModalPr
           </section>
 
           {/* Request Preview */}
-          <section className="border-t border-[#272934] pt-3">
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500 mb-1.5">
+          <section className="border-t border-border pt-3">
+            <div className="text-2xs font-semibold uppercase tracking-wider text-muted-foreground mb-1.5">
               REST Request Preview
             </div>
-            <pre className="rounded-lg border border-[var(--koda-border)] bg-[#111217] p-2.5 text-[11px] font-mono text-emerald-300 overflow-x-auto">
+            <pre className="rounded-lg border border-border bg-surface-alt p-2.5 text-label font-mono text-success overflow-x-auto">
               {commandPreview}
             </pre>
           </section>
 
           {/* Footer */}
-          <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#272934]">
+          <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
             <button
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className="px-3.5 py-1.5 rounded-lg border border-[var(--koda-border-strong)] bg-[#22242d] hover:bg-[#2a2d38] text-[var(--koda-text)] text-xs transition-colors cursor-pointer"
+              className="px-3.5 py-1.5 rounded-lg border border-border-strong bg-elevated hover:bg-hover text-foreground text-xs transition-colors cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)] disabled:opacity-50 text-white text-xs font-medium transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-primary hover:bg-primary-hover disabled:opacity-50 text-white text-xs font-medium transition-colors cursor-pointer"
             >
-              {isSubmitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+              {isSubmitting && <Loader2 className="size-3.5 animate-spin" />}
               <span>Create Collection</span>
             </button>
           </div>
         </form>
-      </div>
-    </div>
+      </Dialog>
   );
 };

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Dialog } from '../../../../../core/ui';
 import { Dialogs } from '@wailsio/runtime';
 import { Upload, FileText, CheckCircle2, AlertCircle, Loader2, X, ArrowRight, Table } from 'lucide-react';
 import * as ExportService from '../../../bindings/github.com/kodahq-cloud/db/internal/services/exportservice';
@@ -196,28 +197,27 @@ export const ImportModal: React.FC<ImportModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-      <div className="w-full max-w-2xl rounded-xl border border-[var(--koda-border)] bg-[var(--koda-surface)] shadow-2xl flex flex-col overflow-hidden text-[var(--koda-text)] max-h-[85vh]">
+    <Dialog open={isOpen} onClose={onClose} closeOnBackdrop={false} overlayClassName="z-50 bg-black/60 backdrop-blur-xs" className="w-full max-w-2xl rounded-xl border border-border bg-surface shadow-2xl text-foreground max-h-[85vh]">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[var(--koda-border)] px-5 py-4 bg-[#1e2029]">
+        <div className="flex items-center justify-between border-b border-border px-5 py-4 bg-elevated">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-400">
-              <Upload className="h-4 w-4" />
+            <div className="flex size-8 items-center justify-center rounded-lg bg-success/10 text-success">
+              <Upload className="size-4" />
             </div>
             <div>
-              <h2 className="text-sm font-semibold text-[var(--koda-text)]">
+              <h2 className="text-sm font-semibold text-foreground">
                 Import Data Wizard — {table}
               </h2>
-              <p className="text-xs text-[var(--koda-text-muted)]">
-                Target: <span className="text-[var(--koda-accent)]">{database}</span> / <span className="text-amber-300">{schema || 'public'}</span>
+              <p className="text-xs text-muted-foreground">
+                Target: <span className="text-primary">{database}</span> / <span className="text-warning">{schema || 'public'}</span>
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="rounded-lg p-1 text-[var(--koda-text-muted)] hover:bg-[var(--koda-elevated)] hover:text-[var(--koda-text)] transition-colors"
+            className="rounded-lg p-1 text-muted-foreground hover:bg-elevated hover:text-foreground transition-colors"
           >
-            <X className="h-4 w-4" />
+            <X className="size-4" />
           </button>
         </div>
 
@@ -226,19 +226,19 @@ export const ImportModal: React.FC<ImportModalProps> = ({
           {step === 'select' && (
             <div className="space-y-4">
               <div>
-                <label className="block font-medium text-[var(--koda-text)] mb-1.5">Source File</label>
+                <label className="block font-medium text-foreground mb-1.5">Source File</label>
                 <div className="flex gap-2">
                   <input
                     type="text"
                     placeholder="/path/to/data.csv"
                     value={filePath}
                     onChange={(e) => setFilePath(e.target.value)}
-                    className="flex-1 rounded-lg border border-[var(--koda-border)] bg-[var(--koda-elevated)] px-3 py-2 text-[var(--koda-text)] outline-none focus:border-[var(--koda-accent)]"
+                    className="flex-1 rounded-lg border border-border bg-elevated px-3 py-2 text-foreground outline-hidden focus:border-primary"
                   />
                   <button
                     type="button"
                     onClick={handleBrowseFile}
-                    className="rounded-lg border border-[var(--koda-border)] bg-[var(--koda-elevated)] px-3 py-2 text-[var(--koda-text)] hover:bg-[#2c2f3a] transition-colors"
+                    className="rounded-lg border border-border bg-elevated px-3 py-2 text-foreground hover:bg-hover transition-colors"
                   >
                     Browse...
                   </button>
@@ -249,27 +249,27 @@ export const ImportModal: React.FC<ImportModalProps> = ({
                 const lp = filePath.trim().toLowerCase();
                 return lp.endsWith('.json') || lp.endsWith('.jsonl') || lp.endsWith('.ndjson');
               })() ? (
-                <div className="flex items-center gap-2 rounded-lg border border-[var(--koda-accent)]/30 bg-[var(--koda-accent-hover)]/10 p-3 text-[var(--koda-accent)]">
-                  <FileText className="h-4 w-4 shrink-0" />
+                <div className="flex items-center gap-2 rounded-lg border border-primary/30 bg-primary-hover/10 p-3 text-primary">
+                  <FileText className="size-4 shrink-0" />
                   <div>
                     <span className="font-semibold">
                       {filePath.trim().toLowerCase().endsWith('.jsonl') || filePath.trim().toLowerCase().endsWith('.ndjson')
                         ? 'JSONL Format Detected'
                         : 'JSON Format Detected'}
                     </span>
-                    <p className="text-[11px] opacity-80 mt-0.5">
+                    <p className="text-label opacity-80 mt-0.5">
                       Column keys will be automatically extracted from the JSON object fields.
                     </p>
                   </div>
                 </div>
               ) : (
-                <div className="grid grid-cols-2 gap-4 rounded-lg border border-[var(--koda-border)] bg-[var(--koda-elevated)]/50 p-3">
+                <div className="grid grid-cols-2 gap-4 rounded-lg border border-border bg-elevated/50 p-3">
                   <div>
-                    <label className="block text-[var(--koda-text-muted)] mb-1">Delimiter</label>
+                    <label className="block text-muted-foreground mb-1">Delimiter</label>
                     <select
                       value={delimiter}
                       onChange={(e) => setDelimiter(e.target.value)}
-                      className="w-full rounded border border-[var(--koda-border)] bg-[var(--koda-surface)] px-2 py-1.5 text-[var(--koda-text)] outline-none focus:border-[var(--koda-accent)]"
+                      className="w-full rounded border border-border bg-surface px-2 py-1.5 text-foreground outline-hidden focus:border-primary"
                     >
                       <option value=",">Comma (,)</option>
                       <option value=";">Semicolon (;)</option>
@@ -277,12 +277,12 @@ export const ImportModal: React.FC<ImportModalProps> = ({
                     </select>
                   </div>
                   <div className="flex items-center pt-5">
-                    <label className="flex items-center gap-2 cursor-pointer text-[var(--koda-text)]">
+                    <label className="flex items-center gap-2 cursor-pointer text-foreground">
                       <input
                         type="checkbox"
                         checked={hasHeader}
                         onChange={(e) => setHasHeader(e.target.checked)}
-                        className="rounded border-[var(--koda-border)] bg-[var(--koda-surface)] text-blue-500 focus:ring-0"
+                        className="rounded border-border bg-surface text-accent-blue focus:ring-0"
                       />
                       <span>First row is header</span>
                     </label>
@@ -291,35 +291,35 @@ export const ImportModal: React.FC<ImportModalProps> = ({
               )}
 
               {activeDriver === 'postgres' && (
-                <div className="rounded-lg border border-[var(--koda-border)] bg-[var(--koda-elevated)]/50 p-3 space-y-2">
-                  <div className="text-[11px] font-semibold text-cyan-300 uppercase tracking-wider">
+                <div className="rounded-lg border border-border bg-elevated/50 p-3 space-y-2">
+                  <div className="text-label font-semibold text-accent-cyan-soft uppercase tracking-wider">
                     PostgreSQL Import Options
                   </div>
-                  <label className="flex items-center gap-2 cursor-pointer text-[var(--koda-text)]">
+                  <label className="flex items-center gap-2 cursor-pointer text-foreground">
                     <input
                       type="checkbox"
                       checked={useNativeCopy && !onConflictDoNothing}
                       disabled={onConflictDoNothing}
                       onChange={(e) => setUseNativeCopy(e.target.checked)}
-                      className="rounded border-[var(--koda-border)] bg-[var(--koda-surface)] text-cyan-500 focus:ring-0"
+                      className="rounded border-border bg-surface text-accent-cyan focus:ring-0"
                     />
                     <span>Use native COPY FROM STDIN (fastest, disabled if ON CONFLICT is active)</span>
                   </label>
-                  <label className="flex items-center gap-2 cursor-pointer text-[var(--koda-text)]">
+                  <label className="flex items-center gap-2 cursor-pointer text-foreground">
                     <input
                       type="checkbox"
                       checked={onConflictDoNothing}
                       onChange={(e) => setOnConflictDoNothing(e.target.checked)}
-                      className="rounded border-[var(--koda-border)] bg-[var(--koda-surface)] text-cyan-500 focus:ring-0"
+                      className="rounded border-border bg-surface text-accent-cyan focus:ring-0"
                     />
                     <span>ON CONFLICT DO NOTHING (skip duplicate rows)</span>
                   </label>
-                  <label className="flex items-center gap-2 cursor-pointer text-[var(--koda-text)]">
+                  <label className="flex items-center gap-2 cursor-pointer text-foreground">
                     <input
                       type="checkbox"
                       checked={overridingSystemValue}
                       onChange={(e) => setOverridingSystemValue(e.target.checked)}
-                      className="rounded border-[var(--koda-border)] bg-[var(--koda-surface)] text-cyan-500 focus:ring-0"
+                      className="rounded border-border bg-surface text-accent-cyan focus:ring-0"
                     />
                     <span>OVERRIDING SYSTEM VALUE (for GENERATED ALWAYS AS IDENTITY)</span>
                   </label>
@@ -331,32 +331,32 @@ export const ImportModal: React.FC<ImportModalProps> = ({
           {step === 'mapping' && (
             <div className="space-y-4">
               <div className="flex items-center justify-between">
-                <span className="font-medium text-[var(--koda-text)]">Map File Columns to Table Columns</span>
+                <span className="font-medium text-foreground">Map File Columns to Table Columns</span>
                 <button
                   type="button"
                   onClick={() => setStep('select')}
-                  className="text-[var(--koda-accent)] hover:underline text-[11px]"
+                  className="text-primary hover:underline text-label"
                 >
                   &larr; Choose different file
                 </button>
               </div>
 
               {/* Mapping table */}
-              <div className="rounded-lg border border-[var(--koda-border)] overflow-hidden">
+              <div className="rounded-lg border border-border overflow-hidden">
                 <table className="w-full text-left text-xs border-collapse">
-                  <thead className="bg-[var(--koda-elevated)] text-[var(--koda-text-muted)] border-b border-[var(--koda-border)]">
+                  <thead className="bg-elevated text-muted-foreground border-b border-border">
                     <tr>
                       <th className="py-2 px-3">File Column</th>
                       <th className="py-2 px-3 w-8 text-center">&rarr;</th>
                       <th className="py-2 px-3">Destination Column ({table})</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#272932]">
+                  <tbody className="divide-y divide-border">
                     {previewColumns.map((fCol) => (
-                      <tr key={fCol} className="hover:bg-[var(--koda-elevated)]/50">
-                        <td className="py-2 px-3 font-mono text-[var(--koda-text)]">{fCol}</td>
-                        <td className="py-2 px-3 text-center text-zinc-500">
-                          <ArrowRight className="h-3.5 w-3.5 mx-auto" />
+                      <tr key={fCol} className="hover:bg-elevated/50">
+                        <td className="py-2 px-3 font-mono text-foreground">{fCol}</td>
+                        <td className="py-2 px-3 text-center text-muted-foreground">
+                          <ArrowRight className="size-3.5 mx-auto" />
                         </td>
                         <td className="py-2 px-3">
                           <select
@@ -364,7 +364,7 @@ export const ImportModal: React.FC<ImportModalProps> = ({
                             onChange={(e) =>
                               setMappings((prev) => ({ ...prev, [fCol]: e.target.value }))
                             }
-                            className="w-full rounded border border-[var(--koda-border)] bg-[var(--koda-surface)] px-2 py-1 text-[var(--koda-text)] outline-none focus:border-[var(--koda-accent)]"
+                            className="w-full rounded border border-border bg-surface px-2 py-1 text-foreground outline-hidden focus:border-primary"
                           >
                             <option value="">[ Do not import / Skip ]</option>
                             {isSchemaless && !tableColumns.some((tCol) => tCol.toLowerCase() === fCol.toLowerCase()) && (
@@ -386,12 +386,12 @@ export const ImportModal: React.FC<ImportModalProps> = ({
               {/* Data Preview */}
               {previewRows.length > 0 && (
                 <div>
-                  <label className="block font-medium text-[var(--koda-text-muted)] mb-1.5">
+                  <label className="block font-medium text-muted-foreground mb-1.5">
                     Data Preview (First {previewRows.length} rows)
                   </label>
-                  <div className="rounded-lg border border-[var(--koda-border)] overflow-x-auto max-h-36">
-                    <table className="w-full text-left text-[11px] border-collapse font-mono">
-                      <thead className="bg-[var(--koda-elevated)] text-[var(--koda-text-muted)] border-b border-[var(--koda-border)]">
+                  <div className="rounded-lg border border-border overflow-x-auto max-h-36">
+                    <table className="w-full text-left text-label border-collapse font-mono">
+                      <thead className="bg-elevated text-muted-foreground border-b border-border">
                         <tr>
                           {previewColumns.map((col, idx) => (
                             <th key={idx} className="py-1.5 px-2.5 whitespace-nowrap">
@@ -400,11 +400,11 @@ export const ImportModal: React.FC<ImportModalProps> = ({
                           ))}
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#272932]">
+                      <tbody className="divide-y divide-border">
                         {previewRows.map((r, rIdx) => (
-                          <tr key={rIdx} className="hover:bg-[var(--koda-elevated)]/30">
+                          <tr key={rIdx} className="hover:bg-elevated/30">
                             {r.map((c, cIdx) => (
-                              <td key={cIdx} className="py-1 px-2.5 whitespace-nowrap text-[var(--koda-text)]">
+                              <td key={cIdx} className="py-1 px-2.5 whitespace-nowrap text-foreground">
                                 {c}
                               </td>
                             ))}
@@ -417,35 +417,35 @@ export const ImportModal: React.FC<ImportModalProps> = ({
               )}
 
               {activeDriver === 'postgres' && (
-                <div className="rounded-lg border border-[var(--koda-border)] bg-[var(--koda-elevated)]/50 p-3 space-y-2">
-                  <div className="text-[11px] font-semibold text-cyan-300 uppercase tracking-wider">
+                <div className="rounded-lg border border-border bg-elevated/50 p-3 space-y-2">
+                  <div className="text-label font-semibold text-accent-cyan-soft uppercase tracking-wider">
                     PostgreSQL Import Options
                   </div>
-                  <label className="flex items-center gap-2 cursor-pointer text-[var(--koda-text)]">
+                  <label className="flex items-center gap-2 cursor-pointer text-foreground">
                     <input
                       type="checkbox"
                       checked={useNativeCopy && !onConflictDoNothing}
                       disabled={onConflictDoNothing}
                       onChange={(e) => setUseNativeCopy(e.target.checked)}
-                      className="rounded border-[var(--koda-border)] bg-[var(--koda-surface)] text-cyan-500 focus:ring-0"
+                      className="rounded border-border bg-surface text-accent-cyan focus:ring-0"
                     />
                     <span>Use native COPY FROM STDIN (fastest, disabled if ON CONFLICT is active)</span>
                   </label>
-                  <label className="flex items-center gap-2 cursor-pointer text-[var(--koda-text)]">
+                  <label className="flex items-center gap-2 cursor-pointer text-foreground">
                     <input
                       type="checkbox"
                       checked={onConflictDoNothing}
                       onChange={(e) => setOnConflictDoNothing(e.target.checked)}
-                      className="rounded border-[var(--koda-border)] bg-[var(--koda-surface)] text-cyan-500 focus:ring-0"
+                      className="rounded border-border bg-surface text-accent-cyan focus:ring-0"
                     />
                     <span>ON CONFLICT DO NOTHING (skip duplicate rows)</span>
                   </label>
-                  <label className="flex items-center gap-2 cursor-pointer text-[var(--koda-text)]">
+                  <label className="flex items-center gap-2 cursor-pointer text-foreground">
                     <input
                       type="checkbox"
                       checked={overridingSystemValue}
                       onChange={(e) => setOverridingSystemValue(e.target.checked)}
-                      className="rounded border-[var(--koda-border)] bg-[var(--koda-surface)] text-cyan-500 focus:ring-0"
+                      className="rounded border-border bg-surface text-accent-cyan focus:ring-0"
                     />
                     <span>OVERRIDING SYSTEM VALUE (for GENERATED ALWAYS AS IDENTITY)</span>
                   </label>
@@ -456,35 +456,35 @@ export const ImportModal: React.FC<ImportModalProps> = ({
 
           {step === 'done' && result && (
             <div className="flex flex-col items-center justify-center py-6 text-center space-y-3">
-              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-400">
-                <CheckCircle2 className="h-6 w-6" />
+              <div className="flex size-12 items-center justify-center rounded-full bg-success/10 text-success">
+                <CheckCircle2 className="size-6" />
               </div>
-              <h3 className="text-sm font-semibold text-[var(--koda-text)]">Import Completed Successfully!</h3>
-              <p className="text-xs text-[var(--koda-text-muted)] max-w-sm">
-                Successfully inserted <span className="font-semibold text-emerald-400">{result.rows.toLocaleString()}</span> rows into <code className="text-[var(--koda-text)] bg-[var(--koda-elevated)] px-1.5 py-0.5 rounded">{table}</code> in {result.ms}ms.
+              <h3 className="text-sm font-semibold text-foreground">Import Completed Successfully!</h3>
+              <p className="text-xs text-muted-foreground max-w-sm">
+                Successfully inserted <span className="font-semibold text-success">{result.rows.toLocaleString()}</span> rows into <code className="text-foreground bg-elevated px-1.5 py-0.5 rounded">{table}</code> in {result.ms}ms.
               </p>
             </div>
           )}
 
           {error && (
-            <div className="flex items-start gap-2.5 rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-rose-400">
-              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+            <div className="flex items-start gap-2.5 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-destructive">
+              <AlertCircle className="size-4 shrink-0 mt-0.5" />
               <div className="break-all">
                 <p className="font-medium">Error</p>
-                <p className="text-[11px] opacity-80 mt-0.5">{error}</p>
+                <p className="text-label opacity-80 mt-0.5">{error}</p>
               </div>
             </div>
           )}
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-end gap-2.5 border-t border-[var(--koda-border)] bg-[#1e2029] px-5 py-3">
+        <div className="flex items-center justify-end gap-2.5 border-t border-border bg-elevated px-5 py-3">
           {step === 'select' && (
             <>
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-lg px-4 py-1.5 font-medium text-[var(--koda-text-muted)] hover:bg-[var(--koda-elevated)] hover:text-[var(--koda-text)] transition-colors"
+                className="rounded-lg px-4 py-1.5 font-medium text-muted-foreground hover:bg-elevated hover:text-foreground transition-colors"
               >
                 Cancel
               </button>
@@ -492,17 +492,17 @@ export const ImportModal: React.FC<ImportModalProps> = ({
                 type="button"
                 disabled={loading || !filePath.trim()}
                 onClick={handlePreviewFile}
-                className="flex items-center gap-1.5 rounded-lg bg-[var(--koda-accent)] px-4 py-1.5 font-medium text-white hover:bg-[var(--koda-accent-hover)] disabled:opacity-50 transition-colors shadow-sm"
+                className="flex items-center gap-1.5 rounded-lg bg-primary px-4 py-1.5 font-medium text-white hover:bg-primary-hover disabled:opacity-50 transition-colors shadow-sm"
               >
                 {loading ? (
                   <>
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    <Loader2 className="size-3.5 animate-spin" />
                     <span>Inspecting...</span>
                   </>
                 ) : (
                   <>
                     <span>Next: Map Columns</span>
-                    <ArrowRight className="h-3.5 w-3.5" />
+                    <ArrowRight className="size-3.5" />
                   </>
                 )}
               </button>
@@ -515,7 +515,7 @@ export const ImportModal: React.FC<ImportModalProps> = ({
                 type="button"
                 disabled={importing}
                 onClick={() => setStep('select')}
-                className="rounded-lg px-4 py-1.5 font-medium text-[var(--koda-text-muted)] hover:bg-[var(--koda-elevated)] hover:text-[var(--koda-text)] transition-colors"
+                className="rounded-lg px-4 py-1.5 font-medium text-muted-foreground hover:bg-elevated hover:text-foreground transition-colors"
               >
                 Back
               </button>
@@ -523,16 +523,16 @@ export const ImportModal: React.FC<ImportModalProps> = ({
                 type="button"
                 disabled={importing}
                 onClick={handleExecuteImport}
-                className="flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-1.5 font-medium text-white hover:bg-emerald-500 disabled:opacity-50 transition-colors shadow-sm"
+                className="flex items-center gap-1.5 rounded-lg bg-accent-emerald-strong px-4 py-1.5 font-medium text-white hover:bg-success disabled:opacity-50 transition-colors shadow-sm"
               >
                 {importing ? (
                   <>
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    <Loader2 className="size-3.5 animate-spin" />
                     <span>Importing Rows...</span>
                   </>
                 ) : (
                   <>
-                    <Upload className="h-3.5 w-3.5" />
+                    <Upload className="size-3.5" />
                     <span>Start Batch Import</span>
                   </>
                 )}
@@ -544,14 +544,13 @@ export const ImportModal: React.FC<ImportModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg bg-[var(--koda-accent)] px-4 py-1.5 font-medium text-white hover:bg-[var(--koda-accent-hover)] transition-colors"
+              className="rounded-lg bg-primary px-4 py-1.5 font-medium text-white hover:bg-primary-hover transition-colors"
             >
               Done
             </button>
           )}
         </div>
-      </div>
-    </div>
+      </Dialog>
   );
 };
 

@@ -121,7 +121,7 @@ export const KodaDBLogo: React.FC<KodaDBLogoProps> = ({
       viewBox="160 160 740 700"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      className={`shrink-0 text-[#10B981] transition-transform duration-200 hover:scale-105 ${animated ? 'animate-pulse' : ''}`}
+      className={`shrink-0 text-success transition-transform duration-200 hover:scale-105 ${animated ? 'animate-pulse' : ''}`}
     >
       {renderLogoMark('currentColor')}
     </svg>
@@ -139,12 +139,12 @@ export const KodaDBLogo: React.FC<KodaDBLogoProps> = ({
           <span className="font-semibold text-white text-base">
             Koda
           </span>
-          <span className="font-bold text-[#10B981] text-base">
+          <span className="font-bold text-success text-base">
             DB
           </span>
         </div>
         {showSubtitle && (
-          <span className="text-[9px] font-semibold text-[var(--koda-text-muted)] tracking-widest uppercase mt-0.5">
+          <span className="text-3xs font-semibold text-muted-foreground tracking-widest uppercase mt-0.5">
             Database Studio
           </span>
         )}

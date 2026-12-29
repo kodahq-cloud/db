@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { Dialog } from '../../../../../core/ui';
 import { X, Server, RefreshCw, Database, GitFork, Cpu, Loader2 } from 'lucide-react';
 import { QueryService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';
 
@@ -128,12 +129,11 @@ export const MongoInfoModal: React.FC<MongoInfoModalProps> = ({
   const mem = serverStatus?.mem || {};
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs p-4">
-      <div className="w-full max-w-4xl rounded-xl border border-[var(--koda-border)] bg-[#14161d] shadow-2xl flex flex-col max-h-[90vh]">
-        <div className="flex items-center justify-between px-4 py-3 border-b border-[#222530]">
+    <Dialog open={isOpen} onClose={onClose} closeOnBackdrop={false} overlayClassName="z-50 bg-black/70 backdrop-blur-xs" className="w-full max-w-4xl rounded-xl border border-border bg-surface shadow-2xl max-h-[90vh]">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-border">
           <div className="flex items-center gap-2">
-            <Server className="w-4 h-4 text-emerald-400" />
-            <h3 className="text-sm font-semibold text-[var(--koda-text)]">
+            <Server className="size-4 text-success" />
+            <h3 className="text-sm font-semibold text-foreground">
               MongoDB Cluster &amp; Server Info — {connectionName}
             </h3>
           </div>
@@ -141,18 +141,18 @@ export const MongoInfoModal: React.FC<MongoInfoModalProps> = ({
             <button
               type="button"
               onClick={loadAll}
-              className="p-1.5 rounded hover:bg-[#232633] text-[var(--koda-text-muted)] hover:text-white cursor-pointer"
+              className="p-1.5 rounded hover:bg-hover text-muted-foreground hover:text-white cursor-pointer"
               title="Refresh"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`size-3.5 ${loading ? 'animate-spin' : ''}`} />
             </button>
-            <button type="button" onClick={onClose} className="p-1 rounded hover:bg-[#232633] text-[var(--koda-text-muted)] hover:text-white cursor-pointer">
-              <X className="w-4 h-4" />
+            <button type="button" onClick={onClose} className="p-1 rounded hover:bg-hover text-muted-foreground hover:text-white cursor-pointer">
+              <X className="size-4" />
             </button>
           </div>
         </div>
 
-        <div className="flex border-b border-[#222530] bg-[#101218] px-3 gap-1 text-xs">
+        <div className="flex border-b border-border bg-surface-alt px-3 gap-1 text-xs">
           {[
             { id: 'server', label: 'Server Status', icon: Cpu },
             { id: 'databases', label: `Databases (${databases.length})`, icon: Database },
@@ -167,11 +167,11 @@ export const MongoInfoModal: React.FC<MongoInfoModalProps> = ({
                 onClick={() => setActiveTab(t.id as InfoTab)}
                 className={`inline-flex items-center gap-1.5 px-3 py-2.5 border-b-2 transition-colors cursor-pointer ${
                   activeTab === t.id
-                    ? 'border-emerald-400 text-emerald-300 font-medium'
-                    : 'border-transparent text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
+                    ? 'border-accent-emerald text-success font-medium'
+                    : 'border-transparent text-muted-foreground hover:text-foreground'
                 }`}
               >
-                <Icon className="w-3.5 h-3.5" />
+                <Icon className="size-3.5" />
                 {t.label}
               </button>
             );
@@ -180,15 +180,15 @@ export const MongoInfoModal: React.FC<MongoInfoModalProps> = ({
 
         <div className="p-4 flex-1 overflow-y-auto text-xs space-y-4">
           {loading && !serverStatus && (
-            <div className="flex items-center justify-center py-10 text-[var(--koda-text-muted)] gap-2">
-              <Loader2 className="w-4 h-4 animate-spin" /> Loading MongoDB diagnostics...
+            <div className="flex items-center justify-center py-10 text-muted-foreground gap-2">
+              <Loader2 className="size-4 animate-spin" /> Loading MongoDB diagnostics...
             </div>
           )}
 
           {activeTab === 'server' && (
             <div className="space-y-4">
               {serverError && (
-                <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-amber-300">
+                <div className="rounded-lg border border-warning/30 bg-warning/10 p-3 text-warning">
                   {serverError}
                 </div>
               )}
@@ -205,20 +205,20 @@ export const MongoInfoModal: React.FC<MongoInfoModalProps> = ({
                       { label: 'Resident Memory', val: mem.resident !== undefined ? `${mem.resident} MB` : '—' },
                       { label: 'Virtual Memory', val: mem.virtual !== undefined ? `${mem.virtual} MB` : '—' },
                     ].map((k) => (
-                      <div key={k.label} className="rounded-lg border border-[#242733] bg-[#0e1015] p-3">
-                        <div className="text-[10px] uppercase tracking-wider text-zinc-500">{k.label}</div>
-                        <div className="text-sm font-mono font-semibold text-[var(--koda-text)] mt-1 truncate">{String(k.val)}</div>
+                      <div key={k.label} className="rounded-lg border border-border bg-surface-alt p-3">
+                        <div className="text-2xs uppercase tracking-wider text-muted-foreground">{k.label}</div>
+                        <div className="text-sm font-mono font-semibold text-foreground mt-1 truncate">{String(k.val)}</div>
                       </div>
                     ))}
                   </div>
 
-                  <div className="rounded-lg border border-[#242733] bg-[#0e1015] p-3">
-                    <div className="text-xs font-semibold text-[var(--koda-text)] mb-2">Opcounters</div>
+                  <div className="rounded-lg border border-border bg-surface-alt p-3">
+                    <div className="text-xs font-semibold text-foreground mb-2">Opcounters</div>
                     <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 font-mono">
                       {['insert', 'query', 'update', 'delete', 'getmore', 'command'].map((op) => (
-                        <div key={op} className="rounded bg-[#151821] px-2.5 py-2 border border-[#222532]">
-                          <div className="text-[10px] text-zinc-500 uppercase">{op}</div>
-                          <div className="text-emerald-300 font-semibold mt-0.5">{ops[op] ?? 0}</div>
+                        <div key={op} className="rounded bg-surface px-2.5 py-2 border border-border">
+                          <div className="text-2xs text-muted-foreground uppercase">{op}</div>
+                          <div className="text-success font-semibold mt-0.5">{ops[op] ?? 0}</div>
                         </div>
                       ))}
                     </div>
@@ -229,23 +229,23 @@ export const MongoInfoModal: React.FC<MongoInfoModalProps> = ({
           )}
 
           {activeTab === 'databases' && (
-            <div className="rounded-lg border border-[#242733] overflow-hidden">
-              <table className="w-full text-left font-mono text-[11px]">
-                <thead className="bg-[#181a22] text-[var(--koda-text-muted)] border-b border-[#242733]">
+            <div className="rounded-lg border border-border overflow-hidden">
+              <table className="w-full text-left font-mono text-label">
+                <thead className="bg-surface text-muted-foreground border-b border-border">
                   <tr>
                     <th className="px-3 py-2">Database</th>
                     <th className="px-3 py-2">Size on Disk</th>
                     <th className="px-3 py-2">Empty</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#1f222c]">
+                <tbody className="divide-y divide-border">
                   {databases.map((db, i) => (
-                    <tr key={i} className="hover:bg-[#181b24]">
-                      <td className="px-3 py-2 text-emerald-300 font-semibold">{db.name}</td>
-                      <td className="px-3 py-2 text-[var(--koda-text)]">
+                    <tr key={i} className="hover:bg-hover">
+                      <td className="px-3 py-2 text-success font-semibold">{db.name}</td>
+                      <td className="px-3 py-2 text-foreground">
                         {db.sizeOnDisk !== undefined ? `${(Number(db.sizeOnDisk) / (1024 * 1024)).toFixed(2)} MB` : '—'}
                       </td>
-                      <td className="px-3 py-2 text-[var(--koda-text-muted)]">{String(db.empty ?? false)}</td>
+                      <td className="px-3 py-2 text-muted-foreground">{String(db.empty ?? false)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -256,7 +256,7 @@ export const MongoInfoModal: React.FC<MongoInfoModalProps> = ({
           {activeTab === 'replica' && (
             <div className="space-y-3">
               {replicaError && (
-                <div className="rounded-lg border border-zinc-700 bg-[#101218] p-3 text-[var(--koda-text-muted)]">
+                <div className="rounded-lg border border-border bg-surface-alt p-3 text-muted-foreground">
                   {replicaError}
                 </div>
               )}
@@ -272,29 +272,29 @@ export const MongoInfoModal: React.FC<MongoInfoModalProps> = ({
 
                 return (
                   <div className="space-y-3">
-                    <div className="flex items-center justify-between rounded-lg border border-[#242733] bg-[#0e1015] px-3 py-2">
+                    <div className="flex items-center justify-between rounded-lg border border-border bg-surface-alt px-3 py-2">
                       <div className="flex items-center gap-3">
-                        <span className="text-[var(--koda-text-muted)]">Replica Set:</span>
-                        <span className="font-mono font-semibold text-emerald-300">{replicaStatus.set || '—'}</span>
-                        <span className="text-zinc-500">({members.length} members)</span>
+                        <span className="text-muted-foreground">Replica Set:</span>
+                        <span className="font-mono font-semibold text-success">{replicaStatus.set || '—'}</span>
+                        <span className="text-muted-foreground">({members.length} members)</span>
                       </div>
                       <button
                         type="button"
                         onClick={() => setShowRawReplica((v) => !v)}
-                        className="px-2.5 py-1 rounded bg-[#1e212b] hover:bg-[#282c3a] text-[11px] text-[var(--koda-text)] cursor-pointer"
+                        className="px-2.5 py-1 rounded bg-elevated hover:bg-hover text-label text-foreground cursor-pointer"
                       >
                         {showRawReplica ? 'Topology View' : 'View Raw JSON'}
                       </button>
                     </div>
 
                     {showRawReplica ? (
-                      <pre className="rounded-lg border border-[#242733] bg-[#0b0c10] p-3 font-mono text-[11px] text-emerald-300 overflow-x-auto">
+                      <pre className="rounded-lg border border-border bg-surface-alt p-3 font-mono text-label text-success overflow-x-auto">
                         {JSON.stringify(replicaStatus, null, 2)}
                       </pre>
                     ) : (
-                      <div className="rounded-lg border border-[#242733] overflow-hidden">
-                        <table className="w-full text-left font-mono text-[11px]">
-                          <thead className="bg-[#181a22] text-[var(--koda-text-muted)] border-b border-[#242733]">
+                      <div className="rounded-lg border border-border overflow-hidden">
+                        <table className="w-full text-left font-mono text-label">
+                          <thead className="bg-surface text-muted-foreground border-b border-border">
                             <tr>
                               <th className="px-3 py-2">Member</th>
                               <th className="px-3 py-2">State</th>
@@ -305,19 +305,19 @@ export const MongoInfoModal: React.FC<MongoInfoModalProps> = ({
                               <th className="px-3 py-2">Sync Source</th>
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-[#1f222c]">
+                          <tbody className="divide-y divide-border">
                             {members.map((m, idx) => {
                               const state = String(m.stateStr || 'UNKNOWN');
                               const stateColor =
                                 state === 'PRIMARY'
-                                  ? 'bg-emerald-500/20 text-emerald-300'
+                                  ? 'bg-success/20 text-success'
                                   : state === 'SECONDARY'
-                                  ? 'bg-[var(--koda-accent-hover)]/20 text-[var(--koda-accent-hover)]'
+                                  ? 'bg-primary-hover/20 text-primary-hover'
                                   : state === 'ARBITER'
-                                  ? 'bg-purple-500/20 text-purple-300'
+                                  ? 'bg-accent-purple/20 text-accent-purple-soft'
                                   : state === 'RECOVERING' || state === 'STARTUP2'
-                                  ? 'bg-amber-500/20 text-amber-300'
-                                  : 'bg-rose-500/20 text-rose-300';
+                                  ? 'bg-warning/20 text-warning'
+                                  : 'bg-destructive/20 text-destructive';
                               const healthy = Number(m.health) === 1;
                               const memberMs = parseOptimeMs(m);
                               let lagDisplay = '—';
@@ -328,20 +328,20 @@ export const MongoInfoModal: React.FC<MongoInfoModalProps> = ({
                                 lagDisplay = `${lagSec}s`;
                               }
                               return (
-                                <tr key={idx} className="hover:bg-[#181b24]">
-                                  <td className="px-3 py-2 text-[var(--koda-text)] font-semibold">{m.name || `member-${idx}`}</td>
+                                <tr key={idx} className="hover:bg-hover">
+                                  <td className="px-3 py-2 text-foreground font-semibold">{m.name || `member-${idx}`}</td>
                                   <td className="px-3 py-2">
                                     <span className={`px-1.5 py-0.5 rounded ${stateColor}`}>{state}</span>
                                   </td>
                                   <td className="px-3 py-2">
-                                    <span className={healthy ? 'text-emerald-400' : 'text-rose-400'}>
+                                    <span className={healthy ? 'text-success' : 'text-destructive'}>
                                       {healthy ? 'UP' : 'DOWN'}
                                     </span>
                                   </td>
-                                  <td className="px-3 py-2 text-[var(--koda-text)]">{lagDisplay}</td>
-                                  <td className="px-3 py-2 text-[var(--koda-text-muted)]">{m.pingMs !== undefined ? `${m.pingMs} ms` : '—'}</td>
-                                  <td className="px-3 py-2 text-[var(--koda-text-muted)]">{m.uptime !== undefined ? `${m.uptime}s` : '—'}</td>
-                                  <td className="px-3 py-2 text-[var(--koda-text-muted)]">{m.syncSourceHost || '—'}</td>
+                                  <td className="px-3 py-2 text-foreground">{lagDisplay}</td>
+                                  <td className="px-3 py-2 text-muted-foreground">{m.pingMs !== undefined ? `${m.pingMs} ms` : '—'}</td>
+                                  <td className="px-3 py-2 text-muted-foreground">{m.uptime !== undefined ? `${m.uptime}s` : '—'}</td>
+                                  <td className="px-3 py-2 text-muted-foreground">{m.syncSourceHost || '—'}</td>
                                 </tr>
                               );
                             })}
@@ -359,18 +359,18 @@ export const MongoInfoModal: React.FC<MongoInfoModalProps> = ({
             <div className="space-y-3">
               {shardsData ? (
                 <div className="space-y-3">
-                  <div className="flex items-center justify-between rounded-lg border border-[#242733] bg-[#0e1015] px-3 py-2">
-                    <div className="flex items-center gap-4 text-[11px]">
-                      <span className="text-[var(--koda-text-muted)]">
-                        Shards: <strong className="text-emerald-300 font-mono">{Array.isArray(shardsData.shards) ? shardsData.shards.length : 0}</strong>
+                  <div className="flex items-center justify-between rounded-lg border border-border bg-surface-alt px-3 py-2">
+                    <div className="flex items-center gap-4 text-label">
+                      <span className="text-muted-foreground">
+                        Shards: <strong className="text-success font-mono">{Array.isArray(shardsData.shards) ? shardsData.shards.length : 0}</strong>
                       </span>
                       {balancerStatus && (
                         <>
-                          <span className="text-[var(--koda-text-muted)]">
-                            Balancer Mode: <strong className="text-[var(--koda-text)] font-mono">{String(balancerStatus.mode || 'unknown')}</strong>
+                          <span className="text-muted-foreground">
+                            Balancer Mode: <strong className="text-foreground font-mono">{String(balancerStatus.mode || 'unknown')}</strong>
                           </span>
-                          <span className="text-[var(--koda-text-muted)]">
-                            In Round: <strong className="text-[var(--koda-text)] font-mono">{String(Boolean(balancerStatus.inBalancerRound))}</strong>
+                          <span className="text-muted-foreground">
+                            In Round: <strong className="text-foreground font-mono">{String(Boolean(balancerStatus.inBalancerRound))}</strong>
                           </span>
                         </>
                       )}
@@ -378,20 +378,20 @@ export const MongoInfoModal: React.FC<MongoInfoModalProps> = ({
                     <button
                       type="button"
                       onClick={() => setShowRawShards((v) => !v)}
-                      className="px-2.5 py-1 rounded bg-[#1e212b] hover:bg-[#282c3a] text-[11px] text-[var(--koda-text)] cursor-pointer"
+                      className="px-2.5 py-1 rounded bg-elevated hover:bg-hover text-label text-foreground cursor-pointer"
                     >
                       {showRawShards ? 'Topology View' : 'View Raw JSON'}
                     </button>
                   </div>
 
                   {showRawShards ? (
-                    <pre className="rounded-lg border border-[#242733] bg-[#0b0c10] p-3 font-mono text-[11px] text-[var(--koda-text)] overflow-x-auto">
+                    <pre className="rounded-lg border border-border bg-surface-alt p-3 font-mono text-label text-foreground overflow-x-auto">
                       {JSON.stringify({ shards: shardsData, balancerStatus }, null, 2)}
                     </pre>
                   ) : (
-                    <div className="rounded-lg border border-[#242733] overflow-hidden">
-                      <table className="w-full text-left font-mono text-[11px]">
-                        <thead className="bg-[#181a22] text-[var(--koda-text-muted)] border-b border-[#242733]">
+                    <div className="rounded-lg border border-border overflow-hidden">
+                      <table className="w-full text-left font-mono text-label">
+                        <thead className="bg-surface text-muted-foreground border-b border-border">
                           <tr>
                             <th className="px-3 py-2">Shard ID</th>
                             <th className="px-3 py-2">Host</th>
@@ -399,17 +399,17 @@ export const MongoInfoModal: React.FC<MongoInfoModalProps> = ({
                             <th className="px-3 py-2">Draining</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-[#1f222c]">
+                        <tbody className="divide-y divide-border">
                           {(Array.isArray(shardsData.shards) ? shardsData.shards : []).map((sh: any, idx: number) => (
-                            <tr key={idx} className="hover:bg-[#181b24]">
-                              <td className="px-3 py-2 text-emerald-300 font-semibold">{sh._id}</td>
-                              <td className="px-3 py-2 text-[var(--koda-text)]">{sh.host}</td>
-                              <td className="px-3 py-2 text-[var(--koda-text)]">{sh.state !== undefined ? String(sh.state) : '—'}</td>
+                            <tr key={idx} className="hover:bg-hover">
+                              <td className="px-3 py-2 text-success font-semibold">{sh._id}</td>
+                              <td className="px-3 py-2 text-foreground">{sh.host}</td>
+                              <td className="px-3 py-2 text-foreground">{sh.state !== undefined ? String(sh.state) : '—'}</td>
                               <td className="px-3 py-2">
                                 {sh.draining ? (
-                                  <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300">DRAINING</span>
+                                  <span className="px-1.5 py-0.5 rounded bg-warning/20 text-warning">DRAINING</span>
                                 ) : (
-                                  <span className="text-zinc-500">false</span>
+                                  <span className="text-muted-foreground">false</span>
                                 )}
                               </td>
                             </tr>
@@ -420,7 +420,7 @@ export const MongoInfoModal: React.FC<MongoInfoModalProps> = ({
                   )}
                 </div>
               ) : (
-                <div className="text-zinc-500 py-6 text-center">
+                <div className="text-muted-foreground py-6 text-center">
                   No shards detected (standalone or unsharded deployment).
                 </div>
               )}
@@ -428,12 +428,11 @@ export const MongoInfoModal: React.FC<MongoInfoModalProps> = ({
           )}
         </div>
 
-        <div className="flex justify-end px-4 py-3 border-t border-[#222530]">
-          <button type="button" onClick={onClose} className="px-3.5 py-1.5 rounded-md text-xs bg-[#1e212b] hover:bg-[#282c3a] text-[var(--koda-text)] cursor-pointer">
+        <div className="flex justify-end px-4 py-3 border-t border-border">
+          <button type="button" onClick={onClose} className="px-3.5 py-1.5 rounded-md text-xs bg-elevated hover:bg-hover text-foreground cursor-pointer">
             Close
           </button>
         </div>
-      </div>
-    </div>
+      </Dialog>
   );
 };

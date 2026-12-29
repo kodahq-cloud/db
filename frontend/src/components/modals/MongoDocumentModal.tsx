@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Dialog } from '../../../../../core/ui';
 import { X, Save, Braces, Sparkles, Loader2 } from 'lucide-react';
 import { QueryService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';
 import { alertError, alertSuccess } from '../../stores/useAlertStore';
@@ -214,24 +215,23 @@ export const MongoDocumentModal: React.FC<MongoDocumentModalProps> = ({
       : `Insert Document(s) — ${collectionName}`;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs p-4">
-      <div className="w-full max-w-2xl rounded-xl border border-[var(--koda-border)] bg-[#14161d] shadow-2xl flex flex-col max-h-[88vh]">
-        <div className="flex items-center justify-between px-4 py-3 border-b border-[#222530]">
+    <Dialog open={isOpen} onClose={onClose} closeOnBackdrop={false} overlayClassName="z-50 bg-black/70 backdrop-blur-xs" className="w-full max-w-2xl rounded-xl border border-border bg-surface shadow-2xl max-h-[88vh]">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-border">
           <div className="flex items-center gap-2">
-            <Braces className="w-4 h-4 text-emerald-400" />
-            <h3 className="text-sm font-semibold text-[var(--koda-text)]">{title}</h3>
+            <Braces className="size-4 text-success" />
+            <h3 className="text-sm font-semibold text-foreground">{title}</h3>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1 rounded hover:bg-[#232633] text-[var(--koda-text-muted)] hover:text-white cursor-pointer"
+            className="p-1 rounded hover:bg-hover text-muted-foreground hover:text-white cursor-pointer"
           >
-            <X className="w-4 h-4" />
+            <X className="size-4" />
           </button>
         </div>
 
-        <div className="px-4 py-2 border-b border-[#20232d] bg-[#111319] flex flex-wrap items-center gap-1.5 text-[11px]">
-          <span className="text-zinc-500 mr-1">BSON Helpers:</span>
+        <div className="px-4 py-2 border-b border-border bg-surface-alt flex flex-wrap items-center gap-1.5 text-label">
+          <span className="text-muted-foreground mr-1">BSON Helpers:</span>
           {[
             { label: 'ObjectId()', snippet: 'ObjectId("000000000000000000000000")' },
             { label: 'ISODate()', snippet: `ISODate("${new Date().toISOString()}")` },
@@ -243,7 +243,7 @@ export const MongoDocumentModal: React.FC<MongoDocumentModalProps> = ({
               key={b.label}
               type="button"
               onClick={() => insertSnippet(b.snippet)}
-              className="px-2 py-0.5 rounded bg-[#1d202b] hover:bg-[#272b3a] border border-[#2c3040] text-emerald-300 font-mono cursor-pointer"
+              className="px-2 py-0.5 rounded bg-elevated hover:bg-hover border border-border-strong text-success font-mono cursor-pointer"
             >
               {b.label}
             </button>
@@ -251,14 +251,14 @@ export const MongoDocumentModal: React.FC<MongoDocumentModalProps> = ({
           <button
             type="button"
             onClick={handleFormat}
-            className="ml-auto inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#1d202b] hover:bg-[#272b3a] border border-[#2c3040] text-[var(--koda-text)] cursor-pointer"
+            className="ml-auto inline-flex items-center gap-1 px-2 py-0.5 rounded bg-elevated hover:bg-hover border border-border-strong text-foreground cursor-pointer"
           >
-            <Sparkles className="w-3 h-3" /> Format JSON
+            <Sparkles className="size-3" /> Format JSON
           </button>
         </div>
 
         <div className="p-4 flex-1 overflow-y-auto space-y-2">
-          <p className="text-[11px] text-[var(--koda-text-muted)]">
+          <p className="text-label text-muted-foreground">
             {mode === 'insert'
               ? 'Enter a single JSON/MQL document {...} or an array of documents [{...}, {...}] for insertMany.'
               : mode === 'clone'
@@ -270,20 +270,20 @@ export const MongoDocumentModal: React.FC<MongoDocumentModalProps> = ({
             onChange={(e) => setDocText(e.target.value)}
             spellCheck={false}
             rows={16}
-            className="w-full rounded-lg border border-[var(--koda-border)] bg-[#0b0c10] p-3 text-xs font-mono text-[var(--koda-text)] focus:border-emerald-500/60 outline-none resize-y"
+            className="w-full rounded-lg border border-border bg-surface-alt p-3 text-xs font-mono text-foreground focus:border-accent-emerald/60 outline-hidden resize-y"
           />
           {errorMsg && (
-            <div className="rounded-md border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-300 font-mono">
+            <div className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive font-mono">
               {errorMsg}
             </div>
           )}
         </div>
 
-        <div className="flex items-center justify-end gap-2 px-4 py-3 border-t border-[#222530]">
+        <div className="flex items-center justify-end gap-2 px-4 py-3 border-t border-border">
           <button
             type="button"
             onClick={onClose}
-            className="px-3 py-1.5 rounded-md text-xs bg-[#1e212b] hover:bg-[#282c3a] text-[var(--koda-text)] cursor-pointer"
+            className="px-3 py-1.5 rounded-md text-xs bg-elevated hover:bg-hover text-foreground cursor-pointer"
           >
             Cancel
           </button>
@@ -291,17 +291,16 @@ export const MongoDocumentModal: React.FC<MongoDocumentModalProps> = ({
             type="button"
             onClick={handleSave}
             disabled={isSaving || (mode === 'edit' && (isLoadingFullDoc || loadDocFailed))}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-xs font-medium bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-xs font-medium bg-accent-emerald-strong hover:bg-success disabled:opacity-50 text-white cursor-pointer"
           >
             {isSaving || (mode === 'edit' && isLoadingFullDoc) ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              <Loader2 className="size-3.5 animate-spin" />
             ) : (
-              <Save className="w-3.5 h-3.5" />
+              <Save className="size-3.5" />
             )}
             {mode === 'edit' ? 'Replace Document' : 'Insert Document'}
           </button>
         </div>
-      </div>
-    </div>
+      </Dialog>
   );
 };

@@ -8,7 +8,7 @@ interface AccountSecurityPanelProps {
   onUserUpdated?: (user: KodaUser) => void;
 }
 
-const GoogleLogo: React.FC<{ className?: string }> = ({ className = 'w-4 h-4' }) => (
+const GoogleLogo: React.FC<{ className?: string }> = ({ className = 'size-4' }) => (
   <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
     <path
       fill="#EA4335"
@@ -29,7 +29,7 @@ const GoogleLogo: React.FC<{ className?: string }> = ({ className = 'w-4 h-4' })
   </svg>
 );
 
-const GitHubLogo: React.FC<{ className?: string }> = ({ className = 'w-4 h-4' }) => (
+const GitHubLogo: React.FC<{ className?: string }> = ({ className = 'size-4' }) => (
   <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
     <path
       fillRule="evenodd"
@@ -182,36 +182,36 @@ export const AccountSecurityPanel: React.FC<AccountSecurityPanelProps> = ({
   return (
     <>
       {/* Connected Login Methods */}
-      <div className="p-4 rounded-xl bg-[var(--koda-surface)] border border-[var(--koda-border-strong)] space-y-3.5">
+      <div className="p-4 rounded-xl bg-surface border border-border-strong space-y-3.5">
         <div className="flex items-center justify-between">
           <div>
-            <h3 className="text-xs font-semibold text-[var(--koda-text)] uppercase tracking-wider">
+            <h3 className="text-xs font-semibold text-foreground uppercase tracking-wider">
               Connected Login Methods
             </h3>
-            <p className="text-[11px] text-[var(--koda-text-muted)] mt-0.5">
+            <p className="text-label text-muted-foreground mt-0.5">
               Sign in to this account using any connected method.
             </p>
           </div>
-          {loadingLinks && <Loader2 className="h-4 w-4 text-[var(--koda-text-muted)] animate-spin" />}
+          {loadingLinks && <Loader2 className="size-4 text-muted-foreground animate-spin" />}
         </div>
 
         {linkError && (
-          <div className="p-2.5 rounded-lg bg-rose-500/10 border border-rose-500/25 text-rose-300 text-xs">
+          <div className="p-2.5 rounded-lg bg-destructive/10 border border-accent-rose/25 text-destructive text-xs">
             {linkError}
           </div>
         )}
         {pwdMsg && (
-          <div className="p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/25 text-emerald-300 text-xs">
+          <div className="p-2.5 rounded-lg bg-success/10 border border-accent-emerald/25 text-success text-xs">
             {pwdMsg}
           </div>
         )}
 
         <div className="space-y-2.5">
           {/* Email & Password */}
-          <div className="flex items-center justify-between p-3 rounded-lg bg-[var(--koda-bg)] border border-[var(--koda-border-strong)]">
+          <div className="flex items-center justify-between p-3 rounded-lg bg-background border border-border-strong">
             <div>
-              <div className="text-xs font-semibold text-[var(--koda-text)]">Email &amp; Password</div>
-              <div className="text-[11px] text-[var(--koda-text-muted)]">
+              <div className="text-xs font-semibold text-foreground">Email &amp; Password</div>
+              <div className="text-label text-muted-foreground">
                 {hasPassword ? 'Password login is active' : 'No password set (OAuth-only)'}
               </div>
             </div>
@@ -219,12 +219,12 @@ export const AccountSecurityPanel: React.FC<AccountSecurityPanelProps> = ({
               <button
                 type="button"
                 onClick={() => setShowSetPassword(!showSetPassword)}
-                className="px-3 py-1.5 rounded-lg bg-[var(--koda-accent)]/15 text-[var(--koda-accent-hover)] border border-[var(--koda-accent)]/30 text-xs font-medium hover:bg-[var(--koda-accent)]/25 cursor-pointer"
+                className="px-3 py-1.5 rounded-lg bg-primary/15 text-primary-hover border border-primary/30 text-xs font-medium hover:bg-primary/25 cursor-pointer"
               >
                 Set Password
               </button>
             ) : (
-              <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/25 text-[10px] font-semibold">
+              <span className="px-2.5 py-0.5 rounded-full bg-success/15 text-success border border-accent-emerald/25 text-2xs font-semibold">
                 Connected
               </span>
             )}
@@ -233,19 +233,19 @@ export const AccountSecurityPanel: React.FC<AccountSecurityPanelProps> = ({
           {showSetPassword && !hasPassword && (
             <form
               onSubmit={handleSetPassword}
-              className="p-3 rounded-lg bg-[var(--koda-bg)] border border-[var(--koda-border-strong)] flex gap-2"
+              className="p-3 rounded-lg bg-background border border-border-strong flex gap-2"
             >
               <input
                 type="password"
                 value={newPwd}
                 onChange={(e) => setNewPwd(e.target.value)}
                 placeholder="New password (min 6 chars)"
-                className="flex-1 px-3 py-1.5 rounded-lg bg-[#1b1d24] border border-[var(--koda-border-strong)] text-xs text-[var(--koda-text)] outline-none focus:border-[var(--koda-accent)]"
+                className="flex-1 px-3 py-1.5 rounded-lg bg-elevated border border-border-strong text-xs text-foreground outline-hidden focus:border-primary"
               />
               <button
                 type="submit"
                 disabled={pwdBusy}
-                className="px-3 py-1.5 rounded-lg bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+                className="px-3 py-1.5 rounded-lg bg-primary hover:bg-primary-hover text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
               >
                 {pwdBusy ? 'Saving...' : 'Save'}
               </button>
@@ -253,14 +253,14 @@ export const AccountSecurityPanel: React.FC<AccountSecurityPanelProps> = ({
           )}
 
           {/* Google */}
-          <div className="flex items-center justify-between p-3 rounded-lg bg-[var(--koda-bg)] border border-[var(--koda-border-strong)]">
+          <div className="flex items-center justify-between p-3 rounded-lg bg-background border border-border-strong">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-8 h-8 rounded-lg bg-[var(--koda-surface)] flex items-center justify-center border border-[var(--koda-border-strong)] shrink-0">
-                <GoogleLogo className="w-4 h-4" />
+              <div className="size-8 rounded-lg bg-surface flex items-center justify-center border border-border-strong shrink-0">
+                <GoogleLogo className="size-4" />
               </div>
               <div className="min-w-0">
-                <div className="text-xs font-semibold text-[var(--koda-text)]">Google</div>
-                <div className="text-[11px] text-[var(--koda-text-muted)] truncate">
+                <div className="text-xs font-semibold text-foreground">Google</div>
+                <div className="text-label text-muted-foreground truncate">
                   {googleIdentity ? googleIdentity.provider_email || 'Connected' : 'Not connected'}
                 </div>
               </div>
@@ -270,7 +270,7 @@ export const AccountSecurityPanel: React.FC<AccountSecurityPanelProps> = ({
                 type="button"
                 disabled={linkBusy !== null}
                 onClick={() => handleUnlink('google')}
-                className="px-3 py-1.5 rounded-lg border border-[var(--koda-border-strong)] text-xs text-[var(--koda-text)] hover:text-rose-300 hover:border-rose-500/40 cursor-pointer shrink-0 disabled:opacity-50"
+                className="px-3 py-1.5 rounded-lg border border-border-strong text-xs text-foreground hover:text-destructive hover:border-destructive/40 cursor-pointer shrink-0 disabled:opacity-50"
               >
                 {linkBusy === 'google' ? '...' : 'Disconnect'}
               </button>
@@ -279,7 +279,7 @@ export const AccountSecurityPanel: React.FC<AccountSecurityPanelProps> = ({
                 type="button"
                 disabled={linkBusy !== null}
                 onClick={() => handleLink('google')}
-                className="px-3 py-1.5 rounded-lg bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)] text-white text-xs font-semibold cursor-pointer shrink-0 disabled:opacity-50"
+                className="px-3 py-1.5 rounded-lg bg-primary hover:bg-primary-hover text-white text-xs font-semibold cursor-pointer shrink-0 disabled:opacity-50"
               >
                 {linkBusy === 'google' ? 'Connecting...' : 'Connect Google'}
               </button>
@@ -287,14 +287,14 @@ export const AccountSecurityPanel: React.FC<AccountSecurityPanelProps> = ({
           </div>
 
           {/* GitHub */}
-          <div className="flex items-center justify-between p-3 rounded-lg bg-[var(--koda-bg)] border border-[var(--koda-border-strong)]">
+          <div className="flex items-center justify-between p-3 rounded-lg bg-background border border-border-strong">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-8 h-8 rounded-lg bg-[var(--koda-surface)] flex items-center justify-center border border-[var(--koda-border-strong)] shrink-0 text-[var(--koda-text)]">
-                <GitHubLogo className="w-4 h-4" />
+              <div className="size-8 rounded-lg bg-surface flex items-center justify-center border border-border-strong shrink-0 text-foreground">
+                <GitHubLogo className="size-4" />
               </div>
               <div className="min-w-0">
-                <div className="text-xs font-semibold text-[var(--koda-text)]">GitHub</div>
-                <div className="text-[11px] text-[var(--koda-text-muted)] truncate">
+                <div className="text-xs font-semibold text-foreground">GitHub</div>
+                <div className="text-label text-muted-foreground truncate">
                   {githubIdentity
                     ? githubIdentity.provider_username || githubIdentity.provider_email || 'Connected'
                     : 'Not connected'}
@@ -306,7 +306,7 @@ export const AccountSecurityPanel: React.FC<AccountSecurityPanelProps> = ({
                 type="button"
                 disabled={linkBusy !== null}
                 onClick={() => handleUnlink('github')}
-                className="px-3 py-1.5 rounded-lg border border-[var(--koda-border-strong)] text-xs text-[var(--koda-text)] hover:text-rose-300 hover:border-rose-500/40 cursor-pointer shrink-0 disabled:opacity-50"
+                className="px-3 py-1.5 rounded-lg border border-border-strong text-xs text-foreground hover:text-destructive hover:border-destructive/40 cursor-pointer shrink-0 disabled:opacity-50"
               >
                 {linkBusy === 'github' ? '...' : 'Disconnect'}
               </button>
@@ -315,7 +315,7 @@ export const AccountSecurityPanel: React.FC<AccountSecurityPanelProps> = ({
                 type="button"
                 disabled={linkBusy !== null}
                 onClick={() => handleLink('github')}
-                className="px-3 py-1.5 rounded-lg bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)] text-white text-xs font-semibold cursor-pointer shrink-0 disabled:opacity-50"
+                className="px-3 py-1.5 rounded-lg bg-primary hover:bg-primary-hover text-white text-xs font-semibold cursor-pointer shrink-0 disabled:opacity-50"
               >
                 {linkBusy === 'github' ? 'Connecting...' : 'Connect GitHub'}
               </button>
@@ -325,43 +325,43 @@ export const AccountSecurityPanel: React.FC<AccountSecurityPanelProps> = ({
       </div>
 
       {/* Recovery Code Management */}
-      <div className="p-4 rounded-xl bg-[var(--koda-surface)] border border-[var(--koda-border-strong)] space-y-3.5">
+      <div className="p-4 rounded-xl bg-surface border border-border-strong space-y-3.5">
         <div>
-          <h3 className="text-xs font-semibold text-[var(--koda-text)] uppercase tracking-wider">
+          <h3 className="text-xs font-semibold text-foreground uppercase tracking-wider">
             Recovery Code (E2EE Key)
           </h3>
-          <p className="text-[11px] text-[var(--koda-text-muted)] mt-0.5">
+          <p className="text-label text-muted-foreground mt-0.5">
             Required to unlock encrypted workspaces on new devices. Identity verification is required before viewing.
           </p>
         </div>
 
         {rcError && (
-          <div className="p-2.5 rounded-lg bg-rose-500/10 border border-rose-500/25 text-rose-300 text-xs">
+          <div className="p-2.5 rounded-lg bg-destructive/10 border border-accent-rose/25 text-destructive text-xs">
             {rcError}
           </div>
         )}
 
         {revealedCode && (
-          <div className="p-3 rounded-lg bg-[var(--koda-bg)] border border-[var(--koda-accent)]/40 space-y-1.5">
+          <div className="p-3 rounded-lg bg-background border border-primary/40 space-y-1.5">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-semibold text-[var(--koda-accent-hover)]">Your Recovery Code</span>
+              <span className="text-label font-semibold text-primary-hover">Your Recovery Code</span>
               <button
                 type="button"
                 onClick={() => setRevealedCode(null)}
-                className="text-[11px] text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] cursor-pointer"
+                className="text-label text-muted-foreground hover:text-foreground cursor-pointer"
               >
                 Hide
               </button>
             </div>
-            <div className="font-mono text-xs text-[var(--koda-text)] select-all break-all">{revealedCode}</div>
+            <div className="font-mono text-xs text-foreground select-all break-all">{revealedCode}</div>
           </div>
         )}
 
         {showVerifyPrompt && (
-          <div className="p-3.5 rounded-lg bg-[var(--koda-bg)] border border-[var(--koda-border-strong)] space-y-2.5">
+          <div className="p-3.5 rounded-lg bg-background border border-border-strong space-y-2.5">
             {hasPassword ? (
               <form onSubmit={handleViewWithPassword} className="space-y-2">
-                <label className="block text-[11px] font-medium text-[var(--koda-text)]">
+                <label className="block text-label font-medium text-foreground">
                   Enter your account password to reveal Recovery Code
                 </label>
                 <div className="flex gap-2">
@@ -371,19 +371,19 @@ export const AccountSecurityPanel: React.FC<AccountSecurityPanelProps> = ({
                     value={verifyPwd}
                     onChange={(e) => setVerifyPwd(e.target.value)}
                     placeholder="Account password"
-                    className="flex-1 px-3 py-1.5 rounded-lg bg-[#1b1d24] border border-[var(--koda-border-strong)] text-xs text-[var(--koda-text)] outline-none focus:border-[var(--koda-accent)]"
+                    className="flex-1 px-3 py-1.5 rounded-lg bg-elevated border border-border-strong text-xs text-foreground outline-hidden focus:border-primary"
                   />
                   <button
                     type="submit"
                     disabled={rcBusy}
-                    className="px-3 py-1.5 rounded-lg bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+                    className="px-3 py-1.5 rounded-lg bg-primary hover:bg-primary-hover text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
                   >
                     {rcBusy ? 'Verifying...' : 'Verify'}
                   </button>
                   <button
                     type="button"
                     onClick={() => setShowVerifyPrompt(false)}
-                    className="px-2.5 py-1.5 rounded-lg border border-[var(--koda-border-strong)] text-xs text-[var(--koda-text)] cursor-pointer"
+                    className="px-2.5 py-1.5 rounded-lg border border-border-strong text-xs text-foreground cursor-pointer"
                   >
                     Cancel
                   </button>
@@ -391,7 +391,7 @@ export const AccountSecurityPanel: React.FC<AccountSecurityPanelProps> = ({
               </form>
             ) : (
               <div className="space-y-2">
-                <p className="text-[11px] text-[var(--koda-text)]">
+                <p className="text-label text-foreground">
                   Verify your identity via a connected OAuth provider to reveal your Recovery Code:
                 </p>
                 <div className="flex flex-wrap gap-2">
@@ -400,9 +400,9 @@ export const AccountSecurityPanel: React.FC<AccountSecurityPanelProps> = ({
                       type="button"
                       disabled={rcBusy}
                       onClick={() => handleViewWithOAuth('google')}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)] text-white text-xs font-semibold cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary hover:bg-primary-hover text-white text-xs font-semibold cursor-pointer"
                     >
-                      <GoogleLogo className="w-3.5 h-3.5" />
+                      <GoogleLogo className="size-3.5" />
                       <span>Verify with Google</span>
                     </button>
                   )}
@@ -411,16 +411,16 @@ export const AccountSecurityPanel: React.FC<AccountSecurityPanelProps> = ({
                       type="button"
                       disabled={rcBusy}
                       onClick={() => handleViewWithOAuth('github')}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)] text-white text-xs font-semibold cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary hover:bg-primary-hover text-white text-xs font-semibold cursor-pointer"
                     >
-                      <GitHubLogo className="w-3.5 h-3.5" />
+                      <GitHubLogo className="size-3.5" />
                       <span>Verify with GitHub</span>
                     </button>
                   )}
                   <button
                     type="button"
                     onClick={() => setShowVerifyPrompt(false)}
-                    className="px-2.5 py-1.5 rounded-lg border border-[var(--koda-border-strong)] text-xs text-[var(--koda-text)] cursor-pointer"
+                    className="px-2.5 py-1.5 rounded-lg border border-border-strong text-xs text-foreground cursor-pointer"
                   >
                     Cancel
                   </button>
@@ -438,7 +438,7 @@ export const AccountSecurityPanel: React.FC<AccountSecurityPanelProps> = ({
               setRcError(null);
               setShowVerifyPrompt(true);
             }}
-            className="px-3.5 py-1.5 rounded-lg bg-[var(--koda-bg)] border border-[var(--koda-border-strong)] hover:border-[var(--koda-accent)]/50 text-xs font-medium text-[var(--koda-text)] cursor-pointer disabled:opacity-50"
+            className="px-3.5 py-1.5 rounded-lg bg-background border border-border-strong hover:border-primary/50 text-xs font-medium text-foreground cursor-pointer disabled:opacity-50"
           >
             View Recovery Code
           </button>
@@ -446,7 +446,7 @@ export const AccountSecurityPanel: React.FC<AccountSecurityPanelProps> = ({
             type="button"
             disabled={rcBusy}
             onClick={handleRotateCode}
-            className="px-3.5 py-1.5 rounded-lg bg-[var(--koda-accent)]/15 border border-[var(--koda-accent)]/30 hover:bg-[var(--koda-accent)]/25 text-xs font-medium text-[var(--koda-accent-hover)] cursor-pointer disabled:opacity-50"
+            className="px-3.5 py-1.5 rounded-lg bg-primary/15 border border-primary/30 hover:bg-primary/25 text-xs font-medium text-primary-hover cursor-pointer disabled:opacity-50"
           >
             {rcBusy ? 'Generating...' : 'Rotate Recovery Code'}
           </button>

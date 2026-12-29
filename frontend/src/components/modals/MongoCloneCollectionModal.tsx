@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Dialog } from '../../../../../core/ui';
 import { X, CopyPlus, Loader2 } from 'lucide-react';
 import { QueryService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';
 import { alertError, alertSuccess } from '../../stores/useAlertStore';
@@ -69,17 +70,16 @@ export const MongoCloneCollectionModal: React.FC<MongoCloneCollectionModalProps>
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs p-4">
-      <div className="w-full max-w-md rounded-xl border border-[var(--koda-border)] bg-[#14161d] shadow-2xl flex flex-col">
-        <div className="flex items-center justify-between px-4 py-3 border-b border-[#222530]">
+    <Dialog open={isOpen} onClose={onClose} closeOnBackdrop={false} overlayClassName="z-50 bg-black/70 backdrop-blur-xs" className="w-full max-w-md rounded-xl border border-border bg-surface shadow-2xl">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-border">
           <div className="flex items-center gap-2">
-            <CopyPlus className="w-4 h-4 text-emerald-400" />
-            <h3 className="text-sm font-semibold text-[var(--koda-text)]">
+            <CopyPlus className="size-4 text-success" />
+            <h3 className="text-sm font-semibold text-foreground">
               Clone / Rename Collection — {collectionName}
             </h3>
           </div>
-          <button type="button" onClick={onClose} className="p-1 rounded hover:bg-[#232633] text-[var(--koda-text-muted)] hover:text-white cursor-pointer">
-            <X className="w-4 h-4" />
+          <button type="button" onClick={onClose} className="p-1 rounded hover:bg-hover text-muted-foreground hover:text-white cursor-pointer">
+            <X className="size-4" />
           </button>
         </div>
 
@@ -93,8 +93,8 @@ export const MongoCloneCollectionModal: React.FC<MongoCloneCollectionModalProps>
               }}
               className={`px-3 py-1.5 rounded-md font-medium border cursor-pointer ${
                 mode === 'clone'
-                  ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-300'
-                  : 'bg-[#1a1d26] border-[#292c38] text-[var(--koda-text-muted)]'
+                  ? 'bg-success/20 border-accent-emerald/50 text-success'
+                  : 'bg-elevated border-border text-muted-foreground'
               }`}
             >
               Clone ($out)
@@ -107,8 +107,8 @@ export const MongoCloneCollectionModal: React.FC<MongoCloneCollectionModalProps>
               }}
               className={`px-3 py-1.5 rounded-md font-medium border cursor-pointer ${
                 mode === 'rename'
-                  ? 'bg-[var(--koda-accent-hover)]/20 border-[var(--koda-accent)]/50 text-[var(--koda-accent-hover)]'
-                  : 'bg-[#1a1d26] border-[#292c38] text-[var(--koda-text-muted)]'
+                  ? 'bg-primary-hover/20 border-primary/50 text-primary-hover'
+                  : 'bg-elevated border-border text-muted-foreground'
               }`}
             >
               Rename Collection
@@ -116,45 +116,44 @@ export const MongoCloneCollectionModal: React.FC<MongoCloneCollectionModalProps>
           </div>
 
           <div>
-            <label className="block text-[var(--koda-text-muted)] mb-1">
+            <label className="block text-muted-foreground mb-1">
               {mode === 'rename' ? 'New Collection Name' : 'Target Collection Name'}
             </label>
             <input
               type="text"
               value={targetName}
               onChange={(e) => setTargetName(e.target.value)}
-              className="w-full rounded-md border border-[var(--koda-border)] bg-[#0b0c10] px-3 py-1.5 font-mono text-[var(--koda-text)] outline-none"
+              className="w-full rounded-md border border-border bg-surface-alt px-3 py-1.5 font-mono text-foreground outline-hidden"
             />
           </div>
 
           {mode === 'clone' && (
             <div>
-              <label className="block text-[var(--koda-text-muted)] mb-1">Optional $match Filter</label>
+              <label className="block text-muted-foreground mb-1">Optional $match Filter</label>
               <textarea
                 rows={3}
                 value={filterText}
                 onChange={(e) => setFilterText(e.target.value)}
-                className="w-full rounded-md border border-[var(--koda-border)] bg-[#0b0c10] p-2.5 font-mono text-[var(--koda-text)] outline-none"
+                className="w-full rounded-md border border-border bg-surface-alt p-2.5 font-mono text-foreground outline-hidden"
               />
             </div>
           )}
         </div>
 
-        <div className="flex justify-end gap-2 px-4 py-3 border-t border-[#222530]">
-          <button type="button" onClick={onClose} className="px-3 py-1.5 rounded-md text-xs bg-[#1e212b] hover:bg-[#282c3a] text-[var(--koda-text)] cursor-pointer">
+        <div className="flex justify-end gap-2 px-4 py-3 border-t border-border">
+          <button type="button" onClick={onClose} className="px-3 py-1.5 rounded-md text-xs bg-elevated hover:bg-hover text-foreground cursor-pointer">
             Cancel
           </button>
           <button
             type="button"
             onClick={handleRun}
             disabled={isRunning}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-xs font-medium bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-xs font-medium bg-accent-emerald-strong hover:bg-success text-white cursor-pointer"
           >
-            {isRunning && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+            {isRunning && <Loader2 className="size-3.5 animate-spin" />}
             {mode === 'rename' ? 'Rename' : 'Clone Collection'}
           </button>
         </div>
-      </div>
-    </div>
+      </Dialog>
   );
 };

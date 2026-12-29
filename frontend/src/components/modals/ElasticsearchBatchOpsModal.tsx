@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Dialog } from '../../../../../core/ui';
 import { X, Layers, Trash2, Edit3, Loader2, Eye } from 'lucide-react';
 import { QueryService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';
 import { alertError, alertSuccess, confirmDialog } from '../../stores/useAlertStore';
@@ -235,17 +236,16 @@ export const ElasticsearchBatchOpsModal: React.FC<ElasticsearchBatchOpsModalProp
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-[2px] p-4 select-none">
-      <div className="w-full max-w-2xl max-h-[88vh] flex flex-col rounded-xl border border-[var(--koda-border-strong)] bg-[#1b1c22] text-[var(--koda-text)] shadow-2xl overflow-hidden text-xs">
-        <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--koda-border-strong)] bg-[var(--koda-bg)] shrink-0">
+    <Dialog open={isOpen} onClose={onClose} closeOnBackdrop={false} overlayClassName="z-50 bg-black/65 backdrop-blur-[2px] select-none" className="w-full max-w-2xl max-h-[88vh] rounded-xl border border-border-strong bg-surface text-foreground shadow-2xl text-xs">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-border-strong bg-background shrink-0">
           <div className="flex items-center gap-2">
-            <Layers className="h-4 w-4 text-amber-400" />
-            <span className="font-semibold text-sm text-[var(--koda-text)]">
-              Batch Operations: <code className="text-amber-300 font-mono">{indexName}</code>
+            <Layers className="size-4 text-warning" />
+            <span className="font-semibold text-sm text-foreground">
+              Batch Operations: <code className="text-warning font-mono">{indexName}</code>
             </span>
           </div>
-          <button type="button" onClick={onClose} className="p-1 rounded text-[var(--koda-text-muted)] hover:text-white cursor-pointer">
-            <X className="h-4 w-4" />
+          <button type="button" onClick={onClose} className="p-1 rounded text-muted-foreground hover:text-white cursor-pointer">
+            <X className="size-4" />
           </button>
         </div>
 
@@ -257,11 +257,11 @@ export const ElasticsearchBatchOpsModal: React.FC<ElasticsearchBatchOpsModalProp
               onClick={() => setOpMode('update_by_query')}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-medium cursor-pointer ${
                 opMode === 'update_by_query'
-                  ? 'bg-[var(--koda-accent)]/20 border-[var(--koda-accent)] text-blue-200'
-                  : 'bg-[var(--koda-bg)] border-[#272934] text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
+                  ? 'bg-primary/20 border-primary text-accent-blue-soft'
+                  : 'bg-background border-border text-muted-foreground hover:text-foreground'
               }`}
             >
-              <Edit3 className="h-3.5 w-3.5" />
+              <Edit3 className="size-3.5" />
               <span>Update by Query (_update_by_query)</span>
             </button>
             <button
@@ -269,11 +269,11 @@ export const ElasticsearchBatchOpsModal: React.FC<ElasticsearchBatchOpsModalProp
               onClick={() => setOpMode('delete_by_query')}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-medium cursor-pointer ${
                 opMode === 'delete_by_query'
-                  ? 'bg-rose-600/20 border-rose-500 text-rose-200'
-                  : 'bg-[var(--koda-bg)] border-[#272934] text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
+                  ? 'bg-accent-rose-strong/20 border-accent-rose text-destructive'
+                  : 'bg-background border-border text-muted-foreground hover:text-foreground'
               }`}
             >
-              <Trash2 className="h-3.5 w-3.5" />
+              <Trash2 className="size-3.5" />
               <span>Delete by Query (_delete_by_query)</span>
             </button>
           </div>
@@ -281,16 +281,16 @@ export const ElasticsearchBatchOpsModal: React.FC<ElasticsearchBatchOpsModalProp
           {/* Query DSL Filter */}
           <div>
             <div className="flex items-center justify-between mb-1">
-              <label className="text-[11px] text-[var(--koda-text-muted)]">
+              <label className="text-label text-muted-foreground">
                 Target Query DSL (empty defaults to <code>{"{\"match_all\": {}}"}</code>)
               </label>
               <button
                 type="button"
                 disabled={isCounting}
                 onClick={handlePreviewCount}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#242733] hover:bg-[#2e3242] text-[var(--koda-text)] border border-[#343848] text-[10px] cursor-pointer"
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-elevated hover:bg-hover text-foreground border border-border-strong text-2xs cursor-pointer"
               >
-                {isCounting ? <Loader2 className="h-3 w-3 animate-spin" /> : <Eye className="h-3 w-3 text-cyan-400" />}
+                {isCounting ? <Loader2 className="size-3 animate-spin" /> : <Eye className="size-3 text-accent-cyan" />}
                 <span>Preview Matched Docs (_count)</span>
               </button>
             </div>
@@ -299,10 +299,10 @@ export const ElasticsearchBatchOpsModal: React.FC<ElasticsearchBatchOpsModalProp
               value={queryJson}
               onChange={(e) => setQueryJson(e.target.value)}
               spellCheck={false}
-              className="w-full rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] p-2 font-mono text-[11px] text-[var(--koda-text)] focus:border-amber-500 focus:outline-none"
+              className="w-full rounded bg-surface-alt border border-border p-2 font-mono text-label text-foreground focus:border-accent-amber focus:outline-hidden"
             />
             {previewCount !== null && (
-              <div className="mt-1 text-[11px] text-cyan-300 font-mono">
+              <div className="mt-1 text-label text-accent-cyan-soft font-mono">
                 Matched documents: <strong>{previewCount.toLocaleString()}</strong>
               </div>
             )}
@@ -310,7 +310,7 @@ export const ElasticsearchBatchOpsModal: React.FC<ElasticsearchBatchOpsModalProp
 
           {/* Update Script Builder */}
           {opMode === 'update_by_query' && (
-            <div className="rounded-lg border border-[#272934] bg-[var(--koda-bg)] p-3 space-y-2.5">
+            <div className="rounded-lg border border-border bg-background p-3 space-y-2.5">
               <div className="flex flex-wrap items-center gap-1.5">
                 {(
                   [
@@ -324,10 +324,10 @@ export const ElasticsearchBatchOpsModal: React.FC<ElasticsearchBatchOpsModalProp
                     key={a.id}
                     type="button"
                     onClick={() => setUpdateAction(a.id)}
-                    className={`px-2.5 py-1 rounded text-[11px] cursor-pointer border ${
+                    className={`px-2.5 py-1 rounded text-label cursor-pointer border ${
                       updateAction === a.id
-                        ? 'bg-amber-600/20 border-amber-500/50 text-amber-200 font-medium'
-                        : 'bg-[#101116] border-[var(--koda-border)] text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
+                        ? 'bg-accent-amber/20 border-accent-amber/50 text-warning font-medium'
+                        : 'bg-surface-alt border-border text-muted-foreground hover:text-foreground'
                     }`}
                   >
                     {a.label}
@@ -338,23 +338,23 @@ export const ElasticsearchBatchOpsModal: React.FC<ElasticsearchBatchOpsModalProp
               {updateAction === 'set' && (
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="block text-[10px] text-[var(--koda-text-muted)] mb-1">Field Name</label>
+                    <label className="block text-2xs text-muted-foreground mb-1">Field Name</label>
                     <input
                       type="text"
                       value={fieldName}
                       onChange={(e) => setFieldName(e.target.value)}
                       placeholder="status"
-                      className="w-full rounded bg-[#101116] border border-[var(--koda-border)] px-2 py-1.5 font-mono text-[var(--koda-text)]"
+                      className="w-full rounded bg-surface-alt border border-border px-2 py-1.5 font-mono text-foreground"
                     />
                   </div>
                   <div>
-                    <label className="block text-[10px] text-[var(--koda-text-muted)] mb-1">New Value (JSON / number / boolean / text)</label>
+                    <label className="block text-2xs text-muted-foreground mb-1">New Value (JSON / number / boolean / text)</label>
                     <input
                       type="text"
                       value={fieldValue}
                       onChange={(e) => setFieldValue(e.target.value)}
                       placeholder="true or 42 or active"
-                      className="w-full rounded bg-[#101116] border border-[var(--koda-border)] px-2 py-1.5 font-mono text-[var(--koda-text)]"
+                      className="w-full rounded bg-surface-alt border border-border px-2 py-1.5 font-mono text-foreground"
                     />
                   </div>
                 </div>
@@ -362,13 +362,13 @@ export const ElasticsearchBatchOpsModal: React.FC<ElasticsearchBatchOpsModalProp
 
               {updateAction === 'remove' && (
                 <div>
-                  <label className="block text-[10px] text-[var(--koda-text-muted)] mb-1">Field Name to Remove from _source</label>
+                  <label className="block text-2xs text-muted-foreground mb-1">Field Name to Remove from _source</label>
                   <input
                     type="text"
                     value={fieldName}
                     onChange={(e) => setFieldName(e.target.value)}
                     placeholder="legacy_field"
-                    className="w-full rounded bg-[#101116] border border-[var(--koda-border)] px-2 py-1.5 font-mono text-[var(--koda-text)]"
+                    className="w-full rounded bg-surface-alt border border-border px-2 py-1.5 font-mono text-foreground"
                   />
                 </div>
               )}
@@ -376,23 +376,23 @@ export const ElasticsearchBatchOpsModal: React.FC<ElasticsearchBatchOpsModalProp
               {updateAction === 'rename' && (
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="block text-[10px] text-[var(--koda-text-muted)] mb-1">Current Field Name</label>
+                    <label className="block text-2xs text-muted-foreground mb-1">Current Field Name</label>
                     <input
                       type="text"
                       value={fieldName}
                       onChange={(e) => setFieldName(e.target.value)}
                       placeholder="old_name"
-                      className="w-full rounded bg-[#101116] border border-[var(--koda-border)] px-2 py-1.5 font-mono text-[var(--koda-text)]"
+                      className="w-full rounded bg-surface-alt border border-border px-2 py-1.5 font-mono text-foreground"
                     />
                   </div>
                   <div>
-                    <label className="block text-[10px] text-[var(--koda-text-muted)] mb-1">New Field Name</label>
+                    <label className="block text-2xs text-muted-foreground mb-1">New Field Name</label>
                     <input
                       type="text"
                       value={renameTo}
                       onChange={(e) => setRenameTo(e.target.value)}
                       placeholder="new_name"
-                      className="w-full rounded bg-[#101116] border border-[var(--koda-border)] px-2 py-1.5 font-mono text-[var(--koda-text)]"
+                      className="w-full rounded bg-surface-alt border border-border px-2 py-1.5 font-mono text-foreground"
                     />
                   </div>
                 </div>
@@ -400,20 +400,20 @@ export const ElasticsearchBatchOpsModal: React.FC<ElasticsearchBatchOpsModalProp
 
               {updateAction === 'custom' && (
                 <div>
-                  <label className="block text-[10px] text-[var(--koda-text-muted)] mb-1">Painless Script Source</label>
+                  <label className="block text-2xs text-muted-foreground mb-1">Painless Script Source</label>
                   <textarea
                     rows={3}
                     value={customScript}
                     onChange={(e) => setCustomScript(e.target.value)}
                     spellCheck={false}
-                    className="w-full rounded bg-[#101116] border border-[var(--koda-border)] p-2 font-mono text-[11px] text-[var(--koda-text)]"
+                    className="w-full rounded bg-surface-alt border border-border p-2 font-mono text-label text-foreground"
                   />
                 </div>
               )}
             </div>
           )}
 
-          <div className="flex items-center gap-4 text-[11px] text-[var(--koda-text)]">
+          <div className="flex items-center gap-4 text-label text-foreground">
             <label className="flex items-center gap-1.5 cursor-pointer">
               <input
                 type="checkbox"
@@ -432,26 +432,26 @@ export const ElasticsearchBatchOpsModal: React.FC<ElasticsearchBatchOpsModalProp
             </label>
           </div>
 
-          <details className="rounded-lg border border-[#272934] bg-[var(--koda-surface-alt)] p-2">
-            <summary className="cursor-pointer text-[11px] text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]">
+          <details className="rounded-lg border border-border bg-surface-alt p-2">
+            <summary className="cursor-pointer text-label text-muted-foreground hover:text-foreground">
               REST Request Preview
             </summary>
-            <pre className="mt-2 text-[10px] font-mono text-[var(--koda-text)] whitespace-pre-wrap break-all">
+            <pre className="mt-2 text-2xs font-mono text-foreground whitespace-pre-wrap break-all">
               {previewRest}
             </pre>
           </details>
 
           {error && (
-            <div className="rounded-lg bg-rose-950/30 border border-rose-500/40 px-3 py-2 text-[11px] text-rose-300">
+            <div className="rounded-lg bg-destructive/15 border border-destructive/40 px-3 py-2 text-label text-destructive">
               {error}
             </div>
           )}
 
-          <div className="flex items-center justify-end gap-2 pt-2 border-t border-[var(--koda-border-strong)]">
+          <div className="flex items-center justify-end gap-2 pt-2 border-t border-border-strong">
             <button
               type="button"
               onClick={onClose}
-              className="px-3 py-1.5 rounded bg-[#242733] hover:bg-[#2d3140] text-[var(--koda-text)] cursor-pointer"
+              className="px-3 py-1.5 rounded bg-elevated hover:bg-hover text-foreground cursor-pointer"
             >
               Cancel
             </button>
@@ -459,15 +459,14 @@ export const ElasticsearchBatchOpsModal: React.FC<ElasticsearchBatchOpsModalProp
               type="submit"
               disabled={isExecuting}
               className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded text-white font-medium cursor-pointer disabled:opacity-50 ${
-                opMode === 'delete_by_query' ? 'bg-rose-600 hover:bg-rose-500' : 'bg-amber-600 hover:bg-amber-500'
+                opMode === 'delete_by_query' ? 'bg-accent-rose-strong hover:bg-accent-rose' : 'bg-warning hover:bg-warning'
               }`}
             >
-              {isExecuting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+              {isExecuting && <Loader2 className="size-3.5 animate-spin" />}
               <span>{opMode === 'delete_by_query' ? 'Execute Delete by Query' : 'Execute Update by Query'}</span>
             </button>
           </div>
         </form>
-      </div>
-    </div>
+      </Dialog>
   );
 };

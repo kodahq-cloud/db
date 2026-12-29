@@ -55,45 +55,45 @@ const JsonNode: React.FC<{
 
   const renderPrimitive = (v: any) => {
     if (v === null || v === undefined) {
-      return <span className="text-zinc-500 italic">null</span>;
+      return <span className="text-muted-foreground italic">null</span>;
     }
     if (typeof v === 'boolean') {
-      return <span className="text-amber-400">{String(v)}</span>;
+      return <span className="text-warning">{String(v)}</span>;
     }
     if (typeof v === 'number') {
-      return <span className="text-sky-400">{String(v)}</span>;
+      return <span className="text-accent-sky">{String(v)}</span>;
     }
     const str = String(v);
     if (bsonTypeHint === 'objectId' || (keyName === '_id' && /^[a-fA-F0-9]{24}$/.test(str))) {
       return (
-        <span className="text-emerald-400">
-          ObjectId(<span className="text-emerald-300">"{str}"</span>)
+        <span className="text-success">
+          ObjectId(<span className="text-success">"{str}"</span>)
         </span>
       );
     }
     if (bsonTypeHint === 'date') {
       return (
-        <span className="text-purple-400">
-          ISODate(<span className="text-purple-300">"{str}"</span>)
+        <span className="text-accent-purple">
+          ISODate(<span className="text-accent-purple-soft">"{str}"</span>)
         </span>
       );
     }
     if (bsonTypeHint === 'decimal') {
       return (
-        <span className="text-cyan-400">
-          NumberDecimal(<span className="text-cyan-300">"{str}"</span>)
+        <span className="text-accent-cyan">
+          NumberDecimal(<span className="text-accent-cyan-soft">"{str}"</span>)
         </span>
       );
     }
-    return <span className="text-amber-200">"{str}"</span>;
+    return <span className="text-warning">"{str}"</span>;
   };
 
   if (!isObj && !isArr) {
     return (
-      <div className="flex items-start gap-1.5 leading-5 font-mono text-[12px]">
+      <div className="flex items-start gap-1.5 leading-5 font-mono text-xs">
         {keyName !== undefined && (
-          <span className="text-[var(--koda-text-muted)] shrink-0">
-            <span className="text-indigo-300">"{keyName}"</span>:
+          <span className="text-muted-foreground shrink-0">
+            <span className="text-accent-indigo-soft">"{keyName}"</span>:
           </span>
         )}
         <span className="break-all">{renderPrimitive(value)}</span>
@@ -108,38 +108,38 @@ const JsonNode: React.FC<{
   const closeChar = isArr ? ']' : '}';
 
   return (
-    <div className="font-mono text-[12px] leading-5">
+    <div className="font-mono text-xs leading-5">
       <div className="flex items-center gap-1">
         <button
           type="button"
           onClick={() => setExpanded((p) => !p)}
-          className="text-zinc-500 hover:text-[var(--koda-text)] cursor-pointer p-0.5 -ml-1 rounded"
+          className="text-muted-foreground hover:text-foreground cursor-pointer p-0.5 -ml-1 rounded"
         >
-          {expanded ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
+          {expanded ? <ChevronDown className="size-3" /> : <ChevronRight className="size-3" />}
         </button>
         {keyName !== undefined && (
-          <span className="text-indigo-300">
-            "{keyName}"<span className="text-[var(--koda-text-muted)]">:</span>
+          <span className="text-accent-indigo-soft">
+            "{keyName}"<span className="text-muted-foreground">:</span>
           </span>
         )}
-        <span className="text-[var(--koda-text-muted)]">{openChar}</span>
+        <span className="text-muted-foreground">{openChar}</span>
         {!expanded && (
           <button
             type="button"
             onClick={() => setExpanded(true)}
-            className="text-zinc-500 hover:text-[var(--koda-text)] text-[11px] px-1 rounded bg-zinc-800/60 cursor-pointer"
+            className="text-muted-foreground hover:text-foreground text-label px-1 rounded bg-elevated/60 cursor-pointer"
           >
             {isArr ? `${entries.length} items` : `${entries.length} fields`}
           </button>
         )}
-        {!expanded && <span className="text-[var(--koda-text-muted)]">{closeChar}</span>}
+        {!expanded && <span className="text-muted-foreground">{closeChar}</span>}
       </div>
       {expanded && (
-        <div className="pl-4 border-l border-zinc-800/80 ml-1.5 space-y-0.5">
+        <div className="pl-4 border-l border-border/80 ml-1.5 space-y-0.5">
           {entries.map(([k, v]: [string, any]) => (
             <JsonNode key={k} keyName={isArr ? undefined : k} value={v} depth={depth + 1} />
           ))}
-          <div className="text-[var(--koda-text-muted)] -ml-3">{closeChar}</div>
+          <div className="text-muted-foreground -ml-3">{closeChar}</div>
         </div>
       )}
     </div>
@@ -158,30 +158,30 @@ export const MongoDocumentListView: React.FC<MongoDocumentListViewProps> = ({
 
   if (rows.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center h-full text-zinc-500 py-12 gap-2">
-        <Braces className="w-8 h-8 opacity-40" />
+      <div className="flex flex-col items-center justify-center h-full text-muted-foreground py-12 gap-2">
+        <Braces className="size-8 opacity-40" />
         <p className="text-xs">No documents matched the current query.</p>
       </div>
     );
   }
 
   return (
-    <div className="h-full overflow-y-auto p-3 space-y-2.5 bg-[#0f1014]">
+    <div className="h-full overflow-y-auto p-3 space-y-2.5 bg-surface-alt">
       {rows.map((row, rIdx) => {
         const doc = rowToDoc(columns, row);
         const idDisplay = doc._id !== undefined ? String(doc._id) : `Row #${rIdx + 1}`;
         return (
           <div
             key={rIdx}
-            className="rounded-lg border border-[#242731] bg-[#15171e] hover:border-emerald-500/40 transition-colors group"
+            className="rounded-lg border border-border bg-surface hover:border-success/40 transition-colors group"
           >
-            <div className="flex items-center justify-between px-3 py-1.5 border-b border-[#20232d] bg-[#181a22] rounded-t-lg">
+            <div className="flex items-center justify-between px-3 py-1.5 border-b border-border bg-surface rounded-t-lg">
               <div className="flex items-center gap-2 min-w-0">
-                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                <span className="text-2xs font-mono px-1.5 py-0.5 rounded bg-success/10 text-success border border-success/20">
                   #{rIdx + 1}
                 </span>
-                <span className="text-[11px] font-mono text-[var(--koda-text)] truncate">
-                  _id: <span className="text-emerald-300">{idDisplay}</span>
+                <span className="text-label font-mono text-foreground truncate">
+                  _id: <span className="text-success">{idDisplay}</span>
                 </span>
               </div>
               <div className="flex items-center gap-1 opacity-80 group-hover:opacity-100 transition-opacity">
@@ -192,13 +192,13 @@ export const MongoDocumentListView: React.FC<MongoDocumentListViewProps> = ({
                     setCopiedIdx(rIdx);
                     setTimeout(() => setCopiedIdx(null), 1500);
                   }}
-                  className="p-1 rounded hover:bg-[#262936] text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] cursor-pointer"
+                  className="p-1 rounded hover:bg-hover text-muted-foreground hover:text-foreground cursor-pointer"
                   title="Copy JSON"
                 >
                   {copiedIdx === rIdx ? (
-                    <Check className="w-3.5 h-3.5 text-emerald-400" />
+                    <Check className="size-3.5 text-success" />
                   ) : (
-                    <Copy className="w-3.5 h-3.5" />
+                    <Copy className="size-3.5" />
                   )}
                 </button>
                 {!isReadOnly && (
@@ -206,26 +206,26 @@ export const MongoDocumentListView: React.FC<MongoDocumentListViewProps> = ({
                     <button
                       type="button"
                       onClick={() => onEditDocument(rIdx, doc)}
-                      className="p-1 rounded hover:bg-[#262936] text-[var(--koda-text-muted)] hover:text-[var(--koda-accent)] cursor-pointer"
+                      className="p-1 rounded hover:bg-hover text-muted-foreground hover:text-primary cursor-pointer"
                       title="Edit Document JSON"
                     >
-                      <Edit3 className="w-3.5 h-3.5" />
+                      <Edit3 className="size-3.5" />
                     </button>
                     <button
                       type="button"
                       onClick={() => onCloneDocument(rIdx, doc)}
-                      className="p-1 rounded hover:bg-[#262936] text-[var(--koda-text-muted)] hover:text-emerald-400 cursor-pointer"
+                      className="p-1 rounded hover:bg-hover text-muted-foreground hover:text-success cursor-pointer"
                       title="Clone Document"
                     >
-                      <CopyPlus className="w-3.5 h-3.5" />
+                      <CopyPlus className="size-3.5" />
                     </button>
                     <button
                       type="button"
                       onClick={() => onDeleteDocument(rIdx, doc)}
-                      className="p-1 rounded hover:bg-rose-500/20 text-[var(--koda-text-muted)] hover:text-rose-400 cursor-pointer"
+                      className="p-1 rounded hover:bg-destructive/20 text-muted-foreground hover:text-destructive cursor-pointer"
                       title="Delete Document"
                     >
-                      <Trash2 className="w-3.5 h-3.5" />
+                      <Trash2 className="size-3.5" />
                     </button>
                   </>
                 )}

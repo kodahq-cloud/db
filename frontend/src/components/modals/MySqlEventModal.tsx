@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Dialog } from '../../../../../core/ui';
 import {
   Clock,
   X,
@@ -392,25 +393,18 @@ export const MySqlEventModal: React.FC<MySqlEventModalProps> = ({
   const isSchedulerOff = schedulerStatus === 'OFF' || schedulerStatus === 'DISABLED';
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-xs p-4 animate-in fade-in duration-150"
-      onClick={onClose}
-    >
-      <div
-        className="w-full max-w-4xl rounded-2xl border border-[var(--koda-border-strong)] bg-[var(--koda-bg)] shadow-2xl animate-in zoom-in-95 duration-150 flex flex-col overflow-hidden text-[var(--koda-text)] max-h-[90vh]"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <Dialog open={isOpen} onClose={onClose} overlayClassName="z-50 bg-black/65 backdrop-blur-xs animate-in" className="w-full max-w-4xl rounded-2xl border border-border-strong bg-background shadow-2xl animate-in zoom-in-95 duration-150 text-foreground max-h-[90vh]">
         {/* Header */}
-        <div className="flex items-start justify-between gap-3 px-6 py-4 border-b border-[var(--koda-border)] bg-[#16171f]">
+        <div className="flex items-start justify-between gap-3 px-6 py-4 border-b border-border bg-surface">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border bg-cyan-500/15 border-cyan-500/30 text-cyan-400">
-              <Clock className="h-5 w-5" />
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-xl border bg-accent-cyan/15 border-accent-cyan/30 text-accent-cyan">
+              <Clock className="size-5" />
             </div>
             <div>
-              <h3 className="text-base font-semibold text-[var(--koda-text)]">
+              <h3 className="text-base font-semibold text-foreground">
                 Scheduled Events — {database}
               </h3>
-              <p className="text-[11px] text-[var(--koda-text-muted)] font-mono">
+              <p className="text-label text-muted-foreground font-mono">
                 {driver.toUpperCase()} Event Scheduler ({events.length} event{events.length === 1 ? '' : 's'})
               </p>
             </div>
@@ -422,16 +416,16 @@ export const MySqlEventModal: React.FC<MySqlEventModalProps> = ({
               onClick={() => loadEventsAndScheduler()}
               disabled={isLoading}
               title="Refresh events"
-              className="p-1.5 rounded-lg text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] hover:bg-white/10 transition-colors cursor-pointer disabled:opacity-50"
+              className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-white/10 transition-colors cursor-pointer disabled:opacity-50"
             >
-              <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`size-4 ${isLoading ? 'animate-spin' : ''}`} />
             </button>
             <button
               type="button"
               onClick={onClose}
-              className="p-1.5 rounded-lg text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] hover:bg-white/10 transition-colors cursor-pointer"
+              className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-white/10 transition-colors cursor-pointer"
             >
-              <X className="h-4 w-4" />
+              <X className="size-4" />
             </button>
           </div>
         </div>
@@ -440,34 +434,34 @@ export const MySqlEventModal: React.FC<MySqlEventModalProps> = ({
         <div
           className={`flex flex-wrap items-center justify-between gap-3 px-6 py-2.5 border-b text-xs ${
             isSchedulerOff
-              ? 'bg-amber-950/35 border-amber-700/40 text-amber-200'
+              ? 'bg-accent-amber-deep/35 border-accent-amber/40 text-warning'
               : schedulerStatus === 'ON'
-              ? 'bg-emerald-950/25 border-[var(--koda-border)] text-emerald-200'
-              : 'bg-[var(--koda-surface)] border-[var(--koda-border)] text-[var(--koda-text)]'
+              ? 'bg-accent-emerald-deep/25 border-border text-accent-emerald-soft'
+              : 'bg-surface border-border text-foreground'
           }`}
         >
           <div className="flex items-center gap-2">
             {isSchedulerOff ? (
-              <AlertTriangle className="h-4 w-4 text-amber-400 shrink-0" />
+              <AlertTriangle className="size-4 text-warning shrink-0" />
             ) : (
-              <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+              <CheckCircle2 className="size-4 text-success shrink-0" />
             )}
-            <span className="font-mono text-[11px]">
+            <span className="font-mono text-label">
               @@GLOBAL.event_scheduler ={' '}
               <strong
                 className={
                   isSchedulerOff
-                    ? 'text-amber-300'
+                    ? 'text-warning'
                     : schedulerStatus === 'ON'
-                    ? 'text-emerald-300'
-                    : 'text-[var(--koda-text)]'
+                    ? 'text-success'
+                    : 'text-foreground'
                 }
               >
                 {schedulerStatus}
               </strong>
             </span>
             {isSchedulerOff && (
-              <span className="text-[11px] text-amber-300/90">
+              <span className="text-label text-accent-amber-soft/90">
                 (Enabled events will not run while the global scheduler is {schedulerStatus})
               </span>
             )}
@@ -478,10 +472,10 @@ export const MySqlEventModal: React.FC<MySqlEventModalProps> = ({
               type="button"
               disabled={togglingScheduler}
               onClick={handleToggleScheduler}
-              className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors cursor-pointer disabled:opacity-50 ${
+              className={`px-2.5 py-1 rounded-md text-label font-medium transition-colors cursor-pointer disabled:opacity-50 ${
                 schedulerStatus === 'ON'
-                  ? 'bg-zinc-800 hover:bg-zinc-700 text-[var(--koda-text)] border border-zinc-700'
-                  : 'bg-emerald-600 hover:bg-emerald-500 text-white'
+                  ? 'bg-elevated hover:bg-hover text-foreground border border-border'
+                  : 'bg-accent-emerald-strong hover:bg-success text-white'
               }`}
             >
               {togglingScheduler
@@ -494,15 +488,15 @@ export const MySqlEventModal: React.FC<MySqlEventModalProps> = ({
         </div>
 
         {/* Tabs */}
-        <div className="flex items-center justify-between px-6 pt-3 border-b border-[var(--koda-border)] bg-[var(--koda-bg)]">
+        <div className="flex items-center justify-between px-6 pt-3 border-b border-border bg-background">
           <div className="flex items-center gap-1">
             <button
               type="button"
               onClick={() => setActiveTab('list')}
               className={`px-3 py-2 text-xs font-medium border-b-2 transition-colors cursor-pointer ${
                 activeTab === 'list'
-                  ? 'border-cyan-400 text-cyan-300'
-                  : 'border-transparent text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
+                  ? 'border-accent-cyan text-accent-cyan-soft'
+                  : 'border-transparent text-muted-foreground hover:text-foreground'
               }`}
             >
               Events ({events.length})
@@ -515,8 +509,8 @@ export const MySqlEventModal: React.FC<MySqlEventModalProps> = ({
                 }}
                 className={`px-3 py-2 text-xs font-medium border-b-2 transition-colors cursor-pointer ${
                   activeTab === 'form'
-                    ? 'border-cyan-400 text-cyan-300'
-                    : 'border-transparent text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
+                    ? 'border-accent-cyan text-accent-cyan-soft'
+                    : 'border-transparent text-muted-foreground hover:text-foreground'
                 }`}
               >
                 {formMode === 'alter' && activeTab === 'form'
@@ -530,9 +524,9 @@ export const MySqlEventModal: React.FC<MySqlEventModalProps> = ({
             <button
               type="button"
               onClick={startCreate}
-              className="mb-1.5 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyan-600 hover:bg-cyan-500 text-white transition-colors cursor-pointer"
+              className="mb-1.5 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-accent-cyan hover:bg-accent-cyan text-white transition-colors cursor-pointer"
             >
-              <Plus className="h-3.5 w-3.5" />
+              <Plus className="size-3.5" />
               <span>New Event</span>
             </button>
           )}
@@ -541,30 +535,30 @@ export const MySqlEventModal: React.FC<MySqlEventModalProps> = ({
         {/* Body */}
         <div className="p-6 overflow-y-auto flex-1 space-y-4">
           {errorMsg && (
-            <div className="rounded-lg border border-rose-500/40 bg-rose-950/40 px-3 py-2 text-xs text-rose-300 font-mono break-all">
+            <div className="rounded-lg border border-destructive/40 bg-accent-rose-deep/40 px-3 py-2 text-xs text-destructive font-mono break-all">
               {errorMsg}
             </div>
           )}
 
           {activeTab === 'list' ? (
             isLoading && events.length === 0 ? (
-              <div className="flex items-center justify-center py-12 text-xs text-[var(--koda-text-muted)] gap-2">
-                <Loader2 className="h-4 w-4 animate-spin text-cyan-400" />
+              <div className="flex items-center justify-center py-12 text-xs text-muted-foreground gap-2">
+                <Loader2 className="size-4 animate-spin text-accent-cyan" />
                 <span>Loading scheduled events...</span>
               </div>
             ) : events.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-[var(--koda-border-strong)] py-12 text-center space-y-2">
-                <Clock className="h-8 w-8 text-zinc-600 mx-auto" />
-                <p className="text-xs text-[var(--koda-text-muted)]">
-                  No scheduled events found in <span className="font-mono text-[var(--koda-text)]">{database}</span>.
+              <div className="rounded-xl border border-dashed border-border-strong py-12 text-center space-y-2">
+                <Clock className="size-8 text-muted-foreground/75 mx-auto" />
+                <p className="text-xs text-muted-foreground">
+                  No scheduled events found in <span className="font-mono text-foreground">{database}</span>.
                 </p>
                 {!isReadOnly && (
                   <button
                     type="button"
                     onClick={startCreate}
-                    className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-cyan-600 hover:bg-cyan-500 text-white cursor-pointer"
+                    className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-accent-cyan hover:bg-accent-cyan text-white cursor-pointer"
                   >
-                    <Plus className="h-3.5 w-3.5" />
+                    <Plus className="size-3.5" />
                     <span>Create First Event</span>
                   </button>
                 )}
@@ -582,33 +576,33 @@ export const MySqlEventModal: React.FC<MySqlEventModalProps> = ({
                   return (
                     <div
                       key={ev.name}
-                      className="rounded-xl border border-[var(--koda-border)] bg-[var(--koda-surface)] p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                      className="rounded-xl border border-border bg-surface p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                     >
                       <div className="min-w-0 space-y-1">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="font-mono text-xs font-semibold text-[var(--koda-text)] truncate">
+                          <span className="font-mono text-xs font-semibold text-foreground truncate">
                             {ev.name}
                           </span>
                           <span
-                            className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold border ${
+                            className={`px-1.5 py-0.5 rounded text-2xs font-mono font-semibold border ${
                               isEnabled
-                                ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                                ? 'bg-success/15 text-success border-success/30'
                                 : ev.status === 'SLAVESIDE_DISABLED'
-                                ? 'bg-rose-500/15 text-rose-300 border-rose-500/30'
-                                : 'bg-zinc-700/40 text-[var(--koda-text-muted)] border-zinc-600/40'
+                                ? 'bg-destructive/15 text-destructive border-destructive/30'
+                                : 'bg-elevated/40 text-muted-foreground border-border-strong/40'
                             }`}
                           >
                             {ev.status}
                           </span>
-                          <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-cyan-500/10 text-cyan-300 border border-cyan-500/20">
+                          <span className="px-1.5 py-0.5 rounded text-2xs font-mono bg-accent-cyan/10 text-accent-cyan-soft border border-accent-cyan/20">
                             {scheduleSummary}
                           </span>
                         </div>
 
-                        <div className="text-[11px] text-[var(--koda-text-muted)] flex flex-wrap gap-x-3 gap-y-0.5">
+                        <div className="text-label text-muted-foreground flex flex-wrap gap-x-3 gap-y-0.5">
                           <span>On completion: {ev.onCompletion}</span>
                           {ev.lastExecuted && <span>Last run: {ev.lastExecuted}</span>}
-                          {ev.comment && <span className="text-zinc-500">• {ev.comment}</span>}
+                          {ev.comment && <span className="text-muted-foreground">• {ev.comment}</span>}
                         </div>
                       </div>
 
@@ -620,20 +614,20 @@ export const MySqlEventModal: React.FC<MySqlEventModalProps> = ({
                               disabled={isBusy}
                               onClick={() => handleToggleEventStatus(ev)}
                               title={isEnabled ? 'Disable event' : 'Enable event'}
-                              className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-medium border transition-colors cursor-pointer disabled:opacity-50 ${
+                              className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-label font-medium border transition-colors cursor-pointer disabled:opacity-50 ${
                                 isEnabled
-                                  ? 'border-amber-500/30 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20'
-                                  : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20'
+                                  ? 'border-warning/30 bg-warning/10 text-warning hover:bg-warning/20'
+                                  : 'border-success/30 bg-success/10 text-success hover:bg-success/20'
                               }`}
                             >
                               {isEnabled ? (
                                 <>
-                                  <PowerOff className="h-3 w-3" />
+                                  <PowerOff className="size-3" />
                                   <span>Disable</span>
                                 </>
                               ) : (
                                 <>
-                                  <Power className="h-3 w-3" />
+                                  <Power className="size-3" />
                                   <span>Enable</span>
                                 </>
                               )}
@@ -643,18 +637,18 @@ export const MySqlEventModal: React.FC<MySqlEventModalProps> = ({
                               disabled={isBusy}
                               onClick={() => startEdit(ev)}
                               title="Edit / Alter event"
-                              className="p-1.5 rounded-lg border border-[var(--koda-border-strong)] bg-[var(--koda-surface-alt)] text-[var(--koda-text)] hover:text-white hover:border-cyan-500/50 transition-colors cursor-pointer disabled:opacity-50"
+                              className="p-1.5 rounded-lg border border-border-strong bg-surface-alt text-foreground hover:text-white hover:border-accent-cyan/50 transition-colors cursor-pointer disabled:opacity-50"
                             >
-                              <Pencil className="h-3.5 w-3.5" />
+                              <Pencil className="size-3.5" />
                             </button>
                             <button
                               type="button"
                               disabled={isBusy}
                               onClick={() => handleDropEvent(ev)}
                               title="Drop event"
-                              className="p-1.5 rounded-lg border border-[var(--koda-border-strong)] bg-[var(--koda-surface-alt)] text-rose-400 hover:text-white hover:bg-rose-600 transition-colors cursor-pointer disabled:opacity-50"
+                              className="p-1.5 rounded-lg border border-border-strong bg-surface-alt text-destructive hover:text-white hover:bg-accent-rose-strong transition-colors cursor-pointer disabled:opacity-50"
                             >
-                              <Trash2 className="h-3.5 w-3.5" />
+                              <Trash2 className="size-3.5" />
                             </button>
                           </>
                         )}
@@ -668,8 +662,8 @@ export const MySqlEventModal: React.FC<MySqlEventModalProps> = ({
             <form onSubmit={handleSubmitForm} className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-[var(--koda-text)] uppercase tracking-wider mb-1.5">
-                    Event Name <span className="text-rose-400">*</span>
+                  <label className="block text-xs font-semibold text-foreground uppercase tracking-wider mb-1.5">
+                    Event Name <span className="text-destructive">*</span>
                   </label>
                   <input
                     type="text"
@@ -678,18 +672,18 @@ export const MySqlEventModal: React.FC<MySqlEventModalProps> = ({
                     placeholder="e.g. ev_cleanup_logs"
                     value={eventName}
                     onChange={(e) => setEventName(e.target.value)}
-                    className="w-full rounded-lg bg-[var(--koda-surface-alt)] border border-[var(--koda-border-strong)] px-3 py-2 text-xs font-mono text-[var(--koda-text)] placeholder-zinc-500 focus:border-cyan-500 focus:outline-none disabled:opacity-60"
+                    className="w-full rounded-lg bg-surface-alt border border-border-strong px-3 py-2 text-xs font-mono text-foreground placeholder-neutral-tint focus:border-accent-cyan focus:outline-hidden disabled:opacity-60"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[var(--koda-text)] uppercase tracking-wider mb-1.5">
+                  <label className="block text-xs font-semibold text-foreground uppercase tracking-wider mb-1.5">
                     Schedule Type
                   </label>
                   <select
                     value={scheduleType}
                     onChange={(e) => setScheduleType(e.target.value as 'RECURRING' | 'ONE TIME')}
-                    className="w-full rounded-lg bg-[var(--koda-surface-alt)] border border-[var(--koda-border-strong)] px-3 py-2 text-xs font-mono text-[var(--koda-text)] focus:border-cyan-500 focus:outline-none"
+                    className="w-full rounded-lg bg-surface-alt border border-border-strong px-3 py-2 text-xs font-mono text-foreground focus:border-accent-cyan focus:outline-hidden"
                   >
                     <option value="RECURRING">RECURRING (EVERY ...)</option>
                     <option value="ONE TIME">ONE TIME (AT ...)</option>
@@ -700,7 +694,7 @@ export const MySqlEventModal: React.FC<MySqlEventModalProps> = ({
               {scheduleType === 'RECURRING' ? (
                 <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold text-[var(--koda-text)] uppercase tracking-wider mb-1.5">
+                    <label className="block text-xs font-semibold text-foreground uppercase tracking-wider mb-1.5">
                       Every
                     </label>
                     <input
@@ -708,17 +702,17 @@ export const MySqlEventModal: React.FC<MySqlEventModalProps> = ({
                       value={intervalValue}
                       onChange={(e) => setIntervalValue(e.target.value)}
                       placeholder="1"
-                      className="w-full rounded-lg bg-[var(--koda-surface-alt)] border border-[var(--koda-border-strong)] px-3 py-2 text-xs font-mono text-[var(--koda-text)] focus:border-cyan-500 focus:outline-none"
+                      className="w-full rounded-lg bg-surface-alt border border-border-strong px-3 py-2 text-xs font-mono text-foreground focus:border-accent-cyan focus:outline-hidden"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-[var(--koda-text)] uppercase tracking-wider mb-1.5">
+                    <label className="block text-xs font-semibold text-foreground uppercase tracking-wider mb-1.5">
                       Unit
                     </label>
                     <select
                       value={intervalField}
                       onChange={(e) => setIntervalField(e.target.value)}
-                      className="w-full rounded-lg bg-[var(--koda-surface-alt)] border border-[var(--koda-border-strong)] px-3 py-2 text-xs font-mono text-[var(--koda-text)] focus:border-cyan-500 focus:outline-none"
+                      className="w-full rounded-lg bg-surface-alt border border-border-strong px-3 py-2 text-xs font-mono text-foreground focus:border-accent-cyan focus:outline-hidden"
                     >
                       {INTERVAL_FIELDS.map((f) => (
                         <option key={f} value={f}>
@@ -728,7 +722,7 @@ export const MySqlEventModal: React.FC<MySqlEventModalProps> = ({
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-[var(--koda-text)] uppercase tracking-wider mb-1.5">
+                    <label className="block text-xs font-semibold text-foreground uppercase tracking-wider mb-1.5">
                       Starts (Optional)
                     </label>
                     <input
@@ -736,11 +730,11 @@ export const MySqlEventModal: React.FC<MySqlEventModalProps> = ({
                       value={starts}
                       onChange={(e) => setStarts(e.target.value)}
                       placeholder="CURRENT_TIMESTAMP"
-                      className="w-full rounded-lg bg-[var(--koda-surface-alt)] border border-[var(--koda-border-strong)] px-3 py-2 text-xs font-mono text-[var(--koda-text)] placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
+                      className="w-full rounded-lg bg-surface-alt border border-border-strong px-3 py-2 text-xs font-mono text-foreground placeholder-neutral-tint focus:border-accent-cyan focus:outline-hidden"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-[var(--koda-text)] uppercase tracking-wider mb-1.5">
+                    <label className="block text-xs font-semibold text-foreground uppercase tracking-wider mb-1.5">
                       Ends (Optional)
                     </label>
                     <input
@@ -748,13 +742,13 @@ export const MySqlEventModal: React.FC<MySqlEventModalProps> = ({
                       value={ends}
                       onChange={(e) => setEnds(e.target.value)}
                       placeholder="YYYY-MM-DD HH:MM:SS"
-                      className="w-full rounded-lg bg-[var(--koda-surface-alt)] border border-[var(--koda-border-strong)] px-3 py-2 text-xs font-mono text-[var(--koda-text)] placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
+                      className="w-full rounded-lg bg-surface-alt border border-border-strong px-3 py-2 text-xs font-mono text-foreground placeholder-neutral-tint focus:border-accent-cyan focus:outline-hidden"
                     />
                   </div>
                 </div>
               ) : (
                 <div>
-                  <label className="block text-xs font-semibold text-[var(--koda-text)] uppercase tracking-wider mb-1.5">
+                  <label className="block text-xs font-semibold text-foreground uppercase tracking-wider mb-1.5">
                     Execute At (Expression or Timestamp)
                   </label>
                   <input
@@ -762,14 +756,14 @@ export const MySqlEventModal: React.FC<MySqlEventModalProps> = ({
                     value={executeAt}
                     onChange={(e) => setExecuteAt(e.target.value)}
                     placeholder="CURRENT_TIMESTAMP + INTERVAL 1 HOUR"
-                    className="w-full rounded-lg bg-[var(--koda-surface-alt)] border border-[var(--koda-border-strong)] px-3 py-2 text-xs font-mono text-[var(--koda-text)] focus:border-cyan-500 focus:outline-none"
+                    className="w-full rounded-lg bg-surface-alt border border-border-strong px-3 py-2 text-xs font-mono text-foreground focus:border-accent-cyan focus:outline-hidden"
                   />
                 </div>
               )}
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-[var(--koda-text)] uppercase tracking-wider mb-1.5">
+                  <label className="block text-xs font-semibold text-foreground uppercase tracking-wider mb-1.5">
                     Status
                   </label>
                   <select
@@ -777,7 +771,7 @@ export const MySqlEventModal: React.FC<MySqlEventModalProps> = ({
                     onChange={(e) =>
                       setEventStatus(e.target.value as 'ENABLE' | 'DISABLE' | 'DISABLE ON SLAVE')
                     }
-                    className="w-full rounded-lg bg-[var(--koda-surface-alt)] border border-[var(--koda-border-strong)] px-3 py-2 text-xs font-mono text-[var(--koda-text)] focus:border-cyan-500 focus:outline-none"
+                    className="w-full rounded-lg bg-surface-alt border border-border-strong px-3 py-2 text-xs font-mono text-foreground focus:border-accent-cyan focus:outline-hidden"
                   >
                     <option value="ENABLE">ENABLE</option>
                     <option value="DISABLE">DISABLE</option>
@@ -786,13 +780,13 @@ export const MySqlEventModal: React.FC<MySqlEventModalProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[var(--koda-text)] uppercase tracking-wider mb-1.5">
+                  <label className="block text-xs font-semibold text-foreground uppercase tracking-wider mb-1.5">
                     On Completion
                   </label>
                   <select
                     value={onCompletion}
                     onChange={(e) => setOnCompletion(e.target.value as 'PRESERVE' | 'NOT PRESERVE')}
-                    className="w-full rounded-lg bg-[var(--koda-surface-alt)] border border-[var(--koda-border-strong)] px-3 py-2 text-xs font-mono text-[var(--koda-text)] focus:border-cyan-500 focus:outline-none"
+                    className="w-full rounded-lg bg-surface-alt border border-border-strong px-3 py-2 text-xs font-mono text-foreground focus:border-accent-cyan focus:outline-hidden"
                   >
                     <option value="PRESERVE">PRESERVE</option>
                     <option value="NOT PRESERVE">NOT PRESERVE</option>
@@ -800,7 +794,7 @@ export const MySqlEventModal: React.FC<MySqlEventModalProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[var(--koda-text)] uppercase tracking-wider mb-1.5">
+                  <label className="block text-xs font-semibold text-foreground uppercase tracking-wider mb-1.5">
                     Comment (Optional)
                   </label>
                   <input
@@ -808,39 +802,39 @@ export const MySqlEventModal: React.FC<MySqlEventModalProps> = ({
                     value={comment}
                     onChange={(e) => setComment(e.target.value)}
                     placeholder="Event description"
-                    className="w-full rounded-lg bg-[var(--koda-surface-alt)] border border-[var(--koda-border-strong)] px-3 py-2 text-xs font-mono text-[var(--koda-text)] placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
+                    className="w-full rounded-lg bg-surface-alt border border-border-strong px-3 py-2 text-xs font-mono text-foreground placeholder-neutral-tint focus:border-accent-cyan focus:outline-hidden"
                   />
                 </div>
               </div>
 
               {formMode === 'create' && (
-                <label className="flex items-center gap-2 text-xs text-[var(--koda-text)] cursor-pointer">
+                <label className="flex items-center gap-2 text-xs text-foreground cursor-pointer">
                   <input
                     type="checkbox"
                     checked={ifNotExists}
                     onChange={(e) => setIfNotExists(e.target.checked)}
-                    className="rounded border-[var(--koda-border-strong)] bg-[var(--koda-surface-alt)] text-cyan-500"
+                    className="rounded border-border-strong bg-surface-alt text-accent-cyan"
                   />
                   <span>IF NOT EXISTS</span>
                 </label>
               )}
 
               <div>
-                <label className="block text-xs font-semibold text-[var(--koda-text)] uppercase tracking-wider mb-1.5">
-                  DO Body (SQL Statement or BEGIN ... END) <span className="text-rose-400">*</span>
+                <label className="block text-xs font-semibold text-foreground uppercase tracking-wider mb-1.5">
+                  DO Body (SQL Statement or BEGIN ... END) <span className="text-destructive">*</span>
                 </label>
                 <textarea
                   rows={4}
                   required
                   value={definition}
                   onChange={(e) => setDefinition(e.target.value)}
-                  className="w-full rounded-lg bg-[var(--koda-surface-alt)] border border-[var(--koda-border-strong)] px-3 py-2 text-xs font-mono text-[var(--koda-text)] focus:border-cyan-500 focus:outline-none"
+                  className="w-full rounded-lg bg-surface-alt border border-border-strong px-3 py-2 text-xs font-mono text-foreground focus:border-accent-cyan focus:outline-hidden"
                 />
               </div>
 
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <span className="text-xs font-semibold text-[var(--koda-text)] uppercase tracking-wider">
+                  <span className="text-xs font-semibold text-foreground uppercase tracking-wider">
                     SQL Preview
                   </span>
                   {onOpenInConsole && (
@@ -850,35 +844,35 @@ export const MySqlEventModal: React.FC<MySqlEventModalProps> = ({
                         onOpenInConsole(generatedSql, `${eventName.trim() || 'event'}.sql`);
                         onClose();
                       }}
-                      className="flex items-center gap-1 text-[11px] text-cyan-400 hover:text-cyan-300 cursor-pointer"
+                      className="flex items-center gap-1 text-label text-accent-cyan hover:text-accent-cyan-soft cursor-pointer"
                     >
-                      <Terminal className="h-3 w-3" />
+                      <Terminal className="size-3" />
                       <span>Open in Console</span>
                     </button>
                   )}
                 </div>
-                <pre className="rounded-lg bg-[#0d0e12] border border-[var(--koda-border)] p-3 text-[11px] font-mono text-emerald-300 overflow-x-auto whitespace-pre-wrap">
+                <pre className="rounded-lg bg-surface-alt border border-border p-3 text-label font-mono text-success overflow-x-auto whitespace-pre-wrap">
                   {generatedSql}
                 </pre>
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-[var(--koda-border)]">
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
                 <button
                   type="button"
                   onClick={() => setActiveTab('list')}
-                  className="px-4 py-2 rounded-lg text-xs font-medium text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] hover:bg-[#1e2028] transition-colors cursor-pointer"
+                  className="px-4 py-2 rounded-lg text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-hover transition-colors cursor-pointer"
                 >
                   Back to List
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-cyan-600 hover:bg-cyan-500 text-white transition-colors disabled:opacity-50 cursor-pointer"
+                  className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-accent-cyan hover:bg-accent-cyan text-white transition-colors disabled:opacity-50 cursor-pointer"
                 >
                   {isSubmitting ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    <Loader2 className="size-3.5 animate-spin" />
                   ) : (
-                    <Play className="h-3.5 w-3.5" />
+                    <Play className="size-3.5" />
                   )}
                   <span>
                     {isSubmitting
@@ -892,7 +886,6 @@ export const MySqlEventModal: React.FC<MySqlEventModalProps> = ({
             </form>
           )}
         </div>
-      </div>
-    </div>
+      </Dialog>
   );
 };

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { Dialog } from '../../../../../core/ui';
 import { Hash, X, Play, Terminal, Loader2, RotateCcw } from 'lucide-react';
 import { QueryService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';
 import { quoteSqlIdentifier } from '../../utils/sqlIdentifier';
@@ -252,24 +253,17 @@ export const MariaDbSequenceModal: React.FC<MariaDbSequenceModalProps> = ({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-xs p-4 animate-in fade-in duration-150"
-      onClick={onClose}
-    >
-      <div
-        className="w-full max-w-xl rounded-2xl border border-[var(--koda-border-strong)] bg-[var(--koda-bg)] shadow-2xl animate-in zoom-in-95 duration-150 flex flex-col overflow-hidden text-[var(--koda-text)] max-h-[90vh]"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-start justify-between gap-3 px-6 py-4 border-b border-[var(--koda-border)] bg-[#16171f]">
+    <Dialog open={isOpen} onClose={onClose} overlayClassName="z-50 bg-black/65 backdrop-blur-xs animate-in" className="w-full max-w-xl rounded-2xl border border-border-strong bg-background shadow-2xl animate-in zoom-in-95 duration-150 text-foreground max-h-[90vh]">
+        <div className="flex items-start justify-between gap-3 px-6 py-4 border-b border-border bg-surface">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border bg-indigo-500/15 border-indigo-500/30 text-indigo-400">
-              <Hash className="h-5 w-5" />
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-xl border bg-accent-indigo/15 border-accent-indigo/30 text-accent-indigo">
+              <Hash className="size-5" />
             </div>
             <div>
-              <h3 className="text-base font-semibold text-[var(--koda-text)]">
+              <h3 className="text-base font-semibold text-foreground">
                 {mode === 'create' ? 'Create MariaDB Sequence' : `Alter Sequence: ${name}`}
               </h3>
-              <p className="text-[11px] text-[var(--koda-text-muted)] font-mono">
+              <p className="text-label text-muted-foreground font-mono">
                 Database: {database}
                 {currentNextVal !== null ? ` • Next uncached: ${currentNextVal}` : ''}
               </p>
@@ -278,30 +272,30 @@ export const MariaDbSequenceModal: React.FC<MariaDbSequenceModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-1 rounded-lg text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] hover:bg-white/10 transition-colors cursor-pointer"
+            className="p-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-white/10 transition-colors cursor-pointer"
           >
-            <X className="h-4 w-4" />
+            <X className="size-4" />
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="p-6 space-y-4 overflow-y-auto">
           {isLoadingMeta && (
-            <div className="flex items-center gap-2 text-xs text-[var(--koda-text-muted)] bg-[var(--koda-surface)] border border-[var(--koda-border)] rounded-lg px-3 py-2">
-              <Loader2 className="h-3.5 w-3.5 animate-spin text-indigo-400" />
+            <div className="flex items-center gap-2 text-xs text-muted-foreground bg-surface border border-border rounded-lg px-3 py-2">
+              <Loader2 className="size-3.5 animate-spin text-accent-indigo" />
               <span>Loading current sequence definition...</span>
             </div>
           )}
 
           {errorMsg && (
-            <div className="rounded-lg border border-rose-500/40 bg-rose-950/40 px-3 py-2 text-xs text-rose-300 font-mono break-all">
+            <div className="rounded-lg border border-destructive/40 bg-accent-rose-deep/40 px-3 py-2 text-xs text-destructive font-mono break-all">
               {errorMsg}
             </div>
           )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-[var(--koda-text)] uppercase tracking-wider mb-1.5">
-                Sequence Name <span className="text-rose-400">*</span>
+              <label className="block text-xs font-semibold text-foreground uppercase tracking-wider mb-1.5">
+                Sequence Name <span className="text-destructive">*</span>
               </label>
               <input
                 type="text"
@@ -311,33 +305,33 @@ export const MariaDbSequenceModal: React.FC<MariaDbSequenceModalProps> = ({
                 placeholder="e.g. order_id_seq"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="w-full rounded-lg bg-[var(--koda-surface-alt)] border border-[var(--koda-border-strong)] px-3 py-2 text-xs font-mono text-[var(--koda-text)] placeholder-zinc-500 focus:border-indigo-500 focus:outline-none disabled:opacity-60"
+                className="w-full rounded-lg bg-surface-alt border border-border-strong px-3 py-2 text-xs font-mono text-foreground placeholder-neutral-tint focus:border-accent-indigo focus:outline-hidden disabled:opacity-60"
               />
             </div>
 
             {mode === 'create' ? (
               <div>
-                <label className="block text-xs font-semibold text-[var(--koda-text)] uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-semibold text-foreground uppercase tracking-wider mb-1.5">
                   Start With
                 </label>
                 <input
                   type="number"
                   value={startWith}
                   onChange={(e) => setStartWith(e.target.value)}
-                  className="w-full rounded-lg bg-[var(--koda-surface-alt)] border border-[var(--koda-border-strong)] px-3 py-2 text-xs font-mono text-[var(--koda-text)] focus:border-indigo-500 focus:outline-none"
+                  className="w-full rounded-lg bg-surface-alt border border-border-strong px-3 py-2 text-xs font-mono text-foreground focus:border-accent-indigo focus:outline-hidden"
                 />
               </div>
             ) : (
               <div>
-                <label className="flex items-center gap-2 text-xs font-semibold text-[var(--koda-text)] uppercase tracking-wider mb-1.5 cursor-pointer">
+                <label className="flex items-center gap-2 text-xs font-semibold text-foreground uppercase tracking-wider mb-1.5 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={restartEnabled}
                     onChange={(e) => setRestartEnabled(e.target.checked)}
-                    className="rounded border-[var(--koda-border-strong)] bg-[var(--koda-surface-alt)] text-indigo-500"
+                    className="rounded border-border-strong bg-surface-alt text-accent-indigo"
                   />
                   <span className="flex items-center gap-1">
-                    <RotateCcw className="h-3 w-3 text-amber-400" />
+                    <RotateCcw className="size-3 text-warning" />
                     Restart With
                   </span>
                 </label>
@@ -346,7 +340,7 @@ export const MariaDbSequenceModal: React.FC<MariaDbSequenceModalProps> = ({
                   disabled={!restartEnabled}
                   value={restartWith}
                   onChange={(e) => setRestartWith(e.target.value)}
-                  className="w-full rounded-lg bg-[var(--koda-surface-alt)] border border-[var(--koda-border-strong)] px-3 py-2 text-xs font-mono text-[var(--koda-text)] focus:border-indigo-500 focus:outline-none disabled:opacity-50"
+                  className="w-full rounded-lg bg-surface-alt border border-border-strong px-3 py-2 text-xs font-mono text-foreground focus:border-accent-indigo focus:outline-hidden disabled:opacity-50"
                 />
               </div>
             )}
@@ -354,26 +348,26 @@ export const MariaDbSequenceModal: React.FC<MariaDbSequenceModalProps> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-[var(--koda-text)] uppercase tracking-wider mb-1.5">
+              <label className="block text-xs font-semibold text-foreground uppercase tracking-wider mb-1.5">
                 Increment By
               </label>
               <input
                 type="number"
                 value={incrementBy}
                 onChange={(e) => setIncrementBy(e.target.value)}
-                className="w-full rounded-lg bg-[var(--koda-surface-alt)] border border-[var(--koda-border-strong)] px-3 py-2 text-xs font-mono text-[var(--koda-text)] focus:border-indigo-500 focus:outline-none"
+                className="w-full rounded-lg bg-surface-alt border border-border-strong px-3 py-2 text-xs font-mono text-foreground focus:border-accent-indigo focus:outline-hidden"
               />
             </div>
 
             {mode === 'create' ? (
               <div>
-                <label className="block text-xs font-semibold text-[var(--koda-text)] uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-semibold text-foreground uppercase tracking-wider mb-1.5">
                   Storage Engine
                 </label>
                 <select
                   value={engine}
                   onChange={(e) => setEngine(e.target.value)}
-                  className="w-full rounded-lg bg-[var(--koda-surface-alt)] border border-[var(--koda-border-strong)] px-3 py-2 text-xs font-mono text-[var(--koda-text)] focus:border-indigo-500 focus:outline-none"
+                  className="w-full rounded-lg bg-surface-alt border border-border-strong px-3 py-2 text-xs font-mono text-foreground focus:border-accent-indigo focus:outline-hidden"
                 >
                   <option value="">Default</option>
                   <option value="InnoDB">InnoDB</option>
@@ -383,12 +377,12 @@ export const MariaDbSequenceModal: React.FC<MariaDbSequenceModalProps> = ({
               </div>
             ) : (
               <div className="flex items-end pb-2">
-                <label className="flex items-center gap-2 text-xs text-[var(--koda-text)] cursor-pointer">
+                <label className="flex items-center gap-2 text-xs text-foreground cursor-pointer">
                   <input
                     type="checkbox"
                     checked={cycle}
                     onChange={(e) => setCycle(e.target.checked)}
-                    className="rounded border-[var(--koda-border-strong)] bg-[var(--koda-surface-alt)] text-indigo-500"
+                    className="rounded border-border-strong bg-surface-alt text-accent-indigo"
                   />
                   <span>CYCLE (wrap around when reaching limit)</span>
                 </label>
@@ -398,12 +392,12 @@ export const MariaDbSequenceModal: React.FC<MariaDbSequenceModalProps> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="flex items-center gap-2 text-xs font-semibold text-[var(--koda-text)] uppercase tracking-wider mb-1.5 cursor-pointer">
+              <label className="flex items-center gap-2 text-xs font-semibold text-foreground uppercase tracking-wider mb-1.5 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={hasMinValue}
                   onChange={(e) => setHasMinValue(e.target.checked)}
-                  className="rounded border-[var(--koda-border-strong)] bg-[var(--koda-surface-alt)] text-indigo-500"
+                  className="rounded border-border-strong bg-surface-alt text-accent-indigo"
                 />
                 <span>MINVALUE (otherwise NOMINVALUE)</span>
               </label>
@@ -412,17 +406,17 @@ export const MariaDbSequenceModal: React.FC<MariaDbSequenceModalProps> = ({
                 disabled={!hasMinValue}
                 value={minValue}
                 onChange={(e) => setMinValue(e.target.value)}
-                className="w-full rounded-lg bg-[var(--koda-surface-alt)] border border-[var(--koda-border-strong)] px-3 py-2 text-xs font-mono text-[var(--koda-text)] focus:border-indigo-500 focus:outline-none disabled:opacity-50"
+                className="w-full rounded-lg bg-surface-alt border border-border-strong px-3 py-2 text-xs font-mono text-foreground focus:border-accent-indigo focus:outline-hidden disabled:opacity-50"
               />
             </div>
 
             <div>
-              <label className="flex items-center gap-2 text-xs font-semibold text-[var(--koda-text)] uppercase tracking-wider mb-1.5 cursor-pointer">
+              <label className="flex items-center gap-2 text-xs font-semibold text-foreground uppercase tracking-wider mb-1.5 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={hasMaxValue}
                   onChange={(e) => setHasMaxValue(e.target.checked)}
-                  className="rounded border-[var(--koda-border-strong)] bg-[var(--koda-surface-alt)] text-indigo-500"
+                  className="rounded border-border-strong bg-surface-alt text-accent-indigo"
                 />
                 <span>MAXVALUE (otherwise NOMAXVALUE)</span>
               </label>
@@ -431,19 +425,19 @@ export const MariaDbSequenceModal: React.FC<MariaDbSequenceModalProps> = ({
                 disabled={!hasMaxValue}
                 value={maxValue}
                 onChange={(e) => setMaxValue(e.target.value)}
-                className="w-full rounded-lg bg-[var(--koda-surface-alt)] border border-[var(--koda-border-strong)] px-3 py-2 text-xs font-mono text-[var(--koda-text)] focus:border-indigo-500 focus:outline-none disabled:opacity-50"
+                className="w-full rounded-lg bg-surface-alt border border-border-strong px-3 py-2 text-xs font-mono text-foreground focus:border-accent-indigo focus:outline-hidden disabled:opacity-50"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
             <div>
-              <label className="flex items-center gap-2 text-xs font-semibold text-[var(--koda-text)] uppercase tracking-wider mb-1.5 cursor-pointer">
+              <label className="flex items-center gap-2 text-xs font-semibold text-foreground uppercase tracking-wider mb-1.5 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={useCache}
                   onChange={(e) => setUseCache(e.target.checked)}
-                  className="rounded border-[var(--koda-border-strong)] bg-[var(--koda-surface-alt)] text-indigo-500"
+                  className="rounded border-border-strong bg-surface-alt text-accent-indigo"
                 />
                 <span>CACHE (otherwise NOCACHE)</span>
               </label>
@@ -453,27 +447,27 @@ export const MariaDbSequenceModal: React.FC<MariaDbSequenceModalProps> = ({
                 disabled={!useCache}
                 value={cacheSize}
                 onChange={(e) => setCacheSize(e.target.value)}
-                className="w-full rounded-lg bg-[var(--koda-surface-alt)] border border-[var(--koda-border-strong)] px-3 py-2 text-xs font-mono text-[var(--koda-text)] focus:border-indigo-500 focus:outline-none disabled:opacity-50"
+                className="w-full rounded-lg bg-surface-alt border border-border-strong px-3 py-2 text-xs font-mono text-foreground focus:border-accent-indigo focus:outline-hidden disabled:opacity-50"
               />
             </div>
 
             {mode === 'create' && (
               <div className="space-y-2 pt-4">
-                <label className="flex items-center gap-2 text-xs text-[var(--koda-text)] cursor-pointer">
+                <label className="flex items-center gap-2 text-xs text-foreground cursor-pointer">
                   <input
                     type="checkbox"
                     checked={cycle}
                     onChange={(e) => setCycle(e.target.checked)}
-                    className="rounded border-[var(--koda-border-strong)] bg-[var(--koda-surface-alt)] text-indigo-500"
+                    className="rounded border-border-strong bg-surface-alt text-accent-indigo"
                   />
                   <span>CYCLE</span>
                 </label>
-                <label className="flex items-center gap-2 text-xs text-[var(--koda-text)] cursor-pointer">
+                <label className="flex items-center gap-2 text-xs text-foreground cursor-pointer">
                   <input
                     type="checkbox"
                     checked={ifNotExists}
                     onChange={(e) => setIfNotExists(e.target.checked)}
-                    className="rounded border-[var(--koda-border-strong)] bg-[var(--koda-surface-alt)] text-indigo-500"
+                    className="rounded border-border-strong bg-surface-alt text-accent-indigo"
                   />
                   <span>IF NOT EXISTS</span>
                 </label>
@@ -483,7 +477,7 @@ export const MariaDbSequenceModal: React.FC<MariaDbSequenceModalProps> = ({
 
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <span className="text-xs font-semibold text-[var(--koda-text)] uppercase tracking-wider">
+              <span className="text-xs font-semibold text-foreground uppercase tracking-wider">
                 SQL Preview
               </span>
               {onOpenInConsole && (
@@ -493,35 +487,35 @@ export const MariaDbSequenceModal: React.FC<MariaDbSequenceModalProps> = ({
                     onOpenInConsole(generatedSql);
                     onClose();
                   }}
-                  className="flex items-center gap-1 text-[11px] text-indigo-400 hover:text-indigo-300 cursor-pointer"
+                  className="flex items-center gap-1 text-label text-accent-indigo hover:text-accent-indigo-soft cursor-pointer"
                 >
-                  <Terminal className="h-3 w-3" />
+                  <Terminal className="size-3" />
                   <span>Open in Console</span>
                 </button>
               )}
             </div>
-            <pre className="rounded-lg bg-[#0d0e12] border border-[var(--koda-border)] p-3 text-[11px] font-mono text-emerald-300 overflow-x-auto whitespace-pre-wrap">
+            <pre className="rounded-lg bg-surface-alt border border-border p-3 text-label font-mono text-success overflow-x-auto whitespace-pre-wrap">
               {generatedSql}
             </pre>
           </div>
 
-          <div className="flex items-center justify-end gap-2 pt-2 border-t border-[var(--koda-border)]">
+          <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-lg text-xs font-medium text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] hover:bg-[#1e2028] transition-colors cursor-pointer"
+              className="px-4 py-2 rounded-lg text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-hover transition-colors cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition-colors disabled:opacity-50 cursor-pointer"
+              className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-accent-indigo hover:bg-accent-indigo text-white transition-colors disabled:opacity-50 cursor-pointer"
             >
               {isSubmitting ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <Loader2 className="size-3.5 animate-spin" />
               ) : (
-                <Play className="h-3.5 w-3.5" />
+                <Play className="size-3.5" />
               )}
               <span>
                 {isSubmitting
@@ -533,7 +527,6 @@ export const MariaDbSequenceModal: React.FC<MariaDbSequenceModalProps> = ({
             </button>
           </div>
         </form>
-      </div>
-    </div>
+      </Dialog>
   );
 };

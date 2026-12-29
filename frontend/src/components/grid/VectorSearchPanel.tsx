@@ -1481,28 +1481,28 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
   const busy = isSearching || isEmbedding;
 
   return (
-    <div className="border-b border-[var(--koda-border)] bg-[#14161c] text-xs">
+    <div className="border-b border-border bg-surface text-xs">
       {/* Compact Header Bar */}
       <div className="flex items-center justify-between px-3 py-1.5 gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <button
             type="button"
             onClick={() => setIsExpanded((v) => !v)}
-            className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-violet-500/15 hover:bg-violet-500/25 text-violet-300 border border-violet-500/30 font-medium transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-accent-violet/15 hover:bg-accent-violet/25 text-accent-violet-soft border border-accent-violet/30 font-medium transition-colors cursor-pointer"
           >
-            <Sparkles className="h-3 w-3" />
+            <Sparkles className="size-3" />
             <span>{driver === 'elasticsearch' ? 'Search Studio' : 'Vector Search'}</span>
-            {isExpanded ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
+            {isExpanded ? <ChevronUp className="size-3" /> : <ChevronDown className="size-3" />}
           </button>
 
           {(driver === 'elasticsearch' || driver === 'postgres') && onToggleExcludeVectors && vectorColumns.length > 0 && (
             <button
               type="button"
               onClick={onToggleExcludeVectors}
-              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border text-[11px] cursor-pointer transition-colors ${
+              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border text-label cursor-pointer transition-colors ${
                 excludeVectors
-                  ? 'bg-amber-600/20 border-amber-500/40 text-amber-200 font-medium'
-                  : 'bg-[#1e2028] hover:bg-[#272a35] text-[var(--koda-text-muted)] border-[#2d303c]'
+                  ? 'bg-accent-amber/20 border-warning/40 text-warning font-medium'
+                  : 'bg-elevated hover:bg-hover text-muted-foreground border-border'
               }`}
               title={
                 driver === 'postgres'
@@ -1521,8 +1521,8 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
           )}
 
           {isVectorSearchActive && searchStats && (
-            <div className="flex items-center gap-2 text-[11px] text-[var(--koda-text-muted)] truncate">
-              <span className="px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">
+            <div className="flex items-center gap-2 text-label text-muted-foreground truncate">
+              <span className="px-1.5 py-0.5 rounded bg-success/10 text-success border border-success/20">
                 {searchStats.count} hits • {searchStats.elapsedMs}ms
               </span>
               {searchStats.maxScore !== undefined && (
@@ -1544,10 +1544,10 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
                   setCopiedRest(true);
                   setTimeout(() => setCopiedRest(false), 1800);
                 }}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#1e2028] hover:bg-[#272a35] text-[var(--koda-text)] border border-[#2d303c] text-[11px] cursor-pointer"
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-elevated hover:bg-hover text-foreground border border-border text-label cursor-pointer"
                 title="Copy generated search query"
               >
-                {copiedRest ? <Check className="h-3 w-3 text-emerald-400" /> : <Copy className="h-3 w-3" />}
+                {copiedRest ? <Check className="size-3 text-success" /> : <Copy className="size-3" />}
                 <span>
                   {copiedRest
                     ? 'Copied!'
@@ -1571,10 +1571,10 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
                     searchStats.querySql
                   );
                 }}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#1e2028] hover:bg-[#272a35] text-[var(--koda-text)] border border-[#2d303c] text-[11px] cursor-pointer"
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-elevated hover:bg-hover text-foreground border border-border text-label cursor-pointer"
                 title="Open generated query in Console tab"
               >
-                <Terminal className="h-3 w-3 text-[var(--koda-accent)]" />
+                <Terminal className="size-3 text-primary" />
                 <span>Open in Console</span>
               </button>
               {driver === 'postgres' && connectionId && (
@@ -1582,10 +1582,10 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
                   type="button"
                   disabled={isBenchmarking}
                   onClick={handleBenchmarkRecall}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-600/15 hover:bg-emerald-600/25 text-emerald-300 border border-emerald-500/30 text-[11px] cursor-pointer disabled:opacity-50"
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-accent-emerald-strong/15 hover:bg-accent-emerald-strong/25 text-success border border-success/30 text-label cursor-pointer disabled:opacity-50"
                   title="Run EXPLAIN (ANALYZE, BUFFERS) ANN vs Exact Scan to measure Recall@K"
                 >
-                  {isBenchmarking ? <Loader2 className="h-3 w-3 animate-spin" /> : <Gauge className="h-3 w-3" />}
+                  {isBenchmarking ? <Loader2 className="size-3 animate-spin" /> : <Gauge className="size-3" />}
                   <span>{isBenchmarking ? 'Benchmarking...' : 'Benchmark Recall'}</span>
                 </button>
               )}
@@ -1595,14 +1595,14 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
             <button
               type="button"
               onClick={onToggleVisualization}
-              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border text-[11px] cursor-pointer transition-colors ${
+              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border text-label cursor-pointer transition-colors ${
                 showVisualization
-                  ? 'bg-violet-600 text-white border-violet-500 font-medium'
-                  : 'bg-[#1e2028] hover:bg-[#272a35] text-[var(--koda-text)] border-[#2d303c]'
+                  ? 'bg-accent-violet text-white border-accent-violet font-medium'
+                  : 'bg-elevated hover:bg-hover text-foreground border-border'
               }`}
               title="Toggle 2D PCA Embedding Visualization"
             >
-              <ScatterChart className="h-3 w-3" />
+              <ScatterChart className="size-3" />
               <span>{showVisualization ? 'Table Grid' : '2D PCA'}</span>
             </button>
           )}
@@ -1610,10 +1610,10 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
             <button
               type="button"
               onClick={onResetSearch}
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#1e2028] hover:bg-[#272a35] text-[var(--koda-text)] border border-[#2d303c] text-[11px] cursor-pointer"
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-elevated hover:bg-hover text-foreground border border-border text-label cursor-pointer"
               title="Reset to normal table browse"
             >
-              <RotateCcw className="h-3 w-3" />
+              <RotateCcw className="size-3" />
               <span>Reset</span>
             </button>
           )}
@@ -1622,11 +1622,11 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
 
       {/* Expanded Vector & Hybrid Search Form */}
       {isExpanded && (
-        <form onSubmit={handleRunSearch} className="px-3 pb-3 pt-1 space-y-2.5 border-t border-[var(--koda-border)]">
+        <form onSubmit={handleRunSearch} className="px-3 pb-3 pt-1 space-y-2.5 border-t border-border">
           <div className="flex flex-wrap items-center gap-2">
             {/* Qdrant Query Mode Selector */}
             {driver === 'qdrant' && (
-              <div className="inline-flex flex-wrap rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] p-0.5">
+              <div className="inline-flex flex-wrap rounded bg-surface-alt border border-border p-0.5">
                 {(
                   [
                     { id: 'similarity', label: 'Similarity' },
@@ -1643,10 +1643,10 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
                     key={m.id}
                     type="button"
                     onClick={() => setQdrantMode(m.id)}
-                    className={`px-2 py-0.5 rounded text-[11px] cursor-pointer transition-colors ${
+                    className={`px-2 py-0.5 rounded text-label cursor-pointer transition-colors ${
                       qdrantMode === m.id
-                        ? 'bg-emerald-600 text-white font-medium'
-                        : 'text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
+                        ? 'bg-accent-emerald-strong text-white font-medium'
+                        : 'text-muted-foreground hover:text-foreground'
                     }`}
                   >
                     {m.label}
@@ -1657,7 +1657,7 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
 
             {/* Elasticsearch Search Mode Selector */}
             {driver === 'elasticsearch' && (
-              <div className="inline-flex flex-wrap rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] p-0.5">
+              <div className="inline-flex flex-wrap rounded bg-surface-alt border border-border p-0.5">
                 {(
                   [
                     { id: 'fulltext', label: 'Full-Text (BM25)' },
@@ -1673,10 +1673,10 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
                     key={m.id}
                     type="button"
                     onClick={() => setEsMode(m.id)}
-                    className={`px-2 py-0.5 rounded text-[11px] cursor-pointer transition-colors ${
+                    className={`px-2 py-0.5 rounded text-label cursor-pointer transition-colors ${
                       esMode === m.id
-                        ? 'bg-emerald-600 text-white font-medium'
-                        : 'text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
+                        ? 'bg-accent-emerald-strong text-white font-medium'
+                        : 'text-muted-foreground hover:text-foreground'
                     }`}
                   >
                     {m.label}
@@ -1687,7 +1687,7 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
 
             {/* PostgreSQL pgvector Mode Selector */}
             {driver === 'postgres' && (
-              <div className="inline-flex flex-wrap rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] p-0.5">
+              <div className="inline-flex flex-wrap rounded bg-surface-alt border border-border p-0.5">
                 {(
                   [
                     { id: 'similarity', label: 'Similarity' },
@@ -1701,10 +1701,10 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
                     key={m.id}
                     type="button"
                     onClick={() => setPgMode(m.id)}
-                    className={`px-2 py-0.5 rounded text-[11px] cursor-pointer transition-colors ${
+                    className={`px-2 py-0.5 rounded text-label cursor-pointer transition-colors ${
                       pgMode === m.id
-                        ? 'bg-emerald-600 text-white font-medium'
-                        : 'text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
+                        ? 'bg-accent-emerald-strong text-white font-medium'
+                        : 'text-muted-foreground hover:text-foreground'
                     }`}
                   >
                     {m.label}
@@ -1724,12 +1724,12 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
               driver === 'postgres' &&
               (pgMode === 'by_row' || pgMode === 'sparse')
             ) && (
-              <div className="inline-flex rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] p-0.5">
+              <div className="inline-flex rounded bg-surface-alt border border-border p-0.5">
                 <button
                   type="button"
                   onClick={() => setInputMode('vector')}
-                  className={`px-2 py-0.5 rounded text-[11px] cursor-pointer transition-colors ${
-                    inputMode === 'vector' ? 'bg-violet-600 text-white font-medium' : 'text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
+                  className={`px-2 py-0.5 rounded text-label cursor-pointer transition-colors ${
+                    inputMode === 'vector' ? 'bg-accent-violet text-white font-medium' : 'text-muted-foreground hover:text-foreground'
                   }`}
                 >
                   Raw Vector
@@ -1737,8 +1737,8 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
                 <button
                   type="button"
                   onClick={() => setInputMode('text')}
-                  className={`px-2 py-0.5 rounded text-[11px] cursor-pointer transition-colors ${
-                    inputMode === 'text' ? 'bg-violet-600 text-white font-medium' : 'text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
+                  className={`px-2 py-0.5 rounded text-label cursor-pointer transition-colors ${
+                    inputMode === 'text' ? 'bg-accent-violet text-white font-medium' : 'text-muted-foreground hover:text-foreground'
                   }`}
                 >
                   Text (Embed)
@@ -1748,11 +1748,11 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
 
             {/* Vector Column */}
             <div className="flex items-center gap-1">
-              <span className="text-[11px] text-zinc-500">Field:</span>
+              <span className="text-label text-muted-foreground">Field:</span>
               <select
                 value={activeVectorCol}
                 onChange={(e) => setSelectedCol(e.target.value)}
-                className="rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] px-2 py-1 text-[11px] text-[var(--koda-text)] focus:border-violet-500 focus:outline-none font-mono"
+                className="rounded bg-surface-alt border border-border px-2 py-1 text-label text-foreground focus:border-accent-violet focus:outline-hidden font-mono"
               >
                 {vectorColumns.length > 0 ? (
                   vectorColumns.map((c) => (
@@ -1768,37 +1768,37 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
 
             {/* Top-K */}
             <div className="flex items-center gap-1">
-              <span className="text-[11px] text-zinc-500">Top-K:</span>
+              <span className="text-label text-muted-foreground">Top-K:</span>
               <input
                 type="number"
                 min={1}
                 max={1000}
                 value={topK}
                 onChange={(e) => setTopK(Number(e.target.value))}
-                className="w-16 rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] px-2 py-1 text-[11px] text-[var(--koda-text)] focus:border-violet-500 focus:outline-none tabular-nums"
+                className="w-16 rounded bg-surface-alt border border-border px-2 py-1 text-label text-foreground focus:border-accent-violet focus:outline-hidden tabular-nums"
               />
             </div>
 
             {/* Score Threshold */}
             <div className="flex items-center gap-1">
-              <span className="text-[11px] text-zinc-500">Min Score:</span>
+              <span className="text-label text-muted-foreground">Min Score:</span>
               <input
                 type="text"
                 placeholder="optional"
                 value={scoreThreshold}
                 onChange={(e) => setScoreThreshold(e.target.value)}
-                className="w-20 rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] px-2 py-1 text-[11px] text-[var(--koda-text)] focus:border-violet-500 focus:outline-none tabular-nums"
+                className="w-20 rounded bg-surface-alt border border-border px-2 py-1 text-label text-foreground focus:border-accent-violet focus:outline-hidden tabular-nums"
               />
             </div>
 
             {/* Distance Metric (for ClickHouse) */}
             {driver === 'clickhouse' && (
               <div className="flex items-center gap-1">
-                <span className="text-[11px] text-zinc-500">Metric:</span>
+                <span className="text-label text-muted-foreground">Metric:</span>
                 <select
                   value={metric === 'l2' || metric === 'l1' || metric === 'ip' ? metric : 'cosine'}
                   onChange={(e) => setMetric(e.target.value as VectorDistanceMetric)}
-                  className="rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] px-2 py-1 text-[11px] text-[var(--koda-text)] focus:border-violet-500 focus:outline-none"
+                  className="rounded bg-surface-alt border border-border px-2 py-1 text-label text-foreground focus:border-accent-violet focus:outline-hidden"
                 >
                   <option value="cosine">Cosine (cosineDistance)</option>
                   <option value="l2">L2 (L2Distance)</option>
@@ -1812,11 +1812,11 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
             {driver === 'postgres' && (
               <>
                 <div className="flex items-center gap-1">
-                  <span className="text-[11px] text-zinc-500">Metric:</span>
+                  <span className="text-label text-muted-foreground">Metric:</span>
                   <select
                     value={metric}
                     onChange={(e) => setMetric(e.target.value as VectorDistanceMetric)}
-                    className="rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] px-2 py-1 text-[11px] text-[var(--koda-text)] focus:border-violet-500 focus:outline-none"
+                    className="rounded bg-surface-alt border border-border px-2 py-1 text-label text-foreground focus:border-accent-violet focus:outline-hidden"
                   >
                     <option value="cosine">Cosine (&lt;=&gt;)</option>
                     <option value="l2">L2 (&lt;-&gt;)</option>
@@ -1829,20 +1829,20 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowPgAdvanced((v) => !v)}
-                  className={`inline-flex items-center gap-1 px-2 py-1 rounded border text-[11px] cursor-pointer ${
+                  className={`inline-flex items-center gap-1 px-2 py-1 rounded border text-label cursor-pointer ${
                     showPgAdvanced
-                      ? 'bg-[var(--koda-accent)]/20 border-[var(--koda-accent)]/40 text-blue-200'
-                      : 'bg-[#1b1d25] hover:bg-[#252833] text-[var(--koda-text)] border-[#2d303c]'
+                      ? 'bg-primary/20 border-primary/40 text-accent-blue-soft'
+                      : 'bg-elevated hover:bg-hover text-foreground border-border'
                   }`}
                 >
-                  <SlidersHorizontal className="h-3 w-3" />
+                  <SlidersHorizontal className="size-3" />
                   <span>PG Search Params</span>
                 </button>
                 {onOpenVectorIndexModal && (
                   <button
                     type="button"
                     onClick={onOpenVectorIndexModal}
-                    className="inline-flex items-center gap-1 px-2 py-1 rounded bg-[#1b1d25] hover:bg-[#252833] text-cyan-300 border border-[#2d303c] text-[11px] cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded bg-elevated hover:bg-hover text-accent-cyan-soft border border-border text-label cursor-pointer"
                     title="Inspect, create, or advise pgvector HNSW / IVFFlat indexes"
                   >
                     <span>Manage Indexes</span>
@@ -1854,10 +1854,10 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
             <button
               type="button"
               onClick={handleUseSampleRowVector}
-              className="inline-flex items-center gap-1 px-2 py-1 rounded bg-[#1b1d25] hover:bg-[#252833] text-[var(--koda-text)] border border-[#2d303c] text-[11px] cursor-pointer"
+              className="inline-flex items-center gap-1 px-2 py-1 rounded bg-elevated hover:bg-hover text-foreground border border-border text-label cursor-pointer"
               title="Copy vector from first loaded row to test similarity"
             >
-              <Copy className="h-3 w-3" />
+              <Copy className="size-3" />
               <span>Use sample row vector</span>
             </button>
 
@@ -1865,9 +1865,9 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
               <button
                 type="button"
                 onClick={() => setShowEmbedSettings((v) => !v)}
-                className="inline-flex items-center gap-1 px-2 py-1 rounded bg-[#1b1d25] hover:bg-[#252833] text-[var(--koda-text)] border border-[#2d303c] text-[11px] cursor-pointer"
+                className="inline-flex items-center gap-1 px-2 py-1 rounded bg-elevated hover:bg-hover text-foreground border border-border text-label cursor-pointer"
               >
-                <SlidersHorizontal className="h-3 w-3" />
+                <SlidersHorizontal className="size-3" />
                 <span>Embedding API</span>
               </button>
             )}
@@ -1877,22 +1877,22 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowQdrantAdvanced((v) => !v)}
-                  className={`inline-flex items-center gap-1 px-2 py-1 rounded border text-[11px] cursor-pointer ${
+                  className={`inline-flex items-center gap-1 px-2 py-1 rounded border text-label cursor-pointer ${
                     showQdrantAdvanced
-                      ? 'bg-[var(--koda-accent)]/20 border-[var(--koda-accent)]/40 text-blue-200'
-                      : 'bg-[#1b1d25] hover:bg-[#252833] text-[var(--koda-text)] border-[#2d303c]'
+                      ? 'bg-primary/20 border-primary/40 text-accent-blue-soft'
+                      : 'bg-elevated hover:bg-hover text-foreground border-border'
                   }`}
                 >
-                  <SlidersHorizontal className="h-3 w-3" />
+                  <SlidersHorizontal className="size-3" />
                   <span>Search Params</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setShowFilterBuilder((v) => !v)}
-                  className={`inline-flex items-center gap-1 px-2 py-1 rounded border text-[11px] cursor-pointer ${
+                  className={`inline-flex items-center gap-1 px-2 py-1 rounded border text-label cursor-pointer ${
                     showFilterBuilder
-                      ? 'bg-amber-600/20 border-amber-500/40 text-amber-200'
-                      : 'bg-[#1b1d25] hover:bg-[#252833] text-[var(--koda-text)] border-[#2d303c]'
+                      ? 'bg-accent-amber/20 border-warning/40 text-warning'
+                      : 'bg-elevated hover:bg-hover text-foreground border-border'
                   }`}
                 >
                   <span>+ Filter Builder</span>
@@ -1903,39 +1903,39 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
 
           {/* Elasticsearch Advanced Options */}
           {driver === 'elasticsearch' && (
-            <div className="flex flex-wrap items-center gap-3 p-2 rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] text-[11px]">
+            <div className="flex flex-wrap items-center gap-3 p-2 rounded bg-surface-alt border border-border text-label">
               {(esMode === 'fulltext' || esMode === 'hybrid' || esMode === 'mlt') && (
-                <label className="flex items-center gap-1.5 text-[var(--koda-text-muted)]">
+                <label className="flex items-center gap-1.5 text-muted-foreground">
                   <span>Target Fields:</span>
                   <input
                     type="text"
                     placeholder="all fields (or title, body)"
                     value={esTargetFields}
                     onChange={(e) => setEsTargetFields(e.target.value)}
-                    className="w-44 rounded bg-[#161820] border border-[var(--koda-border)] px-2 py-0.5 text-[var(--koda-text)] font-mono"
+                    className="w-44 rounded bg-surface border border-border px-2 py-0.5 text-foreground font-mono"
                   />
                 </label>
               )}
               {(esMode === 'fulltext' || esMode === 'hybrid') && (
                 <>
-                  <label className="flex items-center gap-1.5 text-[var(--koda-text-muted)]">
+                  <label className="flex items-center gap-1.5 text-muted-foreground">
                     <span>Operator:</span>
                     <select
                       value={esOperator}
                       onChange={(e) => setEsOperator(e.target.value as 'OR' | 'AND')}
-                      className="rounded bg-[#161820] border border-[var(--koda-border)] px-1.5 py-0.5 text-[var(--koda-text)]"
+                      className="rounded bg-surface border border-border px-1.5 py-0.5 text-foreground"
                     >
                       <option value="OR">OR</option>
                       <option value="AND">AND</option>
                     </select>
                   </label>
                   {esMode === 'fulltext' && (
-                    <label className="flex items-center gap-1.5 text-[var(--koda-text-muted)]">
+                    <label className="flex items-center gap-1.5 text-muted-foreground">
                       <span>Fuzziness:</span>
                       <select
                         value={esFuzziness}
                         onChange={(e) => setEsFuzziness(e.target.value as any)}
-                        className="rounded bg-[#161820] border border-[var(--koda-border)] px-1.5 py-0.5 text-[var(--koda-text)]"
+                        className="rounded bg-surface border border-border px-1.5 py-0.5 text-foreground"
                       >
                         <option value="AUTO">AUTO</option>
                         <option value="0">0 (Exact)</option>
@@ -1944,7 +1944,7 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
                       </select>
                     </label>
                   )}
-                  <label className="flex items-center gap-1.5 text-[var(--koda-text)] cursor-pointer">
+                  <label className="flex items-center gap-1.5 text-foreground cursor-pointer">
                     <input type="checkbox" checked={esHighlight} onChange={(e) => setEsHighlight(e.target.checked)} />
                     <span>Highlight</span>
                   </label>
@@ -1952,27 +1952,27 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
               )}
               {(esMode === 'knn' || esMode === 'hybrid') && (
                 <>
-                  <label className="flex items-center gap-1.5 text-[var(--koda-text-muted)]">
+                  <label className="flex items-center gap-1.5 text-muted-foreground">
                     <span>num_candidates:</span>
                     <input
                       type="number"
                       min={1}
                       value={esNumCandidates}
                       onChange={(e) => setEsNumCandidates(e.target.value)}
-                      className="w-16 rounded bg-[#161820] border border-[var(--koda-border)] px-1.5 py-0.5 text-[var(--koda-text)] font-mono"
+                      className="w-16 rounded bg-surface border border-border px-1.5 py-0.5 text-foreground font-mono"
                     />
                   </label>
-                  <label className="flex items-center gap-1.5 text-[var(--koda-text-muted)]">
+                  <label className="flex items-center gap-1.5 text-muted-foreground">
                     <span>similarity:</span>
                     <input
                       type="text"
                       placeholder="optional"
                       value={esSimilarity}
                       onChange={(e) => setEsSimilarity(e.target.value)}
-                      className="w-16 rounded bg-[#161820] border border-[var(--koda-border)] px-1.5 py-0.5 text-[var(--koda-text)] font-mono"
+                      className="w-16 rounded bg-surface border border-border px-1.5 py-0.5 text-foreground font-mono"
                     />
                   </label>
-                  <label className="flex items-center gap-1.5 text-[var(--koda-text)] cursor-pointer">
+                  <label className="flex items-center gap-1.5 text-foreground cursor-pointer">
                     <input
                       type="checkbox"
                       checked={esOpenSearchKnn}
@@ -1985,12 +1985,12 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
               {esMode === 'hybrid' && (
                 <>
                   {!esOpenSearchKnn && (
-                    <label className="flex items-center gap-1.5 text-[var(--koda-text-muted)]">
+                    <label className="flex items-center gap-1.5 text-muted-foreground">
                       <span>Fusion:</span>
                       <select
                         value={esHybridFusion}
                         onChange={(e) => setEsHybridFusion(e.target.value as 'linear' | 'rrf')}
-                        className="rounded bg-[#161820] border border-[var(--koda-border)] px-1.5 py-0.5 text-[var(--koda-text)]"
+                        className="rounded bg-surface border border-border px-1.5 py-0.5 text-foreground"
                       >
                         <option value="linear">Linear Boost (query + knn)</option>
                         <option value="rrf">RRF Retriever (ES 8.8+)</option>
@@ -1999,7 +1999,7 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
                   )}
                   {!esOpenSearchKnn && esHybridFusion === 'rrf' ? (
                     <>
-                      <label className="flex items-center gap-1.5 text-[var(--koda-text-muted)]">
+                      <label className="flex items-center gap-1.5 text-muted-foreground">
                         <span>rank_window_size:</span>
                         <input
                           type="number"
@@ -2007,38 +2007,38 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
                           placeholder={String(Math.max(topK * 2, 50))}
                           value={esRrfWindowSize}
                           onChange={(e) => setEsRrfWindowSize(e.target.value)}
-                          className="w-16 rounded bg-[#161820] border border-[var(--koda-border)] px-1.5 py-0.5 text-[var(--koda-text)] font-mono"
+                          className="w-16 rounded bg-surface border border-border px-1.5 py-0.5 text-foreground font-mono"
                         />
                       </label>
-                      <label className="flex items-center gap-1.5 text-[var(--koda-text-muted)]">
+                      <label className="flex items-center gap-1.5 text-muted-foreground">
                         <span>rank_constant:</span>
                         <input
                           type="number"
                           min={1}
                           value={esRrfRankConstant}
                           onChange={(e) => setEsRrfRankConstant(e.target.value)}
-                          className="w-14 rounded bg-[#161820] border border-[var(--koda-border)] px-1.5 py-0.5 text-[var(--koda-text)] font-mono"
+                          className="w-14 rounded bg-surface border border-border px-1.5 py-0.5 text-foreground font-mono"
                         />
                       </label>
                     </>
                   ) : (
                     <>
-                      <label className="flex items-center gap-1.5 text-[var(--koda-text-muted)]">
+                      <label className="flex items-center gap-1.5 text-muted-foreground">
                         <span>BM25 boost:</span>
                         <input
                           type="text"
                           value={esQueryBoost}
                           onChange={(e) => setEsQueryBoost(e.target.value)}
-                          className="w-12 rounded bg-[#161820] border border-[var(--koda-border)] px-1.5 py-0.5 text-[var(--koda-text)] font-mono"
+                          className="w-12 rounded bg-surface border border-border px-1.5 py-0.5 text-foreground font-mono"
                         />
                       </label>
-                      <label className="flex items-center gap-1.5 text-[var(--koda-text-muted)]">
+                      <label className="flex items-center gap-1.5 text-muted-foreground">
                         <span>kNN boost:</span>
                         <input
                           type="text"
                           value={esKnnBoost}
                           onChange={(e) => setEsKnnBoost(e.target.value)}
-                          className="w-12 rounded bg-[#161820] border border-[var(--koda-border)] px-1.5 py-0.5 text-[var(--koda-text)] font-mono"
+                          className="w-12 rounded bg-surface border border-border px-1.5 py-0.5 text-foreground font-mono"
                         />
                       </label>
                     </>
@@ -2046,12 +2046,12 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
                 </>
               )}
               {esMode === 'sparse' && esSparseColumns.length > 0 && (
-                <label className="flex items-center gap-1.5 text-[var(--koda-text-muted)]">
+                <label className="flex items-center gap-1.5 text-muted-foreground">
                   <span>Sparse Field:</span>
                   <select
                     value={esSparseCol || esSparseColumns[0].name}
                     onChange={(e) => setEsSparseCol(e.target.value)}
-                    className="rounded bg-[#161820] border border-[var(--koda-border)] px-1.5 py-0.5 text-[var(--koda-text)] font-mono"
+                    className="rounded bg-surface border border-border px-1.5 py-0.5 text-foreground font-mono"
                   >
                     {esSparseColumns.map((c) => (
                       <option key={c.name} value={c.name}>
@@ -2062,7 +2062,7 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
                 </label>
               )}
               {esMode === 'mlt' && (
-                <label className="flex items-center gap-1.5 text-[var(--koda-text)] cursor-pointer">
+                <label className="flex items-center gap-1.5 text-foreground cursor-pointer">
                   <input type="checkbox" checked={esMltById} onChange={(e) => setEsMltById(e.target.checked)} />
                   <span>Like Document _id (instead of raw text)</span>
                 </label>
@@ -2072,8 +2072,8 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
 
           {/* PostgreSQL Search Params & Opclass Guard */}
           {driver === 'postgres' && showPgAdvanced && (
-            <div className="flex flex-wrap items-center gap-3 p-2 rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] text-[11px]">
-              <label className="flex items-center gap-1.5 text-[var(--koda-text-muted)]">
+            <div className="flex flex-wrap items-center gap-3 p-2 rounded bg-surface-alt border border-border text-label">
+              <label className="flex items-center gap-1.5 text-muted-foreground">
                 <span>hnsw.ef_search:</span>
                 <input
                   type="number"
@@ -2081,10 +2081,10 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
                   placeholder="40"
                   value={pgEfSearch}
                   onChange={(e) => setPgEfSearch(e.target.value)}
-                  className="w-16 rounded bg-[#161820] border border-[var(--koda-border)] px-1.5 py-0.5 text-[var(--koda-text)] font-mono"
+                  className="w-16 rounded bg-surface border border-border px-1.5 py-0.5 text-foreground font-mono"
                 />
               </label>
-              <label className="flex items-center gap-1.5 text-[var(--koda-text-muted)]">
+              <label className="flex items-center gap-1.5 text-muted-foreground">
                 <span>ivfflat.probes:</span>
                 <input
                   type="number"
@@ -2092,15 +2092,15 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
                   placeholder="1"
                   value={pgProbes}
                   onChange={(e) => setPgProbes(e.target.value)}
-                  className="w-16 rounded bg-[#161820] border border-[var(--koda-border)] px-1.5 py-0.5 text-[var(--koda-text)] font-mono"
+                  className="w-16 rounded bg-surface border border-border px-1.5 py-0.5 text-foreground font-mono"
                 />
               </label>
-              <label className="flex items-center gap-1.5 text-[var(--koda-text-muted)]">
+              <label className="flex items-center gap-1.5 text-muted-foreground">
                 <span>iterative_scan:</span>
                 <select
                   value={pgIterativeScan}
                   onChange={(e) => setPgIterativeScan(e.target.value as any)}
-                  className="rounded bg-[#161820] border border-[var(--koda-border)] px-1.5 py-0.5 text-[var(--koda-text)]"
+                  className="rounded bg-surface border border-border px-1.5 py-0.5 text-foreground"
                 >
                   <option value="off">off</option>
                   <option value="relaxed_order">relaxed_order (0.8+)</option>
@@ -2108,7 +2108,7 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
                 </select>
               </label>
               {pgMode === 'two_stage' && (
-                <label className="flex items-center gap-1.5 text-[var(--koda-text-muted)]">
+                <label className="flex items-center gap-1.5 text-muted-foreground">
                   <span>Oversample:</span>
                   <input
                     type="number"
@@ -2116,12 +2116,12 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
                     max={20}
                     value={pgOversample}
                     onChange={(e) => setPgOversample(Math.max(2, Math.min(20, Number(e.target.value) || 5)))}
-                    className="w-14 rounded bg-[#161820] border border-[var(--koda-border)] px-1.5 py-0.5 text-[var(--koda-text)] font-mono"
+                    className="w-14 rounded bg-surface border border-border px-1.5 py-0.5 text-foreground font-mono"
                   />
                   <span>×</span>
                 </label>
               )}
-              <label className="flex items-center gap-1.5 text-[var(--koda-text)] cursor-pointer">
+              <label className="flex items-center gap-1.5 text-foreground cursor-pointer">
                 <input type="checkbox" checked={pgExactSearch} onChange={(e) => setPgExactSearch(e.target.checked)} />
                 <span>Exact Search (Seq Scan)</span>
               </label>
@@ -2142,19 +2142,19 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
             const filterActive = Boolean(filterInput.trim());
             const showIterWarning = filterActive && pgIterativeScan === 'off' && pgVecStatus?.supportsIterative;
             return (
-              <div className="flex flex-wrap items-center gap-2 text-[11px]">
+              <div className="flex flex-wrap items-center gap-2 text-label">
                 {matchingIdx ? (
-                  <span className="px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 font-mono">
+                  <span className="px-2 py-0.5 rounded bg-success/10 border border-success/30 text-success font-mono">
                     Indexed: {matchingIdx.indexName} ({matchingIdx.method?.toUpperCase()} • {matchingIdx.opclass} • {matchingIdx.sizePretty})
                   </span>
                 ) : hasMismatch ? (
-                  <span className="px-2 py-0.5 rounded bg-amber-500/15 border border-amber-500/40 text-amber-300 flex items-center gap-1.5">
+                  <span className="px-2 py-0.5 rounded bg-warning/15 border border-warning/40 text-warning flex items-center gap-1.5">
                     <span>
                       ⚠ Opclass mismatch: index uses {colIdxs[0].opclass || 'different ops'}, query uses {expectedOp || metric} (will Seq Scan)
                     </span>
                   </span>
                 ) : (
-                  <span className="px-2 py-0.5 rounded bg-zinc-800/70 border border-zinc-700 text-[var(--koda-text-muted)]">
+                  <span className="px-2 py-0.5 rounded bg-neutral-tint-deep/70 border border-border text-muted-foreground">
                     No vector index on "{activeVectorCol}" (Exact Seq Scan)
                   </span>
                 )}
@@ -2162,7 +2162,7 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
                   <button
                     type="button"
                     onClick={() => setPgIterativeScan('relaxed_order')}
-                    className="px-2 py-0.5 rounded bg-amber-500/15 border border-amber-500/40 text-amber-300 hover:bg-amber-500/25 cursor-pointer"
+                    className="px-2 py-0.5 rounded bg-warning/15 border border-warning/40 text-warning hover:bg-accent-amber/25 cursor-pointer"
                   >
                     Filter active: Enable iterative_scan (relaxed_order)
                   </button>
@@ -2172,11 +2172,11 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
           })()}
 
           {driver === 'postgres' && pgMode === 'hybrid' && (
-            <div className="flex flex-wrap items-center gap-2 p-2 rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] text-[11px]">
+            <div className="flex flex-wrap items-center gap-2 p-2 rounded bg-surface-alt border border-border text-label">
               <select
                 value={pgHybridTextCol}
                 onChange={(e) => setPgHybridTextCol(e.target.value)}
-                className="rounded bg-[#161820] border border-[var(--koda-border)] px-2 py-1 text-[var(--koda-text)] font-mono"
+                className="rounded bg-surface border border-border px-2 py-1 text-foreground font-mono"
                 title="Text / tsvector column for Full-Text Search"
               >
                 {textColumns.map((tc) => (
@@ -2186,7 +2186,7 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
               <select
                 value={pgHybridLang}
                 onChange={(e) => setPgHybridLang(e.target.value)}
-                className="rounded bg-[#161820] border border-[var(--koda-border)] px-2 py-1 text-[var(--koda-text)]"
+                className="rounded bg-surface border border-border px-2 py-1 text-foreground"
               >
                 {pgTsConfigs.map((cfg) => (
                   <option key={cfg} value={cfg}>
@@ -2199,30 +2199,30 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
                 placeholder="Full-text query phrase (websearch_to_tsquery)..."
                 value={pgHybridQuery}
                 onChange={(e) => setPgHybridQuery(e.target.value)}
-                className="flex-1 min-w-[200px] rounded bg-[#161820] border border-[var(--koda-border)] px-2 py-1 text-[var(--koda-text)]"
+                className="flex-1 min-w-[200px] rounded bg-surface border border-border px-2 py-1 text-foreground"
               />
-              <label className="flex items-center gap-1 text-[var(--koda-text-muted)]">
+              <label className="flex items-center gap-1 text-muted-foreground">
                 <span>RRF k:</span>
                 <input
                   type="number"
                   min={1}
                   value={pgRrfK}
                   onChange={(e) => setPgRrfK(Math.max(1, Number(e.target.value) || 60))}
-                  className="w-14 rounded bg-[#161820] border border-[var(--koda-border)] px-1.5 py-0.5 text-[var(--koda-text)] font-mono"
+                  className="w-14 rounded bg-surface border border-border px-1.5 py-0.5 text-foreground font-mono"
                 />
               </label>
             </div>
           )}
 
           {driver === 'postgres' && pgMode === 'sparse' && (
-            <div className="flex flex-wrap items-center gap-2 p-2 rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] text-[11px]">
+            <div className="flex flex-wrap items-center gap-2 p-2 rounded bg-surface-alt border border-border text-label">
               {activePgVecInfo.kind === 'bit' ? (
                 <input
                   type="text"
                   placeholder="Binary bitstring e.g. 10110010... (or use Sample Row)"
                   value={pgBitLiteral}
                   onChange={(e) => setPgBitLiteral(e.target.value)}
-                  className="flex-1 rounded bg-[#161820] border border-[var(--koda-border)] px-2 py-1 text-[var(--koda-text)] font-mono"
+                  className="flex-1 rounded bg-surface border border-border px-2 py-1 text-foreground font-mono"
                 />
               ) : (
                 <input
@@ -2230,29 +2230,29 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
                   placeholder="pgvector sparsevec literal e.g. {1:0.5,3:0.8}/1000"
                   value={pgSparseLiteral}
                   onChange={(e) => setPgSparseLiteral(e.target.value)}
-                  className="flex-1 rounded bg-[#161820] border border-[var(--koda-border)] px-2 py-1 text-[var(--koda-text)] font-mono"
+                  className="flex-1 rounded bg-surface border border-border px-2 py-1 text-foreground font-mono"
                 />
               )}
             </div>
           )}
 
           {driver === 'postgres' && pgMode === 'by_row' && (
-            <div className="flex items-center gap-2 p-2 rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] text-[11px]">
-              <span className="text-[var(--koda-text-muted)]">Source Primary Key ({primaryKeys[0] || columns[0]?.name || 'id'}):</span>
+            <div className="flex items-center gap-2 p-2 rounded bg-surface-alt border border-border text-label">
+              <span className="text-muted-foreground">Source Primary Key ({primaryKeys[0] || columns[0]?.name || 'id'}):</span>
               <input
                 type="text"
                 placeholder="Enter row ID to find similar rows..."
                 value={pgRowId}
                 onChange={(e) => setPgRowId(e.target.value)}
-                className="flex-1 rounded bg-[#161820] border border-[var(--koda-border)] px-2 py-1 text-[var(--koda-text)] font-mono"
+                className="flex-1 rounded bg-surface border border-border px-2 py-1 text-foreground font-mono"
               />
             </div>
           )}
 
           {/* Qdrant Search Params */}
           {driver === 'qdrant' && showQdrantAdvanced && (
-            <div className="flex flex-wrap items-center gap-3 p-2 rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] text-[11px]">
-              <label className="flex items-center gap-1.5 text-[var(--koda-text-muted)]">
+            <div className="flex flex-wrap items-center gap-3 p-2 rounded bg-surface-alt border border-border text-label">
+              <label className="flex items-center gap-1.5 text-muted-foreground">
                 <span>hnsw_ef:</span>
                 <input
                   type="number"
@@ -2260,28 +2260,28 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
                   placeholder="auto"
                   value={hnswEf}
                   onChange={(e) => setHnswEf(e.target.value)}
-                  className="w-16 rounded bg-[#161820] border border-[var(--koda-border)] px-1.5 py-0.5 text-[var(--koda-text)] font-mono"
+                  className="w-16 rounded bg-surface border border-border px-1.5 py-0.5 text-foreground font-mono"
                 />
               </label>
-              <label className="flex items-center gap-1.5 text-[var(--koda-text-muted)]">
+              <label className="flex items-center gap-1.5 text-muted-foreground">
                 <span>Offset:</span>
                 <input
                   type="number"
                   min={0}
                   value={searchOffset}
                   onChange={(e) => setSearchOffset(Math.max(0, Number(e.target.value) || 0))}
-                  className="w-16 rounded bg-[#161820] border border-[var(--koda-border)] px-1.5 py-0.5 text-[var(--koda-text)] font-mono"
+                  className="w-16 rounded bg-surface border border-border px-1.5 py-0.5 text-foreground font-mono"
                 />
               </label>
-              <label className="flex items-center gap-1.5 text-[var(--koda-text)] cursor-pointer">
+              <label className="flex items-center gap-1.5 text-foreground cursor-pointer">
                 <input type="checkbox" checked={exactSearch} onChange={(e) => setExactSearch(e.target.checked)} />
                 <span>Exact Search</span>
               </label>
-              <label className="flex items-center gap-1.5 text-[var(--koda-text)] cursor-pointer">
+              <label className="flex items-center gap-1.5 text-foreground cursor-pointer">
                 <input type="checkbox" checked={quantRescore} onChange={(e) => setQuantRescore(e.target.checked)} />
                 <span>Quantization Rescore</span>
               </label>
-              <label className="flex items-center gap-1.5 text-[var(--koda-text)] cursor-pointer">
+              <label className="flex items-center gap-1.5 text-foreground cursor-pointer">
                 <input type="checkbox" checked={withVectorResult} onChange={(e) => setWithVectorResult(e.target.checked)} />
                 <span>Return Vectors</span>
               </label>
@@ -2290,18 +2290,18 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
 
           {/* Qdrant Visual Filter Builder */}
           {driver === 'qdrant' && showFilterBuilder && (
-            <div className="flex flex-wrap items-center gap-2 p-2 rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] text-[11px]">
+            <div className="flex flex-wrap items-center gap-2 p-2 rounded bg-surface-alt border border-border text-label">
               <input
                 type="text"
                 placeholder="Payload field (e.g. category)"
                 value={fbField}
                 onChange={(e) => setFbField(e.target.value)}
-                className="w-40 rounded bg-[#161820] border border-[var(--koda-border)] px-2 py-1 text-[var(--koda-text)] font-mono"
+                className="w-40 rounded bg-surface border border-border px-2 py-1 text-foreground font-mono"
               />
               <select
                 value={fbOp}
                 onChange={(e) => setFbOp(e.target.value as any)}
-                className="rounded bg-[#161820] border border-[var(--koda-border)] px-2 py-1 text-[var(--koda-text)] font-mono"
+                className="rounded bg-surface border border-border px-2 py-1 text-foreground font-mono"
               >
                 <option value="=">=</option>
                 <option value="!=">!=</option>
@@ -2333,7 +2333,7 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
                 disabled={fbOp === 'is_null' || fbOp === 'is_empty'}
                 value={fbVal}
                 onChange={(e) => setFbVal(e.target.value)}
-                className="w-44 rounded bg-[#161820] border border-[var(--koda-border)] px-2 py-1 text-[var(--koda-text)] font-mono disabled:opacity-40"
+                className="w-44 rounded bg-surface border border-border px-2 py-1 text-foreground font-mono disabled:opacity-40"
               />
               <button
                 type="button"
@@ -2385,7 +2385,7 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
                   setFbField('');
                   setFbVal('');
                 }}
-                className="px-2.5 py-1 rounded bg-amber-600/25 hover:bg-amber-600/40 border border-amber-500/40 text-amber-200 cursor-pointer"
+                className="px-2.5 py-1 rounded bg-accent-amber/25 hover:bg-accent-amber/40 border border-warning/40 text-warning cursor-pointer"
               >
                 Add Condition
               </button>
@@ -2394,33 +2394,33 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
 
           {/* Qdrant Hybrid / Sparse / Recommend / GroupBy extra inputs */}
           {driver === 'qdrant' && (qdrantMode === 'hybrid' || qdrantMode === 'sparse') && (
-            <div className={`grid grid-cols-1 ${qdrantMode === 'hybrid' ? 'md:grid-cols-4' : 'md:grid-cols-3'} gap-2 p-2 rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] text-[11px]`}>
+            <div className={`grid grid-cols-1 ${qdrantMode === 'hybrid' ? 'md:grid-cols-4' : 'md:grid-cols-3'} gap-2 p-2 rounded bg-surface-alt border border-border text-label`}>
               <input
                 type="text"
                 placeholder="Sparse field (e.g. bm25)"
                 value={sparseCol}
                 onChange={(e) => setSparseCol(e.target.value)}
-                className="rounded bg-[#161820] border border-[var(--koda-border)] px-2 py-1 text-[var(--koda-text)] font-mono"
+                className="rounded bg-surface border border-border px-2 py-1 text-foreground font-mono"
               />
               <input
                 type="text"
                 placeholder="Sparse indices: 12, 45, 99"
                 value={sparseIndices}
                 onChange={(e) => setSparseIndices(e.target.value)}
-                className="rounded bg-[#161820] border border-[var(--koda-border)] px-2 py-1 text-[var(--koda-text)] font-mono"
+                className="rounded bg-surface border border-border px-2 py-1 text-foreground font-mono"
               />
               <input
                 type="text"
                 placeholder="Sparse values: 0.5, 0.8, 0.2"
                 value={sparseValues}
                 onChange={(e) => setSparseValues(e.target.value)}
-                className="rounded bg-[#161820] border border-[var(--koda-border)] px-2 py-1 text-[var(--koda-text)] font-mono"
+                className="rounded bg-surface border border-border px-2 py-1 text-foreground font-mono"
               />
               {qdrantMode === 'hybrid' && (
                 <select
                   value={fusionType}
                   onChange={(e) => setFusionType(e.target.value as 'rrf' | 'dbsf')}
-                  className="rounded bg-[#161820] border border-[var(--koda-border)] px-2 py-1 text-[var(--koda-text)] font-mono"
+                  className="rounded bg-surface border border-border px-2 py-1 text-foreground font-mono"
                 >
                   <option value="rrf">Fusion: RRF</option>
                   <option value="dbsf">Fusion: DBSF</option>
@@ -2430,61 +2430,61 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
           )}
 
           {driver === 'qdrant' && qdrantMode === 'formula' && (
-            <div className="flex items-center gap-2 p-2 rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] text-[11px]">
-              <span className="text-[var(--koda-text-muted)] shrink-0">Score Formula JSON:</span>
+            <div className="flex items-center gap-2 p-2 rounded bg-surface-alt border border-border text-label">
+              <span className="text-muted-foreground shrink-0">Score Formula JSON:</span>
               <input
                 type="text"
                 value={formulaExpr}
                 onChange={(e) => setFormulaExpr(e.target.value)}
                 placeholder='{"sum": ["$score", {"mult": [0.25, {"key": "priority"}]}]}'
-                className="flex-1 rounded bg-[#161820] border border-[var(--koda-border)] px-2 py-1 text-[var(--koda-text)] font-mono"
+                className="flex-1 rounded bg-surface border border-border px-2 py-1 text-foreground font-mono"
               />
             </div>
           )}
 
           {driver === 'qdrant' && qdrantMode === 'matrix' && (
-            <div className="flex items-center gap-2 p-2 rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] text-[11px]">
-              <span className="text-[var(--koda-text-muted)]">Sample Points:</span>
+            <div className="flex items-center gap-2 p-2 rounded bg-surface-alt border border-border text-label">
+              <span className="text-muted-foreground">Sample Points:</span>
               <input
                 type="number"
                 min={2}
                 max={200}
                 value={matrixSample}
                 onChange={(e) => setMatrixSample(Math.max(2, Number(e.target.value) || 20))}
-                className="w-20 rounded bg-[#161820] border border-[var(--koda-border)] px-2 py-1 text-[var(--koda-text)] font-mono"
+                className="w-20 rounded bg-surface border border-border px-2 py-1 text-foreground font-mono"
               />
-              <span className="text-zinc-500">Computes pairwise similarity scores across sampled points.</span>
+              <span className="text-muted-foreground">Computes pairwise similarity scores across sampled points.</span>
             </div>
           )}
 
           {driver === 'qdrant' && qdrantMode === 'groupby' && (
-            <div className="flex items-center gap-2 p-2 rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] text-[11px]">
-              <span className="text-[var(--koda-text-muted)]">Group By Field:</span>
+            <div className="flex items-center gap-2 p-2 rounded bg-surface-alt border border-border text-label">
+              <span className="text-muted-foreground">Group By Field:</span>
               <input
                 type="text"
                 placeholder="e.g. category"
                 value={groupByField}
                 onChange={(e) => setGroupByField(e.target.value)}
-                className="w-48 rounded bg-[#161820] border border-[var(--koda-border)] px-2 py-1 text-[var(--koda-text)] font-mono"
+                className="w-48 rounded bg-surface border border-border px-2 py-1 text-foreground font-mono"
               />
-              <span className="text-[var(--koda-text-muted)] ml-2">Group Size:</span>
+              <span className="text-muted-foreground ml-2">Group Size:</span>
               <input
                 type="number"
                 min={1}
                 max={100}
                 value={groupSize}
                 onChange={(e) => setGroupSize(Math.max(1, Number(e.target.value) || 3))}
-                className="w-16 rounded bg-[#161820] border border-[var(--koda-border)] px-2 py-1 text-[var(--koda-text)] font-mono"
+                className="w-16 rounded bg-surface border border-border px-2 py-1 text-foreground font-mono"
               />
             </div>
           )}
 
           {/* Embedding Provider Settings (when Text mode & toggled) */}
           {inputMode === 'text' && showEmbedSettings && (
-            <div className="space-y-2 p-2 rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)]">
+            <div className="space-y-2 p-2 rounded bg-surface-alt border border-border">
               <div className="grid grid-cols-1 md:grid-cols-5 gap-2">
                 <div>
-                  <label className="block text-[10px] text-zinc-500 mb-0.5">Provider</label>
+                  <label className="block text-2xs text-muted-foreground mb-0.5">Provider</label>
                   <select
                     value={embedCfg.provider}
                     onChange={(e) => {
@@ -2507,7 +2507,7 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
                             : 'text-embedding-3-small',
                       });
                     }}
-                    className="w-full rounded bg-[#161820] border border-[var(--koda-border)] px-2 py-1 text-[11px] text-[var(--koda-text)]"
+                    className="w-full rounded bg-surface border border-border px-2 py-1 text-label text-foreground"
                   >
                     <option value="openai">OpenAI / Compatible</option>
                     <option value="ollama">Ollama (/api/embed)</option>
@@ -2515,7 +2515,7 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[10px] text-zinc-500 mb-0.5">Endpoint URL</label>
+                  <label className="block text-2xs text-muted-foreground mb-0.5">Endpoint URL</label>
                   <input
                     type="text"
                     value={embedCfg.endpoint}
@@ -2527,20 +2527,20 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
                         : 'https://api.openai.com/v1/embeddings'
                     }
                     onChange={(e) => saveEmbedCfg({ ...embedCfg, endpoint: e.target.value })}
-                    className="w-full rounded bg-[#161820] border border-[var(--koda-border)] px-2 py-1 text-[11px] text-[var(--koda-text)] font-mono"
+                    className="w-full rounded bg-surface border border-border px-2 py-1 text-label text-foreground font-mono"
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] text-zinc-500 mb-0.5">Model</label>
+                  <label className="block text-2xs text-muted-foreground mb-0.5">Model</label>
                   <input
                     type="text"
                     value={embedCfg.model}
                     onChange={(e) => saveEmbedCfg({ ...embedCfg, model: e.target.value })}
-                    className="w-full rounded bg-[#161820] border border-[var(--koda-border)] px-2 py-1 text-[11px] text-[var(--koda-text)] font-mono"
+                    className="w-full rounded bg-surface border border-border px-2 py-1 text-label text-foreground font-mono"
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] text-zinc-500 mb-0.5">
+                  <label className="block text-2xs text-muted-foreground mb-0.5">
                     Dimensions {activePgVecInfo.dims ? `(col: ${activePgVecInfo.dims})` : '(Matryoshka)'}
                   </label>
                   <input
@@ -2554,18 +2554,18 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
                         dimensions: e.target.value ? Math.max(1, Number(e.target.value)) : undefined,
                       })
                     }
-                    className="w-full rounded bg-[#161820] border border-[var(--koda-border)] px-2 py-1 text-[11px] text-[var(--koda-text)] font-mono"
+                    className="w-full rounded bg-surface border border-border px-2 py-1 text-label text-foreground font-mono"
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] text-zinc-500 mb-0.5">API Key (if required)</label>
+                  <label className="block text-2xs text-muted-foreground mb-0.5">API Key (if required)</label>
                   <div className="flex items-center gap-1.5">
                     <input
                       type="password"
                       placeholder="sk-... / AIza..."
                       value={embedCfg.apiKey}
                       onChange={(e) => saveEmbedCfg({ ...embedCfg, apiKey: e.target.value })}
-                      className="flex-1 min-w-0 rounded bg-[#161820] border border-[var(--koda-border)] px-2 py-1 text-[11px] text-[var(--koda-text)] font-mono"
+                      className="flex-1 min-w-0 rounded bg-surface border border-border px-2 py-1 text-label text-foreground font-mono"
                     />
                     <button
                       type="button"
@@ -2583,14 +2583,14 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
                           setIsEmbedding(false);
                         }
                       }}
-                      className="px-2 py-1 rounded bg-[#1e2028] hover:bg-[#272a35] text-[var(--koda-text)] border border-[#2d303c] text-[10px] cursor-pointer shrink-0"
+                      className="px-2 py-1 rounded bg-elevated hover:bg-hover text-foreground border border-border text-2xs cursor-pointer shrink-0"
                       title="Test embedding endpoint"
                     >
                       Test
                     </button>
                   </div>
                   {embedTestMsg && (
-                    <div className="text-[10px] text-emerald-400 mt-0.5">{embedTestMsg}</div>
+                    <div className="text-2xs text-success mt-0.5">{embedTestMsg}</div>
                   )}
                 </div>
               </div>
@@ -2599,9 +2599,9 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowBackfillModal(true)}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-violet-600/20 hover:bg-violet-600/30 border border-violet-500/40 text-violet-200 text-[11px] cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-accent-violet/20 hover:bg-accent-violet/30 border border-accent-violet/40 text-accent-violet-soft text-label cursor-pointer"
                   >
-                    <Sparkles className="h-3 w-3" />
+                    <Sparkles className="size-3" />
                     <span>Batch Backfill Null Embeddings...</span>
                   </button>
                 </div>
@@ -2619,14 +2619,14 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
                     placeholder="Positive Point IDs (comma-separated, e.g. 1, 2)"
                     value={positiveIds}
                     onChange={(e) => setPositiveIds(e.target.value)}
-                    className="w-full rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] px-2.5 py-1.5 text-[11px] text-[var(--koda-text)] font-mono focus:border-violet-500 focus:outline-none"
+                    className="w-full rounded bg-surface-alt border border-border px-2.5 py-1.5 text-label text-foreground font-mono focus:border-accent-violet focus:outline-hidden"
                   />
                   <input
                     type="text"
                     placeholder="Negative Point IDs (optional)"
                     value={negativeIds}
                     onChange={(e) => setNegativeIds(e.target.value)}
-                    className="w-full rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] px-2.5 py-1.5 text-[11px] text-[var(--koda-text)] font-mono focus:border-violet-500 focus:outline-none"
+                    className="w-full rounded bg-surface-alt border border-border px-2.5 py-1.5 text-label text-foreground font-mono focus:border-accent-violet focus:outline-hidden"
                   />
                 </div>
               ) : driver === 'qdrant' && qdrantMode === 'discover' ? (
@@ -2636,19 +2636,19 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
                     placeholder="Target Point ID or [vector] (e.g. 10)"
                     value={discoverTarget}
                     onChange={(e) => setDiscoverTarget(e.target.value)}
-                    className="w-full rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] px-2.5 py-1.5 text-[11px] text-[var(--koda-text)] font-mono focus:border-violet-500 focus:outline-none"
+                    className="w-full rounded bg-surface-alt border border-border px-2.5 py-1.5 text-label text-foreground font-mono focus:border-accent-violet focus:outline-hidden"
                   />
                   <input
                     type="text"
                     placeholder="Context pos:neg pairs (e.g. 1:2, 3:4)"
                     value={discoverContext}
                     onChange={(e) => setDiscoverContext(e.target.value)}
-                    className="w-full rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] px-2.5 py-1.5 text-[11px] text-[var(--koda-text)] font-mono focus:border-violet-500 focus:outline-none"
+                    className="w-full rounded bg-surface-alt border border-border px-2.5 py-1.5 text-label text-foreground font-mono focus:border-accent-violet focus:outline-hidden"
                   />
                 </div>
               ) : driver === 'qdrant' && qdrantMode === 'sparse' ? (
-                <div className="w-full rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] px-2.5 py-1.5 text-[11px] text-[var(--koda-text-muted)]">
-                  Sparse-only query using <span className="font-mono text-[var(--koda-text)]">{sparseCol || 'bm25'}</span> indices &amp; values above.
+                <div className="w-full rounded bg-surface-alt border border-border px-2.5 py-1.5 text-label text-muted-foreground">
+                  Sparse-only query using <span className="font-mono text-foreground">{sparseCol || 'bm25'}</span> indices &amp; values above.
                 </div>
               ) : driver === 'elasticsearch' && esMode === 'fulltext' ? (
                 <input
@@ -2656,7 +2656,7 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
                   placeholder="Full-Text BM25 query (e.g. elasticsearch vector search)..."
                   value={esBm25Query}
                   onChange={(e) => setEsBm25Query(e.target.value)}
-                  className="w-full rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] px-2.5 py-1.5 text-[11px] text-[var(--koda-text)] focus:border-emerald-500 focus:outline-none"
+                  className="w-full rounded bg-surface-alt border border-border px-2.5 py-1.5 text-label text-foreground focus:border-success focus:outline-hidden"
                 />
               ) : driver === 'elasticsearch' && esMode === 'mlt' ? (
                 <input
@@ -2664,7 +2664,7 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
                   placeholder={esMltById ? 'Enter source Document _id...' : 'Enter sample text to find similar documents...'}
                   value={esMltLike}
                   onChange={(e) => setEsMltLike(e.target.value)}
-                  className="w-full rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] px-2.5 py-1.5 text-[11px] text-[var(--koda-text)] font-mono focus:border-emerald-500 focus:outline-none"
+                  className="w-full rounded bg-surface-alt border border-border px-2.5 py-1.5 text-label text-foreground font-mono focus:border-success focus:outline-hidden"
                 />
               ) : driver === 'elasticsearch' && esMode === 'sparse' ? (
                 <input
@@ -2672,7 +2672,7 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
                   placeholder='Sparse query_vector JSON or token:weight pairs, e.g. {"apple": 0.8, "fruit": 0.4} or apple:0.8, fruit:0.4'
                   value={esSparseQuery}
                   onChange={(e) => setEsSparseQuery(e.target.value)}
-                  className="w-full rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] px-2.5 py-1.5 text-[11px] text-[var(--koda-text)] font-mono focus:border-emerald-500 focus:outline-none"
+                  className="w-full rounded bg-surface-alt border border-border px-2.5 py-1.5 text-label text-foreground font-mono focus:border-success focus:outline-hidden"
                 />
               ) : driver === 'elasticsearch' && esMode === 'hybrid' ? (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
@@ -2681,7 +2681,7 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
                     placeholder="BM25 text query (e.g. wireless headphones)..."
                     value={esBm25Query}
                     onChange={(e) => setEsBm25Query(e.target.value)}
-                    className="w-full rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] px-2.5 py-1.5 text-[11px] text-[var(--koda-text)] focus:border-emerald-500 focus:outline-none"
+                    className="w-full rounded bg-surface-alt border border-border px-2.5 py-1.5 text-label text-foreground focus:border-success focus:outline-hidden"
                   />
                   {inputMode === 'vector' ? (
                     <input
@@ -2689,7 +2689,7 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
                       placeholder="kNN vector array [0.01, -0.04, ...]"
                       value={vectorText}
                       onChange={(e) => setVectorText(e.target.value)}
-                      className="w-full rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] px-2.5 py-1.5 text-[11px] text-[var(--koda-text)] font-mono focus:border-violet-500 focus:outline-none"
+                      className="w-full rounded bg-surface-alt border border-border px-2.5 py-1.5 text-label text-foreground font-mono focus:border-accent-violet focus:outline-hidden"
                     />
                   ) : (
                     <input
@@ -2697,7 +2697,7 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
                       placeholder={`Embed text via ${embedCfg.model}...`}
                       value={textQuery}
                       onChange={(e) => setTextQuery(e.target.value)}
-                      className="w-full rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] px-2.5 py-1.5 text-[11px] text-[var(--koda-text)] focus:border-violet-500 focus:outline-none"
+                      className="w-full rounded bg-surface-alt border border-border px-2.5 py-1.5 text-label text-foreground focus:border-accent-violet focus:outline-hidden"
                     />
                   )}
                 </div>
@@ -2707,7 +2707,7 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
                   placeholder="Paste query vector array, e.g. [0.012, -0.043, 0.089, ...]"
                   value={vectorText}
                   onChange={(e) => setVectorText(e.target.value)}
-                  className="w-full rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] px-2.5 py-1.5 text-[11px] text-[var(--koda-text)] font-mono focus:border-violet-500 focus:outline-none"
+                  className="w-full rounded bg-surface-alt border border-border px-2.5 py-1.5 text-label text-foreground font-mono focus:border-accent-violet focus:outline-hidden"
                 />
               ) : (
                 <input
@@ -2715,7 +2715,7 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
                   placeholder={`Search text via ${embedCfg.model} (${embedCfg.provider})...`}
                   value={textQuery}
                   onChange={(e) => setTextQuery(e.target.value)}
-                  className="w-full rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] px-2.5 py-1.5 text-[11px] text-[var(--koda-text)] focus:border-violet-500 focus:outline-none"
+                  className="w-full rounded bg-surface-alt border border-border px-2.5 py-1.5 text-label text-foreground focus:border-accent-violet focus:outline-hidden"
                 />
               )}
             </div>
@@ -2732,52 +2732,52 @@ export const VectorSearchPanel: React.FC<VectorSearchPanelProps> = ({
                 }
                 value={filterInput}
                 onChange={(e) => setFilterInput(e.target.value)}
-                className="flex-1 rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] px-2.5 py-1.5 text-[11px] text-[var(--koda-text)] font-mono focus:border-violet-500 focus:outline-none"
+                className="flex-1 rounded bg-surface-alt border border-border px-2.5 py-1.5 text-label text-foreground font-mono focus:border-accent-violet focus:outline-hidden"
               />
               <button
                 type="submit"
                 disabled={busy}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-violet-600 hover:bg-violet-500 disabled:opacity-50 text-white font-medium transition-colors cursor-pointer shrink-0"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-accent-violet hover:bg-accent-violet disabled:opacity-50 text-white font-medium transition-colors cursor-pointer shrink-0"
               >
-                {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Search className="h-3.5 w-3.5" />}
+                {busy ? <Loader2 className="size-3.5 animate-spin" /> : <Search className="size-3.5" />}
                 <span>{isEmbedding ? 'Embedding...' : 'Search'}</span>
               </button>
             </div>
           </div>
 
           {(embedError || error) && (
-            <div className="flex items-center gap-1.5 text-[11px] text-rose-400">
-              <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+            <div className="flex items-center gap-1.5 text-label text-destructive">
+              <AlertCircle className="size-3.5 shrink-0" />
               <span>{embedError || error}</span>
             </div>
           )}
 
           {benchmarkResult && (
-            <div className="rounded-lg border border-emerald-500/30 bg-[#101218] p-2.5 flex items-center justify-between gap-3 text-[11px]">
+            <div className="rounded-lg border border-success/30 bg-surface-alt p-2.5 flex items-center justify-between gap-3 text-label">
               <div className="flex flex-wrap items-center gap-3">
-                <span className="font-semibold text-emerald-300">
+                <span className="font-semibold text-success">
                   Recall@{benchmarkResult.total}: {benchmarkResult.recallPct.toFixed(1)}% ({benchmarkResult.matched}/{benchmarkResult.total})
                 </span>
-                <span className="text-[var(--koda-text)] font-mono">
+                <span className="text-foreground font-mono">
                   Speedup:{' '}
                   {benchmarkResult.annMs > 0
                     ? `${(benchmarkResult.exactMs / benchmarkResult.annMs).toFixed(1)}×`
                     : '—'}{' '}
                   ({benchmarkResult.annMs.toFixed(2)}ms vs {benchmarkResult.exactMs.toFixed(2)}ms)
                 </span>
-                <span className={benchmarkResult.isSeqScan ? 'text-rose-300 font-mono' : 'text-cyan-300 font-mono'}>
+                <span className={benchmarkResult.isSeqScan ? 'text-destructive font-mono' : 'text-accent-cyan-soft font-mono'}>
                   Plan: {benchmarkResult.accessPath}
                 </span>
-                <span className="text-[var(--koda-text-muted)] font-mono">
+                <span className="text-muted-foreground font-mono">
                   Buffers: hit={benchmarkResult.buffersHit}, read={benchmarkResult.buffersRead}
                 </span>
               </div>
               <button
                 type="button"
                 onClick={() => setBenchmarkResult(null)}
-                className="p-0.5 rounded text-[var(--koda-text-muted)] hover:text-white cursor-pointer"
+                className="p-0.5 rounded text-muted-foreground hover:text-white cursor-pointer"
               >
-                <X className="h-3.5 w-3.5" />
+                <X className="size-3.5" />
               </button>
             </div>
           )}

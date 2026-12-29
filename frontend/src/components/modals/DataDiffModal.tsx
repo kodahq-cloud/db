@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Dialog } from '../../../../../core/ui';
 import {
   X,
   ArrowLeftRight,
@@ -238,41 +239,40 @@ export const DataDiffModal: React.FC<DataDiffModalProps> = ({
   );
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs p-4">
-      <div className="w-full max-w-5xl max-h-[90vh] rounded-xl border border-[var(--koda-border)] bg-[var(--koda-bg)] shadow-2xl flex flex-col overflow-hidden text-[var(--koda-text)]">
+    <Dialog open={isOpen} onClose={onClose} closeOnBackdrop={false} overlayClassName="z-50 bg-black/70 backdrop-blur-xs" className="w-full max-w-5xl max-h-[90vh] rounded-xl border border-border bg-background shadow-2xl text-foreground">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[var(--koda-border)] px-5 py-3.5 bg-[var(--koda-surface)]">
+        <div className="flex items-center justify-between border-b border-border px-5 py-3.5 bg-surface">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-cyan-500/15 text-cyan-400">
-              <ArrowLeftRight className="h-4 w-4" />
+            <div className="flex size-8 items-center justify-center rounded-lg bg-accent-cyan/15 text-accent-cyan">
+              <ArrowLeftRight className="size-4" />
             </div>
             <div>
-              <h2 className="text-sm font-semibold text-[var(--koda-text)]">Data Compare &amp; Table Sync</h2>
-              <p className="text-[11px] text-[var(--koda-text-muted)]">
+              <h2 className="text-sm font-semibold text-foreground">Data Compare &amp; Table Sync</h2>
+              <p className="text-label text-muted-foreground">
                 Compare row data between two tables and generate or apply sync DML
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="rounded-lg p-1 text-[var(--koda-text-muted)] hover:bg-[var(--koda-elevated)] hover:text-[var(--koda-text)] transition-colors cursor-pointer"
+            className="rounded-lg p-1 text-muted-foreground hover:bg-elevated hover:text-foreground transition-colors cursor-pointer"
           >
-            <X className="h-4 w-4" />
+            <X className="size-4" />
           </button>
         </div>
 
         {/* Selectors */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 p-4 border-b border-[var(--koda-border)] bg-[var(--koda-bg)]">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 p-4 border-b border-border bg-background">
           {/* Source */}
-          <div className="p-3 rounded-lg border border-[var(--koda-border)] bg-[var(--koda-bg)] space-y-2">
-            <div className="text-[10px] font-bold uppercase tracking-wider text-emerald-400">
+          <div className="p-3 rounded-lg border border-border bg-background space-y-2">
+            <div className="text-2xs font-bold uppercase tracking-wider text-success">
               Source (Reference)
             </div>
             <div className="grid grid-cols-2 gap-2 text-xs">
               <select
                 value={srcConnId}
                 onChange={(e) => setSrcConnId(e.target.value)}
-                className="col-span-2 rounded border border-[var(--koda-border)] bg-[#1e2029] px-2 py-1.5 text-[var(--koda-text)] outline-none"
+                className="col-span-2 rounded border border-border bg-elevated px-2 py-1.5 text-foreground outline-hidden"
               >
                 <option value="">Select Connection...</option>
                 {connections.map((c) => (
@@ -289,7 +289,7 @@ export const DataDiffModal: React.FC<DataDiffModalProps> = ({
                     <select
                       value={srcDB}
                       onChange={(e) => setSrcDB(e.target.value)}
-                      className="rounded border border-[var(--koda-border)] bg-[#1e2029] px-2 py-1.5 text-[var(--koda-text)] outline-none"
+                      className="rounded border border-border bg-elevated px-2 py-1.5 text-foreground outline-hidden"
                     >
                       {srcDBs.map((db) => (
                         <option key={db} value={db}>
@@ -300,7 +300,7 @@ export const DataDiffModal: React.FC<DataDiffModalProps> = ({
                     <select
                       value={srcSchema}
                       onChange={(e) => setSrcSchema(e.target.value)}
-                      className="rounded border border-[var(--koda-border)] bg-[#1e2029] px-2 py-1.5 text-[var(--koda-text)] outline-none"
+                      className="rounded border border-border bg-elevated px-2 py-1.5 text-foreground outline-hidden"
                     >
                       {srcSchemas.map((s) => (
                         <option key={s} value={s}>
@@ -314,7 +314,7 @@ export const DataDiffModal: React.FC<DataDiffModalProps> = ({
               <select
                 value={srcTable}
                 onChange={(e) => setSrcTable(e.target.value)}
-                className="col-span-2 rounded border border-[var(--koda-border)] bg-[#1e2029] px-2 py-1.5 text-[var(--koda-text)] outline-none font-mono"
+                className="col-span-2 rounded border border-border bg-elevated px-2 py-1.5 text-foreground outline-hidden font-mono"
               >
                 <option value="">Select Source Table / Index...</option>
                 {srcTables.map((t) => (
@@ -327,15 +327,15 @@ export const DataDiffModal: React.FC<DataDiffModalProps> = ({
           </div>
 
           {/* Target */}
-          <div className="p-3 rounded-lg border border-[var(--koda-border)] bg-[var(--koda-bg)] space-y-2">
-            <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--koda-accent)]">
+          <div className="p-3 rounded-lg border border-border bg-background space-y-2">
+            <div className="text-2xs font-bold uppercase tracking-wider text-primary">
               Target (To Sync)
             </div>
             <div className="grid grid-cols-2 gap-2 text-xs">
               <select
                 value={dstConnId}
                 onChange={(e) => setDstConnId(e.target.value)}
-                className="col-span-2 rounded border border-[var(--koda-border)] bg-[#1e2029] px-2 py-1.5 text-[var(--koda-text)] outline-none"
+                className="col-span-2 rounded border border-border bg-elevated px-2 py-1.5 text-foreground outline-hidden"
               >
                 <option value="">Select Connection...</option>
                 {connections.map((c) => (
@@ -352,7 +352,7 @@ export const DataDiffModal: React.FC<DataDiffModalProps> = ({
                     <select
                       value={dstDB}
                       onChange={(e) => setDstDB(e.target.value)}
-                      className="rounded border border-[var(--koda-border)] bg-[#1e2029] px-2 py-1.5 text-[var(--koda-text)] outline-none"
+                      className="rounded border border-border bg-elevated px-2 py-1.5 text-foreground outline-hidden"
                     >
                       {dstDBs.map((db) => (
                         <option key={db} value={db}>
@@ -363,7 +363,7 @@ export const DataDiffModal: React.FC<DataDiffModalProps> = ({
                     <select
                       value={dstSchema}
                       onChange={(e) => setDstSchema(e.target.value)}
-                      className="rounded border border-[var(--koda-border)] bg-[#1e2029] px-2 py-1.5 text-[var(--koda-text)] outline-none"
+                      className="rounded border border-border bg-elevated px-2 py-1.5 text-foreground outline-hidden"
                     >
                       {dstSchemas.map((s) => (
                         <option key={s} value={s}>
@@ -377,7 +377,7 @@ export const DataDiffModal: React.FC<DataDiffModalProps> = ({
               <select
                 value={dstTable}
                 onChange={(e) => setDstTable(e.target.value)}
-                className="col-span-2 rounded border border-[var(--koda-border)] bg-[#1e2029] px-2 py-1.5 text-[var(--koda-text)] outline-none font-mono"
+                className="col-span-2 rounded border border-border bg-elevated px-2 py-1.5 text-foreground outline-hidden font-mono"
               >
                 <option value="">Select Target Table...</option>
                 {dstTables.map((t) => (
@@ -396,15 +396,15 @@ export const DataDiffModal: React.FC<DataDiffModalProps> = ({
               value={keyColsInput}
               onChange={(e) => setKeyColsInput(e.target.value)}
               placeholder="Key columns (optional, comma-separated; defaults to Primary Key)"
-              className="flex-1 min-w-[240px] rounded-lg border border-[var(--koda-border)] bg-[#1e2029] px-3 py-1.5 text-xs text-[var(--koda-text)] placeholder-zinc-500 outline-none focus:border-cyan-500"
+              className="flex-1 min-w-[240px] rounded-lg border border-border bg-elevated px-3 py-1.5 text-xs text-foreground placeholder-neutral-tint outline-hidden focus:border-accent-cyan"
             />
             {connections.find((c) => c.id === dstConnId)?.driver === 'postgres' && (
-              <label className="flex items-center gap-1.5 text-[11px] text-[var(--koda-text)] cursor-pointer select-none px-1">
+              <label className="flex items-center gap-1.5 text-label text-foreground cursor-pointer select-none px-1">
                 <input
                   type="checkbox"
                   checked={overridingSystemValue}
                   onChange={(e) => setOverridingSystemValue(e.target.checked)}
-                  className="accent-cyan-500 cursor-pointer"
+                  className="accent-accent-cyan cursor-pointer"
                 />
                 <span>OVERRIDING SYSTEM VALUE</span>
               </label>
@@ -413,12 +413,12 @@ export const DataDiffModal: React.FC<DataDiffModalProps> = ({
               type="button"
               onClick={handleCompare}
               disabled={isComparing || !srcTable || !dstTable}
-              className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 disabled:opacity-50 text-white text-xs font-semibold transition-colors cursor-pointer"
+              className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-accent-cyan hover:bg-accent-cyan disabled:opacity-50 text-white text-xs font-semibold transition-colors cursor-pointer"
             >
               {isComparing ? (
-                <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                <RefreshCw className="size-3.5 animate-spin" />
               ) : (
-                <Play className="h-3.5 w-3.5" />
+                <Play className="size-3.5" />
               )}
               <span>{isComparing ? 'Comparing...' : 'Compare Data'}</span>
             </button>
@@ -428,14 +428,14 @@ export const DataDiffModal: React.FC<DataDiffModalProps> = ({
         {/* Results */}
         <div className="flex-1 overflow-y-auto p-4 space-y-3">
           {!diffResult ? (
-            <div className="py-12 text-center text-xs text-zinc-500">
+            <div className="py-12 text-center text-xs text-muted-foreground">
               Select source and target tables above and click <strong>Compare Data</strong>.
             </div>
           ) : (
             <>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-xs">
-                  <span className="px-2.5 py-1 rounded bg-zinc-800 text-[var(--koda-text)] font-mono">
+                  <span className="px-2.5 py-1 rounded bg-elevated text-foreground font-mono">
                     Identical: {diffResult.identical}
                   </span>
                   <button
@@ -443,8 +443,8 @@ export const DataDiffModal: React.FC<DataDiffModalProps> = ({
                     onClick={() => setStatusFilter(statusFilter === 'added' ? 'all' : 'added')}
                     className={`px-2.5 py-1 rounded font-mono cursor-pointer border ${
                       statusFilter === 'added'
-                        ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300'
-                        : 'bg-emerald-950/30 border-emerald-800/40 text-emerald-400'
+                        ? 'bg-success/20 border-success text-success'
+                        : 'bg-accent-emerald-deep/30 border-accent-emerald-deep/40 text-success'
                     }`}
                   >
                     + Added: {diffResult.added}
@@ -454,8 +454,8 @@ export const DataDiffModal: React.FC<DataDiffModalProps> = ({
                     onClick={() => setStatusFilter(statusFilter === 'modified' ? 'all' : 'modified')}
                     className={`px-2.5 py-1 rounded font-mono cursor-pointer border ${
                       statusFilter === 'modified'
-                        ? 'bg-amber-500/20 border-amber-500 text-amber-300'
-                        : 'bg-amber-950/30 border-amber-800/40 text-amber-400'
+                        ? 'bg-warning/20 border-accent-amber text-warning'
+                        : 'bg-accent-amber-deep/30 border-accent-amber-deep/40 text-warning'
                     }`}
                   >
                     ~ Modified: {diffResult.modified}
@@ -465,8 +465,8 @@ export const DataDiffModal: React.FC<DataDiffModalProps> = ({
                     onClick={() => setStatusFilter(statusFilter === 'removed' ? 'all' : 'removed')}
                     className={`px-2.5 py-1 rounded font-mono cursor-pointer border ${
                       statusFilter === 'removed'
-                        ? 'bg-rose-500/20 border-rose-500 text-rose-300'
-                        : 'bg-rose-950/30 border-rose-800/40 text-rose-400'
+                        ? 'bg-destructive/20 border-accent-rose text-destructive'
+                        : 'bg-destructive/15 border-accent-rose-deep/40 text-destructive'
                     }`}
                   >
                     - Removed: {diffResult.removed}
@@ -474,43 +474,43 @@ export const DataDiffModal: React.FC<DataDiffModalProps> = ({
                 </div>
 
                 {diffResult.truncated && (
-                  <span className="flex items-center gap-1 text-[11px] text-amber-400">
-                    <AlertCircle className="h-3.5 w-3.5" />
+                  <span className="flex items-center gap-1 text-label text-warning">
+                    <AlertCircle className="size-3.5" />
                     Showing first 2,000 rows per table
                   </span>
                 )}
               </div>
 
               {filteredDiffs.length === 0 ? (
-                <div className="py-8 text-center text-xs text-emerald-400 bg-emerald-950/20 border border-emerald-800/30 rounded-lg">
+                <div className="py-8 text-center text-xs text-success bg-accent-emerald-deep/20 border border-accent-emerald-deep/30 rounded-lg">
                   Tables are in sync for the selected filter!
                 </div>
               ) : (
-                <div className="rounded-lg border border-[var(--koda-border)] overflow-hidden divide-y divide-[#22242c]">
+                <div className="rounded-lg border border-border overflow-hidden divide-y divide-border">
                   {filteredDiffs.slice(0, 200).map((d: any, idx: number) => (
-                    <div key={`${d.key}-${idx}`} className="p-2.5 bg-[var(--koda-bg)] text-xs space-y-1.5">
+                    <div key={`${d.key}-${idx}`} className="p-2.5 bg-background text-xs space-y-1.5">
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2 font-mono">
-                          {d.status === 'added' && <Plus className="h-3.5 w-3.5 text-emerald-400" />}
-                          {d.status === 'removed' && <Minus className="h-3.5 w-3.5 text-rose-400" />}
+                          {d.status === 'added' && <Plus className="size-3.5 text-success" />}
+                          {d.status === 'removed' && <Minus className="size-3.5 text-destructive" />}
                           {d.status === 'modified' && (
-                            <ArrowLeftRight className="h-3.5 w-3.5 text-amber-400" />
+                            <ArrowLeftRight className="size-3.5 text-warning" />
                           )}
-                          <span className="font-semibold text-[var(--koda-text)]">
+                          <span className="font-semibold text-foreground">
                             Key ({(diffResult.keyColumns || []).join(', ')}): {d.key}
                           </span>
                         </div>
-                        <span className="text-[10px] uppercase font-bold tracking-wider text-[var(--koda-text-muted)]">
+                        <span className="text-2xs uppercase font-bold tracking-wider text-muted-foreground">
                           {d.status}
                         </span>
                       </div>
 
                       {d.status === 'added' && d.srcRow && (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pl-5 text-[11px] font-mono">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pl-5 text-label font-mono">
                           {Object.entries(d.srcRow).slice(0, 6).map(([col, val]) => (
-                            <div key={col} className="px-2 py-1 rounded bg-[var(--koda-surface-alt)] border border-emerald-900/40 flex flex-col">
-                              <span className="text-[var(--koda-text-muted)]">{col}</span>
-                              <span className="text-emerald-400 truncate">
+                            <div key={col} className="px-2 py-1 rounded bg-surface-alt border border-accent-emerald-deep/40 flex flex-col">
+                              <span className="text-muted-foreground">{col}</span>
+                              <span className="text-success truncate">
                                 {val == null ? 'NULL' : typeof val === 'object' ? JSON.stringify(val) : String(val)}
                               </span>
                             </div>
@@ -519,11 +519,11 @@ export const DataDiffModal: React.FC<DataDiffModalProps> = ({
                       )}
 
                       {d.status === 'removed' && d.dstRow && (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pl-5 text-[11px] font-mono">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pl-5 text-label font-mono">
                           {Object.entries(d.dstRow).slice(0, 6).map(([col, val]) => (
-                            <div key={col} className="px-2 py-1 rounded bg-[var(--koda-surface-alt)] border border-rose-900/40 flex flex-col">
-                              <span className="text-[var(--koda-text-muted)]">{col}</span>
-                              <span className="text-rose-400 line-through truncate">
+                            <div key={col} className="px-2 py-1 rounded bg-surface-alt border border-accent-rose-deep/40 flex flex-col">
+                              <span className="text-muted-foreground">{col}</span>
+                              <span className="text-destructive line-through truncate">
                                 {val == null ? 'NULL' : typeof val === 'object' ? JSON.stringify(val) : String(val)}
                               </span>
                             </div>
@@ -532,21 +532,21 @@ export const DataDiffModal: React.FC<DataDiffModalProps> = ({
                       )}
 
                       {d.status === 'modified' && d.diffFields?.length > 0 && (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pl-5 text-[11px] font-mono">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pl-5 text-label font-mono">
                           {d.diffFields.map((f: string) => (
                             <div
                               key={f}
-                              className="px-2 py-1 rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] flex flex-col"
+                              className="px-2 py-1 rounded bg-surface-alt border border-border flex flex-col"
                             >
-                              <span className="text-[var(--koda-text-muted)]">{f}</span>
-                              <span className="text-rose-400 line-through truncate">
+                              <span className="text-muted-foreground">{f}</span>
+                              <span className="text-destructive line-through truncate">
                                 {d.dstRow?.[f] == null
                                   ? 'NULL'
                                   : typeof d.dstRow[f] === 'object'
                                   ? JSON.stringify(d.dstRow[f])
                                   : String(d.dstRow[f])}
                               </span>
-                              <span className="text-emerald-400 truncate">
+                              <span className="text-success truncate">
                                 {d.srcRow?.[f] == null
                                   ? 'NULL'
                                   : typeof d.srcRow[f] === 'object'
@@ -560,7 +560,7 @@ export const DataDiffModal: React.FC<DataDiffModalProps> = ({
                     </div>
                   ))}
                   {filteredDiffs.length > 200 && (
-                    <div className="p-2.5 text-center text-[11px] text-amber-400 bg-amber-950/20">
+                    <div className="p-2.5 text-center text-label text-warning bg-accent-amber-deep/20">
                       Showing first 200 of {filteredDiffs.length} diff rows. Use Sync SQL or filter by status to inspect more.
                     </div>
                   )}
@@ -572,17 +572,17 @@ export const DataDiffModal: React.FC<DataDiffModalProps> = ({
 
         {/* Footer */}
         {diffResult?.syncSql && (
-          <div className="flex items-center justify-between border-t border-[var(--koda-border)] px-5 py-3 bg-[var(--koda-surface)]">
-            <div className="text-[11px] text-[var(--koda-text-muted)]">
+          <div className="flex items-center justify-between border-t border-border px-5 py-3 bg-surface">
+            <div className="text-label text-muted-foreground">
               {diffResult.syncChanges?.length || 0} sync statement(s) generated
             </div>
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={handleCopySql}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--koda-elevated)] hover:bg-[#2b2e38] text-[var(--koda-text)] text-xs font-medium cursor-pointer"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-elevated hover:bg-hover text-foreground text-xs font-medium cursor-pointer"
               >
-                {copied ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
+                {copied ? <Check className="size-3.5 text-success" /> : <Copy className="size-3.5" />}
                 <span>{copied ? 'Copied' : 'Copy Sync SQL'}</span>
               </button>
               {onOpenInConsole && (
@@ -592,7 +592,7 @@ export const DataDiffModal: React.FC<DataDiffModalProps> = ({
                     onOpenInConsole(diffResult.syncSql, dstConnId, dstDB, dstSchema);
                     onClose();
                   }}
-                  className="px-3 py-1.5 rounded-lg bg-[var(--koda-accent)]/20 hover:bg-[var(--koda-accent)]/30 border border-[var(--koda-accent)]/40 text-[var(--koda-accent-hover)] text-xs font-medium cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg bg-primary/20 hover:bg-primary/30 border border-primary/40 text-primary-hover text-xs font-medium cursor-pointer"
                 >
                   Open in Console
                 </button>
@@ -601,15 +601,14 @@ export const DataDiffModal: React.FC<DataDiffModalProps> = ({
                 type="button"
                 onClick={handleApplySync}
                 disabled={isSyncing}
-                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer"
+                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-accent-emerald-strong hover:bg-success disabled:opacity-50 text-white text-xs font-semibold cursor-pointer"
               >
-                <UploadCloud className="h-3.5 w-3.5" />
+                <UploadCloud className="size-3.5" />
                 <span>{isSyncing ? 'Syncing...' : 'Apply Sync to Target'}</span>
               </button>
             </div>
           </div>
         )}
-      </div>
-    </div>
+      </Dialog>
   );
 };

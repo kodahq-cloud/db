@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { Dialog } from '../../../../../core/ui';
 import {
   Crown,
   Check,
@@ -296,22 +297,15 @@ export const PlanUpgradeModal: React.FC = () => {
   };
 
   return (
-    <div
-      className="fixed inset-0 z-60 flex items-center justify-center bg-black/75 backdrop-blur-xs p-4"
-      onClick={closePlanModal}
-    >
-      <div
-        className="w-full max-w-[640px] rounded-2xl border border-[var(--koda-border)] bg-[var(--koda-surface)] shadow-2xl overflow-hidden text-[var(--koda-text)]"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center justify-between border-b border-[var(--koda-border)] bg-[var(--koda-surface-alt)] px-5 py-3.5">
+    <Dialog open={isOpen} onClose={closePlanModal} overlayClassName="z-60 bg-black/75 backdrop-blur-xs" className="w-full max-w-[640px] rounded-2xl border border-border bg-surface shadow-2xl text-foreground">
+        <div className="flex items-center justify-between border-b border-border bg-surface-alt px-5 py-3.5">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-400">
-              <Crown className="h-4 w-4" />
+            <div className="flex size-8 items-center justify-center rounded-lg bg-success/15 border border-success/30 text-success">
+              <Crown className="size-4" />
             </div>
             <div>
               <h2 className="text-sm font-semibold text-white">Upgrade to Koda Pro</h2>
-              <p className="text-[11px] text-[var(--koda-text-muted)]">
+              <p className="text-label text-muted-foreground">
                 One Pro subscription unlocks both Koda API &amp; Koda DB
               </p>
             </div>
@@ -319,27 +313,27 @@ export const PlanUpgradeModal: React.FC = () => {
           <button
             type="button"
             onClick={closePlanModal}
-            className="rounded-lg p-1.5 text-[var(--koda-text-muted)] hover:bg-white/10 hover:text-white cursor-pointer"
+            className="rounded-lg p-1.5 text-muted-foreground hover:bg-white/10 hover:text-white cursor-pointer"
           >
-            <X className="h-4 w-4" />
+            <X className="size-4" />
           </button>
         </div>
 
         <div className="p-5 space-y-4 max-h-[78vh] overflow-y-auto">
           {reason && (
-            <div className="rounded-lg border border-amber-500/35 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-300">
+            <div className="rounded-lg border border-accent-amber/35 bg-warning/10 px-3.5 py-2.5 text-xs text-warning">
               {reason}
             </div>
           )}
 
           {error && (
-            <div className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3.5 py-2 text-xs text-rose-300">
+            <div className="rounded-lg border border-destructive/40 bg-destructive/10 px-3.5 py-2 text-xs text-destructive">
               {error}
             </div>
           )}
 
           {successMsg && (
-            <div className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3.5 py-2.5 text-xs text-emerald-300">
+            <div className="rounded-lg border border-success/40 bg-success/10 px-3.5 py-2.5 text-xs text-success">
               {successMsg}
             </div>
           )}
@@ -347,38 +341,38 @@ export const PlanUpgradeModal: React.FC = () => {
           {/* Free vs Pro Comparison (shown for guests before sign-in) */}
           {(!user || user.is_guest) && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="rounded-xl border border-[var(--koda-border)] bg-[var(--koda-surface-alt)] p-4 space-y-2">
-                <div className="text-xs font-semibold text-[var(--koda-text)]">Free</div>
-                <ul className="space-y-1.5 text-[11px] text-[var(--koda-text-muted)]">
+              <div className="rounded-xl border border-border bg-surface-alt p-4 space-y-2">
+                <div className="text-xs font-semibold text-foreground">Free</div>
+                <ul className="space-y-1.5 text-label text-muted-foreground">
                   <li className="flex items-center gap-2">
-                    <Check className="h-3.5 w-3.5 text-zinc-500 shrink-0" />
+                    <Check className="size-3.5 text-muted-foreground shrink-0" />
                     <span>MySQL, MariaDB, SQLite connections</span>
                   </li>
                   <li className="flex items-center gap-2">
-                    <Check className="h-3.5 w-3.5 text-zinc-500 shrink-0" />
+                    <Check className="size-3.5 text-muted-foreground shrink-0" />
                     <span>Up to 3 open tabs</span>
                   </li>
                 </ul>
               </div>
 
-              <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/5 p-4 space-y-2">
+              <div className="rounded-xl border border-success/40 bg-accent-emerald/5 p-4 space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-emerald-400">Koda Pro</span>
-                  <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
+                  <span className="text-xs font-semibold text-success">Koda Pro</span>
+                  <span className="rounded-full bg-success/15 px-2 py-0.5 text-2xs font-bold text-success">
                     ALL ACCESS
                   </span>
                 </div>
-                <ul className="space-y-1.5 text-[11px] text-[var(--koda-text)]">
+                <ul className="space-y-1.5 text-label text-foreground">
                   <li className="flex items-center gap-2">
-                    <Check className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+                    <Check className="size-3.5 text-success shrink-0" />
                     <span>All 11 DB engines (Postgres, Mongo, Redis, ClickHouse, MSSQL, Oracle, Qdrant, ES)</span>
                   </li>
                   <li className="flex items-center gap-2">
-                    <Check className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+                    <Check className="size-3.5 text-success shrink-0" />
                     <span>Unlimited open tabs</span>
                   </li>
                   <li className="flex items-center gap-2">
-                    <Check className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+                    <Check className="size-3.5 text-success shrink-0" />
                     <span>Shared Pro status with Koda API &amp; E2E Sync</span>
                   </li>
                 </ul>
@@ -387,8 +381,8 @@ export const PlanUpgradeModal: React.FC = () => {
           )}
 
           {!user || user.is_guest ? (
-            <div className="rounded-xl border border-[var(--koda-border)] bg-[#1A2234] p-4 flex items-center justify-between gap-4">
-              <div className="text-xs text-[var(--koda-text)]">
+            <div className="rounded-xl border border-border bg-elevated p-4 flex items-center justify-between gap-4">
+              <div className="text-xs text-foreground">
                 Sign in with your Koda account to upgrade to Pro or restore an existing Pro subscription.
               </div>
               <button
@@ -397,21 +391,21 @@ export const PlanUpgradeModal: React.FC = () => {
                   closePlanModal();
                   openAuthModal('login');
                 }}
-                className="shrink-0 rounded-lg bg-emerald-500 hover:bg-emerald-600 px-4 py-2 text-xs font-semibold text-[#0A0F1D] cursor-pointer"
+                className="shrink-0 rounded-lg bg-success hover:bg-accent-emerald-strong px-4 py-2 text-xs font-semibold text-ink-inverse cursor-pointer"
               >
                 Sign In
               </button>
             </div>
           ) : loading ? (
-            <div className="py-6 flex items-center justify-center gap-2 text-xs text-[var(--koda-text-muted)]">
-              <Loader2 className="h-4 w-4 animate-spin text-emerald-400" />
+            <div className="py-6 flex items-center justify-center gap-2 text-xs text-muted-foreground">
+              <Loader2 className="size-4 animate-spin text-success" />
               Loading subscription plans...
             </div>
           ) : paymentTx ? (
             <div className="space-y-4">
-              <div className="p-4 rounded-xl bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] flex items-center justify-between text-xs">
+              <div className="p-4 rounded-xl bg-surface-alt border border-border flex items-center justify-between text-xs">
                 <div>
-                  <span className="text-[10px] text-[var(--koda-text-muted)] uppercase tracking-wider block">
+                  <span className="text-2xs text-muted-foreground uppercase tracking-wider block">
                     Invoice ID
                   </span>
                   <span className="font-mono font-semibold text-white">
@@ -419,10 +413,10 @@ export const PlanUpgradeModal: React.FC = () => {
                   </span>
                 </div>
                 <div className="text-right">
-                  <span className="text-[10px] text-[var(--koda-text-muted)] uppercase tracking-wider block">
+                  <span className="text-2xs text-muted-foreground uppercase tracking-wider block">
                     Total
                   </span>
-                  <span className="font-mono font-bold text-emerald-400 text-sm">
+                  <span className="font-mono font-bold text-success text-sm">
                     Rp {Number(paymentTx.amount || invoice?.total_amount || 0).toLocaleString('id-ID')}
                   </span>
                 </div>
@@ -433,16 +427,16 @@ export const PlanUpgradeModal: React.FC = () => {
                   <label className="block text-xs font-semibold text-white uppercase tracking-wider">
                     Virtual Account Number
                   </label>
-                  <div className="flex items-center justify-between p-4 rounded-xl bg-[var(--koda-surface-alt)] border border-emerald-500/40">
+                  <div className="flex items-center justify-between p-4 rounded-xl bg-surface-alt border border-success/40">
                     <span className="text-lg font-mono font-black text-white tracking-wider">
                       {paymentTx.va_number}
                     </span>
                     <button
                       type="button"
                       onClick={() => handleCopyVA(paymentTx.va_number)}
-                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-500 text-[#0A0F1D] hover:bg-emerald-600 cursor-pointer"
+                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-success text-ink-inverse hover:bg-accent-emerald-strong cursor-pointer"
                     >
-                      {copiedVA ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                      {copiedVA ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
                       {copiedVA ? 'Copied!' : 'Copy'}
                     </button>
                   </div>
@@ -450,7 +444,7 @@ export const PlanUpgradeModal: React.FC = () => {
               )}
 
               {paymentTx.qr_string && (
-                <div className="space-y-2 text-center p-4 rounded-xl bg-[var(--koda-surface-alt)] border border-[var(--koda-border)]">
+                <div className="space-y-2 text-center p-4 rounded-xl bg-surface-alt border border-border">
                   <span className="block text-xs font-semibold text-white uppercase tracking-wider mb-2">
                     Scan QRIS to Pay
                   </span>
@@ -467,14 +461,14 @@ export const PlanUpgradeModal: React.FC = () => {
                   href={paymentTx.payment_url}
                   target="_blank"
                   rel="noreferrer"
-                  className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs font-bold bg-[#1A2234] hover:bg-[#222c42] border border-[var(--koda-border)] text-[var(--koda-text)] cursor-pointer"
+                  className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs font-bold bg-elevated hover:bg-surface-subtle border border-border text-foreground cursor-pointer"
                 >
-                  <ExternalLink className="h-3.5 w-3.5" />
+                  <ExternalLink className="size-3.5" />
                   <span>Open Payment Page</span>
                 </a>
               )}
 
-              <div className="flex items-center justify-between gap-2 pt-3 border-t border-[var(--koda-border)]">
+              <div className="flex items-center justify-between gap-2 pt-3 border-t border-border">
                 <button
                   type="button"
                   disabled={busy}
@@ -482,7 +476,7 @@ export const PlanUpgradeModal: React.FC = () => {
                     setPaymentTx(null);
                     setError(null);
                   }}
-                  className="px-4 py-2 rounded-xl text-xs font-semibold text-[var(--koda-text)] hover:bg-[#1A2234] border border-[var(--koda-border)] cursor-pointer disabled:opacity-50"
+                  className="px-4 py-2 rounded-xl text-xs font-semibold text-foreground hover:bg-hover border border-border cursor-pointer disabled:opacity-50"
                 >
                   Change Method
                 </button>
@@ -490,9 +484,9 @@ export const PlanUpgradeModal: React.FC = () => {
                   type="button"
                   onClick={handleCheckStatus}
                   disabled={busy}
-                  className="px-5 py-2.5 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-600 text-[#0A0F1D] shadow-md disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
+                  className="px-5 py-2.5 rounded-xl text-xs font-bold bg-success hover:bg-accent-emerald-strong text-ink-inverse shadow-md disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
                 >
-                  <RefreshCw className={`h-3.5 w-3.5 ${busy ? 'animate-spin' : ''}`} />
+                  <RefreshCw className={`size-3.5 ${busy ? 'animate-spin' : ''}`} />
                   <span>{busy ? 'Checking...' : 'Check Payment Status'}</span>
                 </button>
               </div>
@@ -530,14 +524,14 @@ export const PlanUpgradeModal: React.FC = () => {
 
                     return (
                       <div className="space-y-3">
-                        <div className="inline-flex rounded-xl border border-[var(--koda-border)] bg-[var(--koda-surface-alt)] p-1 gap-1">
+                        <div className="inline-flex rounded-xl border border-border bg-surface-alt p-1 gap-1">
                           <button
                             type="button"
                             onClick={() => handleSelectTab('free')}
                             className={`px-4 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                               effectiveTab === 'free'
-                                ? 'bg-zinc-700/60 text-white border border-zinc-500/50'
-                                : 'text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] border border-transparent'
+                                ? 'bg-neutral-tint/60 text-white border border-neutral-tint/50'
+                                : 'text-muted-foreground hover:text-foreground border border-transparent'
                             }`}
                           >
                             Free
@@ -548,8 +542,8 @@ export const PlanUpgradeModal: React.FC = () => {
                               onClick={() => handleSelectTab('pro')}
                               className={`px-4 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                                 effectiveTab === 'pro'
-                                  ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                                  : 'text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] border border-transparent'
+                                  ? 'bg-success/20 text-success border border-success/40'
+                                  : 'text-muted-foreground hover:text-foreground border border-transparent'
                               }`}
                             >
                               Pro
@@ -561,8 +555,8 @@ export const PlanUpgradeModal: React.FC = () => {
                               onClick={() => handleSelectTab('all')}
                               className={`px-4 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
                                 effectiveTab === 'all'
-                                  ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                                  : 'text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] border border-transparent'
+                                  ? 'bg-success/20 text-success border border-success/40'
+                                  : 'text-muted-foreground hover:text-foreground border border-transparent'
                               }`}
                             >
                               <span>All Products</span>
@@ -570,18 +564,18 @@ export const PlanUpgradeModal: React.FC = () => {
                           )}
                         </div>
                         {effectiveTab === 'free' ? (
-                          <div className="p-5 rounded-2xl border border-[var(--koda-border)] bg-[var(--koda-surface-alt)] space-y-4">
+                          <div className="p-5 rounded-2xl border border-border bg-surface-alt space-y-4">
                             <div className="flex items-start justify-between gap-2">
                               <div>
                                 <div className="text-sm font-bold text-white">{freePlan?.name || 'Free'}</div>
-                                <div className="text-[11px] text-[var(--koda-text-muted)] mt-0.5">Personal local workspace</div>
+                                <div className="text-label text-muted-foreground mt-0.5">Personal local workspace</div>
                               </div>
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-zinc-800 text-[var(--koda-text)] border border-zinc-700">
+                              <span className="px-2 py-0.5 rounded-full text-2xs font-bold bg-elevated text-foreground border border-border">
                                 FREE
                               </span>
                             </div>
                             <div className="text-2xl font-bold font-mono text-white">Rp 0</div>
-                            <ul className="space-y-1.5 text-xs text-[var(--koda-text)]">
+                            <ul className="space-y-1.5 text-xs text-foreground">
                               {(freePlan?.features && freePlan.features.length > 0
                                 ? freePlan.features
                                 : [
@@ -591,7 +585,7 @@ export const PlanUpgradeModal: React.FC = () => {
                                   ]
                               ).map((feat) => (
                                 <li key={feat} className="flex items-start gap-2">
-                                  <Check className="h-3.5 w-3.5 text-emerald-400 shrink-0 mt-0.5" />
+                                  <Check className="size-3.5 text-success shrink-0 mt-0.5" />
                                   <span>{feat}</span>
                                 </li>
                               ))}
@@ -599,7 +593,7 @@ export const PlanUpgradeModal: React.FC = () => {
                             <button
                               type="button"
                               onClick={closePlanModal}
-                              className="w-full py-2.5 rounded-xl text-xs font-semibold border border-zinc-600 bg-zinc-800/80 hover:bg-zinc-700 text-white transition-colors cursor-pointer"
+                              className="w-full py-2.5 rounded-xl text-xs font-semibold border border-border-strong bg-elevated/80 hover:bg-hover text-white transition-colors cursor-pointer"
                             >
                               Continue with Free
                             </button>
@@ -629,8 +623,8 @@ export const PlanUpgradeModal: React.FC = () => {
                               onClick={() => handleSelectPlanCard(pr)}
                               className={`relative p-4 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between gap-3.5 ${
                                 active
-                                  ? 'border-emerald-500 bg-emerald-500/10 ring-1 ring-emerald-500/40 shadow-md'
-                                  : 'border-[var(--koda-border)] bg-[var(--koda-surface-alt)] hover:border-zinc-600'
+                                  ? 'border-success bg-success/10 ring-1 ring-accent-emerald/40 shadow-md'
+                                  : 'border-border bg-surface-alt hover:border-border-strong'
                               }`}
                             >
                               <div className="space-y-2.5">
@@ -639,22 +633,22 @@ export const PlanUpgradeModal: React.FC = () => {
                                     <div className="text-sm font-bold text-white flex items-center gap-1.5 flex-wrap">
                                       <span>{cardTitle}</span>
                                       {planProducts.length > 1 && (
-                                        <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                                        <span className="text-2xs font-semibold px-1.5 py-0.5 rounded bg-success/15 text-success border border-success/30">
                                           {planProducts.map((p) => (p === 'api' ? 'Koda API' : 'Koda DB')).join(' + ')}
                                         </span>
                                       )}
                                     </div>
-                                    <div className="text-[11px] text-[var(--koda-text-muted)] capitalize">
+                                    <div className="text-label text-muted-foreground capitalize">
                                       {isYearly ? 'Yearly' : 'Monthly'}
                                     </div>
                                   </div>
                                   {isYearly ? (
-                                    <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 shrink-0">
+                                    <span className="text-2xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-success/15 text-success border border-success/30 shrink-0">
                                       Best Value
                                     </span>
                                   ) : (
                                     hasDiscount && (
-                                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 shrink-0">
+                                      <span className="text-2xs font-bold px-2 py-0.5 rounded-full bg-success/15 text-success border border-success/30 shrink-0">
                                         -{discountPct}%
                                       </span>
                                     )
@@ -663,53 +657,53 @@ export const PlanUpgradeModal: React.FC = () => {
 
                                 <div className="pt-0.5">
                                   {hasDiscount && (
-                                    <div className="text-[11px] text-[var(--koda-text-muted)] line-through font-mono">
+                                    <div className="text-label text-muted-foreground line-through font-mono">
                                       Rp {origPrice.toLocaleString('id-ID')}
                                     </div>
                                   )}
                                   <div className="flex items-baseline gap-1">
-                                    <span className="text-xl font-extrabold text-emerald-400 font-mono">
+                                    <span className="text-xl font-extrabold text-success font-mono">
                                       Rp {discPrice.toLocaleString('id-ID')}
                                     </span>
-                                    <span className="text-[11px] text-[var(--koda-text-muted)]">
+                                    <span className="text-label text-muted-foreground">
                                       /{isYearly ? 'year' : 'month'}
                                     </span>
                                   </div>
                                 </div>
 
-                                <p className="text-[11px] text-[var(--koda-text-muted)] leading-relaxed">
+                                <p className="text-label text-muted-foreground leading-relaxed">
                                   {isYearly
                                     ? 'Full Pro features billed yearly — save up to 2 months.'
                                     : 'All DB engines, unlimited tabs & E2E cloud sync billed monthly.'}
                                 </p>
 
-                                <ul className="space-y-1.5 pt-2 border-t border-[var(--koda-border)] text-[11px] text-[var(--koda-text)]">
+                                <ul className="space-y-1.5 pt-2 border-t border-border text-label text-foreground">
                                   <li className="flex items-start gap-2">
-                                    <Check className="h-3.5 w-3.5 text-emerald-400 shrink-0 mt-0.5" />
+                                    <Check className="size-3.5 text-success shrink-0 mt-0.5" />
                                     <span>All 11 DB engines (Postgres, Mongo, Redis, ClickHouse, MSSQL, Oracle, Qdrant, ES)</span>
                                   </li>
                                   <li className="flex items-start gap-2">
-                                    <Check className="h-3.5 w-3.5 text-emerald-400 shrink-0 mt-0.5" />
+                                    <Check className="size-3.5 text-success shrink-0 mt-0.5" />
                                     <span>Unlimited open tabs</span>
                                   </li>
                                   <li className="flex items-start gap-2">
-                                    <Check className="h-3.5 w-3.5 text-emerald-400 shrink-0 mt-0.5" />
+                                    <Check className="size-3.5 text-success shrink-0 mt-0.5" />
                                     <span>Shared Pro status with Koda API &amp; E2E Sync</span>
                                   </li>
                                 </ul>
                               </div>
 
-                              <div className="pt-1 flex items-center gap-2 text-[11px] font-semibold">
+                              <div className="pt-1 flex items-center gap-2 text-label font-semibold">
                                 <span
-                                  className={`h-4 w-4 rounded-full border flex items-center justify-center shrink-0 ${
+                                  className={`size-4 rounded-full border flex items-center justify-center shrink-0 ${
                                     active
-                                      ? 'border-emerald-400 bg-emerald-500/20'
-                                      : 'border-zinc-600'
+                                      ? 'border-accent-emerald bg-success/20'
+                                      : 'border-border-strong'
                                   }`}
                                 >
-                                  {active && <span className="h-2 w-2 rounded-full bg-emerald-400" />}
+                                  {active && <span className="size-2 rounded-full bg-accent-emerald" />}
                                 </span>
-                                <span className={active ? 'text-emerald-400' : 'text-[var(--koda-text-muted)]'}>
+                                <span className={active ? 'text-success' : 'text-muted-foreground'}>
                                   {active ? 'Selected' : 'Choose This Plan'}
                                 </span>
                               </div>
@@ -724,10 +718,10 @@ export const PlanUpgradeModal: React.FC = () => {
 
                   {/* Voucher code */}
                   {planTab !== 'free' && selectedPricing && (
-                    <div className="space-y-2 pt-2 border-t border-[var(--koda-border)]">
+                    <div className="space-y-2 pt-2 border-t border-border">
                       <div className="flex gap-2">
                         <div className="relative flex-1">
-                          <Tag className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-zinc-500" />
+                          <Tag className="absolute left-2.5 top-2.5 size-3.5 text-muted-foreground" />
                           <input
                             type="text"
                             value={voucherCode}
@@ -740,7 +734,7 @@ export const PlanUpgradeModal: React.FC = () => {
                             }}
                             disabled={busy || Boolean(voucherResult?.valid)}
                             placeholder="Voucher code (optional)"
-                            className="w-full rounded-lg border border-[var(--koda-border)] bg-[var(--koda-surface-alt)] pl-8 pr-2.5 py-2 text-xs font-mono uppercase text-white placeholder:text-zinc-500 focus:border-emerald-500 focus:outline-none disabled:opacity-60"
+                            className="w-full rounded-lg border border-border bg-surface-alt pl-8 pr-2.5 py-2 text-xs font-mono uppercase text-white placeholder:text-neutral-tint focus:border-success focus:outline-hidden disabled:opacity-60"
                           />
                         </div>
                         {voucherResult?.valid ? (
@@ -751,7 +745,7 @@ export const PlanUpgradeModal: React.FC = () => {
                               setVoucherResult(null);
                               setError(null);
                             }}
-                            className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs font-medium text-rose-300 hover:bg-rose-500/20 cursor-pointer shrink-0"
+                            className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive hover:bg-destructive/20 cursor-pointer shrink-0"
                           >
                             Delete
                           </button>
@@ -760,14 +754,14 @@ export const PlanUpgradeModal: React.FC = () => {
                             type="button"
                             onClick={handleApplyVoucher}
                             disabled={busy || !voucherCode.trim()}
-                            className="rounded-lg border border-[var(--koda-border)] bg-[#1A2234] px-4 py-2 text-xs font-medium text-[var(--koda-text)] hover:bg-[#222c42] cursor-pointer disabled:opacity-50 shrink-0"
+                            className="rounded-lg border border-border bg-elevated px-4 py-2 text-xs font-medium text-foreground hover:bg-surface-subtle cursor-pointer disabled:opacity-50 shrink-0"
                           >
                             Apply
                           </button>
                         )}
                       </div>
                       {voucherResult?.valid && (
-                        <div className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-300">
+                        <div className="rounded-lg border border-success/40 bg-success/10 px-3 py-2 text-xs text-success">
                           {isTrialVoucher ? (
                             <>
                               Voucher <b>{voucherResult.code || voucherCode.trim().toUpperCase()}</b> applied — Free{' '}
@@ -786,7 +780,7 @@ export const PlanUpgradeModal: React.FC = () => {
 
                   {/* Categorized Payment Methods List (QRIS only when amount < 100,000) */}
                 {planTab !== 'free' && !isTrialVoucher && selectedAmount > 0 && (
-                  <div className="space-y-3 pt-2 border-t border-[var(--koda-border)]">
+                  <div className="space-y-3 pt-2 border-t border-border">
                     <div className="flex items-center justify-between gap-2">
                       <label className="block text-xs font-semibold text-white">
                         Payment Method
@@ -794,17 +788,17 @@ export const PlanUpgradeModal: React.FC = () => {
                     </div>
 
                     {isLoadingMethods ? (
-                      <div className="py-3 flex items-center gap-2 text-xs text-[var(--koda-text-muted)]">
-                        <Loader2 className="h-4 w-4 animate-spin text-emerald-400" />
+                      <div className="py-3 flex items-center gap-2 text-xs text-muted-foreground">
+                        <Loader2 className="size-4 animate-spin text-success" />
                         <span>Loading payment methods...</span>
                       </div>
                     ) : categorizedMethods.length === 0 ? (
-                      <p className="text-xs text-[var(--koda-text-muted)]">No payment methods available.</p>
+                      <p className="text-xs text-muted-foreground">No payment methods available.</p>
                     ) : (
                       <div className="space-y-3">
                         {categorizedMethods.map((group) => (
                           <div key={group.key} className="space-y-1.5">
-                            <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--koda-text-muted)]">
+                            <div className="text-label font-bold uppercase tracking-wider text-muted-foreground">
                               {group.label}
                             </div>
                             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2">
@@ -818,8 +812,8 @@ export const PlanUpgradeModal: React.FC = () => {
                                     onClick={() => setSelectedMethod(pm.payment_method)}
                                     className={`p-2 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-1.5 ${
                                       active
-                                        ? 'border-emerald-500 bg-emerald-500/15 ring-1 ring-emerald-500/30'
-                                        : 'border-[var(--koda-border)] bg-[var(--koda-surface-alt)] hover:border-zinc-600'
+                                        ? 'border-success bg-success/15 ring-1 ring-accent-emerald/30'
+                                        : 'border-border bg-surface-alt hover:border-border-strong'
                                     }`}
                                   >
                                     <div className="flex items-center gap-2 min-w-0">
@@ -830,32 +824,32 @@ export const PlanUpgradeModal: React.FC = () => {
                                           className="h-5 w-8 object-contain bg-white rounded px-0.5 shrink-0"
                                         />
                                       ) : group.key === 'qris' ? (
-                                        <QrCode className="h-4 w-4 text-emerald-400 shrink-0" />
+                                        <QrCode className="size-4 text-success shrink-0" />
                                       ) : group.key === 'va' ? (
-                                        <Landmark className="h-4 w-4 text-emerald-400 shrink-0" />
+                                        <Landmark className="size-4 text-success shrink-0" />
                                       ) : (
-                                        <Wallet className="h-4 w-4 text-emerald-400 shrink-0" />
+                                        <Wallet className="size-4 text-success shrink-0" />
                                       )}
                                       <div className="min-w-0">
-                                        <div className="text-[11px] font-semibold text-white leading-tight">
+                                        <div className="text-label font-semibold text-white leading-tight">
                                           {pm.payment_name}
                                         </div>
                                         {feeNum > 0 && (
-                                          <div className="text-[10px] text-[var(--koda-text-muted)] font-mono">
+                                          <div className="text-2xs text-muted-foreground font-mono">
                                             +Rp {feeNum.toLocaleString('id-ID')}
                                           </div>
                                         )}
                                       </div>
                                     </div>
                                     <span
-                                      className={`h-4 w-4 rounded-full border flex items-center justify-center shrink-0 ${
+                                      className={`size-4 rounded-full border flex items-center justify-center shrink-0 ${
                                         active
-                                          ? 'border-emerald-400 bg-emerald-500/20'
-                                          : 'border-zinc-600'
+                                          ? 'border-accent-emerald bg-success/20'
+                                          : 'border-border-strong'
                                       }`}
                                     >
                                       {active && (
-                                        <span className="h-2 w-2 rounded-full bg-emerald-400" />
+                                        <span className="size-2 rounded-full bg-accent-emerald" />
                                       )}
                                     </span>
                                   </button>
@@ -874,9 +868,9 @@ export const PlanUpgradeModal: React.FC = () => {
                   <div
                     role="alertdialog"
                     aria-modal="true"
-                    className="rounded-xl border border-amber-500/45 bg-amber-500/10 p-3 space-y-2.5"
+                    className="rounded-xl border border-accent-amber/45 bg-warning/10 p-3 space-y-2.5"
                   >
-                    <p className="text-xs text-amber-200">
+                    <p className="text-xs text-warning">
                       Selecting a plan will remove your applied voucher{' '}
                       <b>{voucherResult?.code || voucherCode.trim().toUpperCase()}</b>. Continue?
                     </p>
@@ -884,14 +878,14 @@ export const PlanUpgradeModal: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setPendingPricing(null)}
-                        className="rounded-lg border border-[var(--koda-border)] bg-[#1A2234] hover:bg-[#222c42] px-3 py-1.5 text-xs font-medium text-[var(--koda-text)] cursor-pointer"
+                        className="rounded-lg border border-border bg-elevated hover:bg-surface-subtle px-3 py-1.5 text-xs font-medium text-foreground cursor-pointer"
                       >
                         Keep Voucher
                       </button>
                       <button
                         type="button"
                         onClick={confirmSwitchPlan}
-                        className="rounded-lg bg-amber-500 hover:bg-amber-600 px-3 py-1.5 text-xs font-semibold text-[#0A0F1D] cursor-pointer"
+                        className="rounded-lg bg-warning hover:bg-warning px-3 py-1.5 text-xs font-semibold text-ink-inverse cursor-pointer"
                       >
                         Remove &amp; Select Plan
                       </button>
@@ -901,11 +895,11 @@ export const PlanUpgradeModal: React.FC = () => {
 
                 {/* Summary & submit (single-column matching koda-term) */}
                 {planTab !== 'free' && selectedPricing && (
-                  <div className="border-t border-[var(--koda-border)] pt-3 space-y-3">
+                  <div className="border-t border-border pt-3 space-y-3">
                     {isTrialVoucher ? (
                       <div className="flex items-center justify-between gap-2 text-sm font-bold">
                         <span className="text-white">Free Trial</span>
-                        <span className="text-emerald-400">
+                        <span className="text-success">
                           Free {trialDays > 0 ? `${trialDays} days` : 'trial'}
                         </span>
                       </div>
@@ -913,31 +907,31 @@ export const PlanUpgradeModal: React.FC = () => {
                       <>
                         <div className="space-y-1.5 text-xs">
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-[var(--koda-text-muted)]">Subtotal</span>
-                            <span className="font-mono text-[var(--koda-text)]">
+                            <span className="text-muted-foreground">Subtotal</span>
+                            <span className="font-mono text-foreground">
                               Rp {(hasDirectDiscount ? baseAmount : originalPrice || baseAmount).toLocaleString('id-ID')}
                             </span>
                           </div>
                           {voucherDiscountAmount > 0 && (
                             <div className="flex items-center justify-between gap-2">
-                              <span className="text-[var(--koda-text-muted)]">Voucher discount</span>
-                              <span className="font-mono text-emerald-400">
+                              <span className="text-muted-foreground">Voucher discount</span>
+                              <span className="font-mono text-success">
                                 -Rp {voucherDiscountAmount.toLocaleString('id-ID')}
                               </span>
                             </div>
                           )}
                           {paymentFee > 0 && (
                             <div className="flex items-center justify-between gap-2">
-                              <span className="text-[var(--koda-text-muted)]">Payment fee</span>
-                              <span className="font-mono text-[var(--koda-text)]">
+                              <span className="text-muted-foreground">Payment fee</span>
+                              <span className="font-mono text-foreground">
                                 +Rp {paymentFee.toLocaleString('id-ID')}
                               </span>
                             </div>
                           )}
                         </div>
-                        <div className="pt-2 border-t border-dashed border-[var(--koda-border)] flex items-center justify-between gap-2 text-sm font-bold">
+                        <div className="pt-2 border-t border-dashed border-border flex items-center justify-between gap-2 text-sm font-bold">
                           <span className="text-white">Total</span>
-                          <span className="font-mono text-emerald-400">
+                          <span className="font-mono text-success">
                             Rp {grandTotal.toLocaleString('id-ID')}
                           </span>
                         </div>
@@ -948,7 +942,7 @@ export const PlanUpgradeModal: React.FC = () => {
                       <button
                         type="button"
                         onClick={closePlanModal}
-                        className="rounded-lg border border-[var(--koda-border)] bg-[#1A2234] hover:bg-[#222c42] px-4 py-2 text-xs font-medium text-[var(--koda-text)] cursor-pointer"
+                        className="rounded-lg border border-border bg-elevated hover:bg-surface-subtle px-4 py-2 text-xs font-medium text-foreground cursor-pointer"
                       >
                         Cancel
                       </button>
@@ -956,9 +950,9 @@ export const PlanUpgradeModal: React.FC = () => {
                         type="button"
                         onClick={handleCheckout}
                         disabled={busy || !selectedPricing || (selectedAmount > 0 && !selectedMethod)}
-                        className="flex items-center justify-center gap-2 rounded-lg bg-emerald-500 hover:bg-emerald-600 px-5 py-2 text-xs font-semibold text-[#0A0F1D] cursor-pointer disabled:opacity-50"
+                        className="flex items-center justify-center gap-2 rounded-lg bg-success hover:bg-accent-emerald-strong px-5 py-2 text-xs font-semibold text-ink-inverse cursor-pointer disabled:opacity-50"
                       >
-                        {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                        {busy && <Loader2 className="size-3.5 animate-spin" />}
                         {isTrialVoucher
                           ? 'Activate Free Trial'
                           : selectedAmount <= 0
@@ -972,7 +966,6 @@ export const PlanUpgradeModal: React.FC = () => {
             )
           )}
         </div>
-      </div>
-    </div>
+      </Dialog>
   );
 };

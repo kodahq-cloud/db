@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { Dialog } from '../../../../../core/ui';
 import { X, Plus, Trash2, ChevronDown, ChevronRight, Layers, Loader2, Terminal } from 'lucide-react';
 import { ConnectionConfig } from '../../types/domain';
 import { QueryService, SchemaService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';
@@ -383,24 +384,23 @@ export const ElasticsearchCreateIndexModal: React.FC<ElasticsearchCreateIndexMod
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-[2px] p-4 select-none">
-      <div className="w-full max-w-3xl max-h-[90vh] flex flex-col rounded-xl border border-[var(--koda-border-strong)] bg-[#1b1c22] text-[var(--koda-text)] shadow-2xl overflow-hidden text-xs">
+    <Dialog open={isOpen} onClose={onClose} closeOnBackdrop={false} closeOnEscape={false} overlayClassName="z-50 bg-black/65 backdrop-blur-[2px] select-none" className="w-full max-w-3xl max-h-[90vh] rounded-xl border border-border-strong bg-surface text-foreground shadow-2xl text-xs">
         {/* Header */}
-        <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--koda-border-strong)] bg-[var(--koda-bg)] shrink-0">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-border-strong bg-background shrink-0">
           <div className="flex items-center gap-2">
-            <span className="flex h-6 w-6 items-center justify-center rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-              <Layers className="h-3.5 w-3.5" />
+            <span className="flex size-6 items-center justify-center rounded-md bg-success/15 text-success border border-success/30">
+              <Layers className="size-3.5" />
             </span>
-            <span className="font-semibold text-[var(--koda-text)] text-sm">
+            <span className="font-semibold text-foreground text-sm">
               {isOpenSearch ? 'New OpenSearch Index' : 'New Elasticsearch Index'}
             </span>
-            {connection?.name && <span className="text-zinc-500 font-mono">— {connection.name}</span>}
-            <label className="flex items-center gap-1.5 px-2 py-0.5 rounded bg-[#1d1f29] border border-[var(--koda-border-strong)] text-[11px] text-[var(--koda-text)] cursor-pointer ml-2">
+            {connection?.name && <span className="text-muted-foreground font-mono">— {connection.name}</span>}
+            <label className="flex items-center gap-1.5 px-2 py-0.5 rounded bg-elevated border border-border-strong text-label text-foreground cursor-pointer ml-2">
               <input
                 type="checkbox"
                 checked={isOpenSearch}
                 onChange={(e) => setIsOpenSearch(e.target.checked)}
-                className="rounded border-[#3b3e4f] bg-[var(--koda-surface-alt)]"
+                className="rounded border-border-strong bg-surface-alt"
               />
               <span>OpenSearch</span>
             </label>
@@ -408,9 +408,9 @@ export const ElasticsearchCreateIndexModal: React.FC<ElasticsearchCreateIndexMod
           <button
             type="button"
             onClick={onClose}
-            className="p-1 rounded text-[var(--koda-text-muted)] hover:text-white hover:bg-white/[0.06] cursor-pointer"
+            className="p-1 rounded text-muted-foreground hover:text-white hover:bg-white/[0.06] cursor-pointer"
           >
-            <X className="h-4 w-4" />
+            <X className="size-4" />
           </button>
         </div>
 
@@ -418,8 +418,8 @@ export const ElasticsearchCreateIndexModal: React.FC<ElasticsearchCreateIndexMod
         <form onSubmit={handleCreate} className="flex-1 overflow-y-auto p-4 space-y-4">
           <div className="grid grid-cols-3 gap-3">
             <div className="col-span-2">
-              <label className="block text-[11px] font-medium text-[var(--koda-text)] mb-1">
-                Index Name <span className="text-rose-400">*</span>
+              <label className="block text-label font-medium text-foreground mb-1">
+                Index Name <span className="text-destructive">*</span>
               </label>
               <input
                 type="text"
@@ -428,75 +428,75 @@ export const ElasticsearchCreateIndexModal: React.FC<ElasticsearchCreateIndexMod
                 placeholder="e.g. products, logs-2026.11, articles_v1"
                 value={indexName}
                 onChange={(e) => setIndexName(e.target.value)}
-                className="w-full rounded-lg bg-[var(--koda-surface-alt)] border border-[var(--koda-border-strong)] px-3 py-1.5 text-[var(--koda-text)] font-mono focus:border-[var(--koda-accent)] focus:outline-none"
+                className="w-full rounded-lg bg-surface-alt border border-border-strong px-3 py-1.5 text-foreground font-mono focus:border-primary focus:outline-hidden"
               />
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-[var(--koda-text)] mb-1">
-                Initial Alias <span className="text-zinc-500 text-[10px]">(optional)</span>
+              <label className="block text-label font-medium text-foreground mb-1">
+                Initial Alias <span className="text-muted-foreground text-2xs">(optional)</span>
               </label>
               <input
                 type="text"
                 placeholder="e.g. articles_current"
                 value={initialAlias}
                 onChange={(e) => setInitialAlias(e.target.value)}
-                className="w-full rounded-lg bg-[var(--koda-surface-alt)] border border-[var(--koda-border-strong)] px-3 py-1.5 text-[var(--koda-text)] font-mono focus:border-[var(--koda-accent)] focus:outline-none"
+                className="w-full rounded-lg bg-surface-alt border border-border-strong px-3 py-1.5 text-foreground font-mono focus:border-primary focus:outline-hidden"
               />
             </div>
           </div>
 
           {/* Index Settings */}
-          <div className="rounded-lg border border-[var(--koda-border)] bg-[var(--koda-bg)] p-3 space-y-2.5">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--koda-text-muted)]">
+          <div className="rounded-lg border border-border bg-background p-3 space-y-2.5">
+            <div className="text-label font-semibold uppercase tracking-wider text-muted-foreground">
               Index Settings &amp; Dynamic Mapping Policy
             </div>
             <div className="grid grid-cols-5 gap-2.5">
               <div>
-                <label className="block text-[10px] text-[var(--koda-text-muted)] mb-1">Primary Shards</label>
+                <label className="block text-2xs text-muted-foreground mb-1">Primary Shards</label>
                 <input
                   type="number"
                   min={1}
                   value={shards}
                   onChange={(e) => setShards(e.target.value)}
-                  className="w-full rounded bg-[#1b1c22] border border-[var(--koda-border-strong)] px-2.5 py-1 text-[var(--koda-text)] font-mono"
+                  className="w-full rounded bg-surface border border-border-strong px-2.5 py-1 text-foreground font-mono"
                 />
               </div>
               <div>
-                <label className="block text-[10px] text-[var(--koda-text-muted)] mb-1">Replicas</label>
+                <label className="block text-2xs text-muted-foreground mb-1">Replicas</label>
                 <input
                   type="number"
                   min={0}
                   value={replicas}
                   onChange={(e) => setReplicas(e.target.value)}
-                  className="w-full rounded bg-[#1b1c22] border border-[var(--koda-border-strong)] px-2.5 py-1 text-[var(--koda-text)] font-mono"
+                  className="w-full rounded bg-surface border border-border-strong px-2.5 py-1 text-foreground font-mono"
                 />
               </div>
               <div>
-                <label className="block text-[10px] text-[var(--koda-text-muted)] mb-1">Refresh Interval</label>
+                <label className="block text-2xs text-muted-foreground mb-1">Refresh Interval</label>
                 <input
                   type="text"
                   placeholder="1s, 30s, -1"
                   value={refreshInterval}
                   onChange={(e) => setRefreshInterval(e.target.value)}
-                  className="w-full rounded bg-[#1b1c22] border border-[var(--koda-border-strong)] px-2.5 py-1 text-[var(--koda-text)] font-mono"
+                  className="w-full rounded bg-surface border border-border-strong px-2.5 py-1 text-foreground font-mono"
                 />
               </div>
               <div>
-                <label className="block text-[10px] text-[var(--koda-text-muted)] mb-1">Max Result Window</label>
+                <label className="block text-2xs text-muted-foreground mb-1">Max Result Window</label>
                 <input
                   type="number"
                   min={100}
                   value={maxResultWindow}
                   onChange={(e) => setMaxResultWindow(e.target.value)}
-                  className="w-full rounded bg-[#1b1c22] border border-[var(--koda-border-strong)] px-2.5 py-1 text-[var(--koda-text)] font-mono"
+                  className="w-full rounded bg-surface border border-border-strong px-2.5 py-1 text-foreground font-mono"
                 />
               </div>
               <div>
-                <label className="block text-[10px] text-[var(--koda-text-muted)] mb-1">Dynamic Mapping</label>
+                <label className="block text-2xs text-muted-foreground mb-1">Dynamic Mapping</label>
                 <select
                   value={dynamicMode}
                   onChange={(e) => setDynamicMode(e.target.value as any)}
-                  className="w-full rounded bg-[#1b1c22] border border-[var(--koda-border-strong)] px-2 py-1 text-[var(--koda-text)] font-mono"
+                  className="w-full rounded bg-surface border border-border-strong px-2 py-1 text-foreground font-mono"
                 >
                   <option value="true">true (auto-map)</option>
                   <option value="runtime">runtime</option>
@@ -508,17 +508,17 @@ export const ElasticsearchCreateIndexModal: React.FC<ElasticsearchCreateIndexMod
           </div>
 
           {/* Field Mappings Builder */}
-          <div className="rounded-lg border border-[var(--koda-border)] bg-[var(--koda-bg)] p-3 space-y-2.5">
+          <div className="rounded-lg border border-border bg-background p-3 space-y-2.5">
             <div className="flex items-center justify-between">
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--koda-text-muted)]">
+              <div className="text-label font-semibold uppercase tracking-wider text-muted-foreground">
                 Field Mappings ({fields.length})
               </div>
               <button
                 type="button"
                 onClick={handleAddField}
-                className="flex items-center gap-1 px-2.5 py-1 rounded bg-[var(--koda-accent)]/20 hover:bg-[var(--koda-accent)]/30 text-[var(--koda-accent-hover)] border border-[var(--koda-accent)]/30 text-[11px] font-medium cursor-pointer"
+                className="flex items-center gap-1 px-2.5 py-1 rounded bg-primary/20 hover:bg-primary/30 text-primary-hover border border-primary/30 text-label font-medium cursor-pointer"
               >
-                <Plus className="h-3 w-3" />
+                <Plus className="size-3" />
                 <span>Add Field</span>
               </button>
             </div>
@@ -527,7 +527,7 @@ export const ElasticsearchCreateIndexModal: React.FC<ElasticsearchCreateIndexMod
               {fields.map((f) => (
                 <div
                   key={f.id}
-                  className="rounded-lg border border-[#272934] bg-[#191b22] p-2.5 space-y-2"
+                  className="rounded-lg border border-border bg-surface p-2.5 space-y-2"
                 >
                   <div className="grid grid-cols-12 gap-2 items-center">
                     <div className="col-span-5">
@@ -536,14 +536,14 @@ export const ElasticsearchCreateIndexModal: React.FC<ElasticsearchCreateIndexMod
                         placeholder="Field name (e.g. title, user.email, embedding)"
                         value={f.name}
                         onChange={(e) => handleUpdateField(f.id, { name: e.target.value })}
-                        className="w-full rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border-strong)] px-2.5 py-1 text-[var(--koda-text)] font-mono"
+                        className="w-full rounded bg-surface-alt border border-border-strong px-2.5 py-1 text-foreground font-mono"
                       />
                     </div>
                     <div className="col-span-3">
                       <select
                         value={f.type}
                         onChange={(e) => handleUpdateField(f.id, { type: e.target.value as ESFieldType })}
-                        className="w-full rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border-strong)] px-2 py-1 text-amber-300 font-mono"
+                        className="w-full rounded bg-surface-alt border border-border-strong px-2 py-1 text-warning font-mono"
                       >
                         {ES_FIELD_TYPES.map((t) => (
                           <option key={t} value={t}>
@@ -554,28 +554,28 @@ export const ElasticsearchCreateIndexModal: React.FC<ElasticsearchCreateIndexMod
                     </div>
                     <div className="col-span-3 flex items-center gap-2">
                       {f.type === 'text' && (
-                        <label className="flex items-center gap-1.5 text-[11px] text-[var(--koda-text)] cursor-pointer">
+                        <label className="flex items-center gap-1.5 text-label text-foreground cursor-pointer">
                           <input
                             type="checkbox"
                             checked={f.addKeywordSubfield}
                             onChange={(e) =>
                               handleUpdateField(f.id, { addKeywordSubfield: e.target.checked })
                             }
-                            className="rounded border-[#3b3e4f] bg-[var(--koda-surface-alt)]"
+                            className="rounded border-border-strong bg-surface-alt"
                           />
                           <span>+.keyword</span>
                         </label>
                       )}
                       {(f.type === 'dense_vector' || f.type === 'knn_vector') && (
                         <div className="flex items-center gap-1 w-full">
-                          <span className="text-[10px] text-[var(--koda-text-muted)]">dims:</span>
+                          <span className="text-2xs text-muted-foreground">dims:</span>
                           <input
                             type="number"
                             min={1}
                             max={4096}
                             value={f.dims}
                             onChange={(e) => handleUpdateField(f.id, { dims: e.target.value })}
-                            className="w-full rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border-strong)] px-2 py-1 text-[var(--koda-text)] font-mono"
+                            className="w-full rounded bg-surface-alt border border-border-strong px-2 py-1 text-foreground font-mono"
                           />
                         </div>
                       )}
@@ -584,10 +584,10 @@ export const ElasticsearchCreateIndexModal: React.FC<ElasticsearchCreateIndexMod
                       <button
                         type="button"
                         onClick={() => handleRemoveField(f.id)}
-                        className="p-1 rounded text-zinc-500 hover:text-rose-400 hover:bg-[var(--koda-elevated)] cursor-pointer"
+                        className="p-1 rounded text-muted-foreground hover:text-destructive hover:bg-elevated cursor-pointer"
                         title="Remove Field"
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
+                        <Trash2 className="size-3.5" />
                       </button>
                     </div>
                   </div>
@@ -595,28 +595,28 @@ export const ElasticsearchCreateIndexModal: React.FC<ElasticsearchCreateIndexMod
                   {f.type === 'text' && (
                     <div className="grid grid-cols-2 gap-2 pt-1">
                       <div className="flex items-center gap-2">
-                        <span className="text-[10px] text-[var(--koda-text-muted)] shrink-0">Analyzer:</span>
+                        <span className="text-2xs text-muted-foreground shrink-0">Analyzer:</span>
                         <input
                           type="text"
                           placeholder="standard, english, whitespace, keyword..."
                           value={f.analyzer}
                           onChange={(e) => handleUpdateField(f.id, { analyzer: e.target.value })}
-                          className="w-full rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border-strong)] px-2 py-1 text-[var(--koda-text)] font-mono text-[11px]"
+                          className="w-full rounded bg-surface-alt border border-border-strong px-2 py-1 text-foreground font-mono text-label"
                         />
                       </div>
                     </div>
                   )}
 
                   {f.type === 'dense_vector' && (
-                    <div className="grid grid-cols-4 gap-2 pt-1 border-t border-[#262936]">
+                    <div className="grid grid-cols-4 gap-2 pt-1 border-t border-border">
                       <div>
-                        <label className="block text-[10px] text-[var(--koda-text-muted)] mb-0.5">Similarity</label>
+                        <label className="block text-2xs text-muted-foreground mb-0.5">Similarity</label>
                         <select
                           value={f.similarity}
                           onChange={(e) =>
                             handleUpdateField(f.id, { similarity: e.target.value as VectorSimilarity })
                           }
-                          className="w-full rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border-strong)] px-2 py-1 text-[var(--koda-text)] font-mono text-[11px]"
+                          className="w-full rounded bg-surface-alt border border-border-strong px-2 py-1 text-foreground font-mono text-label"
                         >
                           <option value="cosine">cosine</option>
                           <option value="dot_product">dot_product</option>
@@ -625,13 +625,13 @@ export const ElasticsearchCreateIndexModal: React.FC<ElasticsearchCreateIndexMod
                         </select>
                       </div>
                       <div>
-                        <label className="block text-[10px] text-[var(--koda-text-muted)] mb-0.5">Index Type</label>
+                        <label className="block text-2xs text-muted-foreground mb-0.5">Index Type</label>
                         <select
                           value={f.vecIndexType}
                           onChange={(e) =>
                             handleUpdateField(f.id, { vecIndexType: e.target.value as VectorIndexType })
                           }
-                          className="w-full rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border-strong)] px-2 py-1 text-[var(--koda-text)] font-mono text-[11px]"
+                          className="w-full rounded bg-surface-alt border border-border-strong px-2 py-1 text-foreground font-mono text-label"
                         >
                           <option value="hnsw">hnsw (float32)</option>
                           <option value="int8_hnsw">int8_hnsw (quantized)</option>
@@ -641,38 +641,38 @@ export const ElasticsearchCreateIndexModal: React.FC<ElasticsearchCreateIndexMod
                         </select>
                       </div>
                       <div>
-                        <label className="block text-[10px] text-[var(--koda-text-muted)] mb-0.5">HNSW m</label>
+                        <label className="block text-2xs text-muted-foreground mb-0.5">HNSW m</label>
                         <input
                           type="number"
                           value={f.hnswM}
                           onChange={(e) => handleUpdateField(f.id, { hnswM: e.target.value })}
-                          className="w-full rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border-strong)] px-2 py-1 text-[var(--koda-text)] font-mono text-[11px]"
+                          className="w-full rounded bg-surface-alt border border-border-strong px-2 py-1 text-foreground font-mono text-label"
                         />
                       </div>
                       <div>
-                        <label className="block text-[10px] text-[var(--koda-text-muted)] mb-0.5">ef_construction</label>
+                        <label className="block text-2xs text-muted-foreground mb-0.5">ef_construction</label>
                         <input
                           type="number"
                           value={f.hnswEfConstruction}
                           onChange={(e) =>
                             handleUpdateField(f.id, { hnswEfConstruction: e.target.value })
                           }
-                          className="w-full rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border-strong)] px-2 py-1 text-[var(--koda-text)] font-mono text-[11px]"
+                          className="w-full rounded bg-surface-alt border border-border-strong px-2 py-1 text-foreground font-mono text-label"
                         />
                       </div>
                     </div>
                   )}
 
                   {f.type === 'knn_vector' && isOpenSearch && (
-                    <div className="grid grid-cols-4 gap-2 pt-1 border-t border-[#262936]">
+                    <div className="grid grid-cols-4 gap-2 pt-1 border-t border-border">
                       <div>
-                        <label className="block text-[10px] text-[var(--koda-text-muted)] mb-0.5">Space Type</label>
+                        <label className="block text-2xs text-muted-foreground mb-0.5">Space Type</label>
                         <select
                           value={f.openSearchSpaceType}
                           onChange={(e) =>
                             handleUpdateField(f.id, { openSearchSpaceType: e.target.value as OpenSearchSpaceType })
                           }
-                          className="w-full rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border-strong)] px-2 py-1 text-[var(--koda-text)] font-mono text-[11px]"
+                          className="w-full rounded bg-surface-alt border border-border-strong px-2 py-1 text-foreground font-mono text-label"
                         >
                           <option value="cosinesimil">cosinesimil</option>
                           <option value="l2">l2</option>
@@ -681,13 +681,13 @@ export const ElasticsearchCreateIndexModal: React.FC<ElasticsearchCreateIndexMod
                         </select>
                       </div>
                       <div>
-                        <label className="block text-[10px] text-[var(--koda-text-muted)] mb-0.5">Engine</label>
+                        <label className="block text-2xs text-muted-foreground mb-0.5">Engine</label>
                         <select
                           value={f.openSearchEngine}
                           onChange={(e) =>
                             handleUpdateField(f.id, { openSearchEngine: e.target.value as OpenSearchEngine })
                           }
-                          className="w-full rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border-strong)] px-2 py-1 text-[var(--koda-text)] font-mono text-[11px]"
+                          className="w-full rounded bg-surface-alt border border-border-strong px-2 py-1 text-foreground font-mono text-label"
                         >
                           <option value="nmslib">nmslib</option>
                           <option value="faiss">faiss</option>
@@ -695,35 +695,35 @@ export const ElasticsearchCreateIndexModal: React.FC<ElasticsearchCreateIndexMod
                         </select>
                       </div>
                       <div>
-                        <label className="block text-[10px] text-[var(--koda-text-muted)] mb-0.5">HNSW m</label>
+                        <label className="block text-2xs text-muted-foreground mb-0.5">HNSW m</label>
                         <input
                           type="number"
                           value={f.hnswM}
                           onChange={(e) => handleUpdateField(f.id, { hnswM: e.target.value })}
-                          className="w-full rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border-strong)] px-2 py-1 text-[var(--koda-text)] font-mono text-[11px]"
+                          className="w-full rounded bg-surface-alt border border-border-strong px-2 py-1 text-foreground font-mono text-label"
                         />
                       </div>
                       <div>
-                        <label className="block text-[10px] text-[var(--koda-text-muted)] mb-0.5">ef_construction</label>
+                        <label className="block text-2xs text-muted-foreground mb-0.5">ef_construction</label>
                         <input
                           type="number"
                           value={f.hnswEfConstruction}
                           onChange={(e) =>
                             handleUpdateField(f.id, { hnswEfConstruction: e.target.value })
                           }
-                          className="w-full rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border-strong)] px-2 py-1 text-[var(--koda-text)] font-mono text-[11px]"
+                          className="w-full rounded bg-surface-alt border border-border-strong px-2 py-1 text-foreground font-mono text-label"
                         />
                       </div>
                     </div>
                   )}
 
                   {f.type === 'knn_vector' && !isOpenSearch && (
-                    <div className="flex items-center justify-between pt-1 border-t border-[#262936] text-[11px] text-[var(--koda-text-muted)]">
+                    <div className="flex items-center justify-between pt-1 border-t border-border text-label text-muted-foreground">
                       <span>Enable OpenSearch mode to configure HNSW method parameters.</span>
                       <button
                         type="button"
                         onClick={() => setIsOpenSearch(true)}
-                        className="text-[var(--koda-accent)] hover:text-[var(--koda-accent-hover)] cursor-pointer"
+                        className="text-primary hover:text-primary-hover cursor-pointer"
                       >
                         Enable OpenSearch
                       </button>
@@ -735,32 +735,32 @@ export const ElasticsearchCreateIndexModal: React.FC<ElasticsearchCreateIndexMod
           </div>
 
           {/* Custom Analysis Collapsible */}
-          <div className="rounded-lg border border-[var(--koda-border)] bg-[var(--koda-bg)] overflow-hidden">
+          <div className="rounded-lg border border-border bg-background overflow-hidden">
             <button
               type="button"
               onClick={() => setShowAnalysis((v) => !v)}
-              className="w-full flex items-center justify-between px-3 py-2 text-left text-[11px] font-semibold text-[var(--koda-text)] hover:bg-[#1d1f29] cursor-pointer"
+              className="w-full flex items-center justify-between px-3 py-2 text-left text-label font-semibold text-foreground hover:bg-hover cursor-pointer"
             >
               <span>Custom Analyzers / Tokenizers JSON (settings.analysis)</span>
-              {showAnalysis ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
+              {showAnalysis ? <ChevronDown className="size-3.5" /> : <ChevronRight className="size-3.5" />}
             </button>
             {showAnalysis && (
-              <div className="p-3 border-t border-[var(--koda-border)]">
+              <div className="p-3 border-t border-border">
                 <textarea
                   rows={4}
                   placeholder={`{\n  "analyzer": {\n    "my_custom_analyzer": { "type": "custom", "tokenizer": "standard", "filter": ["lowercase"] }\n  }\n}`}
                   value={analysisJson}
                   onChange={(e) => setAnalysisJson(e.target.value)}
-                  className="w-full rounded bg-[#101116] border border-[var(--koda-border-strong)] p-2.5 font-mono text-[11px] text-[var(--koda-text)] focus:border-[var(--koda-accent)] focus:outline-none"
+                  className="w-full rounded bg-surface-alt border border-border-strong p-2.5 font-mono text-label text-foreground focus:border-primary focus:outline-hidden"
                 />
               </div>
             )}
           </div>
 
           {/* Live REST Preview */}
-          <div className="rounded-lg border border-[var(--koda-border)] bg-[var(--koda-surface-alt)] p-3">
+          <div className="rounded-lg border border-border bg-surface-alt p-3">
             <div className="flex items-center justify-between mb-1.5">
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--koda-text-muted)]">
+              <span className="text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
                 REST Command Preview
               </span>
               <button
@@ -776,38 +776,37 @@ export const ElasticsearchCreateIndexModal: React.FC<ElasticsearchCreateIndexMod
                   );
                   onClose();
                 }}
-                className="flex items-center gap-1 text-[11px] text-[var(--koda-accent)] hover:text-[var(--koda-accent-hover)] cursor-pointer"
+                className="flex items-center gap-1 text-label text-primary hover:text-primary-hover cursor-pointer"
               >
-                <Terminal className="h-3 w-3" />
+                <Terminal className="size-3" />
                 <span>Open in Console</span>
               </button>
             </div>
-            <pre className="max-h-40 overflow-auto font-mono text-[11px] text-emerald-400 whitespace-pre-wrap">
+            <pre className="max-h-40 overflow-auto font-mono text-label text-success whitespace-pre-wrap">
               {commandPreview}
             </pre>
           </div>
 
           {/* Footer */}
-          <div className="flex items-center justify-end gap-2 pt-2 border-t border-[var(--koda-border-strong)]">
+          <div className="flex items-center justify-end gap-2 pt-2 border-t border-border-strong">
             <button
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className="px-4 py-1.5 rounded-lg bg-[var(--koda-elevated)] hover:bg-[#2f3342] text-[var(--koda-text)] font-medium cursor-pointer"
+              className="px-4 py-1.5 rounded-lg bg-elevated hover:bg-hover text-foreground font-medium cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)] text-white font-semibold cursor-pointer disabled:opacity-50"
+              className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-primary hover:bg-primary-hover text-white font-semibold cursor-pointer disabled:opacity-50"
             >
-              {isSubmitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+              {isSubmitting && <Loader2 className="size-3.5 animate-spin" />}
               <span>Create Index</span>
             </button>
           </div>
         </form>
-      </div>
-    </div>
+      </Dialog>
   );
 };

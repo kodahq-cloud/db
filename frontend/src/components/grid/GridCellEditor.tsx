@@ -70,8 +70,8 @@ export const GridCellEditor: React.FC<GridCellEditorProps> = ({
 }) => {
   const variantClasses =
     variant === 'insert'
-      ? 'bg-[var(--koda-surface-alt)] border-emerald-500 font-mono text-xs shadow-inner'
-      : 'bg-[var(--koda-surface-alt)] border-[var(--koda-accent)]';
+      ? 'bg-surface-alt border-success font-mono text-xs shadow-inner'
+      : 'bg-surface-alt border-primary';
 
   const enumValues = column?.enumValues?.filter(Boolean) || [];
   const dataTypeLower = (column?.dataType || '').toLowerCase().trim();
@@ -114,7 +114,7 @@ export const GridCellEditor: React.FC<GridCellEditorProps> = ({
             onTabNext();
           }
         }}
-        className={`w-full border px-1 py-0.5 text-white outline-none rounded cursor-pointer ${variantClasses}`}
+        className={`w-full border px-1 py-0.5 text-white outline-hidden rounded cursor-pointer ${variantClasses}`}
       >
         {column?.isNullable && <option value="">NULL</option>}
         {options.map((opt) => (
@@ -162,7 +162,7 @@ export const GridCellEditor: React.FC<GridCellEditorProps> = ({
           onTabNext();
         }
       }}
-      className={`[color-scheme:dark] w-full border px-1 py-0.5 text-white outline-none rounded ${variantClasses} ${
+      className={`[color-scheme:dark] w-full border px-1 py-0.5 text-white outline-hidden rounded ${variantClasses} ${
         colInputType !== 'text' ? 'cursor-pointer' : ''
       }`}
     />

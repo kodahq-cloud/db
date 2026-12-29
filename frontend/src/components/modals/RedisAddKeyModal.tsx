@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { Dialog } from '../../../../../core/ui';
 import {
   X,
   Plus,
@@ -235,30 +236,24 @@ export const RedisAddKeyModal: React.FC<RedisAddKeyModalProps> = ({
   };
 
   return (
-    <div
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in duration-150"
-    >
-      <div className="w-full max-w-xl rounded-xl border border-[var(--koda-border-strong)] bg-[var(--koda-surface)] shadow-2xl flex flex-col overflow-hidden text-[var(--koda-text)] max-h-[90vh]">
+    <Dialog open={isOpen} onClose={onClose} overlayClassName="z-50 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150" className="w-full max-w-xl rounded-xl border border-border-strong bg-surface shadow-2xl text-foreground max-h-[90vh]">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[var(--koda-border)] px-5 py-3.5 bg-[#1e2029]">
+        <div className="flex items-center justify-between border-b border-border px-5 py-3.5 bg-elevated">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-400">
-              <Plus className="h-4 w-4" />
+            <div className="flex size-7 items-center justify-center rounded-lg bg-success/15 text-success">
+              <Plus className="size-4" />
             </div>
             <div>
-              <h3 className="text-sm font-semibold text-[var(--koda-text)]">Add New Key to Redis</h3>
-              <p className="text-[11px] text-[var(--koda-text-muted)] font-mono">Database: {database}</p>
+              <h3 className="text-sm font-semibold text-foreground">Add New Key to Redis</h3>
+              <p className="text-label text-muted-foreground font-mono">Database: {database}</p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1 text-[var(--koda-text-muted)] hover:bg-[var(--koda-elevated)] hover:text-[var(--koda-text)] transition-colors"
+            className="rounded-lg p-1 text-muted-foreground hover:bg-elevated hover:text-foreground transition-colors"
           >
-            <X className="h-4 w-4" />
+            <X className="size-4" />
           </button>
         </div>
 
@@ -267,8 +262,8 @@ export const RedisAddKeyModal: React.FC<RedisAddKeyModalProps> = ({
           {/* Key Name & Type Grid */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             <div className="md:col-span-2 space-y-1">
-              <label className="text-[11px] font-semibold text-[var(--koda-text)] uppercase tracking-wider">
-                Key Name <span className="text-rose-400">*</span>
+              <label className="text-label font-semibold text-foreground uppercase tracking-wider">
+                Key Name <span className="text-destructive">*</span>
               </label>
               <div className="relative">
                 <input
@@ -278,17 +273,17 @@ export const RedisAddKeyModal: React.FC<RedisAddKeyModalProps> = ({
                   placeholder="e.g. user:1001 or session:token"
                   value={keyName}
                   onChange={(e) => setKeyName(e.target.value)}
-                  className="w-full bg-[var(--koda-surface-alt)] border border-[var(--koda-border-strong)] focus:border-[var(--koda-accent)] px-3 py-1.5 text-xs text-white outline-none rounded-lg font-mono"
+                  className="w-full bg-surface-alt border border-border-strong focus:border-primary px-3 py-1.5 text-xs text-white outline-hidden rounded-lg font-mono"
                 />
               </div>
             </div>
 
             <div className="space-y-1">
-              <label className="text-[11px] font-semibold text-[var(--koda-text)] uppercase tracking-wider">Data Type</label>
+              <label className="text-label font-semibold text-foreground uppercase tracking-wider">Data Type</label>
               <select
                 value={keyType}
                 onChange={(e) => setKeyType(e.target.value as RedisKeyType)}
-                className="w-full bg-[var(--koda-surface-alt)] border border-[var(--koda-border-strong)] focus:border-[var(--koda-accent)] px-2.5 py-1.5 text-xs text-white outline-none rounded-lg font-semibold uppercase cursor-pointer"
+                className="w-full bg-surface-alt border border-border-strong focus:border-primary px-2.5 py-1.5 text-xs text-white outline-hidden rounded-lg font-semibold uppercase cursor-pointer"
               >
                 <option value="string">String</option>
                 <option value="hash">Hash</option>
@@ -300,19 +295,19 @@ export const RedisAddKeyModal: React.FC<RedisAddKeyModalProps> = ({
           </div>
 
           {/* Value Inputs Based on Type */}
-          <div className="rounded-lg border border-[var(--koda-border)] bg-[var(--koda-surface-alt)] p-3 space-y-3">
+          <div className="rounded-lg border border-border bg-surface-alt p-3 space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-[var(--koda-text)] flex items-center gap-1.5">
-                <Layers className="h-3.5 w-3.5 text-[var(--koda-accent)]" />
+              <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                <Layers className="size-3.5 text-primary" />
                 <span>Value Payload ({keyType.toUpperCase()})</span>
               </span>
               {keyType === 'string' && isJson && (
                 <button
                   type="button"
                   onClick={handlePrettifyJson}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono bg-[var(--koda-accent-hover)]/10 border border-[var(--koda-accent)]/30 text-[var(--koda-accent-hover)] hover:bg-[var(--koda-accent-hover)]/20 cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-2xs font-mono bg-primary-hover/10 border border-primary/30 text-primary-hover hover:bg-primary-hover/20 cursor-pointer"
                 >
-                  <Sparkles className="h-3 w-3" />
+                  <Sparkles className="size-3" />
                   <span>Prettify JSON</span>
                 </button>
               )}
@@ -326,7 +321,7 @@ export const RedisAddKeyModal: React.FC<RedisAddKeyModalProps> = ({
                   placeholder="Enter text or JSON string..."
                   value={stringValue}
                   onChange={(e) => setStringValue(e.target.value)}
-                  className="w-full bg-[#0d0e12] border border-[var(--koda-border)] focus:border-[var(--koda-accent)] p-2.5 text-xs text-[var(--koda-text)] outline-none rounded-lg font-mono resize-y"
+                  className="w-full bg-surface-alt border border-border focus:border-primary p-2.5 text-xs text-foreground outline-hidden rounded-lg font-mono resize-y"
                 />
               </div>
             )}
@@ -345,7 +340,7 @@ export const RedisAddKeyModal: React.FC<RedisAddKeyModalProps> = ({
                         next[idx].field = e.target.value;
                         setHashEntries(next);
                       }}
-                      className="w-1/3 bg-[#0d0e12] border border-[var(--koda-border)] px-2.5 py-1 text-xs text-white rounded font-mono"
+                      className="w-1/3 bg-surface-alt border border-border px-2.5 py-1 text-xs text-white rounded font-mono"
                     />
                     <input
                       type="text"
@@ -356,15 +351,15 @@ export const RedisAddKeyModal: React.FC<RedisAddKeyModalProps> = ({
                         next[idx].value = e.target.value;
                         setHashEntries(next);
                       }}
-                      className="flex-1 bg-[#0d0e12] border border-[var(--koda-border)] px-2.5 py-1 text-xs text-white rounded font-mono"
+                      className="flex-1 bg-surface-alt border border-border px-2.5 py-1 text-xs text-white rounded font-mono"
                     />
                     {hashEntries.length > 1 && (
                       <button
                         type="button"
                         onClick={() => setHashEntries(hashEntries.filter((_, i) => i !== idx))}
-                        className="p-1 text-zinc-500 hover:text-rose-400 cursor-pointer"
+                        className="p-1 text-muted-foreground hover:text-destructive cursor-pointer"
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
+                        <Trash2 className="size-3.5" />
                       </button>
                     )}
                   </div>
@@ -372,9 +367,9 @@ export const RedisAddKeyModal: React.FC<RedisAddKeyModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setHashEntries([...hashEntries, { field: '', value: '' }])}
-                  className="inline-flex items-center gap-1 text-[11px] text-[var(--koda-accent)] hover:text-[var(--koda-accent-hover)] font-medium cursor-pointer"
+                  className="inline-flex items-center gap-1 text-label text-primary hover:text-primary-hover font-medium cursor-pointer"
                 >
-                  <Plus className="h-3 w-3" />
+                  <Plus className="size-3" />
                   <span>Add Another Field</span>
                 </button>
               </div>
@@ -384,14 +379,14 @@ export const RedisAddKeyModal: React.FC<RedisAddKeyModalProps> = ({
             {keyType === 'list' && (
               <div className="space-y-2">
                 <div className="flex items-center gap-4 text-xs">
-                  <span className="text-[var(--koda-text-muted)]">Push Side:</span>
+                  <span className="text-muted-foreground">Push Side:</span>
                   <label className="flex items-center gap-1.5 cursor-pointer">
                     <input
                       type="radio"
                       name="listSide"
                       checked={listPushSide === 'RPUSH'}
                       onChange={() => setListPushSide('RPUSH')}
-                      className="accent-blue-500"
+                      className="accent-accent-blue"
                     />
                     <span>Append (RPUSH)</span>
                   </label>
@@ -401,14 +396,14 @@ export const RedisAddKeyModal: React.FC<RedisAddKeyModalProps> = ({
                       name="listSide"
                       checked={listPushSide === 'LPUSH'}
                       onChange={() => setListPushSide('LPUSH')}
-                      className="accent-blue-500"
+                      className="accent-accent-blue"
                     />
                     <span>Prepend (LPUSH)</span>
                   </label>
                 </div>
                 {listEntries.map((item, idx) => (
                   <div key={idx} className="flex items-center gap-2">
-                    <span className="text-[11px] text-zinc-500 font-mono w-6">#{idx + 1}</span>
+                    <span className="text-label text-muted-foreground font-mono w-6">#{idx + 1}</span>
                     <input
                       type="text"
                       placeholder="Item value"
@@ -418,15 +413,15 @@ export const RedisAddKeyModal: React.FC<RedisAddKeyModalProps> = ({
                         next[idx] = e.target.value;
                         setListEntries(next);
                       }}
-                      className="flex-1 bg-[#0d0e12] border border-[var(--koda-border)] px-2.5 py-1 text-xs text-white rounded font-mono"
+                      className="flex-1 bg-surface-alt border border-border px-2.5 py-1 text-xs text-white rounded font-mono"
                     />
                     {listEntries.length > 1 && (
                       <button
                         type="button"
                         onClick={() => setListEntries(listEntries.filter((_, i) => i !== idx))}
-                        className="p-1 text-zinc-500 hover:text-rose-400 cursor-pointer"
+                        className="p-1 text-muted-foreground hover:text-destructive cursor-pointer"
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
+                        <Trash2 className="size-3.5" />
                       </button>
                     )}
                   </div>
@@ -434,9 +429,9 @@ export const RedisAddKeyModal: React.FC<RedisAddKeyModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setListEntries([...listEntries, ''])}
-                  className="inline-flex items-center gap-1 text-[11px] text-[var(--koda-accent)] hover:text-[var(--koda-accent-hover)] font-medium cursor-pointer"
+                  className="inline-flex items-center gap-1 text-label text-primary hover:text-primary-hover font-medium cursor-pointer"
                 >
-                  <Plus className="h-3 w-3" />
+                  <Plus className="size-3" />
                   <span>Add Another Item</span>
                 </button>
               </div>
@@ -456,15 +451,15 @@ export const RedisAddKeyModal: React.FC<RedisAddKeyModalProps> = ({
                         next[idx] = e.target.value;
                         setSetMembers(next);
                       }}
-                      className="flex-1 bg-[#0d0e12] border border-[var(--koda-border)] px-2.5 py-1 text-xs text-white rounded font-mono"
+                      className="flex-1 bg-surface-alt border border-border px-2.5 py-1 text-xs text-white rounded font-mono"
                     />
                     {setMembers.length > 1 && (
                       <button
                         type="button"
                         onClick={() => setSetMembers(setMembers.filter((_, i) => i !== idx))}
-                        className="p-1 text-zinc-500 hover:text-rose-400 cursor-pointer"
+                        className="p-1 text-muted-foreground hover:text-destructive cursor-pointer"
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
+                        <Trash2 className="size-3.5" />
                       </button>
                     )}
                   </div>
@@ -472,9 +467,9 @@ export const RedisAddKeyModal: React.FC<RedisAddKeyModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setSetMembers([...setMembers, ''])}
-                  className="inline-flex items-center gap-1 text-[11px] text-[var(--koda-accent)] hover:text-[var(--koda-accent-hover)] font-medium cursor-pointer"
+                  className="inline-flex items-center gap-1 text-label text-primary hover:text-primary-hover font-medium cursor-pointer"
                 >
-                  <Plus className="h-3 w-3" />
+                  <Plus className="size-3" />
                   <span>Add Another Member</span>
                 </button>
               </div>
@@ -502,8 +497,8 @@ export const RedisAddKeyModal: React.FC<RedisAddKeyModalProps> = ({
                           next[idx].score = e.target.value;
                           setZsetMembers(next);
                         }}
-                        className={`w-28 bg-[#0d0e12] border px-2.5 py-1 text-xs text-white rounded font-mono ${
-                          showInvalidScore ? 'border-rose-500/70' : 'border-[var(--koda-border)]'
+                        className={`w-28 bg-surface-alt border px-2.5 py-1 text-xs text-white rounded font-mono ${
+                          showInvalidScore ? 'border-accent-rose/70' : 'border-border'
                         }`}
                       />
                       <input
@@ -515,15 +510,15 @@ export const RedisAddKeyModal: React.FC<RedisAddKeyModalProps> = ({
                           next[idx].member = e.target.value;
                           setZsetMembers(next);
                         }}
-                        className="flex-1 bg-[#0d0e12] border border-[var(--koda-border)] px-2.5 py-1 text-xs text-white rounded font-mono"
+                        className="flex-1 bg-surface-alt border border-border px-2.5 py-1 text-xs text-white rounded font-mono"
                       />
                       {zsetMembers.length > 1 && (
                         <button
                           type="button"
                           onClick={() => setZsetMembers(zsetMembers.filter((_, i) => i !== idx))}
-                          className="p-1 text-zinc-500 hover:text-rose-400 cursor-pointer"
+                          className="p-1 text-muted-foreground hover:text-destructive cursor-pointer"
                         >
-                          <Trash2 className="h-3.5 w-3.5" />
+                          <Trash2 className="size-3.5" />
                         </button>
                       )}
                     </div>
@@ -532,9 +527,9 @@ export const RedisAddKeyModal: React.FC<RedisAddKeyModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setZsetMembers([...zsetMembers, { member: '', score: String(zsetMembers.length + 1) }])}
-                  className="inline-flex items-center gap-1 text-[11px] text-[var(--koda-accent)] hover:text-[var(--koda-accent-hover)] font-medium cursor-pointer"
+                  className="inline-flex items-center gap-1 text-label text-primary hover:text-primary-hover font-medium cursor-pointer"
                 >
-                  <Plus className="h-3 w-3" />
+                  <Plus className="size-3" />
                   <span>Add Another Member & Score</span>
                 </button>
               </div>
@@ -542,20 +537,20 @@ export const RedisAddKeyModal: React.FC<RedisAddKeyModalProps> = ({
           </div>
 
           {/* TTL Configuration */}
-          <div className="space-y-2 rounded-lg border border-[var(--koda-border)] bg-[var(--koda-surface-alt)] p-3">
+          <div className="space-y-2 rounded-lg border border-border bg-surface-alt p-3">
             <div className="flex items-center justify-between">
-              <label className="text-[11px] font-semibold text-[var(--koda-text)] uppercase tracking-wider flex items-center gap-1.5">
-                <Clock className="h-3.5 w-3.5 text-amber-400" />
+              <label className="text-label font-semibold text-foreground uppercase tracking-wider flex items-center gap-1.5">
+                <Clock className="size-3.5 text-warning" />
                 <span>Expiration / TTL</span>
               </label>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setTtlMode('persist')}
-                  className={`px-2 py-0.5 rounded text-[11px] font-medium transition-colors cursor-pointer ${
+                  className={`px-2 py-0.5 rounded text-label font-medium transition-colors cursor-pointer ${
                     ttlMode === 'persist'
-                      ? 'bg-emerald-600/20 text-emerald-300 border border-emerald-500/30'
-                      : 'text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
+                      ? 'bg-accent-emerald-strong/20 text-success border border-success/30'
+                      : 'text-muted-foreground hover:text-foreground'
                   }`}
                 >
                   Persist (No TTL)
@@ -563,10 +558,10 @@ export const RedisAddKeyModal: React.FC<RedisAddKeyModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setTtlMode('custom')}
-                  className={`px-2 py-0.5 rounded text-[11px] font-medium transition-colors cursor-pointer ${
+                  className={`px-2 py-0.5 rounded text-label font-medium transition-colors cursor-pointer ${
                     ttlMode === 'custom'
-                      ? 'bg-amber-600/20 text-amber-300 border border-amber-500/30'
-                      : 'text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
+                      ? 'bg-accent-amber/20 text-warning border border-warning/30'
+                      : 'text-muted-foreground hover:text-foreground'
                   }`}
                 >
                   Set TTL
@@ -581,12 +576,12 @@ export const RedisAddKeyModal: React.FC<RedisAddKeyModalProps> = ({
                   min="1"
                   value={ttlAmount}
                   onChange={(e) => setTtlAmount(e.target.value)}
-                  className="flex-1 bg-[#0d0e12] border border-[var(--koda-border)] px-3 py-1 text-xs text-white rounded font-mono"
+                  className="flex-1 bg-surface-alt border border-border px-3 py-1 text-xs text-white rounded font-mono"
                 />
                 <select
                   value={ttlUnit}
                   onChange={(e) => setTtlUnit(e.target.value as any)}
-                  className="bg-[#0d0e12] border border-[var(--koda-border)] px-2 py-1 text-xs text-white rounded font-medium cursor-pointer"
+                  className="bg-surface-alt border border-border px-2 py-1 text-xs text-white rounded font-medium cursor-pointer"
                 >
                   <option value="s">Seconds (s)</option>
                   <option value="m">Minutes (m)</option>
@@ -598,47 +593,46 @@ export const RedisAddKeyModal: React.FC<RedisAddKeyModalProps> = ({
           </div>
 
           {/* Command Preview */}
-          <div className="bg-[#0d0e12] border border-[var(--koda-border)] rounded-lg p-2.5 space-y-1">
-            <span className="text-[10px] uppercase font-semibold text-zinc-500 flex items-center gap-1">
-              <Code className="h-3 w-3" />
+          <div className="bg-surface-alt border border-border rounded-lg p-2.5 space-y-1">
+            <span className="text-2xs uppercase font-semibold text-muted-foreground flex items-center gap-1">
+              <Code className="size-3" />
               <span>Redis Command Preview</span>
             </span>
-            <pre className="font-mono text-[11px] text-amber-400 whitespace-pre-wrap break-all">
+            <pre className="font-mono text-label text-warning whitespace-pre-wrap break-all">
               {generatedCommands.join('\n')}
             </pre>
           </div>
 
-          <label className="flex items-center gap-2 text-xs text-[var(--koda-text)] cursor-pointer select-none">
+          <label className="flex items-center gap-2 text-xs text-foreground cursor-pointer select-none">
             <input
               type="checkbox"
               checked={overwrite}
               onChange={(e) => setOverwrite(e.target.checked)}
-              className="rounded border-[var(--koda-border-strong)] bg-[var(--koda-surface-alt)] text-emerald-500 focus:ring-0"
+              className="rounded border-border-strong bg-surface-alt text-success focus:ring-0"
             />
             <span>Overwrite existing key if it already exists</span>
           </label>
 
           {/* Footer buttons */}
-          <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-[var(--koda-border)]">
+          <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-border">
             <button
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className="px-3.5 py-1.5 rounded-lg border border-[var(--koda-border-strong)] bg-[var(--koda-bg)] hover:bg-[#20222a] text-[var(--koda-text)] text-xs font-medium cursor-pointer transition-colors"
+              className="px-3.5 py-1.5 rounded-lg border border-border-strong bg-background hover:bg-hover text-foreground text-xs font-medium cursor-pointer transition-colors"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSubmitting || !keyName.trim()}
-              className="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-colors shadow-xs"
+              className="px-4 py-1.5 rounded-lg bg-accent-emerald-strong hover:bg-success disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-colors shadow-xs"
             >
               {isSubmitting ? 'Creating Key...' : 'Create Key'}
             </button>
           </div>
         </form>
-      </div>
-    </div>
+      </Dialog>
   );
 };
 

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { Button, Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Input } from '../../../../../core/ui';
 import { X, Search, Check, Database, Lock } from 'lucide-react';
 import { DbDriverIcon } from '../common/DbDriverIcon';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -133,19 +134,19 @@ export const DRIVER_OPTIONS: DriverOption[] = [
 export const getDriverTagStyle = (tag: DriverTag): string => {
   switch (tag) {
     case 'SQL':
-      return 'bg-[var(--koda-accent-hover)]/15 text-[var(--koda-accent-hover)] border-[var(--koda-accent)]/30';
+      return 'bg-primary-hover/15 text-primary-hover border-primary/30';
     case 'OLAP':
-      return 'bg-amber-500/15 text-amber-300 border-amber-500/30';
+      return 'bg-warning/15 text-warning border-warning/30';
     case 'Document':
-      return 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
+      return 'bg-success/15 text-success border-success/30';
     case 'Key-Value':
-      return 'bg-rose-500/15 text-rose-300 border-rose-500/30';
+      return 'bg-destructive/15 text-destructive border-destructive/30';
     case 'Vector':
-      return 'bg-purple-500/15 text-purple-300 border-purple-500/30';
+      return 'bg-accent-purple/15 text-accent-purple-soft border-accent-purple/30';
     case 'Search':
-      return 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30';
+      return 'bg-accent-cyan/15 text-accent-cyan-soft border-accent-cyan/30';
     default:
-      return 'bg-zinc-800/80 text-[var(--koda-text-muted)] border-zinc-700/50';
+      return 'bg-elevated/80 text-muted-foreground border-neutral-tint/50';
   }
 };
 
@@ -231,55 +232,56 @@ export const DriverPickerModal: React.FC<DriverPickerModalProps> = ({
   ];
 
   return (
-    <div
-      className="fixed inset-0 z-60 flex items-center justify-center bg-black/70 backdrop-blur-xs p-4 animate-in fade-in duration-150"
-      onClick={onClose}
+    <Dialog
+      open={isOpen}
+      onClose={onClose}
+      closeOnEscape={false}
+      overlayClassName="z-60 bg-black/70 backdrop-blur-xs animate-in fade-in duration-150"
+      className="w-full max-w-2xl rounded-xl bg-surface border-border shadow-2xl text-xs text-foreground max-h-none"
     >
-      <div
-        className="flex w-full max-w-2xl flex-col rounded-xl bg-[var(--koda-surface)] border border-[#2e313d] shadow-2xl overflow-hidden text-xs text-[var(--koda-text)]"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-[var(--koda-border)] px-5 py-3.5 bg-[var(--koda-bg)]">
-          <div className="flex items-center gap-2.5">
-            <div className="p-1.5 rounded-lg bg-[var(--koda-accent-hover)]/10 border border-[var(--koda-accent)]/30 text-[var(--koda-accent)]">
-              <Database className="h-4 w-4" />
-            </div>
-            <div>
-              <h3 className="font-semibold text-sm text-[var(--koda-text)]">Select Database Driver</h3>
-              <p className="text-[11px] text-[var(--koda-text-muted)]">
-                Choose the database engine you want to connect with
-              </p>
-            </div>
+      {/* Header */}
+      <DialogHeader className="border-border px-5 py-3.5 bg-background">
+        <div className="flex items-center gap-2.5">
+          <div className="p-1.5 rounded-lg bg-primary-hover/10 border border-primary/30 text-primary">
+            <Database className="size-4" />
           </div>
-          <button
-            onClick={onClose}
-            className="rounded-lg p-1.5 text-[var(--koda-text-muted)] hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
-            title="Close"
-          >
-            <X className="h-4 w-4" />
-          </button>
+          <div>
+            <DialogTitle className="font-semibold text-sm text-foreground">Select Database Driver</DialogTitle>
+            <DialogDescription className="text-label text-muted-foreground">
+              Choose the database engine you want to connect with
+            </DialogDescription>
+          </div>
         </div>
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={onClose}
+          className="size-7 text-muted-foreground hover:text-white hover:bg-white/10"
+          title="Close"
+        >
+          <X className="size-4" />
+        </Button>
+      </DialogHeader>
 
-        {/* Search Bar & Category Filter Pills */}
-        <div className="px-5 pt-4 pb-2 space-y-2.5">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-zinc-500" />
-            <input
-              ref={searchInputRef}
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Filter drivers (e.g. postgres, olap, vector, document, key-value)..."
-              className="w-full pl-9 pr-8 py-2 rounded-lg bg-[var(--koda-bg)] border border-[#2e313d] text-[var(--koda-text)] placeholder-zinc-500 text-xs focus:outline-none focus:border-[var(--koda-accent)] transition-colors"
-            />
+      {/* Search Bar & Category Filter Pills */}
+      <div className="px-5 pt-4 pb-2 space-y-2.5">
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none z-10" />
+          <Input
+            ref={searchInputRef}
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Filter drivers (e.g. postgres, olap, vector, document, key-value)..."
+            className="h-9 pl-9 pr-8 bg-background border-border text-foreground placeholder-neutral-tint focus:border-primary"
+          />
             {search && (
               <button
                 type="button"
                 onClick={() => setSearch('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-[var(--koda-text)] p-0.5 rounded cursor-pointer"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-0.5 rounded cursor-pointer"
               >
-                <X className="h-3.5 w-3.5" />
+                <X className="size-3.5" />
               </button>
             )}
           </div>
@@ -296,16 +298,16 @@ export const DriverPickerModal: React.FC<DriverPickerModalProps> = ({
                   key={grp}
                   type="button"
                   onClick={() => setActiveGroup(grp)}
-                  className={`px-2.5 py-1 rounded-md text-[11px] font-medium border transition-colors cursor-pointer flex items-center gap-1.5 ${
+                  className={`px-2.5 py-1 rounded-md text-label font-medium border transition-colors cursor-pointer flex items-center gap-1.5 ${
                     isActive
-                      ? 'bg-[var(--koda-accent-hover)]/15 border-[var(--koda-accent)]/50 text-[var(--koda-accent-hover)]'
-                      : 'bg-[var(--koda-bg)] border-[var(--koda-border)] text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] hover:border-zinc-600'
+                      ? 'bg-primary-hover/15 border-primary/50 text-primary-hover'
+                      : 'bg-background border-border text-muted-foreground hover:text-foreground hover:border-border-strong'
                   }`}
                 >
                   <span>{grp}</span>
                   <span
-                    className={`text-[9px] font-mono px-1 rounded ${
-                      isActive ? 'bg-[var(--koda-accent-hover)]/25 text-blue-200' : 'bg-zinc-800 text-zinc-500'
+                    className={`text-3xs font-mono px-1 rounded ${
+                      isActive ? 'bg-primary-hover/25 text-accent-blue-soft' : 'bg-elevated text-muted-foreground'
                     }`}
                   >
                     {count}
@@ -319,8 +321,8 @@ export const DriverPickerModal: React.FC<DriverPickerModalProps> = ({
         {/* Driver Grid Grouped by Category */}
         <div className="p-5 pt-2 max-h-[62vh] overflow-y-auto space-y-4">
           {filtered.length === 0 ? (
-            <div className="py-12 text-center text-zinc-500">
-              <Database className="h-8 w-8 mx-auto mb-2 opacity-30" />
+            <div className="py-12 text-center text-muted-foreground">
+              <Database className="size-8 mx-auto mb-2 opacity-30" />
               <p>No drivers match &quot;{search}&quot;</p>
             </div>
           ) : (
@@ -330,10 +332,10 @@ export const DriverPickerModal: React.FC<DriverPickerModalProps> = ({
               return (
                 <div key={grp} className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--koda-text-muted)]">
+                    <span className="text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
                       {grp}
                     </span>
-                    <span className="text-[10px] text-zinc-600 font-mono">
+                    <span className="text-2xs text-muted-foreground/75 font-mono">
                       {groupDrivers.length} {groupDrivers.length === 1 ? 'engine' : 'engines'}
                     </span>
                   </div>
@@ -358,42 +360,42 @@ export const DriverPickerModal: React.FC<DriverPickerModalProps> = ({
                           }}
                           className={`group relative flex flex-col items-center justify-between p-3 rounded-xl border text-center transition-all cursor-pointer min-h-[104px] ${
                             isLocked
-                              ? 'border-[var(--koda-border)] bg-[var(--koda-bg)]/70 opacity-75 hover:opacity-100 hover:border-amber-500/40'
+                              ? 'border-border bg-background/70 opacity-75 hover:opacity-100 hover:border-warning/40'
                               : isSelected
-                                ? 'border-[var(--koda-accent)] bg-[var(--koda-accent-hover)]/15 shadow-sm shadow-blue-500/20 ring-1 ring-blue-500/60'
-                                : 'border-[var(--koda-border)] bg-[var(--koda-bg)] hover:bg-[#1f212a] hover:border-zinc-500 hover:shadow-md'
+                                ? 'border-primary bg-primary-hover/15 shadow-sm shadow-accent-blue/20 ring-1 ring-accent-blue/60'
+                                : 'border-border bg-background hover:bg-hover hover:border-border-strong hover:shadow-md'
                           }`}
                         >
                           {/* Selected or Pro Lock Badge */}
                           {isLocked ? (
                             <div
-                              className="absolute top-2 right-2 flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-[9px] font-bold text-amber-400"
+                              className="absolute top-2 right-2 flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-warning/15 border border-warning/30 text-3xs font-bold text-warning"
                               title="Requires Koda Pro"
                             >
-                              <Lock className="h-2.5 w-2.5" />
+                              <Lock className="size-2.5" />
                               <span>PRO</span>
                             </div>
                           ) : (
                             isSelected && (
-                              <div className="absolute top-2 right-2 flex items-center justify-center h-4 w-4 rounded-full bg-[var(--koda-accent-hover)] text-white">
-                                <Check className="h-2.5 w-2.5 stroke-[3]" />
+                              <div className="absolute top-2 right-2 flex items-center justify-center size-4 rounded-full bg-primary-hover text-white">
+                                <Check className="size-2.5 stroke-[3]" />
                               </div>
                             )
                           )}
 
                           {/* Logo */}
-                          <div className="h-9 w-9 flex items-center justify-center my-0.5 group-hover:scale-110 transition-transform">
-                            <DbDriverIcon driver={d.id} className="h-7 w-7" />
+                          <div className="size-9 flex items-center justify-center my-0.5 group-hover:scale-110 transition-transform">
+                            <DbDriverIcon driver={d.id} className="size-7" />
                           </div>
 
                           {/* Name & Specific Tag */}
                           <div className="w-full mt-1">
-                            <div className="font-semibold text-xs text-[var(--koda-text)] group-hover:text-white truncate">
+                            <div className="font-semibold text-xs text-foreground group-hover:text-white truncate">
                               {d.name}
                             </div>
                             <div className="flex items-center justify-center gap-1 mt-1">
                               <span
-                                className={`text-[9px] font-mono font-medium px-1.5 py-0.2 rounded border ${getDriverTagStyle(
+                                className={`text-3xs font-mono font-medium px-1.5 py-0.2 rounded border ${getDriverTagStyle(
                                   d.tag
                                 )}`}
                               >
@@ -412,18 +414,13 @@ export const DriverPickerModal: React.FC<DriverPickerModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between border-t border-[var(--koda-border)] px-5 py-3 bg-[var(--koda-bg)] text-zinc-500 text-[11px]">
+        <DialogFooter className="justify-between border-border px-5 py-3 bg-background text-muted-foreground text-label">
           <span>{DRIVER_OPTIONS.length} database engines supported</span>
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-3 py-1.5 rounded-lg border border-[var(--koda-border)] hover:bg-zinc-800 text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] cursor-pointer transition-colors"
-          >
+          <Button variant="outline" onClick={onClose} className="border-border hover:bg-hover text-muted-foreground hover:text-foreground">
             Cancel
-          </button>
-        </div>
-      </div>
-    </div>
+          </Button>
+        </DialogFooter>
+    </Dialog>
   );
 };
 

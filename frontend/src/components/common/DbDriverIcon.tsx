@@ -9,7 +9,7 @@ interface DbDriverIconProps {
 
 export const DbDriverIcon: React.FC<DbDriverIconProps> = ({
   driver = '',
-  className = 'h-3.5 w-3.5 shrink-0',
+  className = 'size-3.5 shrink-0',
   color,
 }) => {
   const norm = (driver || '').toLowerCase().trim();
@@ -216,7 +216,7 @@ export const DbDriverIcon: React.FC<DbDriverIconProps> = ({
   }
 
   // Fallback / Generic Database
-  return <Database className={`${className} ${color ? '' : 'text-[var(--koda-text-muted)]'}`} style={color ? { color } : undefined} />;
+  return <Database className={`${className} ${color ? '' : 'text-muted-foreground'}`} style={color ? { color } : undefined} />;
 };
 
 export default DbDriverIcon;

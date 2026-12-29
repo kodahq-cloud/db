@@ -362,16 +362,16 @@ export const ConsoleList: React.FC<ConsoleListProps> = ({ onRename, hideHeader =
   const filterLower = filterText.toLowerCase().trim();
 
   return (
-    <div className="flex h-full flex-col bg-[var(--koda-surface)] text-xs select-none relative">
+    <div className="flex h-full flex-col bg-surface text-xs select-none relative">
       {/* Panel Header */}
       {!hideHeader && (
-        <div className="flex h-10 items-center justify-between border-b border-[var(--koda-border)] px-3 bg-[var(--koda-bg)]">
+        <div className="flex h-10 items-center justify-between border-b border-border px-3 bg-background">
           <div className="flex items-center gap-2">
-            <Terminal className="h-3.5 w-3.5 text-[var(--koda-accent)]" />
-            <span className="font-semibold uppercase tracking-wider text-[11px] text-[var(--koda-text-muted)]">
+            <Terminal className="size-3.5 text-primary" />
+            <span className="font-semibold uppercase tracking-wider text-label text-muted-foreground">
               Consoles
             </span>
-            <span className="rounded bg-[var(--koda-elevated)] px-1.5 py-0.2 text-[10px] text-[var(--koda-text-muted)] font-mono">
+            <span className="rounded bg-elevated px-1.5 py-0.2 text-2xs text-muted-foreground font-mono">
               {consoles.length}
             </span>
           </div>
@@ -387,9 +387,9 @@ export const ConsoleList: React.FC<ConsoleListProps> = ({ onRename, hideHeader =
                     alertWarning('Please select or add a connection in Database Explorer first.', 'No Active Connection');
                   }
                 }}
-                className="rounded p-1 text-[var(--koda-text-muted)] hover:bg-[var(--koda-elevated)] hover:text-white transition-colors cursor-pointer"
+                className="rounded p-1 text-muted-foreground hover:bg-elevated hover:text-white transition-colors cursor-pointer"
               >
-                <Plus className="h-3.5 w-3.5" />
+                <Plus className="size-3.5" />
               </button>
             </Popover>
             <Popover
@@ -400,9 +400,9 @@ export const ConsoleList: React.FC<ConsoleListProps> = ({ onRename, hideHeader =
             >
               <button
                 onClick={toggleRightPanel}
-                className="rounded p-1 text-[var(--koda-text-muted)] hover:bg-[var(--koda-elevated)] hover:text-white transition-colors cursor-pointer"
+                className="rounded p-1 text-muted-foreground hover:bg-elevated hover:text-white transition-colors cursor-pointer"
               >
-                <X className="h-3.5 w-3.5" />
+                <X className="size-3.5" />
               </button>
             </Popover>
           </div>
@@ -410,25 +410,25 @@ export const ConsoleList: React.FC<ConsoleListProps> = ({ onRename, hideHeader =
       )}
 
       {/* Speed Search */}
-      <div className="p-2 border-b border-[var(--koda-border)] flex items-center gap-1.5">
+      <div className="p-2 border-b border-border flex items-center gap-1.5">
         <div className="relative flex-1">
           <input
             type="text"
             placeholder="Filter consoles..."
             value={filterText}
             onChange={(e) => setFilterText(e.target.value)}
-            className="w-full rounded bg-[var(--koda-surface-alt)] pl-6 pr-2 py-1 text-[11px] text-[var(--koda-text)] border border-[var(--koda-border)] focus:border-[var(--koda-accent)] focus:outline-none"
+            className="w-full rounded bg-surface-alt pl-6 pr-2 py-1 text-label text-foreground border border-border focus:border-primary focus:outline-hidden"
           />
-          <Search className="h-3 w-3 text-zinc-500 absolute left-2 top-2 pointer-events-none" />
+          <Search className="size-3 text-muted-foreground absolute left-2 top-2 pointer-events-none" />
         </div>
         <Popover content="Toggle Expand / Collapse All" side="bottom" align="end">
           <button
             type="button"
             onClick={toggleAllConnections}
-            className="p-1 rounded bg-[var(--koda-surface-alt)] hover:bg-[var(--koda-elevated)] text-[var(--koda-text-muted)] hover:text-white border border-[var(--koda-border)] transition-colors cursor-pointer shrink-0"
+            className="p-1 rounded bg-surface-alt hover:bg-elevated text-muted-foreground hover:text-white border border-border transition-colors cursor-pointer shrink-0"
             title="Toggle Expand / Collapse All"
           >
-            <ChevronsUpDown className="h-3.5 w-3.5" />
+            <ChevronsUpDown className="size-3.5" />
           </button>
         </Popover>
       </div>
@@ -439,8 +439,8 @@ export const ConsoleList: React.FC<ConsoleListProps> = ({ onRename, hideHeader =
         className="flex-1 overflow-auto p-2 space-y-2"
       >
         {orderedConnections.length === 0 ? (
-          <div className="py-8 text-center text-zinc-500">
-            <p className="text-[11px]">No connections configured</p>
+          <div className="py-8 text-center text-muted-foreground">
+            <p className="text-label">No connections configured</p>
           </div>
         ) : (
           orderedConnections.map((conn) => {
@@ -466,7 +466,7 @@ export const ConsoleList: React.FC<ConsoleListProps> = ({ onRename, hideHeader =
             const displayedConsoles = filterLower && !connMatches ? matchingConsoles : sortedConnConsoles;
 
             return (
-              <div key={conn.id} className="rounded bg-[var(--koda-bg)]/40 border border-[var(--koda-border)]/70 overflow-hidden">
+              <div key={conn.id} className="rounded bg-background/40 border border-border/70 overflow-hidden">
                 {/* Connection Header Row */}
                 <div
                   onClick={() => {
@@ -493,26 +493,26 @@ export const ConsoleList: React.FC<ConsoleListProps> = ({ onRename, hideHeader =
                     });
                   }}
                   onMouseLeave={handleItemMouseLeave}
-                  className="group flex items-center justify-between px-2 py-1.5 bg-[var(--koda-surface)] hover:bg-[var(--koda-elevated)] cursor-pointer text-[var(--koda-text)] transition-colors"
+                  className="group flex items-center justify-between px-2 py-1.5 bg-surface hover:bg-elevated cursor-pointer text-foreground transition-colors"
                   title={`${conn.name} (${conn.driver.toUpperCase()})`}
                 >
                   <div className="flex items-center gap-1.5 min-w-0 flex-1">
                     {isExpanded ? (
-                      <ChevronDown className="h-3 w-3 text-zinc-500 shrink-0" />
+                      <ChevronDown className="size-3 text-muted-foreground shrink-0" />
                     ) : (
-                      <ChevronRight className="h-3 w-3 text-zinc-500 shrink-0" />
+                      <ChevronRight className="size-3 text-muted-foreground shrink-0" />
                     )}
                     {resolveConnectionEnv(conn) !== 'local' && (
                       <span
-                        className="h-2 w-2 rounded-full shrink-0"
+                        className="size-2 rounded-full shrink-0"
                         style={{
                           backgroundColor:
                             resolveConnectionEnv(conn) === 'dev' ? '#10b981' : '#ef4444',
                         }}
                       />
                     )}
-                    <span className="font-semibold text-[11px] truncate">{conn.name}</span>
-                    <span className="text-[9px] text-zinc-500 font-mono uppercase bg-[var(--koda-surface-alt)] px-1 rounded shrink-0">
+                    <span className="font-semibold text-label truncate">{conn.name}</span>
+                    <span className="text-3xs text-muted-foreground font-mono uppercase bg-surface-alt px-1 rounded shrink-0">
                       {conn.driver}
                     </span>
                   </div>
@@ -524,7 +524,7 @@ export const ConsoleList: React.FC<ConsoleListProps> = ({ onRename, hideHeader =
                     }}
                     className="flex items-center gap-1"
                   >
-                    <span className="text-[10px] text-zinc-500 font-mono px-1">
+                    <span className="text-2xs text-muted-foreground font-mono px-1">
                       {connConsoles.length}
                     </span>
                     <button
@@ -533,24 +533,24 @@ export const ConsoleList: React.FC<ConsoleListProps> = ({ onRename, hideHeader =
                         e.stopPropagation();
                         handleCreateForConnection(conn);
                       }}
-                      className="p-1 rounded text-[var(--koda-text-muted)] hover:text-white hover:bg-[#2d303b] opacity-0 group-hover:opacity-100 transition-opacity"
+                      className="p-1 rounded text-muted-foreground hover:text-white hover:bg-hover opacity-0 group-hover:opacity-100 transition-opacity"
                       title="New Console for this connection"
                     >
-                      <Plus className="h-3 w-3 text-emerald-400" />
+                      <Plus className="size-3 text-success" />
                     </button>
                   </div>
                 </div>
 
                 {/* Consoles under this Connection */}
                 {isExpanded && (
-                  <div className="p-1 space-y-1 bg-[var(--koda-surface-alt)]/50">
+                  <div className="p-1 space-y-1 bg-surface-alt/50">
                     {displayedConsoles.length === 0 ? (
-                      <div className="px-3 py-2 text-[10px] text-zinc-500 italic flex items-center justify-between">
+                      <div className="px-3 py-2 text-2xs text-muted-foreground italic flex items-center justify-between">
                         <span>No consoles yet</span>
                         <button
                           type="button"
                           onClick={() => handleCreateForConnection(conn)}
-                          className="text-[var(--koda-accent)] hover:underline cursor-pointer not-italic text-[10px]"
+                          className="text-primary hover:underline cursor-pointer not-italic text-2xs"
                         >
                           + New Console
                         </button>
@@ -597,21 +597,21 @@ export const ConsoleList: React.FC<ConsoleListProps> = ({ onRename, hideHeader =
                             })()}
                             className={`group flex flex-col p-2 rounded cursor-pointer border transition-colors ${
                               isTabActive
-                                ? 'bg-[var(--koda-elevated)] border-zinc-500/60 text-white'
-                                : 'bg-[var(--koda-surface)]/80 border-transparent hover:bg-[var(--koda-elevated)]/50 text-[var(--koda-text)]'
+                                ? 'bg-elevated border-neutral-tint/60 text-white'
+                                : 'bg-surface/80 border-transparent hover:bg-elevated/50 text-foreground'
                             }`}
                           >
                             <div className="flex items-center justify-between">
                               <div className="flex items-center gap-1.5 min-w-0 flex-1">
                                 <FileCode
-                                  className={`h-3.5 w-3.5 shrink-0 ${
-                                    isTabActive ? 'text-[var(--koda-text)]' : 'text-[var(--koda-text-muted)]'
+                                  className={`size-3.5 shrink-0 ${
+                                    isTabActive ? 'text-foreground' : 'text-muted-foreground'
                                   }`}
                                 />
                                 <span className="font-medium truncate text-xs">{record.title}</span>
                                 {isTabOpen && (
                                   <span
-                                    className="h-1.5 w-1.5 rounded-full bg-emerald-400 shrink-0"
+                                    className="size-1.5 rounded-full bg-accent-emerald shrink-0"
                                     title="Tab is currently open"
                                   />
                                 )}
@@ -631,18 +631,18 @@ export const ConsoleList: React.FC<ConsoleListProps> = ({ onRename, hideHeader =
                                     e.stopPropagation();
                                     onRename(record.id, record.title);
                                   }}
-                                  className="p-1 rounded text-[var(--koda-text-muted)] hover:text-white hover:bg-[#2d303b]"
+                                  className="p-1 rounded text-muted-foreground hover:text-white hover:bg-hover"
                                   title="Rename Console"
                                 >
-                                  <Pencil className="h-3 w-3" />
+                                  <Pencil className="size-3" />
                                 </button>
                                 <button
                                   type="button"
                                   onClick={(e) => handleDelete(record.id, record.title, e)}
-                                  className="p-1 rounded text-[var(--koda-text-muted)] hover:text-rose-400 hover:bg-[#2d303b]"
+                                  className="p-1 rounded text-muted-foreground hover:text-destructive hover:bg-hover"
                                   title="Delete Console"
                                 >
-                                  <Trash2 className="h-3 w-3" />
+                                  <Trash2 className="size-3" />
                                 </button>
                               </div>
                             </div>
@@ -655,9 +655,9 @@ export const ConsoleList: React.FC<ConsoleListProps> = ({ onRename, hideHeader =
                                 ? `${record.database || getDefaultDatabase(conn.driver)}${record.schema ? '.' + record.schema : ''}`
                                 : record.database || getDefaultDatabase(conn.driver) || 'main';
                               return (
-                                <div className="flex items-center gap-1.5 mt-1 text-[10px] text-zinc-500">
-                                  <Database className="h-2.5 w-2.5 text-[var(--koda-accent)] shrink-0" />
-                                  <span className="font-mono text-[var(--koda-text-muted)] truncate" title={dbLabel}>
+                                <div className="flex items-center gap-1.5 mt-1 text-2xs text-muted-foreground">
+                                  <Database className="size-2.5 text-primary shrink-0" />
+                                  <span className="font-mono text-muted-foreground truncate" title={dbLabel}>
                                     {dbLabel}
                                   </span>
                                 </div>
@@ -678,35 +678,35 @@ export const ConsoleList: React.FC<ConsoleListProps> = ({ onRename, hideHeader =
       {/* Floating Hover Tooltip Card for Full Name */}
       {hoveredItem && !contextMenu.isOpen && (
         <div
-          className="fixed z-50 pointer-events-none rounded-lg border border-[#3b3e4f] bg-[#16171f]/95 backdrop-blur-md shadow-2xl px-3 py-2 text-xs font-sans min-w-[180px] max-w-[300px] animate-in fade-in zoom-in-95 duration-100"
+          className="fixed z-50 pointer-events-none rounded-lg border border-border-strong bg-surface/95 backdrop-blur-md shadow-2xl px-3 py-2 text-xs font-sans min-w-[180px] max-w-[300px] animate-in fade-in zoom-in-95 duration-100"
           style={{ top: hoveredItem.y, left: hoveredItem.x }}
         >
           <div className="flex items-start justify-between gap-2">
             <div className="flex items-start gap-1.5 min-w-0">
               {hoveredItem.kind === 'connection' ? (
                 <span
-                  className="h-2.5 w-2.5 rounded-full shrink-0 mt-1"
+                  className="size-2.5 rounded-full shrink-0 mt-1"
                   style={{ backgroundColor: hoveredItem.colorTag || '#3b82f6' }}
                 />
               ) : (
-                <FileCode className="h-3.5 w-3.5 text-[var(--koda-accent)] shrink-0 mt-0.5" />
+                <FileCode className="size-3.5 text-primary shrink-0 mt-0.5" />
               )}
-              <span className="font-mono font-semibold text-[var(--koda-text)] break-all leading-snug text-[12px]">
+              <span className="font-mono font-semibold text-foreground break-all leading-snug text-xs">
                 {hoveredItem.title}
               </span>
             </div>
             <span
-              className={`px-1.5 py-0.5 rounded text-[9px] font-mono font-semibold shrink-0 border ${
+              className={`px-1.5 py-0.5 rounded text-3xs font-mono font-semibold shrink-0 border ${
                 hoveredItem.badge === 'OPEN'
-                  ? 'bg-emerald-950/40 border-emerald-800/40 text-emerald-300'
-                  : 'bg-zinc-800/60 border-zinc-700 text-[var(--koda-text)]'
+                  ? 'bg-accent-emerald-deep/40 border-accent-emerald-deep/40 text-success'
+                  : 'bg-elevated/60 border-border text-foreground'
               }`}
             >
               {hoveredItem.badge}
             </span>
           </div>
           {hoveredItem.subtitle && (
-            <div className="mt-1 pt-1 border-t border-[var(--koda-border)] text-[10px] font-mono text-[var(--koda-text-muted)] break-all">
+            <div className="mt-1 pt-1 border-t border-border text-2xs font-mono text-muted-foreground break-all">
               {hoveredItem.subtitle}
             </div>
           )}
@@ -716,16 +716,16 @@ export const ConsoleList: React.FC<ConsoleListProps> = ({ onRename, hideHeader =
       {/* Floating Context Menu */}
       {contextMenu.isOpen && (
         <div
-          className="fixed z-50 min-w-[190px] rounded-lg border border-[#2e313d] bg-[var(--koda-surface)]/95 backdrop-blur-md p-1 shadow-2xl text-[12px] text-[var(--koda-text)] select-none animate-in fade-in zoom-in-95 duration-100"
+          className="fixed z-50 min-w-[190px] rounded-lg border border-border bg-surface/95 backdrop-blur-md p-1 shadow-2xl text-xs text-foreground select-none animate-in fade-in zoom-in-95 duration-100"
           style={{ top: contextMenu.y, left: contextMenu.x }}
           onClick={(e) => e.stopPropagation()}
         >
           {/* Connection Context Menu */}
           {contextMenu.type === 'connection' && contextMenu.connection && (
             <>
-              <div className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-zinc-500 border-b border-[var(--koda-border)] mb-1 truncate flex items-center gap-1.5">
+              <div className="px-2.5 py-1 text-2xs font-semibold uppercase tracking-wider text-muted-foreground border-b border-border mb-1 truncate flex items-center gap-1.5">
                 <span
-                  className="h-2 w-2 rounded-full shrink-0"
+                  className="size-2 rounded-full shrink-0"
                   style={{ backgroundColor: contextMenu.connection.colorTag || '#3b82f6' }}
                 />
                 <span className="truncate">{contextMenu.connection.name}</span>
@@ -738,9 +738,9 @@ export const ConsoleList: React.FC<ConsoleListProps> = ({ onRename, hideHeader =
                   closeContextMenu();
                   handleCreateForConnection(conn);
                 }}
-                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
+                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
               >
-                <Plus className="h-3.5 w-3.5 text-emerald-400 group-hover:text-white" />
+                <Plus className="size-3.5 text-success group-hover:text-white" />
                 <span>New Query Console</span>
               </button>
 
@@ -751,9 +751,9 @@ export const ConsoleList: React.FC<ConsoleListProps> = ({ onRename, hideHeader =
                   closeContextMenu();
                   handleRefreshDatabases(connId);
                 }}
-                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
+                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
               >
-                <RefreshCw className="h-3.5 w-3.5 text-[var(--koda-text-muted)] group-hover:text-white" />
+                <RefreshCw className="size-3.5 text-muted-foreground group-hover:text-white" />
                 <span>
                   {(() => {
                     const cCaps = getDriverCapabilities(contextMenu.connection.driver);
@@ -769,8 +769,8 @@ export const ConsoleList: React.FC<ConsoleListProps> = ({ onRename, hideHeader =
           {/* Console Context Menu */}
           {contextMenu.type === 'console' && contextMenu.console && (
             <>
-              <div className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-zinc-500 border-b border-[var(--koda-border)] mb-1 truncate flex items-center gap-1.5">
-                <FileCode className="h-3 w-3 text-[var(--koda-accent)]" />
+              <div className="px-2.5 py-1 text-2xs font-semibold uppercase tracking-wider text-muted-foreground border-b border-border mb-1 truncate flex items-center gap-1.5">
+                <FileCode className="size-3 text-primary" />
                 <span className="truncate">{contextMenu.console.title}</span>
               </div>
 
@@ -781,9 +781,9 @@ export const ConsoleList: React.FC<ConsoleListProps> = ({ onRename, hideHeader =
                   closeContextMenu();
                   handleOpenConsole(c);
                 }}
-                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
+                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
               >
-                <FileCode className="h-3.5 w-3.5 text-[var(--koda-text-muted)] group-hover:text-white" />
+                <FileCode className="size-3.5 text-muted-foreground group-hover:text-white" />
                 <span>Open in Editor</span>
               </button>
 
@@ -794,9 +794,9 @@ export const ConsoleList: React.FC<ConsoleListProps> = ({ onRename, hideHeader =
                   closeContextMenu();
                   onRename(c.id, c.title);
                 }}
-                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
+                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
               >
-                <Pencil className="h-3.5 w-3.5 text-[var(--koda-text-muted)] group-hover:text-white" />
+                <Pencil className="size-3.5 text-muted-foreground group-hover:text-white" />
                 <span>Rename Console...</span>
               </button>
 
@@ -807,9 +807,9 @@ export const ConsoleList: React.FC<ConsoleListProps> = ({ onRename, hideHeader =
                   closeContextMenu();
                   duplicateTab(c.id);
                 }}
-                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
+                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
               >
-                <Copy className="h-3.5 w-3.5 text-[var(--koda-text-muted)] group-hover:text-white" />
+                <Copy className="size-3.5 text-muted-foreground group-hover:text-white" />
                 <span>Duplicate Console</span>
               </button>
 
@@ -820,9 +820,9 @@ export const ConsoleList: React.FC<ConsoleListProps> = ({ onRename, hideHeader =
                   closeContextMenu();
                   navigator.clipboard.writeText(content).catch(() => {});
                 }}
-                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
+                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
               >
-                <Copy className="h-3.5 w-3.5 text-[var(--koda-text-muted)] group-hover:text-white" />
+                <Copy className="size-3.5 text-muted-foreground group-hover:text-white" />
                 <span>Copy Query</span>
               </button>
 
@@ -834,14 +834,14 @@ export const ConsoleList: React.FC<ConsoleListProps> = ({ onRename, hideHeader =
                     closeContextMenu();
                     closeTab(id);
                   }}
-                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-zinc-700 hover:text-white text-[var(--koda-text-muted)] transition-colors text-left cursor-pointer group"
+                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-hover hover:text-white text-muted-foreground transition-colors text-left cursor-pointer group"
                 >
-                  <X className="h-3.5 w-3.5 text-[var(--koda-text-muted)] group-hover:text-white" />
+                  <X className="size-3.5 text-muted-foreground group-hover:text-white" />
                   <span>Close Tab</span>
                 </button>
               )}
 
-              <div className="my-1 border-t border-[var(--koda-border)]" />
+              <div className="my-1 border-t border-border" />
               <button
                 type="button"
                 onClick={() => {
@@ -849,9 +849,9 @@ export const ConsoleList: React.FC<ConsoleListProps> = ({ onRename, hideHeader =
                   closeContextMenu();
                   handleDelete(c.id, c.title);
                 }}
-                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-rose-600 hover:text-white text-rose-400 transition-colors text-left cursor-pointer group"
+                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-accent-rose-strong hover:text-white text-destructive transition-colors text-left cursor-pointer group"
               >
-                <Trash2 className="h-3.5 w-3.5 text-rose-400 group-hover:text-white" />
+                <Trash2 className="size-3.5 text-destructive group-hover:text-white" />
                 <span>Delete Console</span>
               </button>
             </>

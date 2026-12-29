@@ -899,8 +899,8 @@ const PlanTreeNode: React.FC<{ node: PlanNode; depth?: number }> = ({ node, dept
       <div
         className={`flex items-start gap-2 rounded-lg border px-3 py-2 mb-1.5 transition-colors ${
           node.isWarning
-            ? 'bg-amber-500/5 border-amber-500/30 hover:border-amber-500/50'
-            : 'bg-[var(--koda-surface)] border-[var(--koda-border)] hover:border-zinc-600'
+            ? 'bg-accent-amber/5 border-warning/30 hover:border-accent-amber/50'
+            : 'bg-surface border-border hover:border-border-strong'
         }`}
         style={{ marginLeft: `${depth * 20}px` }}
       >
@@ -908,9 +908,9 @@ const PlanTreeNode: React.FC<{ node: PlanNode; depth?: number }> = ({ node, dept
           <button
             type="button"
             onClick={() => setExpanded((v) => !v)}
-            className="mt-0.5 text-[var(--koda-text-muted)] hover:text-white cursor-pointer shrink-0"
+            className="mt-0.5 text-muted-foreground hover:text-white cursor-pointer shrink-0"
           >
-            {expanded ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
+            {expanded ? <ChevronDown className="size-3.5" /> : <ChevronRight className="size-3.5" />}
           </button>
         ) : (
           <span className="w-3.5 shrink-0" />
@@ -920,51 +920,51 @@ const PlanTreeNode: React.FC<{ node: PlanNode; depth?: number }> = ({ node, dept
           <div className="flex flex-wrap items-center gap-2">
             {node.isWarning && (
               <span title="Full table/sequential scan detected">
-                <AlertTriangle className="h-3.5 w-3.5 text-amber-400 shrink-0" />
+                <AlertTriangle className="size-3.5 text-warning shrink-0" />
               </span>
             )}
-            <span className="font-mono font-semibold text-[var(--koda-text)] text-[12px] break-all">
+            <span className="font-mono font-semibold text-foreground text-xs break-all">
               {node.title}
             </span>
             {node.cost && (
-              <span className="px-1.5 py-0.5 rounded bg-[var(--koda-accent-hover)]/15 text-[var(--koda-accent-hover)] border border-[var(--koda-accent)]/25 font-mono text-[10px]">
+              <span className="px-1.5 py-0.5 rounded bg-primary-hover/15 text-primary-hover border border-primary/25 font-mono text-2xs">
                 cost: {node.cost}
               </span>
             )}
             {(node.rows !== undefined || node.actualRows !== undefined) && (
-              <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/25 font-mono text-[10px]">
+              <span className="px-1.5 py-0.5 rounded bg-success/15 text-success border border-accent-emerald/25 font-mono text-2xs">
                 {node.rows !== undefined ? `rows: ${node.rows}` : ''}
                 {node.actualRows !== undefined ? `${node.rows !== undefined ? ' ' : ''}(actual: ${node.actualRows})` : ''}
               </span>
             )}
             {node.actualTime && (
-              <span className="px-1.5 py-0.5 rounded bg-purple-500/15 text-purple-300 border border-purple-500/25 font-mono text-[10px]">
+              <span className="px-1.5 py-0.5 rounded bg-accent-purple/15 text-accent-purple-soft border border-accent-purple/25 font-mono text-2xs">
                 time: {node.actualTime}
               </span>
             )}
             {node.loops !== undefined && (
-              <span className="px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/25 font-mono text-[10px]">
+              <span className="px-1.5 py-0.5 rounded bg-accent-cyan/15 text-accent-cyan-soft border border-accent-cyan/25 font-mono text-2xs">
                 loops: {node.loops}
               </span>
             )}
             {node.buffers && (
-              <span className="px-1.5 py-0.5 rounded bg-zinc-700/40 text-[var(--koda-text)] border border-zinc-600/40 font-mono text-[10px]">
+              <span className="px-1.5 py-0.5 rounded bg-elevated/40 text-foreground border border-border-strong/40 font-mono text-2xs">
                 buffers: {node.buffers}
               </span>
             )}
             {node.sortInfo && (
-              <span className="px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-300 border border-indigo-500/25 font-mono text-[10px]">
+              <span className="px-1.5 py-0.5 rounded bg-accent-indigo/15 text-accent-indigo-soft border border-accent-indigo/25 font-mono text-2xs">
                 sort: {node.sortInfo}
               </span>
             )}
             {node.isHotspot && (
-              <span className="px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40 font-mono text-[10px] font-bold">
+              <span className="px-1.5 py-0.5 rounded bg-destructive/20 text-destructive border border-destructive/40 font-mono text-2xs font-bold">
                 HOTSPOT
               </span>
             )}
             {node.isRowEstimateSkew && (
               <span
-                className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 font-mono text-[10px]"
+                className="px-1.5 py-0.5 rounded bg-warning/20 text-warning border border-warning/40 font-mono text-2xs"
                 title="Estimated rows differ significantly from actual rows (>5x). Consider running ANALYZE."
               >
                 ESTIMATE SKEW
@@ -972,7 +972,7 @@ const PlanTreeNode: React.FC<{ node: PlanNode; depth?: number }> = ({ node, dept
             )}
           </div>
           {node.detail && (
-            <div className="mt-1 font-mono text-[11px] text-[var(--koda-text-muted)] break-all">
+            <div className="mt-1 font-mono text-label text-muted-foreground break-all">
               {node.detail}
             </div>
           )}
@@ -1110,10 +1110,10 @@ export const ExplainPlanPanel: React.FC<ExplainPlanPanelProps> = ({
 
   if (!content.trim()) {
     return (
-      <div className="flex h-full flex-col items-center justify-center p-6 text-center text-zinc-500 text-xs">
-        <Activity className="h-8 w-8 mb-2 opacity-40 text-[var(--koda-accent)]" />
-        <p className="font-medium text-[var(--koda-text-muted)]">No Query Plan Available</p>
-        <p className="text-[11px] text-zinc-500 mt-1 max-w-xs">
+      <div className="flex h-full flex-col items-center justify-center p-6 text-center text-muted-foreground text-xs">
+        <Activity className="size-8 mb-2 opacity-40 text-primary" />
+        <p className="font-medium text-muted-foreground">No Query Plan Available</p>
+        <p className="text-label text-muted-foreground mt-1 max-w-xs">
           Click <strong>Explain</strong> or <strong>Explain Analyze</strong> in the SQL Console toolbar to inspect query execution plan and optimization costs.
         </p>
       </div>
@@ -1121,55 +1121,55 @@ export const ExplainPlanPanel: React.FC<ExplainPlanPanelProps> = ({
   }
 
   return (
-    <div className="flex h-full flex-col bg-[var(--koda-bg)] text-xs">
+    <div className="flex h-full flex-col bg-background text-xs">
       {/* Toolbar */}
-      <div className="flex h-8 items-center justify-between border-b border-[var(--koda-border)] px-3 bg-[var(--koda-surface)]">
-        <div className="flex items-center gap-2 text-[var(--koda-text-muted)]">
-          <Activity className="h-3.5 w-3.5 text-[var(--koda-accent)]" />
-          <span className="font-semibold text-[var(--koda-text)]">Execution Plan</span>
+      <div className="flex h-8 items-center justify-between border-b border-border px-3 bg-surface">
+        <div className="flex items-center gap-2 text-muted-foreground">
+          <Activity className="size-3.5 text-primary" />
+          <span className="font-semibold text-foreground">Execution Plan</span>
           {typeof elapsedMs === 'number' && elapsedMs > 0 && (
-            <span className="text-[11px] text-zinc-500 font-mono">({elapsedMs}ms)</span>
+            <span className="text-label text-muted-foreground font-mono">({elapsedMs}ms)</span>
           )}
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="flex items-center rounded bg-[var(--koda-bg)] border border-[var(--koda-border)] p-0.5">
+          <div className="flex items-center rounded bg-background border border-border p-0.5">
             <button
               type="button"
               onClick={() => setViewMode('visual')}
-              className={`flex items-center gap-1 rounded px-2 py-0.5 text-[11px] transition-colors cursor-pointer ${
-                viewMode === 'visual' ? 'bg-[var(--koda-accent)]/25 text-[var(--koda-accent-hover)]' : 'text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
+              className={`flex items-center gap-1 rounded px-2 py-0.5 text-label transition-colors cursor-pointer ${
+                viewMode === 'visual' ? 'bg-primary/25 text-primary-hover' : 'text-muted-foreground hover:text-foreground'
               }`}
             >
-              <GitBranch className="h-3 w-3" />
+              <GitBranch className="size-3" />
               <span>Visual Tree</span>
             </button>
             <button
               type="button"
               onClick={() => setViewMode('raw')}
-              className={`flex items-center gap-1 rounded px-2 py-0.5 text-[11px] transition-colors cursor-pointer ${
-                viewMode === 'raw' ? 'bg-[var(--koda-accent)]/25 text-[var(--koda-accent-hover)]' : 'text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
+              className={`flex items-center gap-1 rounded px-2 py-0.5 text-label transition-colors cursor-pointer ${
+                viewMode === 'raw' ? 'bg-primary/25 text-primary-hover' : 'text-muted-foreground hover:text-foreground'
               }`}
             >
-              <FileText className="h-3 w-3" />
+              <FileText className="size-3" />
               <span>Raw Text</span>
             </button>
           </div>
 
           <button
             onClick={handleCopy}
-            className="flex items-center gap-1.5 rounded px-2 py-1 text-[var(--koda-text-muted)] hover:bg-[var(--koda-elevated)] hover:text-[var(--koda-text)] transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 rounded px-2 py-1 text-muted-foreground hover:bg-elevated hover:text-foreground transition-colors cursor-pointer"
             title="Copy Execution Plan"
           >
             {copied ? (
               <>
-                <Check className="h-3 w-3 text-emerald-400" />
-                <span className="text-[11px] text-emerald-400">Copied</span>
+                <Check className="size-3 text-success" />
+                <span className="text-label text-success">Copied</span>
               </>
             ) : (
               <>
-                <Copy className="h-3 w-3" />
-                <span className="text-[11px]">Copy Plan</span>
+                <Copy className="size-3" />
+                <span className="text-label">Copy Plan</span>
               </>
             )}
           </button>
@@ -1183,33 +1183,33 @@ export const ExplainPlanPanel: React.FC<ExplainPlanPanelProps> = ({
             {mongoSummary && (
               <div className="space-y-2">
                 <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
-                  <div className="rounded-lg border border-[var(--koda-border)] bg-[var(--koda-surface)] px-3 py-2">
-                    <div className="text-[10px] uppercase text-zinc-500">Exec Time</div>
-                    <div className="font-mono text-sm font-semibold text-[var(--koda-text)]">
+                  <div className="rounded-lg border border-border bg-surface px-3 py-2">
+                    <div className="text-2xs uppercase text-muted-foreground">Exec Time</div>
+                    <div className="font-mono text-sm font-semibold text-foreground">
                       {mongoSummary.executionTimeMillis !== undefined ? `${mongoSummary.executionTimeMillis} ms` : '—'}
                     </div>
                   </div>
-                  <div className="rounded-lg border border-[var(--koda-border)] bg-[var(--koda-surface)] px-3 py-2">
-                    <div className="text-[10px] uppercase text-zinc-500">Docs Returned</div>
-                    <div className="font-mono text-sm font-semibold text-emerald-300">
+                  <div className="rounded-lg border border-border bg-surface px-3 py-2">
+                    <div className="text-2xs uppercase text-muted-foreground">Docs Returned</div>
+                    <div className="font-mono text-sm font-semibold text-success">
                       {mongoSummary.nReturned ?? '—'}
                     </div>
                   </div>
-                  <div className="rounded-lg border border-[var(--koda-border)] bg-[var(--koda-surface)] px-3 py-2">
-                    <div className="text-[10px] uppercase text-zinc-500">Docs Examined</div>
-                    <div className="font-mono text-sm font-semibold text-[var(--koda-text)]">
+                  <div className="rounded-lg border border-border bg-surface px-3 py-2">
+                    <div className="text-2xs uppercase text-muted-foreground">Docs Examined</div>
+                    <div className="font-mono text-sm font-semibold text-foreground">
                       {mongoSummary.totalDocsExamined ?? '—'}
                     </div>
                   </div>
-                  <div className="rounded-lg border border-[var(--koda-border)] bg-[var(--koda-surface)] px-3 py-2">
-                    <div className="text-[10px] uppercase text-zinc-500">Keys Examined</div>
-                    <div className="font-mono text-sm font-semibold text-[var(--koda-text)]">
+                  <div className="rounded-lg border border-border bg-surface px-3 py-2">
+                    <div className="text-2xs uppercase text-muted-foreground">Keys Examined</div>
+                    <div className="font-mono text-sm font-semibold text-foreground">
                       {mongoSummary.totalKeysExamined ?? '—'}
                     </div>
                   </div>
-                  <div className="rounded-lg border border-[var(--koda-border)] bg-[var(--koda-surface)] px-3 py-2">
-                    <div className="text-[10px] uppercase text-zinc-500">Selectivity</div>
-                    <div className="font-mono text-sm font-semibold text-[var(--koda-accent-hover)]">
+                  <div className="rounded-lg border border-border bg-surface px-3 py-2">
+                    <div className="text-2xs uppercase text-muted-foreground">Selectivity</div>
+                    <div className="font-mono text-sm font-semibold text-primary-hover">
                       {mongoSummary.totalDocsExamined === 0 && (mongoSummary.totalKeysExamined ?? 0) > 0
                         ? 'COVERED'
                         : mongoSummary.totalDocsExamined && mongoSummary.nReturned !== undefined
@@ -1221,16 +1221,16 @@ export const ExplainPlanPanel: React.FC<ExplainPlanPanelProps> = ({
                 {(mongoSummary.hasCollscan || mongoSummary.hasInMemorySort) && (
                   <div className="flex flex-wrap gap-2">
                     {mongoSummary.hasCollscan && (
-                      <div className="flex items-center gap-1.5 rounded-md border border-rose-500/40 bg-rose-950/30 px-2.5 py-1.5 text-[11px] text-rose-300">
-                        <AlertTriangle className="h-3.5 w-3.5 text-rose-400 shrink-0" />
+                      <div className="flex items-center gap-1.5 rounded-md border border-destructive/40 bg-destructive/15 px-2.5 py-1.5 text-label text-destructive">
+                        <AlertTriangle className="size-3.5 text-destructive shrink-0" />
                         <span>
                           <strong>COLLSCAN detected:</strong> Full collection scan without index. Consider adding an index on filter/sort fields.
                         </span>
                       </div>
                     )}
                     {mongoSummary.hasInMemorySort && (
-                      <div className="flex items-center gap-1.5 rounded-md border border-amber-500/40 bg-amber-950/30 px-2.5 py-1.5 text-[11px] text-amber-300">
-                        <AlertTriangle className="h-3.5 w-3.5 text-amber-400 shrink-0" />
+                      <div className="flex items-center gap-1.5 rounded-md border border-warning/40 bg-accent-amber-deep/30 px-2.5 py-1.5 text-label text-warning">
+                        <AlertTriangle className="size-3.5 text-warning shrink-0" />
                         <span>
                           <strong>In-memory SORT detected{mongoSummary.usedDisk ? ' (usedDisk: true)' : ''}:</strong> Sort could not use an index.
                         </span>
@@ -1247,18 +1247,18 @@ export const ExplainPlanPanel: React.FC<ExplainPlanPanelProps> = ({
             </div>
           </div>
         ) : (
-          <pre className="whitespace-pre-wrap font-mono text-[12px] leading-relaxed text-[var(--koda-text)] select-text">
+          <pre className="whitespace-pre-wrap font-mono text-xs leading-relaxed text-foreground select-text">
             {content.split('\n').map((line, idx) => {
               const isHeader = line.includes('QUERY PLAN') || line.startsWith('Execution Plan');
               const isCost = line.includes('cost=') || line.includes('rows=') || line.includes('loops=');
               const isScan = line.includes('Scan') || line.includes('Index') || line.includes('SEARCH');
               const isJoin = line.includes('Join') || line.includes('Nested Loop') || line.includes('Hash');
 
-              let lineClass = 'text-[var(--koda-text)]';
-              if (isHeader) lineClass = 'font-bold text-[var(--koda-accent)] border-b border-[var(--koda-border)] pb-0.5 inline-block';
-              else if (isCost) lineClass = 'text-amber-300/90';
-              else if (isScan) lineClass = 'text-emerald-400';
-              else if (isJoin) lineClass = 'text-indigo-400';
+              let lineClass = 'text-foreground';
+              if (isHeader) lineClass = 'font-bold text-primary border-b border-border pb-0.5 inline-block';
+              else if (isCost) lineClass = 'text-accent-amber-soft/90';
+              else if (isScan) lineClass = 'text-success';
+              else if (isJoin) lineClass = 'text-accent-indigo';
 
               return (
                 <div key={idx} className={`hover:bg-white/[0.03] py-0.5 ${lineClass}`}>

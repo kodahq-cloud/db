@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Dialog } from '../../../../../core/ui';
 import {
   Check,
   Copy,
@@ -42,15 +43,15 @@ function isVaMethod(pm: PaymentFeeItem): boolean {
 function statusBadgeClass(status: string): string {
   switch ((status || '').toLowerCase()) {
     case 'paid':
-      return 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30';
+      return 'bg-success/15 text-success border-success/30';
     case 'pending':
-      return 'bg-amber-500/15 text-amber-300 border-amber-500/30';
+      return 'bg-warning/15 text-warning border-warning/30';
     case 'cancelled':
     case 'expired':
     case 'failed':
-      return 'bg-rose-500/15 text-rose-300 border-rose-500/30';
+      return 'bg-destructive/15 text-destructive border-destructive/30';
     default:
-      return 'bg-zinc-700/40 text-[var(--koda-text)] border-zinc-600/40';
+      return 'bg-elevated/40 text-foreground border-border-strong/40';
   }
 }
 
@@ -228,16 +229,15 @@ export const InvoicesModal: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-      <div className="w-full max-w-3xl max-h-[88vh] flex flex-col rounded-2xl border border-[var(--koda-border)] bg-[#131823] shadow-2xl overflow-hidden">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--koda-border)] shrink-0">
+    <Dialog open={isOpen} onClose={closeInvoicesModal} closeOnBackdrop={false} overlayClassName="z-50 bg-black/70 backdrop-blur-sm" className="w-full max-w-3xl max-h-[88vh] rounded-2xl border border-border bg-surface shadow-2xl">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-border shrink-0">
           <div className="flex items-center gap-2.5">
-            <div className="h-8 w-8 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center">
-              <Receipt className="h-4 w-4 text-emerald-400" />
+            <div className="size-8 rounded-lg bg-success/15 border border-success/30 flex items-center justify-center">
+              <Receipt className="size-4 text-success" />
             </div>
             <div>
               <h2 className="text-sm font-semibold text-white">Invoices &amp; Billing</h2>
-              <p className="text-xs text-[var(--koda-text-muted)]">
+              <p className="text-xs text-muted-foreground">
                 View your subscription invoices and complete pending payments ({total} total)
               </p>
             </div>
@@ -245,27 +245,27 @@ export const InvoicesModal: React.FC = () => {
           <button
             type="button"
             onClick={closeInvoicesModal}
-            className="p-1 rounded-lg text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] hover:bg-white/5 cursor-pointer"
+            className="p-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-white/5 cursor-pointer"
           >
-            <X className="h-4 w-4" />
+            <X className="size-4" />
           </button>
         </div>
 
         <div className="p-6 space-y-4 overflow-y-auto flex-1">
           {error && (
-            <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
+            <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
               {error}
             </div>
           )}
           {successMsg && (
-            <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-300">
+            <div className="rounded-lg border border-success/30 bg-success/10 px-3 py-2 text-xs text-success">
               {successMsg}
             </div>
           )}
 
           {!user || user.is_guest ? (
-            <div className="rounded-xl border border-[var(--koda-border)] bg-[#1A2234] p-4 flex items-center justify-between gap-4">
-              <div className="text-xs text-[var(--koda-text)]">
+            <div className="rounded-xl border border-border bg-elevated p-4 flex items-center justify-between gap-4">
+              <div className="text-xs text-foreground">
                 Sign in with your Koda account to view and manage your invoices.
               </div>
               <button
@@ -274,25 +274,25 @@ export const InvoicesModal: React.FC = () => {
                   closeInvoicesModal();
                   openAuthModal('login');
                 }}
-                className="shrink-0 rounded-lg bg-emerald-500 hover:bg-emerald-600 px-4 py-2 text-xs font-semibold text-[#0A0F1D] cursor-pointer"
+                className="shrink-0 rounded-lg bg-success hover:bg-accent-emerald-strong px-4 py-2 text-xs font-semibold text-ink-inverse cursor-pointer"
               >
                 Sign In
               </button>
             </div>
           ) : payingInvoice ? (
             <div className="space-y-4">
-              <div className="p-4 rounded-xl bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] flex items-center justify-between text-xs">
+              <div className="p-4 rounded-xl bg-surface-alt border border-border flex items-center justify-between text-xs">
                 <div>
-                  <span className="text-[10px] text-[var(--koda-text-muted)] uppercase tracking-wider block">
+                  <span className="text-2xs text-muted-foreground uppercase tracking-wider block">
                     Invoice ID
                   </span>
                   <span className="font-mono font-semibold text-white">{payingInvoice.id}</span>
                 </div>
                 <div className="text-right">
-                  <span className="text-[10px] text-[var(--koda-text-muted)] uppercase tracking-wider block">
+                  <span className="text-2xs text-muted-foreground uppercase tracking-wider block">
                     Total
                   </span>
-                  <span className="font-mono font-bold text-emerald-400 text-sm">
+                  <span className="font-mono font-bold text-success text-sm">
                     Rp {Number(payingInvoice.total_amount || 0).toLocaleString('id-ID')}
                   </span>
                 </div>
@@ -305,16 +305,16 @@ export const InvoicesModal: React.FC = () => {
                       <label className="block text-xs font-semibold text-white uppercase tracking-wider">
                         Virtual Account Number
                       </label>
-                      <div className="flex items-center justify-between p-4 rounded-xl bg-[var(--koda-surface-alt)] border border-emerald-500/40">
+                      <div className="flex items-center justify-between p-4 rounded-xl bg-surface-alt border border-success/40">
                         <span className="text-lg font-mono font-black text-white tracking-wider">
                           {paymentTx.va_number}
                         </span>
                         <button
                           type="button"
                           onClick={() => handleCopyVA(paymentTx.va_number)}
-                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-500 text-[#0A0F1D] hover:bg-emerald-600 cursor-pointer"
+                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-success text-ink-inverse hover:bg-accent-emerald-strong cursor-pointer"
                         >
-                          {copiedVA ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                          {copiedVA ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
                           {copiedVA ? 'Copied!' : 'Copy'}
                         </button>
                       </div>
@@ -322,7 +322,7 @@ export const InvoicesModal: React.FC = () => {
                   )}
 
                   {paymentTx.qr_string && (
-                    <div className="space-y-2 text-center p-4 rounded-xl bg-[var(--koda-surface-alt)] border border-[var(--koda-border)]">
+                    <div className="space-y-2 text-center p-4 rounded-xl bg-surface-alt border border-border">
                       <span className="block text-xs font-semibold text-white uppercase tracking-wider mb-2">
                         Scan QRIS to Pay
                       </span>
@@ -335,21 +335,21 @@ export const InvoicesModal: React.FC = () => {
                       href={paymentTx.payment_url}
                       target="_blank"
                       rel="noreferrer"
-                      className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs font-bold bg-[#1A2234] hover:bg-[#222c42] border border-[var(--koda-border)] text-[var(--koda-text)] cursor-pointer"
+                      className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs font-bold bg-elevated hover:bg-surface-subtle border border-border text-foreground cursor-pointer"
                     >
-                      <ExternalLink className="h-3.5 w-3.5" />
+                      <ExternalLink className="size-3.5" />
                       <span>Open Payment Page</span>
                     </a>
                   )}
 
-                  <div className="flex items-center justify-between gap-2 pt-3 border-t border-[var(--koda-border)]">
+                  <div className="flex items-center justify-between gap-2 pt-3 border-t border-border">
                     <button
                       type="button"
                       onClick={() => {
                         setPaymentTx(null);
                         setPayingInvoice(null);
                       }}
-                      className="px-4 py-2 rounded-xl text-xs font-semibold text-[var(--koda-text)] hover:bg-[#1A2234] border border-[var(--koda-border)] cursor-pointer"
+                      className="px-4 py-2 rounded-xl text-xs font-semibold text-foreground hover:bg-hover border border-border cursor-pointer"
                     >
                       Back to Invoices
                     </button>
@@ -357,9 +357,9 @@ export const InvoicesModal: React.FC = () => {
                       type="button"
                       disabled={busyId === payingInvoice.id}
                       onClick={() => void handleCheckStatus(payingInvoice.id)}
-                      className="px-5 py-2.5 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-600 text-[#0A0F1D] cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
+                      className="px-5 py-2.5 rounded-xl text-xs font-bold bg-success hover:bg-accent-emerald-strong text-ink-inverse cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
                     >
-                      <RefreshCw className={`h-3.5 w-3.5 ${busyId === payingInvoice.id ? 'animate-spin' : ''}`} />
+                      <RefreshCw className={`size-3.5 ${busyId === payingInvoice.id ? 'animate-spin' : ''}`} />
                       <span>{busyId === payingInvoice.id ? 'Checking...' : 'Check Payment Status'}</span>
                     </button>
                   </div>
@@ -369,24 +369,24 @@ export const InvoicesModal: React.FC = () => {
                   <div className="flex items-center justify-between">
                     <label className="block text-xs font-semibold text-white">Payment Method</label>
                     {payingInvoice.total_amount > 0 && payingInvoice.total_amount < 100000 && (
-                      <span className="text-[11px] text-[var(--koda-text-muted)]">
+                      <span className="text-label text-muted-foreground">
                         Payments under Rp 100.000 support QRIS
                       </span>
                     )}
                   </div>
 
                   {loadingMethods ? (
-                    <div className="py-6 flex items-center justify-center gap-2 text-xs text-[var(--koda-text-muted)]">
-                      <Loader2 className="h-4 w-4 animate-spin text-emerald-400" />
+                    <div className="py-6 flex items-center justify-center gap-2 text-xs text-muted-foreground">
+                      <Loader2 className="size-4 animate-spin text-success" />
                       <span>Loading payment details...</span>
                     </div>
                   ) : categorizedMethods.length === 0 ? (
-                    <p className="text-xs text-[var(--koda-text-muted)]">No payment methods available.</p>
+                    <p className="text-xs text-muted-foreground">No payment methods available.</p>
                   ) : (
                     <div className="space-y-3 max-h-56 overflow-y-auto pr-1">
                       {categorizedMethods.map((group) => (
                         <div key={group.key} className="space-y-1.5">
-                          <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--koda-text-muted)]">
+                          <div className="text-label font-bold uppercase tracking-wider text-muted-foreground">
                             {group.label}
                           </div>
                           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
@@ -400,8 +400,8 @@ export const InvoicesModal: React.FC = () => {
                                   onClick={() => setSelectedMethod(pm.payment_method)}
                                   className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-2 ${
                                     active
-                                      ? 'border-emerald-500 bg-emerald-500/15 ring-1 ring-emerald-500/30'
-                                      : 'border-[var(--koda-border)] bg-[var(--koda-surface-alt)] hover:border-zinc-600'
+                                      ? 'border-success bg-success/15 ring-1 ring-accent-emerald/30'
+                                      : 'border-border bg-surface-alt hover:border-border-strong'
                                   }`}
                                 >
                                   <div className="flex items-center gap-2 min-w-0">
@@ -412,29 +412,29 @@ export const InvoicesModal: React.FC = () => {
                                         className="h-5 w-8 object-contain bg-white rounded px-0.5 shrink-0"
                                       />
                                     ) : group.key === 'qris' ? (
-                                      <QrCode className="h-4 w-4 text-emerald-400 shrink-0" />
+                                      <QrCode className="size-4 text-success shrink-0" />
                                     ) : group.key === 'va' ? (
-                                      <Landmark className="h-4 w-4 text-emerald-400 shrink-0" />
+                                      <Landmark className="size-4 text-success shrink-0" />
                                     ) : (
-                                      <Wallet className="h-4 w-4 text-emerald-400 shrink-0" />
+                                      <Wallet className="size-4 text-success shrink-0" />
                                     )}
                                     <div className="min-w-0">
                                       <div className="text-xs font-semibold text-white truncate">
                                         {pm.payment_name}
                                       </div>
                                       {feeNum > 0 && (
-                                        <div className="text-[10px] text-[var(--koda-text-muted)] font-mono">
+                                        <div className="text-2xs text-muted-foreground font-mono">
                                           +Rp {feeNum.toLocaleString('id-ID')}
                                         </div>
                                       )}
                                     </div>
                                   </div>
                                   <span
-                                    className={`h-4 w-4 rounded-full border flex items-center justify-center shrink-0 ${
-                                      active ? 'border-emerald-400 bg-emerald-500/20' : 'border-zinc-600'
+                                    className={`size-4 rounded-full border flex items-center justify-center shrink-0 ${
+                                      active ? 'border-accent-emerald bg-success/20' : 'border-border-strong'
                                     }`}
                                   >
-                                    {active && <span className="h-2 w-2 rounded-full bg-emerald-400" />}
+                                    {active && <span className="size-2 rounded-full bg-accent-emerald" />}
                                   </span>
                                 </button>
                               );
@@ -445,11 +445,11 @@ export const InvoicesModal: React.FC = () => {
                     </div>
                   )}
 
-                  <div className="flex items-center justify-between gap-2 pt-3 border-t border-[var(--koda-border)]">
+                  <div className="flex items-center justify-between gap-2 pt-3 border-t border-border">
                     <button
                       type="button"
                       onClick={() => setPayingInvoice(null)}
-                      className="px-4 py-2 rounded-xl text-xs font-semibold text-[var(--koda-text)] hover:bg-[#1A2234] border border-[var(--koda-border)] cursor-pointer"
+                      className="px-4 py-2 rounded-xl text-xs font-semibold text-foreground hover:bg-hover border border-border cursor-pointer"
                     >
                       Back
                     </button>
@@ -457,9 +457,9 @@ export const InvoicesModal: React.FC = () => {
                       type="button"
                       disabled={busyId === payingInvoice.id || !selectedMethod}
                       onClick={() => void handleInitiatePayment()}
-                      className="px-5 py-2.5 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-600 text-[#0A0F1D] cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
+                      className="px-5 py-2.5 rounded-xl text-xs font-bold bg-success hover:bg-accent-emerald-strong text-ink-inverse cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
                     >
-                      {busyId === payingInvoice.id && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                      {busyId === payingInvoice.id && <Loader2 className="size-3.5 animate-spin" />}
                       <span>Continue to Payment</span>
                     </button>
                   </div>
@@ -469,10 +469,10 @@ export const InvoicesModal: React.FC = () => {
           ) : (
             <>
               {/* Account Subscription Overview Card (matches koda-api InvoicesView) */}
-              <div className="p-4 rounded-xl bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="p-4 rounded-xl bg-surface-alt border border-border flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
-                    <span className="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border bg-emerald-500/10 text-emerald-400 border-emerald-500/20">
+                    <span className="text-label font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border bg-success/10 text-success border-success/20">
                       {userProActive
                         ? 'Pro Plan'
                         : userProExpired
@@ -480,13 +480,13 @@ export const InvoicesModal: React.FC = () => {
                         : 'Free (Offline)'}
                     </span>
                     {user.db_subscription_end_at && (
-                      <span className="text-xs text-[var(--koda-text-muted)]">
+                      <span className="text-xs text-muted-foreground">
                         {userProExpired ? 'Expired on ' : 'Valid until '}
                         {new Date(user.db_subscription_end_at).toLocaleDateString()}
                       </span>
                     )}
                   </div>
-                  <p className="text-xs text-[var(--koda-text-muted)]">
+                  <p className="text-xs text-muted-foreground">
                     {userProActive
                       ? 'Cloud sync, unlimited connections, and Pro studio features are active for your account.'
                       : userProExpired
@@ -500,7 +500,7 @@ export const InvoicesModal: React.FC = () => {
                     closeInvoicesModal();
                     openPlanModal();
                   }}
-                  className="shrink-0 px-3.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-[#0A0F1D] text-xs font-bold transition-colors cursor-pointer"
+                  className="shrink-0 px-3.5 py-1.5 rounded-lg bg-success hover:bg-accent-emerald-strong text-ink-inverse text-xs font-bold transition-colors cursor-pointer"
                 >
                   {userProActive ? 'Extend Pro' : userProExpired ? 'Renew Pro' : 'Upgrade to Pro'}
                 </button>
@@ -508,7 +508,7 @@ export const InvoicesModal: React.FC = () => {
 
               <div className="flex flex-wrap items-center gap-2">
                 <div className="relative flex-1 min-w-[180px]">
-                  <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-zinc-500" />
+                  <Search className="absolute left-3 top-2.5 size-3.5 text-muted-foreground" />
                   <input
                     type="text"
                     value={search}
@@ -517,7 +517,7 @@ export const InvoicesModal: React.FC = () => {
                       setPage(1);
                     }}
                     placeholder="Search invoice ID or voucher..."
-                    className="w-full rounded-lg border border-[var(--koda-border)] bg-[var(--koda-surface-alt)] pl-8 pr-3 py-1.5 text-xs text-white focus:border-emerald-500 focus:outline-none"
+                    className="w-full rounded-lg border border-border bg-surface-alt pl-8 pr-3 py-1.5 text-xs text-white focus:border-success focus:outline-hidden"
                   />
                 </div>
                 <select
@@ -526,7 +526,7 @@ export const InvoicesModal: React.FC = () => {
                     setStatusFilter(e.target.value);
                     setPage(1);
                   }}
-                  className="rounded-lg border border-[var(--koda-border)] bg-[var(--koda-surface-alt)] px-3 py-1.5 text-xs text-[var(--koda-text)] focus:border-emerald-500 focus:outline-none"
+                  className="rounded-lg border border-border bg-surface-alt px-3 py-1.5 text-xs text-foreground focus:border-success focus:outline-hidden"
                 >
                   <option value="">All Statuses</option>
                   <option value="pending">Pending</option>
@@ -537,20 +537,20 @@ export const InvoicesModal: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => void loadInvoices()}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--koda-border)] bg-[#1A2234] px-3 py-1.5 text-xs text-[var(--koda-text)] hover:bg-[#222c42] cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-elevated px-3 py-1.5 text-xs text-foreground hover:bg-surface-subtle cursor-pointer"
                 >
-                  <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+                  <RefreshCw className={`size-3.5 ${loading ? 'animate-spin' : ''}`} />
                   Refresh
                 </button>
               </div>
 
               {loading ? (
-                <div className="py-10 flex items-center justify-center gap-2 text-xs text-[var(--koda-text-muted)]">
-                  <Loader2 className="h-4 w-4 animate-spin text-emerald-400" />
+                <div className="py-10 flex items-center justify-center gap-2 text-xs text-muted-foreground">
+                  <Loader2 className="size-4 animate-spin text-success" />
                   Loading invoices...
                 </div>
               ) : invoices.length === 0 ? (
-                <div className="py-10 text-center text-xs text-[var(--koda-text-muted)]">
+                <div className="py-10 text-center text-xs text-muted-foreground">
                   No invoices found.
                 </div>
               ) : (
@@ -561,33 +561,33 @@ export const InvoicesModal: React.FC = () => {
                     return (
                       <div
                         key={inv.id}
-                        className="rounded-xl border border-[var(--koda-border)] bg-[var(--koda-surface-alt)] p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs"
+                        className="rounded-xl border border-border bg-surface-alt p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs"
                       >
                         <div className="space-y-1 min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
                             <span className="font-mono font-semibold text-white">{inv.id}</span>
                             <span
-                              className={`px-2 py-0.5 rounded-full border text-[10px] font-semibold uppercase ${statusBadgeClass(inv.status)}`}
+                              className={`px-2 py-0.5 rounded-full border text-2xs font-semibold uppercase ${statusBadgeClass(inv.status)}`}
                             >
                               {inv.status}
                             </span>
                             <span
-                              className={`px-2 py-0.5 rounded text-[10px] font-semibold ${
+                              className={`px-2 py-0.5 rounded text-2xs font-semibold ${
                                 isDb
-                                  ? 'bg-emerald-500/15 text-emerald-300'
-                                  : 'bg-indigo-500/15 text-indigo-300'
+                                  ? 'bg-success/15 text-success'
+                                  : 'bg-accent-indigo/15 text-accent-indigo-soft'
                               }`}
                             >
                               {isDb ? 'Koda DB' : 'Koda API'}
                             </span>
                           </div>
-                          <div className="text-[var(--koda-text-muted)]">
+                          <div className="text-muted-foreground">
                             <span className="capitalize">{inv.type}</span>
                             {inv.plan_id ? ` · ${inv.plan_id}` : ''}
                             {inv.billing_period ? ` (${inv.billing_period})` : ''}
                             {inv.voucher_code ? ` · Voucher: ${inv.voucher_code}` : ''}
                           </div>
-                          <div className="text-[11px] text-zinc-500">
+                          <div className="text-label text-muted-foreground">
                             {new Date(inv.created_at).toLocaleString()}
                           </div>
                         </div>
@@ -598,7 +598,7 @@ export const InvoicesModal: React.FC = () => {
                               Rp {Number(inv.total_amount || 0).toLocaleString('id-ID')}
                             </div>
                             {inv.payment_method && (
-                              <div className="text-[10px] text-[var(--koda-text-muted)]">{inv.payment_method}</div>
+                              <div className="text-2xs text-muted-foreground">{inv.payment_method}</div>
                             )}
                           </div>
 
@@ -608,28 +608,28 @@ export const InvoicesModal: React.FC = () => {
                                 type="button"
                                 disabled={busyId === inv.id}
                                 onClick={() => void startPayInvoice(inv)}
-                                className="inline-flex items-center gap-1 rounded-lg bg-emerald-500 hover:bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-[#0A0F1D] cursor-pointer disabled:opacity-50"
+                                className="inline-flex items-center gap-1 rounded-lg bg-success hover:bg-accent-emerald-strong px-3 py-1.5 text-xs font-semibold text-ink-inverse cursor-pointer disabled:opacity-50"
                               >
-                                <CreditCard className="h-3.5 w-3.5" />
+                                <CreditCard className="size-3.5" />
                                 Pay
                               </button>
                               <button
                                 type="button"
                                 disabled={busyId === inv.id}
                                 onClick={() => void handleCheckStatus(inv.id)}
-                                className="inline-flex items-center gap-1 rounded-lg border border-[var(--koda-border)] bg-[#1A2234] px-2.5 py-1.5 text-xs text-[var(--koda-text)] hover:bg-[#222c42] cursor-pointer disabled:opacity-50"
+                                className="inline-flex items-center gap-1 rounded-lg border border-border bg-elevated px-2.5 py-1.5 text-xs text-foreground hover:bg-surface-subtle cursor-pointer disabled:opacity-50"
                                 title="Check Status"
                               >
-                                <RefreshCw className={`h-3.5 w-3.5 ${busyId === inv.id ? 'animate-spin' : ''}`} />
+                                <RefreshCw className={`size-3.5 ${busyId === inv.id ? 'animate-spin' : ''}`} />
                               </button>
                               <button
                                 type="button"
                                 disabled={busyId === inv.id}
                                 onClick={() => void handleCancelInvoice(inv.id)}
-                                className="inline-flex items-center gap-1 rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1.5 text-xs text-rose-300 hover:bg-rose-500/20 cursor-pointer disabled:opacity-50"
+                                className="inline-flex items-center gap-1 rounded-lg border border-destructive/30 bg-destructive/10 px-2.5 py-1.5 text-xs text-destructive hover:bg-destructive/20 cursor-pointer disabled:opacity-50"
                                 title="Cancel Invoice"
                               >
-                                <XCircle className="h-3.5 w-3.5" />
+                                <XCircle className="size-3.5" />
                               </button>
                             </>
                           )}
@@ -647,7 +647,7 @@ export const InvoicesModal: React.FC = () => {
                 const startRecord = (safePage - 1) * limit + 1;
                 const endRecord = Math.min(safePage * limit, total);
                 return (
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[var(--koda-border)] text-xs text-[var(--koda-text-muted)]">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-border text-xs text-muted-foreground">
                     <div className="flex items-center gap-3">
                       <span>
                         Showing {startRecord}–{endRecord} of {total}
@@ -660,7 +660,7 @@ export const InvoicesModal: React.FC = () => {
                             setLimit(Number(e.target.value) || 10);
                             setPage(1);
                           }}
-                          className="rounded border border-[var(--koda-border)] bg-[var(--koda-surface-alt)] px-2 py-0.5 text-xs text-[var(--koda-text)] focus:border-emerald-500 focus:outline-none"
+                          className="rounded border border-border bg-surface-alt px-2 py-0.5 text-xs text-foreground focus:border-success focus:outline-hidden"
                         >
                           <option value={10}>10</option>
                           <option value={20}>20</option>
@@ -673,7 +673,7 @@ export const InvoicesModal: React.FC = () => {
                         type="button"
                         disabled={safePage <= 1}
                         onClick={() => setPage(1)}
-                        className="px-2 py-1 rounded border border-[var(--koda-border)] bg-[var(--koda-surface-alt)] hover:bg-[#1A2234] disabled:opacity-40 cursor-pointer"
+                        className="px-2 py-1 rounded border border-border bg-surface-alt hover:bg-hover disabled:opacity-40 cursor-pointer"
                         title="First page"
                       >
                         «
@@ -682,19 +682,19 @@ export const InvoicesModal: React.FC = () => {
                         type="button"
                         disabled={safePage <= 1}
                         onClick={() => setPage((p) => Math.max(1, p - 1))}
-                        className="px-2 py-1 rounded border border-[var(--koda-border)] bg-[var(--koda-surface-alt)] hover:bg-[#1A2234] disabled:opacity-40 cursor-pointer"
+                        className="px-2 py-1 rounded border border-border bg-surface-alt hover:bg-hover disabled:opacity-40 cursor-pointer"
                         title="Previous page"
                       >
                         ‹
                       </button>
-                      <span className="px-2 font-mono text-[var(--koda-text)]">
+                      <span className="px-2 font-mono text-foreground">
                         Page {safePage} of {totalPages}
                       </span>
                       <button
                         type="button"
                         disabled={safePage >= totalPages}
                         onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                        className="px-2 py-1 rounded border border-[var(--koda-border)] bg-[var(--koda-surface-alt)] hover:bg-[#1A2234] disabled:opacity-40 cursor-pointer"
+                        className="px-2 py-1 rounded border border-border bg-surface-alt hover:bg-hover disabled:opacity-40 cursor-pointer"
                         title="Next page"
                       >
                         ›
@@ -703,7 +703,7 @@ export const InvoicesModal: React.FC = () => {
                         type="button"
                         disabled={safePage >= totalPages}
                         onClick={() => setPage(totalPages)}
-                        className="px-2 py-1 rounded border border-[var(--koda-border)] bg-[var(--koda-surface-alt)] hover:bg-[#1A2234] disabled:opacity-40 cursor-pointer"
+                        className="px-2 py-1 rounded border border-border bg-surface-alt hover:bg-hover disabled:opacity-40 cursor-pointer"
                         title="Last page"
                       >
                         »
@@ -715,7 +715,6 @@ export const InvoicesModal: React.FC = () => {
             </>
           )}
         </div>
-      </div>
-    </div>
+      </Dialog>
   );
 };

@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { Dialog } from '../../../../../core/ui';
 import {
   X,
   Plus,
@@ -120,42 +121,41 @@ export const MongoAggregationModal: React.FC<MongoAggregationModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs p-4">
-      <div className="w-full max-w-5xl rounded-xl border border-[var(--koda-border)] bg-[#14161d] shadow-2xl flex flex-col max-h-[92vh]">
-        <div className="flex items-center justify-between px-4 py-3 border-b border-[#222530]">
+    <Dialog open={isOpen} onClose={onClose} closeOnBackdrop={false} overlayClassName="z-50 bg-black/70 backdrop-blur-xs" className="w-full max-w-5xl rounded-xl border border-border bg-surface shadow-2xl max-h-[92vh]">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-border">
           <div className="flex items-center gap-2">
-            <Layers className="w-4 h-4 text-emerald-400" />
-            <h3 className="text-sm font-semibold text-[var(--koda-text)]">
+            <Layers className="size-4 text-success" />
+            <h3 className="text-sm font-semibold text-foreground">
               Aggregation Pipeline Builder — {database}.{collectionName}
             </h3>
           </div>
-          <button type="button" onClick={onClose} className="p-1 rounded hover:bg-[#232633] text-[var(--koda-text-muted)] hover:text-white cursor-pointer">
-            <X className="w-4 h-4" />
+          <button type="button" onClick={onClose} className="p-1 rounded hover:bg-hover text-muted-foreground hover:text-white cursor-pointer">
+            <X className="size-4" />
           </button>
         </div>
 
-        <div className="px-4 py-2 border-b border-[#20232d] bg-[#101218] flex flex-wrap items-center gap-1.5 text-[11px]">
-          <span className="text-zinc-500 mr-1">Add Stage:</span>
+        <div className="px-4 py-2 border-b border-border bg-surface-alt flex flex-wrap items-center gap-1.5 text-label">
+          <span className="text-muted-foreground mr-1">Add Stage:</span>
           {Object.keys(STAGE_TEMPLATES).map((op) => (
             <button
               key={op}
               type="button"
               onClick={() => addStage(op)}
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#1d202b] hover:bg-[#272b3a] border border-[#2c3040] text-emerald-300 font-mono cursor-pointer"
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-elevated hover:bg-hover border border-border-strong text-success font-mono cursor-pointer"
             >
-              <Plus className="w-2.5 h-2.5" />
+              <Plus className="size-2.5" />
               {op}
             </button>
           ))}
         </div>
 
-        <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-[#222530] overflow-hidden">
+        <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-border overflow-hidden">
           <div className="p-4 overflow-y-auto space-y-3">
             {stages.map((st, idx) => (
               <div
                 key={st.id}
                 className={`rounded-lg border p-3 space-y-2 ${
-                  st.enabled ? 'border-[#292d3b] bg-[#101218]' : 'border-[#20222c] bg-[#0d0e13] opacity-60'
+                  st.enabled ? 'border-border bg-surface-alt' : 'border-border bg-surface-alt opacity-60'
                 }`}
               >
                 <div className="flex items-center gap-2 text-xs">
@@ -168,23 +168,23 @@ export const MongoAggregationModal: React.FC<MongoAggregationModalProps> = ({
                       )
                     }
                   />
-                  <span className="font-mono font-semibold text-emerald-400">
+                  <span className="font-mono font-semibold text-success">
                     Stage {idx + 1}: {st.operator}
                   </span>
                   <div className="ml-auto flex items-center gap-1">
                     <button
                       type="button"
                       onClick={() => runPreview(idx)}
-                      className="px-2 py-0.5 rounded bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 text-[10px] cursor-pointer"
+                      className="px-2 py-0.5 rounded bg-accent-emerald-strong/20 hover:bg-accent-emerald-strong/30 text-success text-2xs cursor-pointer"
                       title="Preview output up to this stage"
                     >
                       Preview
                     </button>
-                    <button type="button" onClick={() => moveStage(idx, -1)} className="p-1 text-[var(--koda-text-muted)] hover:text-white cursor-pointer">
-                      <ArrowUp className="w-3 h-3" />
+                    <button type="button" onClick={() => moveStage(idx, -1)} className="p-1 text-muted-foreground hover:text-white cursor-pointer">
+                      <ArrowUp className="size-3" />
                     </button>
-                    <button type="button" onClick={() => moveStage(idx, 1)} className="p-1 text-[var(--koda-text-muted)] hover:text-white cursor-pointer">
-                      <ArrowDown className="w-3 h-3" />
+                    <button type="button" onClick={() => moveStage(idx, 1)} className="p-1 text-muted-foreground hover:text-white cursor-pointer">
+                      <ArrowDown className="size-3" />
                     </button>
                     <button
                       type="button"
@@ -195,18 +195,18 @@ export const MongoAggregationModal: React.FC<MongoAggregationModalProps> = ({
                           ...prev.slice(idx + 1),
                         ])
                       }
-                      className="p-1 text-[var(--koda-text-muted)] hover:text-white cursor-pointer"
+                      className="p-1 text-muted-foreground hover:text-white cursor-pointer"
                       title="Duplicate stage"
                     >
-                      <Copy className="w-3 h-3" />
+                      <Copy className="size-3" />
                     </button>
                     <button
                       type="button"
                       onClick={() => setStages((prev) => prev.filter((x) => x.id !== st.id))}
-                      className="p-1 text-[var(--koda-text-muted)] hover:text-rose-400 cursor-pointer"
+                      className="p-1 text-muted-foreground hover:text-destructive cursor-pointer"
                       title="Remove stage"
                     >
-                      <Trash2 className="w-3 h-3" />
+                      <Trash2 className="size-3" />
                     </button>
                   </div>
                 </div>
@@ -219,43 +219,43 @@ export const MongoAggregationModal: React.FC<MongoAggregationModalProps> = ({
                     )
                   }
                   spellCheck={false}
-                  className="w-full rounded border border-[#262936] bg-[#0a0b0f] p-2 font-mono text-[11px] text-[var(--koda-text)] outline-none focus:border-emerald-500/60"
+                  className="w-full rounded border border-border bg-surface-alt p-2 font-mono text-label text-foreground outline-hidden focus:border-accent-emerald/60"
                 />
               </div>
             ))}
           </div>
 
-          <div className="p-4 overflow-y-auto flex flex-col gap-3 bg-[#0e1015]">
+          <div className="p-4 overflow-y-auto flex flex-col gap-3 bg-surface-alt">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-[var(--koda-text)]">
+              <span className="text-xs font-semibold text-foreground">
                 Pipeline Preview ({previewRows.length} rows)
               </span>
               <button
                 type="button"
                 onClick={() => runPreview()}
                 disabled={isRunning}
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded bg-accent-emerald-strong hover:bg-success text-white text-xs font-medium cursor-pointer"
               >
-                {isRunning ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5" />}
+                {isRunning ? <Loader2 className="size-3.5 animate-spin" /> : <Play className="size-3.5" />}
                 Run Pipeline
               </button>
             </div>
 
             {previewCols.length > 0 ? (
-              <div className="flex-1 overflow-auto rounded-lg border border-[#242733]">
-                <table className="w-full text-left font-mono text-[11px]">
-                  <thead className="bg-[#161820] text-[var(--koda-text-muted)] border-b border-[#242733]">
+              <div className="flex-1 overflow-auto rounded-lg border border-border">
+                <table className="w-full text-left font-mono text-label">
+                  <thead className="bg-surface text-muted-foreground border-b border-border">
                     <tr>
                       {previewCols.map((c) => (
                         <th key={c} className="px-2.5 py-1.5 whitespace-nowrap">{c}</th>
                       ))}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#1e212b]">
+                  <tbody className="divide-y divide-border">
                     {previewRows.map((r, rIdx) => (
-                      <tr key={rIdx} className="hover:bg-[#181b24]">
+                      <tr key={rIdx} className="hover:bg-hover">
                         {previewCols.map((_, cIdx) => (
-                          <td key={cIdx} className="px-2.5 py-1.5 max-w-[240px] truncate text-[var(--koda-text)]">
+                          <td key={cIdx} className="px-2.5 py-1.5 max-w-[240px] truncate text-foreground">
                             {r[cIdx] === null || r[cIdx] === undefined ? 'null' : String(r[cIdx])}
                           </td>
                         ))}
@@ -265,22 +265,22 @@ export const MongoAggregationModal: React.FC<MongoAggregationModalProps> = ({
                 </table>
               </div>
             ) : (
-              <div className="flex-1 flex items-center justify-center text-xs text-zinc-500 border border-dashed border-[#242733] rounded-lg min-h-[180px]">
+              <div className="flex-1 flex items-center justify-center text-xs text-muted-foreground border border-dashed border-border rounded-lg min-h-[180px]">
                 Click "Run Pipeline" or "Preview" on any stage to inspect output documents.
               </div>
             )}
 
             <div>
-              <div className="text-[11px] text-[var(--koda-text-muted)] mb-1">Generated MQL</div>
-              <pre className="rounded-lg border border-[#232633] bg-[#0a0b0f] p-2.5 font-mono text-[11px] text-emerald-300 overflow-x-auto max-h-36">
+              <div className="text-label text-muted-foreground mb-1">Generated MQL</div>
+              <pre className="rounded-lg border border-border bg-surface-alt p-2.5 font-mono text-label text-success overflow-x-auto max-h-36">
                 {generatedMql}
               </pre>
             </div>
           </div>
         </div>
 
-        <div className="flex items-center justify-end gap-2 px-4 py-3 border-t border-[#222530]">
-          <button type="button" onClick={onClose} className="px-3 py-1.5 rounded-md text-xs bg-[#1e212b] hover:bg-[#282c3a] text-[var(--koda-text)] cursor-pointer">
+        <div className="flex items-center justify-end gap-2 px-4 py-3 border-t border-border">
+          <button type="button" onClick={onClose} className="px-3 py-1.5 rounded-md text-xs bg-elevated hover:bg-hover text-foreground cursor-pointer">
             Close
           </button>
           {onOpenInConsole && (
@@ -290,14 +290,13 @@ export const MongoAggregationModal: React.FC<MongoAggregationModalProps> = ({
                 onOpenInConsole(generatedMql);
                 onClose();
               }}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-xs font-medium bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)] text-white cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-xs font-medium bg-primary hover:bg-primary-hover text-white cursor-pointer"
             >
-              <Terminal className="w-3.5 h-3.5" />
+              <Terminal className="size-3.5" />
               Open in Query Console
             </button>
           )}
         </div>
-      </div>
-    </div>
+      </Dialog>
   );
 };

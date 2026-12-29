@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { Dialog } from '../../../../../core/ui';
 import {
   X,
   Search,
@@ -179,24 +180,18 @@ export const WorkspaceConnectionFilterModal: React.FC<WorkspaceConnectionFilterM
   const activeSelectedCount = connections.filter((c) => selectedIds.has(c.id)).length;
 
   return (
-    <div
-      className="fixed inset-0 z-[120] flex items-center justify-center bg-black/60 backdrop-blur-[2px] p-4"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <div className="w-full max-w-lg rounded-xl border border-[#2f323d] bg-[var(--koda-surface)] shadow-2xl overflow-hidden flex flex-col max-h-[82vh] animate-in fade-in zoom-in-95 duration-150">
+    <Dialog open={isOpen} onClose={onClose} closeOnEscape={false} overlayClassName="z-120 bg-black/60 backdrop-blur-[2px]" className="w-full max-w-lg rounded-xl border border-border-strong bg-surface shadow-2xl max-h-[82vh] animate-in fade-in zoom-in-95 duration-150">
         {/* Header */}
-        <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--koda-border)] bg-[var(--koda-bg)]">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-background">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--koda-accent-hover)]/15 border border-[var(--koda-accent)]/30 text-[var(--koda-accent)] shrink-0">
-              <Filter className="h-3.5 w-3.5" />
+            <div className="flex size-7 items-center justify-center rounded-lg bg-primary-hover/15 border border-primary/30 text-primary shrink-0">
+              <Filter className="size-3.5" />
             </div>
             <div className="min-w-0">
               <h3 className="text-xs font-semibold text-white truncate">
                 Workspace Connections — {workspace.name}
               </h3>
-              <p className="text-[11px] text-[var(--koda-text-muted)] truncate">
+              <p className="text-label text-muted-foreground truncate">
                 Choose which connections appear when this workspace is active
               </p>
             </div>
@@ -204,40 +199,40 @@ export const WorkspaceConnectionFilterModal: React.FC<WorkspaceConnectionFilterM
           <button
             type="button"
             onClick={onClose}
-            className="rounded p-1 text-[var(--koda-text-muted)] hover:bg-[var(--koda-elevated)] hover:text-white transition-colors cursor-pointer"
+            className="rounded p-1 text-muted-foreground hover:bg-elevated hover:text-white transition-colors cursor-pointer"
           >
-            <X className="h-4 w-4" />
+            <X className="size-4" />
           </button>
         </div>
 
         {/* Mode Selector */}
-        <div className="px-4 pt-3 pb-2 border-b border-[var(--koda-border)] bg-[var(--koda-bg)] space-y-2.5">
-          <div className="grid grid-cols-2 gap-1.5 p-1 rounded-lg bg-[#101116] border border-[var(--koda-border)]">
+        <div className="px-4 pt-3 pb-2 border-b border-border bg-background space-y-2.5">
+          <div className="grid grid-cols-2 gap-1.5 p-1 rounded-lg bg-surface-alt border border-border">
             <button
               type="button"
               onClick={() => {
                 setMode('all');
                 setSelectedIds(new Set(connections.map((c) => c.id)));
               }}
-              className={`flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-md text-[11px] font-medium transition-colors cursor-pointer ${
+              className={`flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-md text-label font-medium transition-colors cursor-pointer ${
                 mode === 'all'
-                  ? 'bg-[var(--koda-accent)] text-white shadow-xs'
-                  : 'text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] hover:bg-[#1a1c24]'
+                  ? 'bg-primary text-white shadow-xs'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-hover'
               }`}
             >
-              <Layers className="h-3 w-3" />
+              <Layers className="size-3" />
               <span>All Connections ({connections.length})</span>
             </button>
             <button
               type="button"
               onClick={() => setMode('custom')}
-              className={`flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-md text-[11px] font-medium transition-colors cursor-pointer ${
+              className={`flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-md text-label font-medium transition-colors cursor-pointer ${
                 mode === 'custom'
-                  ? 'bg-[var(--koda-accent)] text-white shadow-xs'
-                  : 'text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] hover:bg-[#1a1c24]'
+                  ? 'bg-primary text-white shadow-xs'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-hover'
               }`}
             >
-              <Filter className="h-3 w-3" />
+              <Filter className="size-3" />
               <span>Selected Only ({activeSelectedCount})</span>
             </button>
           </div>
@@ -245,35 +240,35 @@ export const WorkspaceConnectionFilterModal: React.FC<WorkspaceConnectionFilterM
           {/* Search & Quick Actions */}
           <div className="flex items-center gap-2">
             <div className="relative flex-1">
-              <Search className="h-3.5 w-3.5 text-zinc-500 absolute left-2.5 top-2 pointer-events-none" />
+              <Search className="size-3.5 text-muted-foreground absolute left-2.5 top-2 pointer-events-none" />
               <input
                 type="text"
                 value={searchText}
                 onChange={(e) => setSearchText(e.target.value)}
                 placeholder="Search by name, driver, host, database..."
-                className="w-full rounded-md bg-[#111217] pl-8 pr-7 py-1.5 text-xs text-[var(--koda-text)] border border-[var(--koda-border)] focus:border-[var(--koda-accent)] focus:outline-none placeholder-zinc-500"
+                className="w-full rounded-md bg-surface-alt pl-8 pr-7 py-1.5 text-xs text-foreground border border-border focus:border-primary focus:outline-hidden placeholder-neutral-tint"
               />
               {searchText && (
                 <button
                   type="button"
                   onClick={() => setSearchText('')}
-                  className="absolute right-2 top-2 text-zinc-500 hover:text-[var(--koda-text)] cursor-pointer"
+                  className="absolute right-2 top-2 text-muted-foreground hover:text-foreground cursor-pointer"
                 >
-                  <X className="h-3.5 w-3.5" />
+                  <X className="size-3.5" />
                 </button>
               )}
             </div>
             <button
               type="button"
               onClick={handleSelectAllFiltered}
-              className="px-2 py-1.5 rounded-md border border-[var(--koda-border)] bg-[#111217] hover:bg-[var(--koda-elevated)] text-[11px] text-[var(--koda-text)] hover:text-white transition-colors cursor-pointer shrink-0"
+              className="px-2 py-1.5 rounded-md border border-border bg-surface-alt hover:bg-elevated text-label text-foreground hover:text-white transition-colors cursor-pointer shrink-0"
             >
               Select All
             </button>
             <button
               type="button"
               onClick={handleClearFiltered}
-              className="px-2 py-1.5 rounded-md border border-[var(--koda-border)] bg-[#111217] hover:bg-[var(--koda-elevated)] text-[11px] text-[var(--koda-text-muted)] hover:text-white transition-colors cursor-pointer shrink-0"
+              className="px-2 py-1.5 rounded-md border border-border bg-surface-alt hover:bg-elevated text-label text-muted-foreground hover:text-white transition-colors cursor-pointer shrink-0"
             >
               Clear
             </button>
@@ -283,11 +278,11 @@ export const WorkspaceConnectionFilterModal: React.FC<WorkspaceConnectionFilterM
         {/* Connection List */}
         <div className="flex-1 overflow-y-auto p-3 space-y-3">
           {connections.length === 0 ? (
-            <div className="py-10 text-center text-xs text-zinc-500">
+            <div className="py-10 text-center text-xs text-muted-foreground">
               No connections configured yet.
             </div>
           ) : grouped.length === 0 ? (
-            <div className="py-10 text-center text-xs text-zinc-500">
+            <div className="py-10 text-center text-xs text-muted-foreground">
               No connections match "{searchText}".
             </div>
           ) : (
@@ -302,48 +297,48 @@ export const WorkspaceConnectionFilterModal: React.FC<WorkspaceConnectionFilterM
               return (
                 <div
                   key={group.folderId ?? '__ungrouped__'}
-                  className="rounded-lg border border-[var(--koda-border)] bg-[var(--koda-bg)] overflow-hidden"
+                  className="rounded-lg border border-border bg-background overflow-hidden"
                 >
                   {/* Group Header */}
                   <button
                     type="button"
                     onClick={() => toggleFolder(group.items)}
-                    className="w-full flex items-center justify-between px-3 py-2 bg-[var(--koda-surface)] border-b border-[#242630] hover:bg-[#1e2029] transition-colors cursor-pointer text-left"
+                    className="w-full flex items-center justify-between px-3 py-2 bg-surface border-b border-border hover:bg-hover transition-colors cursor-pointer text-left"
                   >
                     <div className="flex items-center gap-2 min-w-0">
                       <span
-                        className={`flex h-4 w-4 items-center justify-center rounded border transition-colors shrink-0 ${
+                        className={`flex size-4 items-center justify-center rounded border transition-colors shrink-0 ${
                           allGroupChecked
-                            ? 'bg-[var(--koda-accent)] border-[var(--koda-accent)] text-white'
+                            ? 'bg-primary border-primary text-white'
                             : someGroupChecked
-                            ? 'bg-[var(--koda-accent)]/30 border-[var(--koda-accent)] text-[var(--koda-accent-hover)]'
-                            : 'bg-[#101116] border-[#383b49] text-transparent'
+                            ? 'bg-primary/30 border-primary text-primary-hover'
+                            : 'bg-surface-alt border-border-strong text-transparent'
                         }`}
                       >
                         {allGroupChecked ? (
-                          <Check className="h-3 w-3 stroke-[2.5]" />
+                          <Check className="size-3 stroke-[2.5]" />
                         ) : someGroupChecked ? (
-                          <Minus className="h-3 w-3 stroke-[2.5]" />
+                          <Minus className="size-3 stroke-[2.5]" />
                         ) : null}
                       </span>
                       {group.folderId && (
                         <Folder
-                          className="h-3.5 w-3.5 shrink-0"
+                          className="size-3.5 shrink-0"
                           style={{ color: group.folderColor || '#3b82f6' }}
                         />
                       )}
-                      <span className="text-[11px] font-semibold text-[var(--koda-text)] truncate">
+                      <span className="text-label font-semibold text-foreground truncate">
                         {group.folderName}
                       </span>
                     </div>
-                    <span className="text-[10px] font-mono text-zinc-500 shrink-0">
+                    <span className="text-2xs font-mono text-muted-foreground shrink-0">
                       {group.items.filter((c) => mode === 'all' || selectedIds.has(c.id)).length}/
                       {group.items.length}
                     </span>
                   </button>
 
                   {/* Group Items */}
-                  <div className="divide-y divide-[#20222b]">
+                  <div className="divide-y divide-border">
                     {group.items.map((conn) => {
                       const isChecked = mode === 'all' || selectedIds.has(conn.id);
                       const envInfo = getConnectionEnvInfo(conn);
@@ -356,30 +351,30 @@ export const WorkspaceConnectionFilterModal: React.FC<WorkspaceConnectionFilterM
                           onClick={() => toggleConnection(conn.id)}
                           className={`w-full flex items-center gap-2.5 px-3 py-2 text-left transition-colors cursor-pointer ${
                             isChecked
-                              ? 'bg-[var(--koda-accent-hover)]/[0.04] hover:bg-[var(--koda-accent-hover)]/[0.08]'
-                              : 'hover:bg-[#1a1c24] opacity-70 hover:opacity-100'
+                              ? 'bg-primary-hover/[0.04] hover:bg-primary-hover/[0.08]'
+                              : 'hover:bg-hover opacity-70 hover:opacity-100'
                           }`}
                         >
                           <span
-                            className={`flex h-4 w-4 items-center justify-center rounded border transition-colors shrink-0 ${
+                            className={`flex size-4 items-center justify-center rounded border transition-colors shrink-0 ${
                               isChecked
-                                ? 'bg-[var(--koda-accent)] border-[var(--koda-accent)] text-white'
-                                : 'bg-[#101116] border-[#383b49] text-transparent'
+                                ? 'bg-primary border-primary text-white'
+                                : 'bg-surface-alt border-border-strong text-transparent'
                             }`}
                           >
-                            {isChecked && <Check className="h-3 w-3 stroke-[2.5]" />}
+                            {isChecked && <Check className="size-3 stroke-[2.5]" />}
                           </span>
 
-                          <DbDriverIcon driver={conn.driver} className="h-4 w-4 shrink-0" />
+                          <DbDriverIcon driver={conn.driver} className="size-4 shrink-0" />
 
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-1.5">
-                              <span className="text-xs font-medium text-[var(--koda-text)] truncate">
+                              <span className="text-xs font-medium text-foreground truncate">
                                 {conn.name}
                               </span>
                               {envInfo.label && (
                                 <span
-                                  className="px-1 py-0.2 rounded text-[9px] font-bold uppercase tracking-wider shrink-0"
+                                  className="px-1 py-0.2 rounded text-3xs font-bold uppercase tracking-wider shrink-0"
                                   style={{
                                     backgroundColor: `${envInfo.color}20`,
                                     color: envInfo.color,
@@ -390,7 +385,7 @@ export const WorkspaceConnectionFilterModal: React.FC<WorkspaceConnectionFilterM
                                 </span>
                               )}
                             </div>
-                            <div className="text-[10px] text-zinc-500 font-mono truncate">
+                            <div className="text-2xs text-muted-foreground font-mono truncate">
                               {conn.driver} • {location}
                             </div>
                           </div>
@@ -405,13 +400,13 @@ export const WorkspaceConnectionFilterModal: React.FC<WorkspaceConnectionFilterM
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between px-4 py-3 border-t border-[var(--koda-border)] bg-[var(--koda-bg)]">
-          <div className="text-[11px] text-[var(--koda-text-muted)]">
+        <div className="flex items-center justify-between px-4 py-3 border-t border-border bg-background">
+          <div className="text-label text-muted-foreground">
             {mode === 'all' ? (
               <span>Showing all {connections.length} connections</span>
             ) : (
               <span>
-                <span className="text-[var(--koda-accent)] font-semibold">{activeSelectedCount}</span> of{' '}
+                <span className="text-primary font-semibold">{activeSelectedCount}</span> of{' '}
                 {connections.length} connections selected
               </span>
             )}
@@ -420,7 +415,7 @@ export const WorkspaceConnectionFilterModal: React.FC<WorkspaceConnectionFilterM
             <button
               type="button"
               onClick={onClose}
-              className="px-3 py-1.5 rounded-md text-xs text-[var(--koda-text-muted)] hover:text-white hover:bg-[var(--koda-elevated)] transition-colors cursor-pointer"
+              className="px-3 py-1.5 rounded-md text-xs text-muted-foreground hover:text-white hover:bg-elevated transition-colors cursor-pointer"
             >
               Cancel
             </button>
@@ -428,13 +423,12 @@ export const WorkspaceConnectionFilterModal: React.FC<WorkspaceConnectionFilterM
               type="button"
               onClick={handleSave}
               disabled={isSaving}
-              className="px-3.5 py-1.5 rounded-md bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)] disabled:opacity-50 text-xs font-medium text-white shadow-xs transition-colors cursor-pointer"
+              className="px-3.5 py-1.5 rounded-md bg-primary hover:bg-primary-hover disabled:opacity-50 text-xs font-medium text-white shadow-xs transition-colors cursor-pointer"
             >
               {isSaving ? 'Saving...' : 'Apply Filter'}
             </button>
           </div>
         </div>
-      </div>
-    </div>
+      </Dialog>
   );
 };

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Dialog } from '../../../../../core/ui';
 import { X, GitCompare, Play, Copy, Check, AlertCircle, Plus, Minus, RefreshCw } from 'lucide-react';
 import { useConnectionStore } from '../../stores/useConnectionStore';
 import { SchemaService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';
@@ -147,29 +148,28 @@ export const SchemaDiffModal: React.FC<SchemaDiffModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-xs p-4">
-      <div className="w-[860px] max-w-full max-h-[88vh] rounded-xl bg-[var(--koda-surface)] border border-[var(--koda-border)] flex flex-col overflow-hidden text-xs text-[var(--koda-text)] shadow-2xl">
+    <Dialog open={isOpen} onClose={onClose} closeOnBackdrop={false} overlayClassName="z-50 bg-black/65 backdrop-blur-xs" className="w-[860px] max-w-full max-h-[88vh] rounded-xl bg-surface border border-border text-xs text-foreground shadow-2xl">
         {/* Header */}
-        <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--koda-border)] bg-[var(--koda-bg)]">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-background">
           <div className="flex items-center gap-2">
-            <GitCompare className="h-4 w-4 text-[var(--koda-accent)]" />
+            <GitCompare className="size-4 text-primary" />
             <span className="font-semibold text-sm text-white">Schema Diff & Migration Generator</span>
           </div>
-          <button onClick={onClose} className="text-[var(--koda-text-muted)] hover:text-white cursor-pointer">
-            <X className="h-4 w-4" />
+          <button onClick={onClose} className="text-muted-foreground hover:text-white cursor-pointer">
+            <X className="size-4" />
           </button>
         </div>
 
         {/* Selectors */}
-        <div className="p-4 border-b border-[var(--koda-border)] bg-[var(--koda-bg)] grid grid-cols-2 gap-4">
-          <div className="space-y-2 p-3 rounded-lg border border-[var(--koda-border)] bg-[var(--koda-surface-alt)]">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-emerald-400">
+        <div className="p-4 border-b border-border bg-background grid grid-cols-2 gap-4">
+          <div className="space-y-2 p-3 rounded-lg border border-border bg-surface-alt">
+            <div className="text-label font-semibold uppercase tracking-wider text-success">
               Source (Reference)
             </div>
             <select
               value={srcConnId}
               onChange={(e) => setSrcConnId(e.target.value)}
-              className="w-full rounded bg-[var(--koda-surface)] border border-[var(--koda-border)] px-2.5 py-1.5 text-[var(--koda-text)]"
+              className="w-full rounded bg-surface border border-border px-2.5 py-1.5 text-foreground"
             >
               <option value="">Select Connection...</option>
               {connections.filter((c) => c.driver !== 'redis').map((c) => (
@@ -186,7 +186,7 @@ export const SchemaDiffModal: React.FC<SchemaDiffModalProps> = ({
                   <select
                     value={srcDB}
                     onChange={(e) => setSrcDB(e.target.value)}
-                    className="rounded bg-[var(--koda-surface)] border border-[var(--koda-border)] px-2 py-1 text-[var(--koda-text)]"
+                    className="rounded bg-surface border border-border px-2 py-1 text-foreground"
                   >
                     {srcDBs.map((d) => (
                       <option key={d} value={d}>
@@ -197,7 +197,7 @@ export const SchemaDiffModal: React.FC<SchemaDiffModalProps> = ({
                   <select
                     value={srcSchema}
                     onChange={(e) => setSrcSchema(e.target.value)}
-                    className="rounded bg-[var(--koda-surface)] border border-[var(--koda-border)] px-2 py-1 text-[var(--koda-text)]"
+                    className="rounded bg-surface border border-border px-2 py-1 text-foreground"
                   >
                     {srcSchemas.map((s) => (
                       <option key={s} value={s}>
@@ -210,14 +210,14 @@ export const SchemaDiffModal: React.FC<SchemaDiffModalProps> = ({
             })()}
           </div>
 
-          <div className="space-y-2 p-3 rounded-lg border border-[var(--koda-border)] bg-[var(--koda-surface-alt)]">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-amber-400">
+          <div className="space-y-2 p-3 rounded-lg border border-border bg-surface-alt">
+            <div className="text-label font-semibold uppercase tracking-wider text-warning">
               Target (To Migrate)
             </div>
             <select
               value={dstConnId}
               onChange={(e) => setDstConnId(e.target.value)}
-              className="w-full rounded bg-[var(--koda-surface)] border border-[var(--koda-border)] px-2.5 py-1.5 text-[var(--koda-text)]"
+              className="w-full rounded bg-surface border border-border px-2.5 py-1.5 text-foreground"
             >
               <option value="">Select Connection...</option>
               {connections.filter((c) => c.driver !== 'redis').map((c) => (
@@ -234,7 +234,7 @@ export const SchemaDiffModal: React.FC<SchemaDiffModalProps> = ({
                   <select
                     value={dstDB}
                     onChange={(e) => setDstDB(e.target.value)}
-                    className="rounded bg-[var(--koda-surface)] border border-[var(--koda-border)] px-2 py-1 text-[var(--koda-text)]"
+                    className="rounded bg-surface border border-border px-2 py-1 text-foreground"
                   >
                     {dstDBs.map((d) => (
                       <option key={d} value={d}>
@@ -245,7 +245,7 @@ export const SchemaDiffModal: React.FC<SchemaDiffModalProps> = ({
                   <select
                     value={dstSchema}
                     onChange={(e) => setDstSchema(e.target.value)}
-                    className="rounded bg-[var(--koda-surface)] border border-[var(--koda-border)] px-2 py-1 text-[var(--koda-text)]"
+                    className="rounded bg-surface border border-border px-2 py-1 text-foreground"
                   >
                     {dstSchemas.map((s) => (
                       <option key={s} value={s}>
@@ -260,20 +260,20 @@ export const SchemaDiffModal: React.FC<SchemaDiffModalProps> = ({
         </div>
 
         {/* Action Bar */}
-        <div className="flex items-center justify-between px-4 py-2.5 border-b border-[var(--koda-border)] bg-[var(--koda-bg)]">
-          <div className="flex items-center gap-3 text-[11px]">
+        <div className="flex items-center justify-between px-4 py-2.5 border-b border-border bg-background">
+          <div className="flex items-center gap-3 text-label">
             {diffResult && (
               <>
-                <span className="text-[var(--koda-text-muted)]">
-                  Identical: <strong className="text-[var(--koda-text)]">{diffResult.identical}</strong>
+                <span className="text-muted-foreground">
+                  Identical: <strong className="text-foreground">{diffResult.identical}</strong>
                 </span>
-                <span className="text-emerald-400">
+                <span className="text-success">
                   Missing in Target: <strong>{diffResult.missingTarget}</strong>
                 </span>
-                <span className="text-amber-400">
+                <span className="text-warning">
                   Modified: <strong>{diffResult.modified}</strong>
                 </span>
-                <span className="text-rose-400">
+                <span className="text-destructive">
                   Extra in Target: <strong>{diffResult.extraTarget}</strong>
                 </span>
               </>
@@ -283,9 +283,9 @@ export const SchemaDiffModal: React.FC<SchemaDiffModalProps> = ({
             type="button"
             onClick={handleCompare}
             disabled={isComparing}
-            className="flex items-center gap-1.5 rounded bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)] px-3.5 py-1.5 text-white font-medium cursor-pointer disabled:opacity-50"
+            className="flex items-center gap-1.5 rounded bg-primary hover:bg-primary-hover px-3.5 py-1.5 text-white font-medium cursor-pointer disabled:opacity-50"
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${isComparing ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`size-3.5 ${isComparing ? 'animate-spin' : ''}`} />
             <span>{isComparing ? 'Comparing...' : 'Compare Schemas'}</span>
           </button>
         </div>
@@ -293,15 +293,15 @@ export const SchemaDiffModal: React.FC<SchemaDiffModalProps> = ({
         {/* Diff Body */}
         <div className="flex-1 overflow-y-auto p-4 space-y-4">
           {!diffResult && !isComparing && (
-            <div className="flex flex-col items-center justify-center py-12 text-zinc-500">
-              <GitCompare className="h-8 w-8 mb-2 opacity-40" />
+            <div className="flex flex-col items-center justify-center py-12 text-muted-foreground">
+              <GitCompare className="size-8 mb-2 opacity-40" />
               <p>Select Source & Target schemas and click Compare Schemas.</p>
             </div>
           )}
 
           {diffResult && diffResult.tableDiffs?.length === 0 && (
-            <div className="flex flex-col items-center justify-center py-12 text-emerald-400">
-              <Check className="h-8 w-8 mb-2" />
+            <div className="flex flex-col items-center justify-center py-12 text-success">
+              <Check className="size-8 mb-2" />
               <p className="font-medium">Both schemas are completely identical!</p>
             </div>
           )}
@@ -309,17 +309,17 @@ export const SchemaDiffModal: React.FC<SchemaDiffModalProps> = ({
           {diffResult?.tableDiffs?.map((td: any) => (
             <div
               key={td.tableName}
-              className="rounded-lg border border-[var(--koda-border)] bg-[var(--koda-bg)] overflow-hidden"
+              className="rounded-lg border border-border bg-background overflow-hidden"
             >
-              <div className="flex items-center justify-between px-3 py-2 bg-[#1c1e26] border-b border-[var(--koda-border)]">
-                <span className="font-mono font-semibold text-[var(--koda-text)]">{td.tableName}</span>
+              <div className="flex items-center justify-between px-3 py-2 bg-elevated border-b border-border">
+                <span className="font-mono font-semibold text-foreground">{td.tableName}</span>
                 <span
-                  className={`text-[10px] uppercase font-bold px-2 py-0.5 rounded ${
+                  className={`text-2xs uppercase font-bold px-2 py-0.5 rounded ${
                     td.status === 'missing_in_target'
-                      ? 'bg-emerald-500/20 text-emerald-300'
+                      ? 'bg-success/20 text-success'
                       : td.status === 'extra_in_target'
-                      ? 'bg-rose-500/20 text-rose-300'
-                      : 'bg-amber-500/20 text-amber-300'
+                      ? 'bg-destructive/20 text-destructive'
+                      : 'bg-warning/20 text-warning'
                   }`}
                 >
                   {td.status.replace(/_/g, ' ')}
@@ -328,14 +328,14 @@ export const SchemaDiffModal: React.FC<SchemaDiffModalProps> = ({
               {td.columnDiffs && td.columnDiffs.length > 0 && (
                 <div className="p-2.5 space-y-1">
                   {td.columnDiffs.map((cd: any, i: number) => (
-                    <div key={i} className="flex items-center gap-2 text-[11px] font-mono">
-                      {cd.status === 'added' && <Plus className="h-3 w-3 text-emerald-400 shrink-0" />}
-                      {cd.status === 'removed' && <Minus className="h-3 w-3 text-rose-400 shrink-0" />}
+                    <div key={i} className="flex items-center gap-2 text-label font-mono">
+                      {cd.status === 'added' && <Plus className="size-3 text-success shrink-0" />}
+                      {cd.status === 'removed' && <Minus className="size-3 text-destructive shrink-0" />}
                       {cd.status === 'modified' && (
-                        <AlertCircle className="h-3 w-3 text-amber-400 shrink-0" />
+                        <AlertCircle className="size-3 text-warning shrink-0" />
                       )}
-                      <span className="text-[var(--koda-text)] font-semibold">{cd.columnName}</span>
-                      <span className="text-[var(--koda-text-muted)]">{cd.detail}</span>
+                      <span className="text-foreground font-semibold">{cd.columnName}</span>
+                      <span className="text-muted-foreground">{cd.detail}</span>
                     </div>
                   ))}
                 </div>
@@ -347,15 +347,15 @@ export const SchemaDiffModal: React.FC<SchemaDiffModalProps> = ({
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <span className="font-semibold text-[var(--koda-text)]">Generated Migration Script</span>
+                  <span className="font-semibold text-foreground">Generated Migration Script</span>
                   {(connections.find((c) => c.id === dstConnId)?.driver === 'postgres' ||
                     connections.find((c) => c.id === dstConnId)?.driver === 'sqlite') && (
-                    <label className="flex items-center gap-1.5 text-[11px] text-[var(--koda-text-muted)] cursor-pointer select-none">
+                    <label className="flex items-center gap-1.5 text-label text-muted-foreground cursor-pointer select-none">
                       <input
                         type="checkbox"
                         checked={wrapInTx}
                         onChange={(e) => setWrapInTx(e.target.checked)}
-                        className="accent-blue-500 cursor-pointer"
+                        className="accent-accent-blue cursor-pointer"
                       />
                       <span>Wrap in BEGIN; ... COMMIT;</span>
                     </label>
@@ -365,9 +365,9 @@ export const SchemaDiffModal: React.FC<SchemaDiffModalProps> = ({
                   <button
                     type="button"
                     onClick={handleCopySql}
-                    className="flex items-center gap-1 px-2.5 py-1 rounded bg-[var(--koda-elevated)] hover:bg-[#2c2f3a] text-[var(--koda-text)] cursor-pointer"
+                    className="flex items-center gap-1 px-2.5 py-1 rounded bg-elevated hover:bg-hover text-foreground cursor-pointer"
                   >
-                    {copied ? <Check className="h-3 w-3 text-emerald-400" /> : <Copy className="h-3 w-3" />}
+                    {copied ? <Check className="size-3 text-success" /> : <Copy className="size-3" />}
                     <span>{copied ? 'Copied' : 'Copy SQL'}</span>
                   </button>
                   {onOpenInConsole && (
@@ -377,22 +377,21 @@ export const SchemaDiffModal: React.FC<SchemaDiffModalProps> = ({
                         onOpenInConsole(effectiveMigrationSql, dstConnId, dstDB, dstSchema);
                         onClose();
                       }}
-                      className="flex items-center gap-1 px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-medium cursor-pointer"
+                      className="flex items-center gap-1 px-2.5 py-1 rounded bg-accent-emerald-strong hover:bg-success text-white font-medium cursor-pointer"
                     >
-                      <Play className="h-3 w-3" />
+                      <Play className="size-3" />
                       <span>Open in Target Console</span>
                     </button>
                   )}
                 </div>
               </div>
-              <pre className="p-3 rounded-lg bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] font-mono text-[11px] text-emerald-300 max-h-56 overflow-auto select-text">
+              <pre className="p-3 rounded-lg bg-surface-alt border border-border font-mono text-label text-success max-h-56 overflow-auto select-text">
                 {effectiveMigrationSql}
               </pre>
             </div>
           )}
         </div>
-      </div>
-    </div>
+      </Dialog>
   );
 };
 

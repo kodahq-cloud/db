@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Dialog } from '../../../../../core/ui';
 import { X, Pencil, ArrowRight } from 'lucide-react';
 import { QueryService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';
 import { alertSuccess, alertError } from '../../stores/useAlertStore';
@@ -82,49 +83,43 @@ export const RedisRenameKeyModal: React.FC<RedisRenameKeyModalProps> = ({
   };
 
   return (
-    <div
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in duration-150"
-    >
-      <div className="w-full max-w-md rounded-xl border border-[var(--koda-border-strong)] bg-[var(--koda-surface)] shadow-2xl flex flex-col overflow-hidden text-[var(--koda-text)]">
+    <Dialog open={isOpen} onClose={onClose} overlayClassName="z-50 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150" className="w-full max-w-md rounded-xl border border-border-strong bg-surface shadow-2xl text-foreground">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[var(--koda-border)] px-5 py-3.5 bg-[#1e2029]">
+        <div className="flex items-center justify-between border-b border-border px-5 py-3.5 bg-elevated">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--koda-accent-hover)]/15 text-[var(--koda-accent)]">
-              <Pencil className="h-4 w-4" />
+            <div className="flex size-7 items-center justify-center rounded-lg bg-primary-hover/15 text-primary">
+              <Pencil className="size-4" />
             </div>
             <div>
-              <h3 className="text-sm font-semibold text-[var(--koda-text)]">Rename Redis Key</h3>
-              <p className="text-[11px] text-[var(--koda-text-muted)] font-mono">Database: {database}</p>
+              <h3 className="text-sm font-semibold text-foreground">Rename Redis Key</h3>
+              <p className="text-label text-muted-foreground font-mono">Database: {database}</p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1 text-[var(--koda-text-muted)] hover:bg-[var(--koda-elevated)] hover:text-[var(--koda-text)] transition-colors"
+            className="rounded-lg p-1 text-muted-foreground hover:bg-elevated hover:text-foreground transition-colors"
           >
-            <X className="h-4 w-4" />
+            <X className="size-4" />
           </button>
         </div>
 
         {/* Body */}
         <form onSubmit={handleSubmit} className="p-5 space-y-4">
           <div className="space-y-1.5">
-            <label className="text-[11px] font-semibold text-[var(--koda-text-muted)] uppercase tracking-wider">Current Key Name</label>
-            <div className="bg-[var(--koda-surface-alt)] border border-[var(--koda-border-strong)] px-3 py-1.5 rounded-lg text-xs font-mono text-[var(--koda-text-muted)] truncate">
+            <label className="text-label font-semibold text-muted-foreground uppercase tracking-wider">Current Key Name</label>
+            <div className="bg-surface-alt border border-border-strong px-3 py-1.5 rounded-lg text-xs font-mono text-muted-foreground truncate">
               {oldKeyName}
             </div>
           </div>
 
-          <div className="flex justify-center text-zinc-500">
-            <ArrowRight className="h-4 w-4 rotate-90 md:rotate-0" />
+          <div className="flex justify-center text-muted-foreground">
+            <ArrowRight className="size-4 rotate-90 md:rotate-0" />
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-[11px] font-semibold text-[var(--koda-text)] uppercase tracking-wider">
-              New Key Name <span className="text-rose-400">*</span>
+            <label className="text-label font-semibold text-foreground uppercase tracking-wider">
+              New Key Name <span className="text-destructive">*</span>
             </label>
             <input
               type="text"
@@ -132,41 +127,40 @@ export const RedisRenameKeyModal: React.FC<RedisRenameKeyModalProps> = ({
               required
               value={newKeyName}
               onChange={(e) => setNewKeyName(e.target.value)}
-              className="w-full bg-[var(--koda-surface-alt)] border border-[var(--koda-border-strong)] focus:border-[var(--koda-accent)] px-3 py-1.5 text-xs text-white outline-none rounded-lg font-mono"
+              className="w-full bg-surface-alt border border-border-strong focus:border-primary px-3 py-1.5 text-xs text-white outline-hidden rounded-lg font-mono"
             />
           </div>
 
-          <label className="flex items-center gap-2 text-xs text-[var(--koda-text)] cursor-pointer select-none">
+          <label className="flex items-center gap-2 text-xs text-foreground cursor-pointer select-none">
             <input
               type="checkbox"
               checked={overwrite}
               onChange={(e) => setOverwrite(e.target.checked)}
-              className="rounded border-[var(--koda-border-strong)] bg-[var(--koda-surface-alt)] text-blue-500 focus:ring-0"
+              className="rounded border-border-strong bg-surface-alt text-accent-blue focus:ring-0"
             />
             <span>Overwrite if target key already exists (uses RENAME instead of RENAMENX)</span>
           </label>
 
           {/* Footer */}
-          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[var(--koda-border)]">
+          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-border">
             <button
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className="px-3.5 py-1.5 rounded-lg border border-[var(--koda-border-strong)] bg-[var(--koda-bg)] hover:bg-[#20222a] text-[var(--koda-text)] text-xs font-medium cursor-pointer transition-colors"
+              className="px-3.5 py-1.5 rounded-lg border border-border-strong bg-background hover:bg-hover text-foreground text-xs font-medium cursor-pointer transition-colors"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSubmitting || !newKeyName.trim() || newKeyName.trim() === oldKeyName}
-              className="px-4 py-1.5 rounded-lg bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)] disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-colors shadow-xs"
+              className="px-4 py-1.5 rounded-lg bg-primary hover:bg-primary-hover disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-colors shadow-xs"
             >
               {isSubmitting ? 'Renaming...' : 'Rename Key'}
             </button>
           </div>
         </form>
-      </div>
-    </div>
+      </Dialog>
   );
 };
 

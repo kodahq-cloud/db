@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { Dialog } from '../../../../../core/ui';
 import { X, Lock, Loader2 } from 'lucide-react';
 import type { ConnectionConfig } from '../../types/domain';
 import { QueryService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';
@@ -73,25 +74,24 @@ export const VaultCreateTableModal: React.FC<VaultCreateTableModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs">
-      <div className="w-full max-w-md rounded-xl border border-[#2b2d38] bg-[var(--koda-surface)] shadow-2xl overflow-hidden">
-        <div className="flex items-center justify-between px-4 py-3 border-b border-[#252732] bg-[#1c1d25]">
+    <Dialog open={isOpen} onClose={onClose} closeOnBackdrop={false} overlayClassName="z-50 bg-black/60 backdrop-blur-xs" className="w-full max-w-md rounded-xl border border-border bg-surface shadow-2xl">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-elevated">
           <div className="flex items-center gap-2">
-            <Lock className="h-4 w-4 text-emerald-400" />
-            <h2 className="text-sm font-semibold text-[var(--koda-text)]">New Vault Table</h2>
+            <Lock className="size-4 text-success" />
+            <h2 className="text-sm font-semibold text-foreground">New Vault Table</h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded p-1 text-[var(--koda-text-muted)] hover:bg-[#2a2c38] hover:text-[var(--koda-text)] transition-colors cursor-pointer"
+            className="rounded p-1 text-muted-foreground hover:bg-hover hover:text-foreground transition-colors cursor-pointer"
           >
-            <X className="h-4 w-4" />
+            <X className="size-4" />
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="p-4 space-y-4">
           <div>
-            <label className="block text-[11px] font-medium text-[var(--koda-text)] mb-1.5">
+            <label className="block text-label font-medium text-foreground mb-1.5">
               Table Name
             </label>
             <input
@@ -103,34 +103,33 @@ export const VaultCreateTableModal: React.FC<VaultCreateTableModalProps> = ({
                 if (error) setError('');
               }}
               placeholder="e.g. api_keys, env_prod, secrets"
-              className="w-full rounded-lg border border-[var(--koda-border-strong)] bg-[#121319] px-3 py-2 text-xs text-[var(--koda-text)] placeholder-zinc-500 focus:border-emerald-500 focus:outline-none"
+              className="w-full rounded-lg border border-border-strong bg-surface-alt px-3 py-2 text-xs text-foreground placeholder-neutral-tint focus:border-success focus:outline-hidden"
             />
-            <p className="mt-1.5 text-[10px] text-zinc-500">
-              Every table stores encrypted <span className="font-mono text-[var(--koda-text-muted)]">key</span> / <span className="font-mono text-[var(--koda-text-muted)]">value</span> pairs automatically (AES-256-GCM).
+            <p className="mt-1.5 text-2xs text-muted-foreground">
+              Every table stores encrypted <span className="font-mono text-muted-foreground">key</span> / <span className="font-mono text-muted-foreground">value</span> pairs automatically (AES-256-GCM).
             </p>
-            {error && <p className="mt-1.5 text-[11px] text-red-400">{error}</p>}
+            {error && <p className="mt-1.5 text-label text-destructive">{error}</p>}
           </div>
 
-          <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#252732]">
+          <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
             <button
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className="rounded-lg border border-[#323544] bg-[#22242e] px-3 py-1.5 text-xs text-[var(--koda-text)] hover:bg-[#2c2f3c] hover:text-white transition-colors cursor-pointer"
+              className="rounded-lg border border-border-strong bg-elevated px-3 py-1.5 text-xs text-foreground hover:bg-hover hover:text-white transition-colors cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSubmitting || !name.trim()}
-              className="flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-emerald-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer"
+              className="flex items-center gap-1.5 rounded-lg bg-accent-emerald-strong px-3.5 py-1.5 text-xs font-medium text-white hover:bg-success disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer"
             >
-              {isSubmitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+              {isSubmitting && <Loader2 className="size-3.5 animate-spin" />}
               Create Table
             </button>
           </div>
         </form>
-      </div>
-    </div>
+      </Dialog>
   );
 };

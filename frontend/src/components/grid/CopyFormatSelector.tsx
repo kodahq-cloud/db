@@ -128,20 +128,20 @@ export const CopyFormatSelector: React.FC<{
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className={`flex items-center gap-1 h-6 px-2 rounded-md text-[11px] font-sans font-medium transition-colors cursor-pointer select-none ${
+        className={`flex items-center gap-1 h-6 px-2 rounded-md text-label font-sans font-medium transition-colors cursor-pointer select-none ${
           isOpen
-            ? 'bg-[#2b2d38] text-white'
-            : 'bg-transparent hover:bg-[#2b2d38] text-[var(--koda-text)] hover:text-white'
+            ? 'bg-elevated text-white'
+            : 'bg-transparent hover:bg-hover text-foreground hover:text-white'
         }`}
         title="Format used when copying cells (Ctrl+C)"
       >
         <span>{COPY_FORMAT_LABELS[copyFormat] || 'CSV'}</span>
-        <ChevronDown className="h-3 w-3 text-[var(--koda-text-muted)]" />
+        <ChevronDown className="size-3 text-muted-foreground" />
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 top-full mt-1 min-w-[140px] rounded-lg border border-[#2e313d] bg-[var(--koda-surface)]/95 backdrop-blur-md p-1 shadow-2xl z-50 text-[11px] text-[var(--koda-text)] animate-in fade-in zoom-in-95 duration-100">
-          <div className="px-2 py-1 text-[9px] font-semibold uppercase tracking-wider text-zinc-500 border-b border-[var(--koda-border)] mb-1">
+        <div className="absolute right-0 top-full mt-1 min-w-[140px] rounded-lg border border-border bg-surface/95 backdrop-blur-md p-1 shadow-2xl z-50 text-label text-foreground animate-in fade-in zoom-in-95 duration-100">
+          <div className="px-2 py-1 text-3xs font-semibold uppercase tracking-wider text-muted-foreground border-b border-border mb-1">
             Copy Format
           </div>
           {filterCopyFormatOptions(isQdrant, isElasticsearch, isMongo).map((opt) => (
@@ -154,12 +154,12 @@ export const CopyFormatSelector: React.FC<{
               }}
               className={`w-full flex items-center justify-between px-2 py-1.5 rounded-md text-left transition-colors cursor-pointer ${
                 copyFormat === opt.id
-                  ? 'bg-[var(--koda-accent)] text-white font-medium'
-                  : 'hover:bg-zinc-800 text-[var(--koda-text)]'
+                  ? 'bg-primary text-white font-medium'
+                  : 'hover:bg-hover text-foreground'
               }`}
             >
               <span>{opt.label}</span>
-              {copyFormat === opt.id && <Check className="h-3 w-3 text-white ml-2" />}
+              {copyFormat === opt.id && <Check className="size-3 text-white ml-2" />}
             </button>
           ))}
         </div>

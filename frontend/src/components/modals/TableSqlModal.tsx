@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Button, Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../../../../../core/ui';
 import { X, FileCode, Copy, Check, Play } from 'lucide-react';
 import { ConnectionConfig, resolveConnectionEnv } from '../../types/domain';
 import { alertSuccess } from '../../stores/useAlertStore';
@@ -41,10 +42,10 @@ export const TableSqlModal: React.FC<TableSqlModalProps> = ({
   const env = resolveConnectionEnv(connection);
   const headerClass =
     env === 'prod'
-      ? 'bg-[#351d20] border-rose-800/50'
+      ? 'bg-elevated border-accent-rose-deep/50'
       : env === 'dev'
-      ? 'bg-[#193327] border-emerald-800/50'
-      : 'bg-[var(--koda-bg)] border-[var(--koda-border)]';
+      ? 'bg-elevated border-accent-emerald-deep/50'
+      : 'bg-background border-border';
 
   const handleCopy = async () => {
     if (!sql) return;
@@ -61,122 +62,116 @@ export const TableSqlModal: React.FC<TableSqlModalProps> = ({
   const lineCount = sql ? sql.split('\n').length : 0;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-xs p-4 animate-in fade-in duration-150"
-      onClick={onClose}
+    <Dialog
+      open={isOpen}
+      onClose={onClose}
+      closeOnEscape={false}
+      overlayClassName="z-50 bg-black/65 backdrop-blur-xs animate-in fade-in duration-150"
+      className={`w-full max-w-3xl max-h-[85vh] rounded-2xl bg-surface shadow-2xl animate-in zoom-in-95 duration-150 text-xs text-foreground ${
+        env === 'prod'
+          ? 'border-accent-rose-strong/60'
+          : env === 'dev'
+          ? 'border-accent-emerald-strong/60'
+          : 'border-border-strong'
+      }`}
     >
-      <div
-        className={`w-full max-w-3xl max-h-[85vh] rounded-2xl border bg-[var(--koda-surface)] shadow-2xl animate-in zoom-in-95 duration-150 flex flex-col overflow-hidden text-xs text-[var(--koda-text)] ${
-          env === 'prod'
-            ? 'border-rose-700/60'
-            : env === 'dev'
-            ? 'border-emerald-700/60'
-            : 'border-[var(--koda-border-strong)]'
-        }`}
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Header */}
-        <div className={`flex items-center justify-between border-b px-5 py-3.5 shrink-0 ${headerClass}`}>
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--koda-accent-hover)]/15 border border-[var(--koda-accent)]/30 text-[var(--koda-accent)]">
-              <FileCode className="h-4 w-4" />
-            </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <h3 className="font-semibold text-sm text-[var(--koda-text)] truncate">Table Query SQL</h3>
-                {env !== 'local' && (
-                  <span
-                    className={`px-1.5 py-0.2 rounded text-[10px] font-bold uppercase font-mono border ${
-                      env === 'prod'
-                        ? 'bg-rose-500/20 text-rose-300 border-rose-500/40'
-                        : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
-                    }`}
-                  >
-                    {env}
-                  </span>
-                )}
-              </div>
-              <p className="text-[11px] text-[var(--koda-text-muted)] font-mono truncate">
-                {tableName} ({database || (connection?.driver === 'postgres' ? 'postgres' : 'main')})
-              </p>
-            </div>
+      {/* Header */}
+      <DialogHeader className={`border-b px-5 py-3.5 ${headerClass}`}>
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-hover/15 border border-primary/30 text-primary">
+            <FileCode className="size-4" />
           </div>
-
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-1.5 rounded-lg text-[var(--koda-text-muted)] hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0"
-            title="Close (Esc)"
-          >
-            <X className="h-4 w-4" />
-          </button>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <DialogTitle className="font-semibold text-sm text-foreground truncate">Table Query SQL</DialogTitle>
+              {env !== 'local' && (
+                <span
+                  className={`px-1.5 py-0.2 rounded text-2xs font-bold uppercase font-mono border ${
+                    env === 'prod'
+                      ? 'bg-destructive/20 text-destructive border-destructive/40'
+                      : 'bg-success/20 text-success border-success/40'
+                  }`}
+                >
+                  {env}
+                </span>
+              )}
+            </div>
+            <DialogDescription className="text-label text-muted-foreground font-mono truncate">
+              {tableName} ({database || (connection?.driver === 'postgres' ? 'postgres' : 'main')})
+            </DialogDescription>
+          </div>
         </div>
+
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={onClose}
+          className="size-7 text-muted-foreground hover:text-white hover:bg-white/10 shrink-0"
+          title="Close (Esc)"
+        >
+          <X className="size-4" />
+        </Button>
+      </DialogHeader>
 
         {/* Body */}
         <div className="flex-1 min-h-0 p-4 flex flex-col gap-3 overflow-hidden">
-          <div className="flex-1 min-h-0 flex flex-col rounded-xl border border-[var(--koda-border)] bg-[var(--koda-surface-alt)] overflow-hidden">
-            <div className="flex items-center justify-between px-3 py-1.5 border-b border-[#232530] bg-[var(--koda-bg)] text-[11px] text-[var(--koda-text-muted)] shrink-0">
+          <div className="flex-1 min-h-0 flex flex-col rounded-xl border border-border bg-surface-alt overflow-hidden">
+            <div className="flex items-center justify-between px-3 py-1.5 border-b border-border bg-background text-label text-muted-foreground shrink-0">
               <div className="flex items-center gap-1.5 font-mono">
-                <FileCode className="h-3.5 w-3.5 text-[var(--koda-accent)]" />
+                <FileCode className="size-3.5 text-primary" />
                 <span>{tableName ? `${tableName}_query.sql` : 'query.sql'}</span>
               </div>
-              <span className="font-mono text-zinc-500">{lineCount} lines</span>
+              <span className="font-mono text-muted-foreground">{lineCount} lines</span>
             </div>
-            <pre className="flex-1 min-h-0 p-4 font-mono text-xs text-emerald-300/95 overflow-auto select-text whitespace-pre-wrap break-words leading-relaxed">
+            <pre className="flex-1 min-h-0 p-4 font-mono text-xs text-accent-emerald-soft/95 overflow-auto select-text whitespace-pre-wrap break-words leading-relaxed">
               {sql}
             </pre>
           </div>
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between gap-2 border-t border-[var(--koda-border)] px-5 py-3 bg-[var(--koda-bg)] shrink-0">
+        <DialogFooter className="justify-between gap-2 border-border px-5 py-3 bg-background">
           <div>
             {onOpenInConsole && (
-              <button
-                type="button"
+              <Button
+                variant="outline"
                 onClick={() => {
                   onOpenInConsole(sql);
                   onClose();
                 }}
                 disabled={!sql}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--koda-border)] bg-[var(--koda-surface)] hover:bg-[var(--koda-elevated)] text-[var(--koda-text)] hover:text-white transition-colors cursor-pointer disabled:opacity-40"
+                className="border-border bg-surface hover:bg-elevated text-foreground hover:text-white"
               >
-                <Play className="h-3.5 w-3.5 text-emerald-400" />
+                <Play className="size-3.5 text-success" />
                 <span>Open in Console</span>
-              </button>
+              </Button>
             )}
           </div>
 
           <div className="flex items-center gap-2">
-            <button
-              type="button"
+            <Button
               onClick={handleCopy}
               disabled={!sql}
-              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)] text-white font-medium shadow-sm transition-colors cursor-pointer disabled:opacity-40"
+              className="bg-primary hover:bg-primary-hover text-white font-medium shadow-sm"
             >
               {copied ? (
                 <>
-                  <Check className="h-3.5 w-3.5" />
+                  <Check className="size-3.5" />
                   <span>Copied</span>
                 </>
               ) : (
                 <>
-                  <Copy className="h-3.5 w-3.5" />
+                  <Copy className="size-3.5" />
                   <span>Copy SQL</span>
                 </>
               )}
-            </button>
+            </Button>
 
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-3.5 py-1.5 rounded-lg border border-[var(--koda-border)] hover:bg-[var(--koda-elevated)] text-[var(--koda-text)] transition-colors cursor-pointer"
-            >
+            <Button variant="outline" onClick={onClose} className="border-border hover:bg-elevated text-foreground">
               Close
-            </button>
+            </Button>
           </div>
-        </div>
-      </div>
-    </div>
+        </DialogFooter>
+    </Dialog>
   );
 };

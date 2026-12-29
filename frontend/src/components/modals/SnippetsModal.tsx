@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Dialog } from '../../../../../core/ui';
 import { X, Bookmark, Plus, Trash2, Play, Search, Copy, Check } from 'lucide-react';
 import { WorkspaceService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';
 import { alertError, alertSuccess, confirmDialog } from '../../stores/useAlertStore';
@@ -184,24 +185,23 @@ export const SnippetsModal: React.FC<SnippetsModalProps> = ({
   });
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-xs p-4">
-      <div className="w-[760px] max-w-full max-h-[85vh] rounded-xl bg-[var(--koda-surface)] border border-[var(--koda-border)] flex flex-col overflow-hidden text-xs text-[var(--koda-text)] shadow-2xl">
-        <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--koda-border)] bg-[var(--koda-bg)]">
+    <Dialog open={isOpen} onClose={onClose} closeOnBackdrop={false} overlayClassName="z-50 bg-black/65 backdrop-blur-xs" className="w-[760px] max-w-full max-h-[85vh] rounded-xl bg-surface border border-border text-xs text-foreground shadow-2xl">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-background">
           <div className="flex items-center gap-2">
-            <Bookmark className="h-4 w-4 text-amber-400" />
+            <Bookmark className="size-4 text-warning" />
             <span className="font-semibold text-sm text-white">Query Snippets & Bookmarks</span>
           </div>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => setEditing({ title: '', description: '', sqlText: '', tags: '' })}
-              className="flex items-center gap-1 rounded bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)] px-2.5 py-1 text-white font-medium cursor-pointer"
+              className="flex items-center gap-1 rounded bg-primary hover:bg-primary-hover px-2.5 py-1 text-white font-medium cursor-pointer"
             >
-              <Plus className="h-3.5 w-3.5" />
+              <Plus className="size-3.5" />
               <span>New Snippet</span>
             </button>
-            <button onClick={onClose} className="text-[var(--koda-text-muted)] hover:text-white cursor-pointer">
-              <X className="h-4 w-4" />
+            <button onClick={onClose} className="text-muted-foreground hover:text-white cursor-pointer">
+              <X className="size-4" />
             </button>
           </div>
         </div>
@@ -210,44 +210,44 @@ export const SnippetsModal: React.FC<SnippetsModalProps> = ({
           <form onSubmit={handleSave} className="p-4 space-y-3 overflow-y-auto">
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] text-[var(--koda-text-muted)] mb-1">Title</label>
+                <label className="block text-label text-muted-foreground mb-1">Title</label>
                 <input
                   type="text"
                   value={editing.title || ''}
                   onChange={(e) => setEditing({ ...editing, title: e.target.value })}
                   placeholder="e.g. Active Postgres Connections"
-                  className="w-full rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] px-3 py-1.5 text-[var(--koda-text)] focus:border-[var(--koda-accent)] focus:outline-none"
+                  className="w-full rounded bg-surface-alt border border-border px-3 py-1.5 text-foreground focus:border-primary focus:outline-hidden"
                   autoFocus
                 />
               </div>
               <div>
-                <label className="block text-[11px] text-[var(--koda-text-muted)] mb-1">Tags (comma separated)</label>
+                <label className="block text-label text-muted-foreground mb-1">Tags (comma separated)</label>
                 <input
                   type="text"
                   value={editing.tags || ''}
                   onChange={(e) => setEditing({ ...editing, tags: e.target.value })}
                   placeholder="monitoring, admin"
-                  className="w-full rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] px-3 py-1.5 text-[var(--koda-text)] focus:border-[var(--koda-accent)] focus:outline-none"
+                  className="w-full rounded bg-surface-alt border border-border px-3 py-1.5 text-foreground focus:border-primary focus:outline-hidden"
                 />
               </div>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] text-[var(--koda-text-muted)] mb-1">Description</label>
+                <label className="block text-label text-muted-foreground mb-1">Description</label>
                 <input
                   type="text"
                   value={editing.description || ''}
                   onChange={(e) => setEditing({ ...editing, description: e.target.value })}
                   placeholder="Optional note..."
-                  className="w-full rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] px-3 py-1.5 text-[var(--koda-text)] focus:border-[var(--koda-accent)] focus:outline-none"
+                  className="w-full rounded bg-surface-alt border border-border px-3 py-1.5 text-foreground focus:border-primary focus:outline-hidden"
                 />
               </div>
               <div>
-                <label className="block text-[11px] text-[var(--koda-text-muted)] mb-1">Engine / Driver</label>
+                <label className="block text-label text-muted-foreground mb-1">Engine / Driver</label>
                 <select
                   value={editing.driver || ''}
                   onChange={(e) => setEditing({ ...editing, driver: e.target.value })}
-                  className="w-full rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] px-3 py-1.5 text-[var(--koda-text)] focus:border-[var(--koda-accent)] focus:outline-none"
+                  className="w-full rounded bg-surface-alt border border-border px-3 py-1.5 text-foreground focus:border-primary focus:outline-hidden"
                 >
                   <option value="">Any / Generic SQL</option>
                   <option value="postgres">PostgreSQL</option>
@@ -265,25 +265,25 @@ export const SnippetsModal: React.FC<SnippetsModalProps> = ({
               </div>
             </div>
             <div>
-              <label className="block text-[11px] text-[var(--koda-text-muted)] mb-1">SQL</label>
+              <label className="block text-label text-muted-foreground mb-1">SQL</label>
               <textarea
                 rows={7}
                 value={editing.sqlText || ''}
                 onChange={(e) => setEditing({ ...editing, sqlText: e.target.value })}
-                className="w-full rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] p-3 font-mono text-[var(--koda-text)] focus:border-[var(--koda-accent)] focus:outline-none"
+                className="w-full rounded bg-surface-alt border border-border p-3 font-mono text-foreground focus:border-primary focus:outline-hidden"
               />
             </div>
             <div className="flex justify-end gap-2 pt-2">
               <button
                 type="button"
                 onClick={() => setEditing(null)}
-                className="px-3 py-1.5 rounded border border-[var(--koda-border)] hover:bg-[var(--koda-elevated)] cursor-pointer"
+                className="px-3 py-1.5 rounded border border-border hover:bg-elevated cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="px-4 py-1.5 rounded bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)] text-white font-medium cursor-pointer"
+                className="px-4 py-1.5 rounded bg-primary hover:bg-primary-hover text-white font-medium cursor-pointer"
               >
                 Save Snippet
               </button>
@@ -291,21 +291,21 @@ export const SnippetsModal: React.FC<SnippetsModalProps> = ({
           </form>
         ) : (
           <>
-            <div className="p-3 border-b border-[var(--koda-border)] bg-[var(--koda-bg)] flex items-center gap-2">
+            <div className="p-3 border-b border-border bg-background flex items-center gap-2">
               <div className="relative flex items-center flex-1">
-                <Search className="absolute left-2.5 h-3.5 w-3.5 text-zinc-500" />
+                <Search className="absolute left-2.5 size-3.5 text-muted-foreground" />
                 <input
                   type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search snippets by title, SQL, or tag..."
-                  className="w-full rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] pl-8 pr-3 py-1.5 text-[var(--koda-text)] focus:border-[var(--koda-accent)] focus:outline-none"
+                  className="w-full rounded bg-surface-alt border border-border pl-8 pr-3 py-1.5 text-foreground focus:border-primary focus:outline-hidden"
                 />
               </div>
               <select
                 value={driverFilter}
                 onChange={(e) => setDriverFilter(e.target.value)}
-                className="rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] px-2.5 py-1.5 text-[var(--koda-text)] focus:border-[var(--koda-accent)] focus:outline-none"
+                className="rounded bg-surface-alt border border-border px-2.5 py-1.5 text-foreground focus:border-primary focus:outline-hidden"
               >
                 <option value="all">All Engines</option>
                 <option value="">Generic</option>
@@ -320,20 +320,20 @@ export const SnippetsModal: React.FC<SnippetsModalProps> = ({
             </div>
             <div className="flex-1 overflow-y-auto p-3 space-y-2">
               {filtered.length === 0 ? (
-                <div className="py-12 text-center text-zinc-500">
+                <div className="py-12 text-center text-muted-foreground">
                   No saved snippets yet. Click <strong>New Snippet</strong> to save reusable SQL queries.
                 </div>
               ) : (
                 filtered.map((sn) => (
                   <div
                     key={sn.id}
-                    className="rounded-lg border border-[var(--koda-border)] bg-[var(--koda-bg)] p-3 space-y-2 hover:border-zinc-600 transition-colors"
+                    className="rounded-lg border border-border bg-background p-3 space-y-2 hover:border-border-strong transition-colors"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <div className="font-semibold text-[var(--koda-text)]">{sn.title}</div>
+                        <div className="font-semibold text-foreground">{sn.title}</div>
                         {sn.description && (
-                          <div className="text-[11px] text-[var(--koda-text-muted)] mt-0.5">{sn.description}</div>
+                          <div className="text-label text-muted-foreground mt-0.5">{sn.description}</div>
                         )}
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
@@ -343,9 +343,9 @@ export const SnippetsModal: React.FC<SnippetsModalProps> = ({
                             onInsertSql(sn.sqlText);
                             onClose();
                           }}
-                          className="flex items-center gap-1 px-2 py-1 rounded bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 cursor-pointer"
+                          className="flex items-center gap-1 px-2 py-1 rounded bg-accent-emerald-strong/20 hover:bg-accent-emerald-strong/30 text-success border border-success/30 cursor-pointer"
                         >
-                          <Play className="h-3 w-3" />
+                          <Play className="size-3" />
                           <span>Insert</span>
                         </button>
                         <button
@@ -355,26 +355,26 @@ export const SnippetsModal: React.FC<SnippetsModalProps> = ({
                             setCopiedId(sn.id);
                             setTimeout(() => setCopiedId(null), 1500);
                           }}
-                          className="p-1.5 rounded hover:bg-[var(--koda-elevated)] text-[var(--koda-text-muted)] hover:text-white cursor-pointer"
+                          className="p-1.5 rounded hover:bg-elevated text-muted-foreground hover:text-white cursor-pointer"
                           title="Copy SQL"
                         >
                           {copiedId === sn.id ? (
-                            <Check className="h-3.5 w-3.5 text-emerald-400" />
+                            <Check className="size-3.5 text-success" />
                           ) : (
-                            <Copy className="h-3.5 w-3.5" />
+                            <Copy className="size-3.5" />
                           )}
                         </button>
                         <button
                           type="button"
                           onClick={() => handleDelete(sn)}
-                          className="p-1.5 rounded hover:bg-rose-950/40 text-[var(--koda-text-muted)] hover:text-rose-400 cursor-pointer"
+                          className="p-1.5 rounded hover:bg-accent-rose-deep/40 text-muted-foreground hover:text-destructive cursor-pointer"
                           title="Delete Snippet"
                         >
-                          <Trash2 className="h-3.5 w-3.5" />
+                          <Trash2 className="size-3.5" />
                         </button>
                       </div>
                     </div>
-                    <pre className="p-2 rounded bg-[var(--koda-surface-alt)] border border-[#23252f] font-mono text-[11px] text-[var(--koda-text)] max-h-24 overflow-auto">
+                    <pre className="p-2 rounded bg-surface-alt border border-border font-mono text-label text-foreground max-h-24 overflow-auto">
                       {sn.sqlText}
                     </pre>
                   </div>
@@ -383,7 +383,6 @@ export const SnippetsModal: React.FC<SnippetsModalProps> = ({
             </div>
           </>
         )}
-      </div>
-    </div>
+      </Dialog>
   );
 };

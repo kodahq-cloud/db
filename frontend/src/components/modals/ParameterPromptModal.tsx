@@ -1,4 +1,15 @@
 import React, { useState, useEffect } from 'react';
+import {
+  Button,
+  Dialog,
+  DialogBody,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  Input,
+  Label,
+} from '../../../../../core/ui';
 import { HelpCircle, Play, X } from 'lucide-react';
 
 export interface ParameterPromptModalProps {
@@ -65,73 +76,68 @@ export const ParameterPromptModal: React.FC<ParameterPromptModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-      <div className="w-full max-w-md rounded-xl border border-[var(--koda-border)] bg-[var(--koda-surface)] shadow-2xl flex flex-col overflow-hidden text-[var(--koda-text)]">
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-[var(--koda-border)] px-5 py-3.5 bg-[#1e2029]">
-          <div className="flex items-center gap-2">
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-500/10 text-amber-400">
-              <HelpCircle className="h-4 w-4" />
-            </div>
-            <div>
-              <h2 className="text-sm font-semibold text-[var(--koda-text)]">Query Parameters</h2>
-              <p className="text-[11px] text-[var(--koda-text-muted)]">Specify parameter values before executing</p>
-            </div>
+    <Dialog
+      open={isOpen}
+      onClose={onClose}
+      overlayClassName="z-50"
+      className="w-full max-w-md rounded-xl border-border bg-surface shadow-2xl text-foreground"
+    >
+      {/* Header */}
+      <DialogHeader className="border-border px-5 py-3.5 bg-elevated">
+        <div className="flex items-center gap-2">
+          <div className="flex size-7 items-center justify-center rounded-lg bg-warning/10 text-warning">
+            <HelpCircle className="size-4" />
           </div>
-          <button
-            onClick={onClose}
-            className="rounded-lg p-1 text-[var(--koda-text-muted)] hover:bg-[var(--koda-elevated)] hover:text-[var(--koda-text)] transition-colors"
-          >
-            <X className="h-4 w-4" />
-          </button>
+          <div>
+            <DialogTitle className="text-sm font-semibold text-foreground">Query Parameters</DialogTitle>
+            <DialogDescription className="text-label text-muted-foreground">Specify parameter values before executing</DialogDescription>
+          </div>
         </div>
+        <Button variant="ghost" size="icon" onClick={onClose} className="size-7 text-muted-foreground hover:bg-elevated hover:text-foreground">
+          <X className="size-4" />
+        </Button>
+      </DialogHeader>
 
-        {/* Content */}
-        <div className="p-5 space-y-3.5 text-xs max-h-[60vh] overflow-y-auto">
-          {parameters.map((p, idx) => (
-            <div key={p}>
-              <label className="block font-mono text-[var(--koda-text)] mb-1 font-semibold text-amber-300">
-                {p}
-              </label>
-              <input
-                autoFocus={idx === 0}
-                type="text"
-                placeholder={`Value for ${p} (leave blank for NULL)`}
-                value={paramValues[p] ?? ''}
-                onChange={(e) =>
-                  setParamValues((prev) => ({ ...prev, [p]: e.target.value }))
+      {/* Content */}
+      <DialogBody className="p-5 space-y-3.5 text-xs max-h-[60vh]">
+        {parameters.map((p, idx) => (
+          <div key={p}>
+            <Label className="block font-mono mb-1 font-semibold text-warning">
+              {p}
+            </Label>
+            <Input
+              autoFocus={idx === 0}
+              type="text"
+              placeholder={`Value for ${p} (leave blank for NULL)`}
+              value={paramValues[p] ?? ''}
+              onChange={(e) =>
+                setParamValues((prev) => ({ ...prev, [p]: e.target.value }))
+              }
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  handleRun();
                 }
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    handleRun();
-                  }
-                }}
-                className="w-full rounded-lg border border-[var(--koda-border)] bg-[var(--koda-elevated)] px-3 py-2 text-[var(--koda-text)] outline-none focus:border-[var(--koda-accent)] font-mono"
-              />
-            </div>
-          ))}
-        </div>
+              }}
+              className="h-9 border-border bg-elevated text-foreground focus:border-primary font-mono"
+            />
+          </div>
+        ))}
+      </DialogBody>
 
-        {/* Footer */}
-        <div className="flex items-center justify-end gap-2.5 border-t border-[var(--koda-border)] bg-[#1e2029] px-5 py-3">
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-lg px-4 py-1.5 font-medium text-[var(--koda-text-muted)] hover:bg-[var(--koda-elevated)] hover:text-[var(--koda-text)] transition-colors"
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            onClick={handleRun}
-            className="flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-1.5 font-medium text-white hover:bg-emerald-500 transition-colors shadow-sm"
-          >
-            <Play className="h-3.5 w-3.5 fill-current" />
-            <span>Execute Query</span>
-          </button>
-        </div>
-      </div>
-    </div>
+      {/* Footer */}
+      <DialogFooter className="gap-2.5 border-border bg-elevated px-5 py-3">
+        <Button variant="ghost" onClick={onClose} className="text-muted-foreground hover:bg-elevated hover:text-foreground">
+          Cancel
+        </Button>
+        <Button
+          onClick={handleRun}
+          className="bg-accent-emerald-strong text-white hover:bg-success shadow-sm"
+        >
+          <Play className="size-3.5 fill-current" />
+          <span>Execute Query</span>
+        </Button>
+      </DialogFooter>
+    </Dialog>
   );
 };
 

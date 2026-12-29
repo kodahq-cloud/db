@@ -2853,19 +2853,19 @@ export const DataGrid: React.FC<DataGridProps> = ({
 
   const gridContainerBg =
     envType === 'prod'
-      ? 'bg-[var(--koda-surface)] border-[3px] border-[#7a3b3f]'
+      ? 'bg-surface border-[3px] border-diff-del-border'
       : envType === 'dev'
-      ? 'bg-[var(--koda-surface)] border-[3px] border-[#2f6b52]'
-      : 'bg-[var(--koda-surface)]';
+      ? 'bg-surface border-[3px] border-diff-add-border'
+      : 'bg-surface';
   const gridBarBg =
     envType === 'prod'
-      ? 'bg-[#5a2d31] border-[#7a3b3f]'
+      ? 'bg-diff-del-surface border-diff-del-border'
       : envType === 'dev'
-      ? 'bg-[#244f3d] border-[#2f6b52]'
-      : 'bg-[var(--koda-bg)] border-[var(--koda-border)]';
-  const gridTheadBg = 'bg-[var(--koda-surface)]';
-  const gridCellBorder = 'border-[#1F2937]';
-  const gridRowClass = 'border-b border-[#1F2937] even:bg-[var(--koda-surface)] odd:bg-[#141C2E] hover:bg-[#1A2234] transition-colors';
+      ? 'bg-diff-add-surface border-diff-add-border'
+      : 'bg-background border-border';
+  const gridTheadBg = 'bg-surface';
+  const gridCellBorder = 'border-border';
+  const gridRowClass = 'border-b border-border even:bg-surface odd:bg-elevated hover:bg-hover transition-colors';
 
   // Relational tables without a key cannot be edited safely; say so instead of silently disabling cells.
   const showNoKeyNotice =
@@ -2962,7 +2962,7 @@ export const DataGrid: React.FC<DataGridProps> = ({
       />
       {showNoKeyNotice && (
         <div
-          className="flex items-center gap-2 px-3 py-1 text-[11px] text-amber-300 bg-amber-950/40 border-b border-amber-900/50"
+          className="flex items-center gap-2 px-3 py-1 text-label text-warning bg-accent-amber-deep/40 border-b border-accent-amber-deep/50"
           role="status"
         >
           <span className="font-semibold">Read-only:</span>
@@ -2974,9 +2974,9 @@ export const DataGrid: React.FC<DataGridProps> = ({
       )}
 
       {errorMessage && (
-        <div className="flex items-center justify-between px-3.5 py-2 bg-rose-950/40 border-b border-rose-900/60 text-xs font-mono text-rose-300 select-text">
+        <div className="flex items-center justify-between px-3.5 py-2 bg-accent-rose-deep/40 border-b border-accent-rose-deep/60 text-xs font-mono text-destructive select-text">
           <div className="flex items-center gap-2 min-w-0">
-            <AlertCircle className="h-4 w-4 text-rose-400 shrink-0" />
+            <AlertCircle className="size-4 text-destructive shrink-0" />
             <span className="truncate">{errorMessage}</span>
           </div>
           <button
@@ -2985,20 +2985,20 @@ export const DataGrid: React.FC<DataGridProps> = ({
               setWhereInput('');
               onApplyWhere?.('');
             }}
-            className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-rose-600 hover:bg-rose-500 text-white text-xs font-sans font-medium transition-colors shrink-0 ml-3 cursor-pointer shadow-xs"
+            className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-accent-rose-strong hover:bg-accent-rose text-white text-xs font-sans font-medium transition-colors shrink-0 ml-3 cursor-pointer shadow-xs"
             title="Clear WHERE filter and reload data"
           >
-            <RotateCcw className="h-3 w-3" />
+            <RotateCcw className="size-3" />
             <span>Reset Filter</span>
           </button>
         </div>
       )}
 
       {isMongo && tableName && (
-        <div className="flex flex-col border-b border-[var(--koda-border)] bg-[#13151b]">
-          <div className="flex items-center justify-between px-3 py-1 border-b border-[#1d2029]">
-            <div className="flex items-center gap-1 text-[11px]">
-              <span className="text-zinc-500 mr-1.5">View:</span>
+        <div className="flex flex-col border-b border-border bg-surface">
+          <div className="flex items-center justify-between px-3 py-1 border-b border-border">
+            <div className="flex items-center gap-1 text-label">
+              <span className="text-muted-foreground mr-1.5">View:</span>
               {(['table', 'json', 'tree'] as const).map((vm) => (
                 <button
                   key={vm}
@@ -3006,15 +3006,15 @@ export const DataGrid: React.FC<DataGridProps> = ({
                   onClick={() => setMongoViewMode(vm)}
                   className={`px-2 py-0.5 rounded font-medium capitalize transition-colors cursor-pointer ${
                     mongoViewMode === vm
-                      ? 'bg-emerald-600/25 text-emerald-300 border border-emerald-500/40'
-                      : 'text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] hover:bg-[#1e212b]'
+                      ? 'bg-accent-emerald-strong/25 text-success border border-success/40'
+                      : 'text-muted-foreground hover:text-foreground hover:bg-hover'
                   }`}
                 >
                   {vm === 'json' ? 'JSON' : vm === 'tree' ? 'Tree' : 'Table'}
                 </button>
               ))}
             </div>
-            <span className="text-[11px] font-mono text-zinc-500">
+            <span className="text-label font-mono text-muted-foreground">
               {rows.length} document{rows.length === 1 ? '' : 's'}
             </span>
           </div>
@@ -3111,10 +3111,10 @@ export const DataGrid: React.FC<DataGridProps> = ({
           ref={containerRef}
           tabIndex={0}
           onScroll={handleScroll}
-          className="flex-1 overflow-auto min-h-0 relative outline-none focus:ring-1 focus:ring-blue-500/20 pb-12"
+          className="flex-1 overflow-auto min-h-0 relative outline-hidden focus:ring-1 focus:ring-accent-blue/20 pb-12"
         >
           <table
-            className="border-separate border-spacing-0 font-mono text-[12px] text-[var(--koda-text)] min-w-full"
+            className="border-separate border-spacing-0 font-mono text-xs text-foreground min-w-full"
             style={{ tableLayout: 'fixed', width: 'max-content' }}
           >
             <colgroup>
@@ -3148,7 +3148,7 @@ export const DataGrid: React.FC<DataGridProps> = ({
                       containerRef.current?.focus({ preventScroll: true });
                     }
                   }}
-                  className={`sticky left-0 z-40 px-2 py-1.5 text-center font-semibold border-r border-b ${gridCellBorder} ${gridTheadBg} text-zinc-500 hover:text-[var(--koda-text)] select-none cursor-pointer transition-colors ${
+                  className={`sticky left-0 z-40 px-2 py-1.5 text-center font-semibold border-r border-b ${gridCellBorder} ${gridTheadBg} text-muted-foreground hover:text-foreground select-none cursor-pointer transition-colors ${
                     frozenColumns.length === 0 && isScrolledX
                       ? 'border-r-2 border-r-zinc-600/60 shadow-[4px_0_8px_-2px_rgba(0,0,0,0.45)]'
                       : ''
@@ -3246,7 +3246,7 @@ export const DataGrid: React.FC<DataGridProps> = ({
                       }}
                       onMouseEnter={(e) => handleColMouseEnter(e, col, isPK)}
                       onMouseLeave={handleColMouseLeave}
-                      className={`relative px-3 py-1.5 text-left font-semibold border-r border-b ${gridCellBorder} text-[var(--koda-text)] group/th select-none ${
+                      className={`relative px-3 py-1.5 text-left font-semibold border-r border-b ${gridCellBorder} text-foreground group/th select-none ${
                         isFrozen ? `sticky z-40 ${gridTheadBg}` : gridTheadBg
                       } ${
                         isLastFrozen && isScrolledX
@@ -3262,10 +3262,10 @@ export const DataGrid: React.FC<DataGridProps> = ({
                           : ''
                       } ${
                         envType === 'prod'
-                          ? 'hover:bg-rose-950'
+                          ? 'hover:bg-accent-rose-deep'
                           : envType === 'dev'
-                          ? 'hover:bg-emerald-950'
-                          : 'hover:bg-[#1c1d28]'
+                          ? 'hover:bg-accent-emerald-deep'
+                          : 'hover:bg-hover'
                       } transition-colors`}
                       style={{
                         width: `${w}px`,
@@ -3276,17 +3276,17 @@ export const DataGrid: React.FC<DataGridProps> = ({
                     >
                       <div className="flex items-center justify-between gap-1.5 min-w-0">
                         <div className="flex items-center gap-1.5 truncate min-w-0 flex-1">
-                          {isPK && <Key className="h-3 w-3 text-amber-400 fill-amber-400/30 shrink-0" />}
+                          {isPK && <Key className="size-3 text-warning fill-accent-amber/30 shrink-0" />}
                           {isRedis && !isColumnEditable(col.name) && (
                             <span title="Read-only column">
-                              <Lock className="h-2.5 w-2.5 text-zinc-500 shrink-0" />
+                              <Lock className="size-2.5 text-muted-foreground shrink-0" />
                             </span>
                           )}
                           <span
                             className={`truncate font-semibold transition-colors ${
                               isRedis && !isColumnEditable(col.name)
-                                ? 'text-[var(--koda-text-muted)] group-hover/th:text-[var(--koda-text)]'
-                                : 'text-[var(--koda-text)] group-hover/th:text-white'
+                                ? 'text-muted-foreground group-hover/th:text-foreground'
+                                : 'text-foreground group-hover/th:text-white'
                             }`}
                           >
                             {col.name}
@@ -3303,8 +3303,8 @@ export const DataGrid: React.FC<DataGridProps> = ({
                               }}
                               className={`flex items-center p-1 rounded transition-all cursor-pointer ${
                                 isFrozen
-                                  ? 'text-cyan-400 bg-cyan-950/60 border border-cyan-500/30 shadow-xs'
-                                  : 'text-zinc-500 opacity-0 group-hover/th:opacity-100 hover:text-cyan-300 hover:bg-zinc-800'
+                                  ? 'text-accent-cyan bg-accent-cyan-deep/60 border border-accent-cyan/30 shadow-xs'
+                                  : 'text-muted-foreground opacity-0 group-hover/th:opacity-100 hover:text-accent-cyan-soft hover:bg-hover'
                               }`}
                               title={
                                 isFrozen
@@ -3312,7 +3312,7 @@ export const DataGrid: React.FC<DataGridProps> = ({
                                   : `Freeze column "${col.name}" (Alt+Click header)`
                               }
                             >
-                              <Snowflake className={`h-3 w-3 ${isFrozen ? 'text-cyan-400' : ''}`} />
+                              <Snowflake className={`size-3 ${isFrozen ? 'text-accent-cyan' : ''}`} />
                             </button>
                           )}
 
@@ -3324,8 +3324,8 @@ export const DataGrid: React.FC<DataGridProps> = ({
                             }}
                             className={`flex items-center gap-1 rounded transition-all cursor-pointer ${
                               isSorted && sortItem
-                                ? 'px-1 py-0.5 bg-[var(--koda-accent)]/25 text-[var(--koda-accent)] border border-[var(--koda-accent)]/30 shadow-xs'
-                                : 'p-1 text-zinc-500 hover:text-[var(--koda-text)] hover:bg-zinc-800'
+                                ? 'px-1 py-0.5 bg-primary/25 text-primary border border-primary/30 shadow-xs'
+                                : 'p-1 text-muted-foreground hover:text-foreground hover:bg-hover'
                             }`}
                             title={
                               isSorted && sortItem
@@ -3338,12 +3338,12 @@ export const DataGrid: React.FC<DataGridProps> = ({
                             {isSorted && sortItem ? (
                               <>
                                 {sortItem.direction === 'asc' ? (
-                                  <ChevronUp className="h-3.5 w-3.5 stroke-[2.2]" />
+                                  <ChevronUp className="size-3.5 stroke-[2.2]" />
                                 ) : (
-                                  <ChevronDown className="h-3.5 w-3.5 stroke-[2.2]" />
+                                  <ChevronDown className="size-3.5 stroke-[2.2]" />
                                 )}
                                 {localSortConfigs.length > 1 && (
-                                  <span className="flex items-center justify-center h-3.5 w-3.5 rounded-full bg-[var(--koda-accent-hover)] text-white text-[9px] font-bold font-mono ml-0.5">
+                                  <span className="flex items-center justify-center size-3.5 rounded-full bg-primary-hover text-white text-3xs font-bold font-mono ml-0.5">
                                     {sortIndex + 1}
                                   </span>
                                 )}
@@ -3351,7 +3351,7 @@ export const DataGrid: React.FC<DataGridProps> = ({
                             ) : (
                               <svg
                                 viewBox="0 0 12 12"
-                                className="h-3 w-3 fill-current"
+                                className="size-3 fill-current"
                                 aria-hidden="true"
                               >
                                 <path d="M6 2L9 5H3L6 2Z" />
@@ -3370,15 +3370,15 @@ export const DataGrid: React.FC<DataGridProps> = ({
                           e.preventDefault();
                         }}
                         className={`absolute right-0 top-0 bottom-0 w-3 -mr-1.5 cursor-col-resize z-20 flex justify-center items-center group/resizer select-none ${
-                          resizingCol === col.name ? 'bg-[var(--koda-accent-hover)]/20' : ''
+                          resizingCol === col.name ? 'bg-primary-hover/20' : ''
                         }`}
                         title={`Resize column "${col.name}" (Double-click to auto-fit)`}
                       >
                         <div
                           className={`w-[2px] h-full transition-colors ${
                             resizingCol === col.name
-                              ? 'bg-blue-400'
-                              : 'bg-transparent group-hover/resizer:bg-blue-400/80 group-active/resizer:bg-blue-400'
+                              ? 'bg-accent-blue'
+                              : 'bg-transparent group-hover/resizer:bg-accent-blue/80 group-active/resizer:bg-accent-blue'
                           }`}
                         />
                       </div>
@@ -3502,23 +3502,23 @@ export const DataGrid: React.FC<DataGridProps> = ({
             </tbody>
           </table>
           {displayedRows.length === 0 && insertedChanges.length === 0 && (
-            <div className="sticky left-0 w-full py-12 px-4 text-center text-zinc-500 font-sans">
+            <div className="sticky left-0 w-full py-12 px-4 text-center text-muted-foreground font-sans">
               {errorMessage ? (
-                <div className="max-w-lg mx-auto flex flex-col items-center gap-2.5 text-rose-400/90 font-mono text-xs select-text">
-                  <div className="flex items-center gap-2 font-semibold text-rose-300">
-                    <AlertCircle className="h-4 w-4 text-rose-400" />
+                <div className="max-w-lg mx-auto flex flex-col items-center gap-2.5 text-accent-rose/90 font-mono text-xs select-text">
+                  <div className="flex items-center gap-2 font-semibold text-destructive">
+                    <AlertCircle className="size-4 text-destructive" />
                     <span>Query Execution Error</span>
                   </div>
-                  <p className="text-[11px] text-[var(--koda-text-muted)] leading-relaxed max-w-md">{errorMessage}</p>
+                  <p className="text-label text-muted-foreground leading-relaxed max-w-md">{errorMessage}</p>
                   <button
                     type="button"
                     onClick={() => {
                       setWhereInput('');
                       onApplyWhere?.('');
                     }}
-                    className="mt-1 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)] text-white text-xs font-sans font-medium transition-colors cursor-pointer shadow-sm"
+                    className="mt-1 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary hover:bg-primary-hover text-white text-xs font-sans font-medium transition-colors cursor-pointer shadow-sm"
                   >
-                    <RotateCcw className="h-3.5 w-3.5" />
+                    <RotateCcw className="size-3.5" />
                     <span>Reset WHERE Filter</span>
                   </button>
                 </div>

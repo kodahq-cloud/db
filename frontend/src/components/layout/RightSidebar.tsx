@@ -104,9 +104,9 @@ export const RightSidebar: React.FC<RightSidebarProps> = ({
   };
 
   return (
-    <div className="flex h-full flex-col bg-[var(--koda-surface)] text-xs select-none relative overflow-hidden">
+    <div className="flex h-full flex-col bg-surface text-xs select-none relative overflow-hidden">
       {/* Unified Tab Bar Header */}
-      <div className="flex h-10 items-center justify-between border-b border-[var(--koda-border)] px-2 bg-[var(--koda-bg)] shrink-0">
+      <div className="flex h-10 items-center justify-between border-b border-border px-2 bg-background shrink-0">
         {/* Tabs: Console & Views */}
         <div className="flex items-center gap-1">
           <button
@@ -114,14 +114,14 @@ export const RightSidebar: React.FC<RightSidebarProps> = ({
             onClick={() => setActiveRightSidebarTab('consoles')}
             className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-xs transition-colors cursor-pointer select-none ${
               activeRightSidebarTab === 'consoles'
-                ? 'bg-[var(--koda-elevated)] text-white font-medium border border-[#2e313d]'
-                : 'text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] hover:bg-[var(--koda-surface)]'
+                ? 'bg-elevated text-white font-medium border border-border'
+                : 'text-muted-foreground hover:text-foreground hover:bg-surface'
             }`}
             title="Consoles List"
           >
-            <Terminal className="h-3.5 w-3.5 text-[var(--koda-accent)]" />
+            <Terminal className="size-3.5 text-primary" />
             <span>Console</span>
-            <span className="rounded bg-[var(--koda-elevated)] px-1 text-[10px] text-[var(--koda-text-muted)] font-mono">
+            <span className="rounded bg-elevated px-1 text-2xs text-muted-foreground font-mono">
               {consoles.length}
             </span>
           </button>
@@ -131,12 +131,12 @@ export const RightSidebar: React.FC<RightSidebarProps> = ({
             onClick={() => setActiveRightSidebarTab('views')}
             className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-xs transition-colors cursor-pointer select-none ${
               activeRightSidebarTab === 'views'
-                ? 'bg-[var(--koda-elevated)] text-white font-medium border border-[#2e313d]'
-                : 'text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] hover:bg-[var(--koda-surface)]'
+                ? 'bg-elevated text-white font-medium border border-border'
+                : 'text-muted-foreground hover:text-foreground hover:bg-surface'
             }`}
             title="View As / Cell Value Viewer (Ctrl+T / ⌘T)"
           >
-            <PanelRight className="h-3.5 w-3.5 text-[var(--koda-accent)]" />
+            <PanelRight className="size-3.5 text-primary" />
             <span>Views</span>
           </button>
         </div>
@@ -148,9 +148,9 @@ export const RightSidebar: React.FC<RightSidebarProps> = ({
               <button
                 type="button"
                 onClick={handleCreateNewConsole}
-                className="rounded p-1 text-[var(--koda-text-muted)] hover:bg-[var(--koda-elevated)] hover:text-white transition-colors cursor-pointer"
+                className="rounded p-1 text-muted-foreground hover:bg-elevated hover:text-white transition-colors cursor-pointer"
               >
-                <Plus className="h-3.5 w-3.5" />
+                <Plus className="size-3.5" />
               </button>
             </Popover>
           )}
@@ -164,9 +164,9 @@ export const RightSidebar: React.FC<RightSidebarProps> = ({
             <button
               type="button"
               onClick={toggleRightPanel}
-              className="rounded p-1 text-[var(--koda-text-muted)] hover:bg-[var(--koda-elevated)] hover:text-white transition-colors cursor-pointer"
+              className="rounded p-1 text-muted-foreground hover:bg-elevated hover:text-white transition-colors cursor-pointer"
             >
-              <X className="h-3.5 w-3.5" />
+              <X className="size-3.5" />
             </button>
           </Popover>
         </div>
@@ -177,7 +177,7 @@ export const RightSidebar: React.FC<RightSidebarProps> = ({
         {activeRightSidebarTab === 'consoles' ? (
           <ConsoleList onRename={onRename} hideHeader={true} />
         ) : (
-          <Suspense fallback={<div className="flex h-full items-center justify-center text-xs text-zinc-500">Loading viewer...</div>}>
+          <Suspense fallback={<div className="flex h-full items-center justify-center text-xs text-muted-foreground">Loading viewer...</div>}>
             <ValueViewerPanel
               inSidebar={true}
               isOpen={true}

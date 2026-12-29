@@ -176,7 +176,7 @@ export const WorkbenchHeader: React.FC<WorkbenchHeaderProps> = ({
           handleToggleMaximize();
         }
       }}
-      className={`flex h-10 items-center justify-between border-b border-[var(--koda-border)] bg-[var(--koda-bg)] select-none ${
+      className={`flex h-10 items-center justify-between border-b border-border bg-background select-none ${
         controlsOnLeft ? 'px-3' : 'pl-3 pr-0'
       }`}
     >
@@ -196,37 +196,37 @@ export const WorkbenchHeader: React.FC<WorkbenchHeaderProps> = ({
                 <button
                   type="button"
                   onClick={handleCloseWindow}
-                  className="flex h-3 w-3 items-center justify-center rounded-full bg-[#ff5f57] hover:bg-[#ff5f57]/90 text-black/80 transition-opacity cursor-pointer"
+                  className="flex size-3 items-center justify-center rounded-full bg-window-close hover:bg-window-close/90 text-black/80 transition-opacity cursor-pointer"
                   title="Close"
                   aria-label="Close window"
                 >
-                  <X className="h-2 w-2 stroke-[3] opacity-0 group-hover/traffic:opacity-100 transition-opacity" />
+                  <X className="size-2 stroke-[3] opacity-0 group-hover/traffic:opacity-100 transition-opacity" />
                 </button>
                 <button
                   type="button"
                   onClick={handleMinimize}
-                  className="flex h-3 w-3 items-center justify-center rounded-full bg-[#febc2e] hover:bg-[#febc2e]/90 text-black/80 transition-opacity cursor-pointer"
+                  className="flex size-3 items-center justify-center rounded-full bg-window-min hover:bg-window-min/90 text-black/80 transition-opacity cursor-pointer"
                   title="Minimize"
                   aria-label="Minimize window"
                 >
-                  <Minus className="h-2 w-2 stroke-[3] opacity-0 group-hover/traffic:opacity-100 transition-opacity" />
+                  <Minus className="size-2 stroke-[3] opacity-0 group-hover/traffic:opacity-100 transition-opacity" />
                 </button>
                 <button
                   type="button"
                   onClick={handleToggleMaximize}
-                  className="flex h-3 w-3 items-center justify-center rounded-full bg-[#28c840] hover:bg-[#28c840]/90 text-black/80 transition-opacity cursor-pointer"
+                  className="flex size-3 items-center justify-center rounded-full bg-window-max hover:bg-window-max/90 text-black/80 transition-opacity cursor-pointer"
                   title={isMaximised ? 'Restore' : 'Zoom / Maximize'}
                   aria-label={isMaximised ? 'Restore window' : 'Maximize window'}
                 >
-                  <Maximize2 className="h-1.5 w-1.5 stroke-[3] opacity-0 group-hover/traffic:opacity-100 transition-opacity" />
+                  <Maximize2 className="size-1.5 stroke-[3] opacity-0 group-hover/traffic:opacity-100 transition-opacity" />
                 </button>
               </div>
-              <div className="h-4 w-px bg-[var(--koda-elevated)]" />
+              <div className="h-4 w-px bg-elevated" />
             </>
           )}
 
           <KodaDBLogo variant="full" size={24} />
-          <div className="h-4 w-px bg-[var(--koda-elevated)]" />
+          <div className="h-4 w-px bg-elevated" />
           <WorkspaceSelector />
         </div>
       </div>
@@ -237,44 +237,44 @@ export const WorkbenchHeader: React.FC<WorkbenchHeaderProps> = ({
         <button
           type="button"
           onClick={() => useWorkbenchStore.getState().setSearchEverywhereOpen(true)}
-          className="flex items-center justify-center rounded-md p-1.5 text-[var(--koda-text-muted)] hover:bg-white/[0.06] hover:text-[var(--koda-text)] transition-colors cursor-pointer"
+          className="flex items-center justify-center rounded-md p-1.5 text-muted-foreground hover:bg-white/[0.06] hover:text-foreground transition-colors cursor-pointer"
           title={`Search Everywhere (${isMac ? '⌘P' : 'Ctrl+P'})`}
           aria-label="Search Everywhere"
         >
-          <Search className="h-3.5 w-3.5" />
+          <Search className="size-3.5" />
         </button>
 
         {/* Snippets Icon Button */}
         <button
           type="button"
           onClick={onOpenSnippets}
-          className="flex items-center justify-center rounded-md p-1.5 text-[var(--koda-text-muted)] hover:bg-white/[0.06] hover:text-[var(--koda-text)] transition-colors cursor-pointer"
+          className="flex items-center justify-center rounded-md p-1.5 text-muted-foreground hover:bg-white/[0.06] hover:text-foreground transition-colors cursor-pointer"
           title="Snippets"
           aria-label="Snippets"
         >
-          <Bookmark className="h-3.5 w-3.5" />
+          <Bookmark className="size-3.5" />
         </button>
 
         {/* Schema Diff Icon Button */}
         <button
           type="button"
           onClick={onOpenSchemaDiff}
-          className="flex items-center justify-center rounded-md p-1.5 text-[var(--koda-text-muted)] hover:bg-white/[0.06] hover:text-[var(--koda-text)] transition-colors cursor-pointer"
+          className="flex items-center justify-center rounded-md p-1.5 text-muted-foreground hover:bg-white/[0.06] hover:text-foreground transition-colors cursor-pointer"
           title="Schema Diff"
           aria-label="Schema Diff"
         >
-          <GitCompare className="h-3.5 w-3.5" />
+          <GitCompare className="size-3.5" />
         </button>
 
         {/* Data Diff & Sync Icon Button */}
         <button
           type="button"
           onClick={onOpenDataDiff}
-          className="flex items-center justify-center rounded-md p-1.5 text-[var(--koda-text-muted)] hover:bg-white/[0.06] hover:text-[var(--koda-text)] transition-colors cursor-pointer"
+          className="flex items-center justify-center rounded-md p-1.5 text-muted-foreground hover:bg-white/[0.06] hover:text-foreground transition-colors cursor-pointer"
           title="Data Compare & Sync"
           aria-label="Data Compare & Sync"
         >
-          <ArrowLeftRight className="h-3.5 w-3.5" />
+          <ArrowLeftRight className="size-3.5" />
         </button>
       </div>
 
@@ -295,11 +295,11 @@ export const WorkbenchHeader: React.FC<WorkbenchHeaderProps> = ({
             <button
               type="button"
               onClick={onOpenUpdateModal}
-              className="flex items-center gap-1.5 rounded-full bg-[var(--koda-accent)]/20 hover:bg-[var(--koda-accent)]/30 border border-[var(--koda-accent)]/40 px-2.5 py-0.5 text-[11px] font-medium text-[var(--koda-accent-hover)] hover:text-blue-200 transition-colors cursor-pointer shadow-xs"
+              className="flex items-center gap-1.5 rounded-full bg-primary/20 hover:bg-primary/30 border border-primary/40 px-2.5 py-0.5 text-label font-medium text-primary-hover hover:text-accent-blue-soft transition-colors cursor-pointer shadow-xs"
               title={`Update ${updateInfo.latestVersion} available — Click to open update menu`}
               aria-label={`Update ${updateInfo.latestVersion} available`}
             >
-              <Sparkles className="h-3 w-3 text-[var(--koda-accent)]" />
+              <Sparkles className="size-3 text-primary" />
               <span>Update Koda DB</span>
             </button>
           )}
@@ -309,10 +309,10 @@ export const WorkbenchHeader: React.FC<WorkbenchHeaderProps> = ({
             <button
               type="button"
               onClick={() => openPlanModal()}
-              className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/30 text-[11px] font-bold transition-colors cursor-pointer shrink-0"
+              className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-success/15 hover:bg-accent-emerald/25 text-success border border-success/30 text-label font-bold transition-colors cursor-pointer shrink-0"
               title="Upgrade to Pro"
             >
-              <Crown className="h-3 w-3" />
+              <Crown className="size-3" />
               <span>Upgrade to Pro</span>
             </button>
           )}
@@ -321,10 +321,10 @@ export const WorkbenchHeader: React.FC<WorkbenchHeaderProps> = ({
             <button
               type="button"
               onClick={() => openPlanModal()}
-              className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-500/15 hover:bg-amber-500/25 text-amber-400 border border-amber-500/30 text-[11px] font-bold transition-colors cursor-pointer shrink-0"
+              className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-warning/15 hover:bg-accent-amber/25 text-warning border border-warning/30 text-label font-bold transition-colors cursor-pointer shrink-0"
               title="Renew Pro"
             >
-              <Clock className="h-3 w-3" />
+              <Clock className="size-3" />
               <span>
                 {daysRemaining === 1
                   ? '1 day left · Renew'
@@ -337,10 +337,10 @@ export const WorkbenchHeader: React.FC<WorkbenchHeaderProps> = ({
             <button
               type="button"
               onClick={() => openPlanModal()}
-              className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border border-rose-500/30 text-[11px] font-bold transition-colors cursor-pointer shrink-0"
+              className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-destructive/15 hover:bg-accent-rose/25 text-destructive border border-destructive/30 text-label font-bold transition-colors cursor-pointer shrink-0"
               title="Renew Pro"
             >
-              <AlertTriangle className="h-3 w-3" />
+              <AlertTriangle className="size-3" />
               <span>Pro Expired · Renew</span>
             </button>
           )}
@@ -349,28 +349,28 @@ export const WorkbenchHeader: React.FC<WorkbenchHeaderProps> = ({
           {user?.is_guest ? (
             <div
               data-testid="status-guest"
-              className="flex items-center gap-1.5 px-2 py-0.5 sm:px-2.5 rounded-full bg-amber-500/10 border border-amber-500/25 text-amber-400 text-[11px] font-semibold tracking-wide select-none shrink-0"
+              className="flex items-center gap-1.5 px-2 py-0.5 sm:px-2.5 rounded-full bg-warning/10 border border-accent-amber/25 text-warning text-label font-semibold tracking-wide select-none shrink-0"
               title={t('topbar.guestMode', 'Guest Mode')}
             >
-              <span className="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0" />
+              <span className="size-1.5 rounded-full bg-warning shrink-0" />
               <span className="hidden md:inline">{t('topbar.guestMode', 'Guest Mode')}</span>
             </div>
           ) : isOnline ? (
             <div
               data-testid="status-online"
-              className="flex items-center gap-1.5 px-2 py-0.5 sm:px-2.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-[11px] font-semibold tracking-wide select-none shrink-0"
+              className="flex items-center gap-1.5 px-2 py-0.5 sm:px-2.5 rounded-full bg-success/10 border border-success/30 text-success text-label font-semibold tracking-wide select-none shrink-0"
               title="Connected to server"
             >
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shrink-0" />
+              <span className="size-1.5 rounded-full bg-accent-emerald animate-pulse shrink-0" />
               <span className="hidden md:inline">{t('topbar.online', 'Online')}</span>
             </div>
           ) : (
             <div
               data-testid="status-offline"
-              className="flex items-center gap-1.5 px-2 py-0.5 sm:px-2.5 rounded-full bg-rose-500/10 border border-rose-500/30 text-rose-400 text-[11px] font-semibold tracking-wide select-none animate-pulse shrink-0"
+              className="flex items-center gap-1.5 px-2 py-0.5 sm:px-2.5 rounded-full bg-destructive/10 border border-destructive/30 text-destructive text-label font-semibold tracking-wide select-none animate-pulse shrink-0"
               title="Offline - Server unreachable"
             >
-              <span className="w-1.5 h-1.5 rounded-full bg-rose-400 shrink-0" />
+              <span className="size-1.5 rounded-full bg-accent-rose shrink-0" />
               <span className="hidden md:inline">{t('topbar.offline', 'Offline')}</span>
             </div>
           )}
@@ -383,40 +383,40 @@ export const WorkbenchHeader: React.FC<WorkbenchHeaderProps> = ({
               className="flex items-center gap-1.5 px-1.5 py-1 rounded-lg hover:bg-white/[0.06] transition-colors cursor-pointer shrink-0"
               aria-label="User menu"
             >
-              <span className="hidden sm:inline-block text-xs font-semibold text-[var(--koda-text)] truncate max-w-[100px]">
+              <span className="hidden sm:inline-block text-xs font-semibold text-foreground truncate max-w-[100px]">
                 {user?.name ? user.name.trim().split(' ')[0] : 'Developer'}
               </span>
-              <div className="relative w-6 h-6 rounded-full bg-emerald-500/15 flex items-center justify-center border border-emerald-500/30 text-emerald-400 font-bold text-[11px] shrink-0">
+              <div className="relative size-6 rounded-full bg-success/15 flex items-center justify-center border border-success/30 text-success font-bold text-label shrink-0">
                 {user?.name ? user.name.charAt(0).toUpperCase() : 'D'}
                 {updateInfo?.hasUpdate && (
-                  <span className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+                  <span className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-accent-emerald animate-pulse" />
                 )}
               </div>
-              <ChevronDown className="h-3.5 w-3.5 text-[var(--koda-text-muted)]" />
+              <ChevronDown className="size-3.5 text-muted-foreground" />
             </button>
 
             {showUserDropdown && (
-              <div className="absolute right-0 top-full mt-2 w-56 rounded-xl border border-[var(--koda-border)] bg-[#1A2234] shadow-2xl z-50 py-1.5 text-xs text-[var(--koda-text)]">
-                <div className="px-3.5 py-2 border-b border-[var(--koda-border)]">
+              <div className="absolute right-0 top-full mt-2 w-56 rounded-xl border border-border bg-elevated shadow-2xl z-50 py-1.5 text-xs text-foreground">
+                <div className="px-3.5 py-2 border-b border-border">
                   <div className="flex items-center justify-between gap-1.5">
                     <p className="font-semibold text-white truncate">
                       {user?.name || 'Developer'}
                     </p>
                     {(!user || user.is_guest) ? (
-                      <span className="px-1.5 py-0.5 bg-amber-500/15 text-amber-400 text-[9px] font-bold rounded">
+                      <span className="px-1.5 py-0.5 bg-warning/15 text-warning text-3xs font-bold rounded">
                         OFFLINE
                       </span>
                     ) : isProActive ? (
-                      <span className="px-1.5 py-0.5 bg-emerald-500/15 text-emerald-400 text-[9px] font-bold rounded">
+                      <span className="px-1.5 py-0.5 bg-success/15 text-success text-3xs font-bold rounded">
                         PRO
                       </span>
                     ) : (
-                      <span className="px-1.5 py-0.5 bg-zinc-700/60 text-[var(--koda-text)] text-[9px] font-bold rounded">
+                      <span className="px-1.5 py-0.5 bg-neutral-tint/60 text-foreground text-3xs font-bold rounded">
                         FREE
                       </span>
                     )}
                   </div>
-                  <p className="text-[11px] text-[var(--koda-text-muted)] truncate mt-0.5">
+                  <p className="text-label text-muted-foreground truncate mt-0.5">
                     {user?.email || 'guest@local'}
                   </p>
                 </div>
@@ -427,9 +427,9 @@ export const WorkbenchHeader: React.FC<WorkbenchHeaderProps> = ({
                     setShowUserDropdown(false);
                     openInvoicesModal();
                   }}
-                  className="w-full flex items-center gap-2.5 px-3.5 py-2 text-[var(--koda-text)] hover:bg-white/[0.06] transition-colors text-left cursor-pointer"
+                  className="w-full flex items-center gap-2.5 px-3.5 py-2 text-foreground hover:bg-white/[0.06] transition-colors text-left cursor-pointer"
                 >
-                  <Receipt className="h-4 w-4 text-[var(--koda-text-muted)]" />
+                  <Receipt className="size-4 text-muted-foreground" />
                   <span>{t('header.invoices', 'Invoices')}</span>
                 </button>
 
@@ -439,12 +439,12 @@ export const WorkbenchHeader: React.FC<WorkbenchHeaderProps> = ({
                     setShowUserDropdown(false);
                     useSettingsStore.getState().openSettings();
                   }}
-                  className="w-full flex items-center gap-2.5 px-3.5 py-2 text-[var(--koda-text)] hover:bg-white/[0.06] transition-colors text-left cursor-pointer"
+                  className="w-full flex items-center gap-2.5 px-3.5 py-2 text-foreground hover:bg-white/[0.06] transition-colors text-left cursor-pointer"
                 >
-                  <SettingsIcon className="h-4 w-4 text-[var(--koda-text-muted)]" />
+                  <SettingsIcon className="size-4 text-muted-foreground" />
                   <span>{t('header.settings', 'Settings')}</span>
                   {updateInfo?.hasUpdate && (
-                    <span className="ml-auto h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                    <span className="ml-auto size-1.5 rounded-full bg-accent-emerald" />
                   )}
                 </button>
 
@@ -454,13 +454,13 @@ export const WorkbenchHeader: React.FC<WorkbenchHeaderProps> = ({
                     setShowUserDropdown(false);
                     onOpenHelp('quickstart');
                   }}
-                  className="w-full flex items-center gap-2.5 px-3.5 py-2 text-[var(--koda-text)] hover:bg-white/[0.06] transition-colors text-left cursor-pointer"
+                  className="w-full flex items-center gap-2.5 px-3.5 py-2 text-foreground hover:bg-white/[0.06] transition-colors text-left cursor-pointer"
                 >
-                  <HelpCircle className="h-4 w-4 text-[var(--koda-text-muted)]" />
+                  <HelpCircle className="size-4 text-muted-foreground" />
                   <span>{t('header.help', 'Help')}</span>
                 </button>
 
-                <div className="border-t border-[var(--koda-border)] my-1" />
+                <div className="border-t border-border my-1" />
 
                 {!user || user.is_guest ? (
                   <button
@@ -469,9 +469,9 @@ export const WorkbenchHeader: React.FC<WorkbenchHeaderProps> = ({
                       setShowUserDropdown(false);
                       openAuthModal('login');
                     }}
-                    className="w-full flex items-center gap-2.5 px-3.5 py-2 text-emerald-400 hover:bg-emerald-500/10 transition-colors text-left cursor-pointer font-medium"
+                    className="w-full flex items-center gap-2.5 px-3.5 py-2 text-success hover:bg-success/10 transition-colors text-left cursor-pointer font-medium"
                   >
-                    <LogIn className="h-4 w-4" />
+                    <LogIn className="size-4" />
                     <span>{t('header.signInSync', 'Sign In / Sync Account')}</span>
                   </button>
                 ) : (
@@ -481,9 +481,9 @@ export const WorkbenchHeader: React.FC<WorkbenchHeaderProps> = ({
                       setShowUserDropdown(false);
                       logout();
                     }}
-                    className="w-full flex items-center gap-2.5 px-3.5 py-2 text-rose-400 hover:bg-rose-500/10 transition-colors text-left cursor-pointer"
+                    className="w-full flex items-center gap-2.5 px-3.5 py-2 text-destructive hover:bg-destructive/10 transition-colors text-left cursor-pointer"
                   >
-                    <LogOut className="h-4 w-4" />
+                    <LogOut className="size-4" />
                     <span>{t('header.logout', 'Logout')}</span>
                   </button>
                 )}
@@ -494,39 +494,39 @@ export const WorkbenchHeader: React.FC<WorkbenchHeaderProps> = ({
 
         {/* Windows Window Controls (Minimize, Maximize/Restore, Close) */}
         {!controlsOnLeft && (
-          <div className="flex items-center h-full border-l border-[#22242e]">
+          <div className="flex items-center h-full border-l border-border">
             <button
               type="button"
               onClick={handleMinimize}
-              className="flex h-full w-11 items-center justify-center text-[var(--koda-text-muted)] hover:bg-white/[0.07] hover:text-[var(--koda-text)] transition-colors cursor-pointer"
+              className="flex h-full w-11 items-center justify-center text-muted-foreground hover:bg-white/[0.07] hover:text-foreground transition-colors cursor-pointer"
               title="Minimize"
               aria-label="Minimize window"
             >
-              <Minus className="h-3.5 w-3.5" />
+              <Minus className="size-3.5" />
             </button>
 
             <button
               type="button"
               onClick={handleToggleMaximize}
-              className="flex h-full w-11 items-center justify-center text-[var(--koda-text-muted)] hover:bg-white/[0.07] hover:text-[var(--koda-text)] transition-colors cursor-pointer"
+              className="flex h-full w-11 items-center justify-center text-muted-foreground hover:bg-white/[0.07] hover:text-foreground transition-colors cursor-pointer"
               title={isMaximised ? 'Restore' : 'Maximize'}
               aria-label={isMaximised ? 'Restore window' : 'Maximize window'}
             >
               {isMaximised ? (
-                <Copy className="h-3 w-3 rotate-90" />
+                <Copy className="size-3 rotate-90" />
               ) : (
-                <Square className="h-3 w-3" />
+                <Square className="size-3" />
               )}
             </button>
 
             <button
               type="button"
               onClick={handleCloseWindow}
-              className="flex h-full w-11 items-center justify-center text-[var(--koda-text-muted)] hover:bg-rose-600 hover:text-white transition-colors cursor-pointer"
+              className="flex h-full w-11 items-center justify-center text-muted-foreground hover:bg-accent-rose-strong hover:text-white transition-colors cursor-pointer"
               title="Close"
               aria-label="Close window"
             >
-              <X className="h-4 w-4" />
+              <X className="size-4" />
             </button>
           </div>
         )}

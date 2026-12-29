@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Dialog } from '../../../../../core/ui';
 import { X, BarChart3, Loader2, Filter } from 'lucide-react';
 import { QueryService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';
 
@@ -226,27 +227,26 @@ export const ElasticsearchAggModal: React.FC<ElasticsearchAggModalProps> = ({
   const maxCount = buckets.reduce((m, b) => Math.max(m, b.count), 1);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-[2px] p-4 select-none">
-      <div className="w-full max-w-xl max-h-[85vh] flex flex-col rounded-xl border border-[var(--koda-border-strong)] bg-[#1b1c22] text-[var(--koda-text)] shadow-2xl overflow-hidden text-xs">
-        <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--koda-border-strong)] bg-[var(--koda-bg)] shrink-0">
+    <Dialog open={isOpen} onClose={onClose} closeOnBackdrop={false} overlayClassName="z-50 bg-black/65 backdrop-blur-[2px] select-none" className="w-full max-w-xl max-h-[85vh] rounded-xl border border-border-strong bg-surface text-foreground shadow-2xl text-xs">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-border-strong bg-background shrink-0">
           <div className="flex items-center gap-2">
-            <BarChart3 className="h-4 w-4 text-cyan-400" />
-            <span className="font-semibold text-sm text-[var(--koda-text)]">
-              Aggregations: <code className="text-cyan-300 font-mono">{fieldName}</code>
-              {fieldDataType && <span className="ml-2 text-[11px] font-mono text-zinc-500">({fieldDataType})</span>}
+            <BarChart3 className="size-4 text-accent-cyan" />
+            <span className="font-semibold text-sm text-foreground">
+              Aggregations: <code className="text-accent-cyan-soft font-mono">{fieldName}</code>
+              {fieldDataType && <span className="ml-2 text-label font-mono text-muted-foreground">({fieldDataType})</span>}
             </span>
           </div>
-          <button type="button" onClick={onClose} className="p-1 rounded text-[var(--koda-text-muted)] hover:text-white cursor-pointer">
-            <X className="h-4 w-4" />
+          <button type="button" onClick={onClose} className="p-1 rounded text-muted-foreground hover:text-white cursor-pointer">
+            <X className="size-4" />
           </button>
         </div>
 
         <div className="flex-1 overflow-y-auto p-4 space-y-3">
           {/* Controls */}
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--koda-border)]">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-border">
             {category === 'terms' && (
               <div className="flex items-center gap-3">
-                <label className="flex items-center gap-1.5 text-[11px] text-[var(--koda-text)] cursor-pointer">
+                <label className="flex items-center gap-1.5 text-label text-foreground cursor-pointer">
                   <input
                     type="checkbox"
                     checked={useKeywordSubfield}
@@ -255,7 +255,7 @@ export const ElasticsearchAggModal: React.FC<ElasticsearchAggModalProps> = ({
                   <span>Use <code>.keyword</code> sub-field</span>
                 </label>
                 {cardinality !== null && (
-                  <span className="px-2 py-0.5 rounded bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 font-mono text-[11px]">
+                  <span className="px-2 py-0.5 rounded bg-accent-cyan/10 border border-accent-cyan/30 text-accent-cyan-soft font-mono text-label">
                     Unique values: ~{cardinality.toLocaleString()}
                   </span>
                 )}
@@ -264,16 +264,16 @@ export const ElasticsearchAggModal: React.FC<ElasticsearchAggModalProps> = ({
 
             {category === 'date' && (
               <div className="flex items-center gap-2">
-                <span className="text-[11px] text-[var(--koda-text-muted)]">Calendar Interval:</span>
+                <span className="text-label text-muted-foreground">Calendar Interval:</span>
                 {(['hour', 'day', 'week', 'month', 'year'] as const).map((iv) => (
                   <button
                     key={iv}
                     type="button"
                     onClick={() => setDateInterval(iv)}
-                    className={`px-2 py-0.5 rounded text-[11px] cursor-pointer ${
+                    className={`px-2 py-0.5 rounded text-label cursor-pointer ${
                       dateInterval === iv
-                        ? 'bg-cyan-600 text-white font-medium'
-                        : 'bg-[var(--koda-surface-alt)] text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] border border-[var(--koda-border)]'
+                        ? 'bg-accent-cyan text-white font-medium'
+                        : 'bg-surface-alt text-muted-foreground hover:text-foreground border border-border'
                     }`}
                   >
                     {iv}
@@ -284,7 +284,7 @@ export const ElasticsearchAggModal: React.FC<ElasticsearchAggModalProps> = ({
 
             {category === 'numeric' && (
               <div className="flex items-center gap-2">
-                <span className="text-[11px] text-[var(--koda-text-muted)]">Histogram Interval:</span>
+                <span className="text-label text-muted-foreground">Histogram Interval:</span>
                 <input
                   type="number"
                   min={0.01}
@@ -292,12 +292,12 @@ export const ElasticsearchAggModal: React.FC<ElasticsearchAggModalProps> = ({
                   placeholder="e.g. 10"
                   value={histInterval}
                   onChange={(e) => setHistInterval(e.target.value)}
-                  className="w-24 rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] px-2 py-0.5 text-[11px] font-mono text-[var(--koda-text)]"
+                  className="w-24 rounded bg-surface-alt border border-border px-2 py-0.5 text-label font-mono text-foreground"
                 />
                 <button
                   type="button"
                   onClick={loadAggregations}
-                  className="px-2.5 py-0.5 rounded bg-cyan-600/20 hover:bg-cyan-600/30 border border-cyan-500/40 text-cyan-200 text-[11px] cursor-pointer"
+                  className="px-2.5 py-0.5 rounded bg-accent-cyan/20 hover:bg-accent-cyan/30 border border-accent-cyan/40 text-accent-cyan-soft text-label cursor-pointer"
                 >
                   Apply Histogram
                 </button>
@@ -306,15 +306,15 @@ export const ElasticsearchAggModal: React.FC<ElasticsearchAggModalProps> = ({
           </div>
 
           {loading ? (
-            <div className="flex items-center justify-center py-10 gap-2 text-[var(--koda-text-muted)]">
-              <Loader2 className="h-4 w-4 animate-spin" />
+            <div className="flex items-center justify-center py-10 gap-2 text-muted-foreground">
+              <Loader2 className="size-4 animate-spin" />
               <span>Computing Elasticsearch aggregations...</span>
             </div>
           ) : error ? (
-            <div className="rounded-lg bg-rose-950/30 border border-rose-500/40 p-3 text-[11px] text-rose-300">
+            <div className="rounded-lg bg-destructive/15 border border-destructive/40 p-3 text-label text-destructive">
               {error}
               {category === 'terms' && !useKeywordSubfield && (
-                <div className="text-[var(--koda-text-muted)] mt-1">
+                <div className="text-muted-foreground mt-1">
                   Tip: Analyzed <code>text</code> fields require <code>.keyword</code> sub-field or <code>fielddata: true</code> for aggregations.
                 </div>
               )}
@@ -341,9 +341,9 @@ export const ElasticsearchAggModal: React.FC<ElasticsearchAggModalProps> = ({
                           : val.toFixed(3)
                         : String(val);
                     return (
-                      <div key={item.label} className="rounded-lg border border-[#272934] bg-[var(--koda-bg)] p-2">
-                        <div className="text-[10px] text-zinc-500 uppercase">{item.label}</div>
-                        <div className="font-mono text-[var(--koda-text)] font-semibold mt-0.5 truncate" title={formatted}>
+                      <div key={item.label} className="rounded-lg border border-border bg-background p-2">
+                        <div className="text-2xs text-muted-foreground uppercase">{item.label}</div>
+                        <div className="font-mono text-foreground font-semibold mt-0.5 truncate" title={formatted}>
                           {formatted}
                         </div>
                       </div>
@@ -353,11 +353,11 @@ export const ElasticsearchAggModal: React.FC<ElasticsearchAggModalProps> = ({
               )}
 
               {percentiles && Object.keys(percentiles).length > 0 && (
-                <div className="flex flex-wrap items-center gap-2 rounded-lg border border-[#272934] bg-[var(--koda-bg)] px-3 py-2">
-                  <span className="text-[10px] uppercase text-zinc-500 mr-1">Percentiles:</span>
+                <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-background px-3 py-2">
+                  <span className="text-2xs uppercase text-muted-foreground mr-1">Percentiles:</span>
                   {Object.entries(percentiles).map(([p, v]) => (
-                    <span key={p} className="px-2 py-0.5 rounded bg-[#1b1d26] border border-[var(--koda-border-strong)] font-mono text-[11px]">
-                      p{p}: <strong className="text-emerald-300">{typeof v === 'number' ? v.toFixed(2) : String(v)}</strong>
+                    <span key={p} className="px-2 py-0.5 rounded bg-elevated border border-border-strong font-mono text-label">
+                      p{p}: <strong className="text-success">{typeof v === 'number' ? v.toFixed(2) : String(v)}</strong>
                     </span>
                   ))}
                 </div>
@@ -371,19 +371,19 @@ export const ElasticsearchAggModal: React.FC<ElasticsearchAggModalProps> = ({
                     return (
                       <div
                         key={idx}
-                        className="group flex items-center justify-between gap-3 rounded-lg border border-[#272934] bg-[var(--koda-bg)] px-3 py-2"
+                        className="group flex items-center justify-between gap-3 rounded-lg border border-border bg-background px-3 py-2"
                       >
                         <div className="flex-1 min-w-0 space-y-1">
                           <div className="flex items-center justify-between gap-2">
-                            <span className="font-mono text-[var(--koda-text)] truncate" title={b.label}>
+                            <span className="font-mono text-foreground truncate" title={b.label}>
                               {b.label}
                             </span>
-                            <span className="font-mono text-emerald-300 font-semibold shrink-0">
+                            <span className="font-mono text-success font-semibold shrink-0">
                               {b.count.toLocaleString()}
                             </span>
                           </div>
-                          <div className="w-full h-1.5 rounded-full bg-[#1e2029] overflow-hidden">
-                            <div className="h-full bg-cyan-500/75 rounded-full" style={{ width: `${pct}%` }} />
+                          <div className="w-full h-1.5 rounded-full bg-elevated overflow-hidden">
+                            <div className="h-full bg-accent-cyan/75 rounded-full" style={{ width: `${pct}%` }} />
                           </div>
                         </div>
 
@@ -399,10 +399,10 @@ export const ElasticsearchAggModal: React.FC<ElasticsearchAggModalProps> = ({
                               onFilterByValue(expr);
                               onClose();
                             }}
-                            className="opacity-70 group-hover:opacity-100 inline-flex items-center gap-1 px-2 py-1 rounded bg-[#222530] hover:bg-[var(--koda-accent)] text-[var(--koda-text)] hover:text-white text-[10px] cursor-pointer shrink-0 transition-colors"
+                            className="opacity-70 group-hover:opacity-100 inline-flex items-center gap-1 px-2 py-1 rounded bg-elevated hover:bg-primary text-foreground hover:text-white text-2xs cursor-pointer shrink-0 transition-colors"
                             title="Filter grid by this value"
                           >
-                            <Filter className="h-3 w-3" />
+                            <Filter className="size-3" />
                             <span>Filter</span>
                           </button>
                         )}
@@ -411,12 +411,11 @@ export const ElasticsearchAggModal: React.FC<ElasticsearchAggModalProps> = ({
                   })}
                 </div>
               ) : (
-                !stats && <div className="py-8 text-center text-zinc-500">No buckets returned for "{fieldName}".</div>
+                !stats && <div className="py-8 text-center text-muted-foreground">No buckets returned for "{fieldName}".</div>
               )}
             </>
           )}
         </div>
-      </div>
-    </div>
+      </Dialog>
   );
 };

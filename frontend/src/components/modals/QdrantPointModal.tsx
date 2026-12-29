@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { Dialog } from '../../../../../core/ui';
 import { X, Plus, Sparkles, Loader2, RefreshCw } from 'lucide-react';
 import { ColumnMeta } from '../../types/domain';
 import { QueryService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';
@@ -354,31 +355,30 @@ export const QdrantPointModal: React.FC<QdrantPointModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-[2px] p-4">
-      <div className="w-full max-w-2xl max-h-[90vh] flex flex-col rounded-xl border border-[var(--koda-border-strong)] bg-[#1b1c22] text-[var(--koda-text)] shadow-2xl overflow-hidden">
-        <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--koda-border-strong)] bg-[var(--koda-bg)] shrink-0">
+    <Dialog open={isOpen} onClose={onClose} closeOnBackdrop={false} overlayClassName="z-50 bg-black/65 backdrop-blur-[2px]" className="w-full max-w-2xl max-h-[90vh] rounded-xl border border-border-strong bg-surface text-foreground shadow-2xl">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-border-strong bg-background shrink-0">
           <div className="flex items-center gap-2 text-xs">
-            <span className="flex h-6 w-6 items-center justify-center rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-              <Plus className="h-3.5 w-3.5" />
+            <span className="flex size-6 items-center justify-center rounded-md bg-success/15 text-success border border-success/30">
+              <Plus className="size-3.5" />
             </span>
-            <span className="font-semibold text-[var(--koda-text)] text-sm">
+            <span className="font-semibold text-foreground text-sm">
               {mode === 'insert' ? `Add Point to ${collectionName}` : `Edit Point in ${collectionName}`}
             </span>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1 rounded-md text-[var(--koda-text-muted)] hover:text-white hover:bg-white/[0.06] cursor-pointer"
+            className="p-1 rounded-md text-muted-foreground hover:text-white hover:bg-white/[0.06] cursor-pointer"
           >
-            <X className="h-4 w-4" />
+            <X className="size-4" />
           </button>
         </div>
 
         <form onSubmit={handleSave} className="flex-1 overflow-y-auto p-4 space-y-4 text-xs">
           {/* Point ID */}
           <div>
-            <label className="block text-[11px] font-medium text-[var(--koda-text)] mb-1">
-              Point ID <span className="text-zinc-500 text-[10px]">(UUID or integer)</span>
+            <label className="block text-label font-medium text-foreground mb-1">
+              Point ID <span className="text-muted-foreground text-2xs">(UUID or integer)</span>
             </label>
             <div className="flex items-center gap-2">
               <input
@@ -386,7 +386,7 @@ export const QdrantPointModal: React.FC<QdrantPointModalProps> = ({
                 value={pointId}
                 disabled={mode === 'edit'}
                 onChange={(e) => setPointId(e.target.value)}
-                className="flex-1 rounded-lg border border-[var(--koda-border-strong)] bg-[var(--koda-surface-alt)] px-3 py-1.5 font-mono text-[var(--koda-text)] disabled:opacity-60 focus:border-[var(--koda-accent)] focus:outline-none"
+                className="flex-1 rounded-lg border border-border-strong bg-surface-alt px-3 py-1.5 font-mono text-foreground disabled:opacity-60 focus:border-primary focus:outline-hidden"
               />
               {mode === 'insert' && (
                 <button
@@ -398,10 +398,10 @@ export const QdrantPointModal: React.FC<QdrantPointModalProps> = ({
                         : String(Date.now())
                     )
                   }
-                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#232632] hover:bg-[#2d3140] border border-[#343848] text-[var(--koda-text)] cursor-pointer"
+                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-elevated hover:bg-hover border border-border-strong text-foreground cursor-pointer"
                   title="Generate UUID"
                 >
-                  <RefreshCw className="h-3 w-3" />
+                  <RefreshCw className="size-3" />
                   <span>UUID</span>
                 </button>
               )}
@@ -409,29 +409,29 @@ export const QdrantPointModal: React.FC<QdrantPointModalProps> = ({
           </div>
 
           {/* Vectors */}
-          <div className="space-y-2.5 border-t border-[#272934] pt-3">
+          <div className="space-y-2.5 border-t border-border pt-3">
             <div className="flex items-center justify-between">
-              <label className="text-[11px] font-semibold text-[var(--koda-text)]">Vectors</label>
-              <span className="text-[10px] text-zinc-500">
+              <label className="text-label font-semibold text-foreground">Vectors</label>
+              <span className="text-2xs text-muted-foreground">
                 Dense: [0.1, 0.2, ...] | Sparse: {"{\"indices\":[...],\"values\":[...]}"}
               </span>
             </div>
 
             {/* Text-to-Embed Helper */}
-            <div className="flex items-center gap-2 p-2 rounded-lg bg-[var(--koda-bg)] border border-[var(--koda-border)]">
-              <Sparkles className="h-3.5 w-3.5 text-violet-400 shrink-0" />
+            <div className="flex items-center gap-2 p-2 rounded-lg bg-background border border-border">
+              <Sparkles className="size-3.5 text-accent-violet shrink-0" />
               <input
                 type="text"
                 placeholder="Type text to auto-embed into vector..."
                 value={embedText}
                 onChange={(e) => setEmbedText(e.target.value)}
-                className="flex-1 bg-transparent text-[11px] text-[var(--koda-text)] focus:outline-none"
+                className="flex-1 bg-transparent text-label text-foreground focus:outline-hidden"
               />
               {Object.keys(vectorInputs).length > 1 && (
                 <select
                   value={embedTargetCol}
                   onChange={(e) => setEmbedTargetCol(e.target.value)}
-                  className="rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] px-1.5 py-1 text-[10px] text-[var(--koda-text)] font-mono"
+                  className="rounded bg-surface-alt border border-border px-1.5 py-1 text-2xs text-foreground font-mono"
                 >
                   {Object.keys(vectorInputs).map((k) => (
                     <option key={k} value={k}>
@@ -444,9 +444,9 @@ export const QdrantPointModal: React.FC<QdrantPointModalProps> = ({
                 type="button"
                 disabled={isEmbedding}
                 onClick={handleGenerateEmbedding}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-violet-600/25 hover:bg-violet-600/40 border border-violet-500/40 text-violet-200 text-[11px] font-medium cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-accent-violet/25 hover:bg-accent-violet/40 border border-accent-violet/40 text-accent-violet-soft text-label font-medium cursor-pointer"
               >
-                {isEmbedding ? <Loader2 className="h-3 w-3 animate-spin" /> : <Sparkles className="h-3 w-3" />}
+                {isEmbedding ? <Loader2 className="size-3 animate-spin" /> : <Sparkles className="size-3" />}
                 <span>Embed</span>
               </button>
             </div>
@@ -478,16 +478,16 @@ export const QdrantPointModal: React.FC<QdrantPointModalProps> = ({
               return (
                 <div key={vecCol}>
                   <div className="flex items-center justify-between mb-1">
-                    <label className="text-[11px] font-mono text-[var(--koda-text-muted)]">
+                    <label className="text-label font-mono text-muted-foreground">
                       {vecCol}
                       {colMeta?.dataType && (
-                        <span className="ml-2 text-[10px] text-violet-300/80">({colMeta.dataType})</span>
+                        <span className="ml-2 text-2xs text-accent-violet-soft/80">({colMeta.dataType})</span>
                       )}
                     </label>
                     <button
                       type="button"
                       onClick={handleRandomVec}
-                      className="text-[10px] px-2 py-0.5 rounded bg-[#232632] hover:bg-[#2d3140] text-[var(--koda-text)] border border-[#343848] cursor-pointer"
+                      className="text-2xs px-2 py-0.5 rounded bg-elevated hover:bg-hover text-foreground border border-border-strong cursor-pointer"
                     >
                       Random Vector
                     </button>
@@ -497,7 +497,7 @@ export const QdrantPointModal: React.FC<QdrantPointModalProps> = ({
                     value={val}
                     onChange={(e) => setVectorInputs((prev) => ({ ...prev, [vecCol]: e.target.value }))}
                     placeholder="[0.012, -0.045, ...]"
-                    className="w-full rounded-lg border border-[var(--koda-border-strong)] bg-[var(--koda-surface-alt)] px-3 py-1.5 font-mono text-[11px] text-[var(--koda-text)] focus:border-[var(--koda-accent)] focus:outline-none"
+                    className="w-full rounded-lg border border-border-strong bg-surface-alt px-3 py-1.5 font-mono text-label text-foreground focus:border-primary focus:outline-hidden"
                   />
                 </div>
               );
@@ -505,45 +505,44 @@ export const QdrantPointModal: React.FC<QdrantPointModalProps> = ({
           </div>
 
           {/* Schemaless JSON Payload */}
-          <div className="border-t border-[#272934] pt-3">
+          <div className="border-t border-border pt-3">
             <div className="flex items-center justify-between mb-1">
-              <label className="text-[11px] font-semibold text-[var(--koda-text)]">
-                Payload JSON <span className="text-zinc-500 font-normal">(schemaless — add or remove any keys)</span>
+              <label className="text-label font-semibold text-foreground">
+                Payload JSON <span className="text-muted-foreground font-normal">(schemaless — add or remove any keys)</span>
               </label>
             </div>
             <textarea
               rows={7}
               value={payloadJson}
               onChange={(e) => setPayloadJson(e.target.value)}
-              className="w-full rounded-lg border border-[var(--koda-border-strong)] bg-[var(--koda-surface-alt)] px-3 py-2 font-mono text-[11px] text-[var(--koda-text)] focus:border-[var(--koda-accent)] focus:outline-none"
+              className="w-full rounded-lg border border-border-strong bg-surface-alt px-3 py-2 font-mono text-label text-foreground focus:border-primary focus:outline-hidden"
             />
           </div>
 
           {error && (
-            <div className="rounded-lg bg-rose-950/30 border border-rose-500/40 px-3 py-2 text-[11px] text-rose-300">
+            <div className="rounded-lg bg-destructive/15 border border-destructive/40 px-3 py-2 text-label text-destructive">
               {error}
             </div>
           )}
 
-          <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#272934]">
+          <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
             <button
               type="button"
               onClick={onClose}
-              className="px-3 py-1.5 rounded-lg bg-[#23252f] hover:bg-[var(--koda-elevated)] text-[var(--koda-text)] cursor-pointer"
+              className="px-3 py-1.5 rounded-lg bg-elevated hover:bg-elevated text-foreground cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSaving || isLoadingFullPoint || loadPointFailed}
-              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-medium cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-accent-emerald-strong hover:bg-success disabled:opacity-50 text-white font-medium cursor-pointer"
             >
-              {(isSaving || isLoadingFullPoint) && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+              {(isSaving || isLoadingFullPoint) && <Loader2 className="size-3.5 animate-spin" />}
               <span>{isLoadingFullPoint ? 'Loading...' : mode === 'insert' ? 'Insert Point' : 'Save Point'}</span>
             </button>
           </div>
         </form>
-      </div>
-    </div>
+      </Dialog>
   );
 };

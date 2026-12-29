@@ -396,20 +396,20 @@ export const VaultTableView: React.FC<VaultTableViewProps> = ({
   };
 
   return (
-    <div className="flex h-full flex-col bg-[var(--koda-surface-alt)] text-[var(--koda-text)]">
+    <div className="flex h-full flex-col bg-surface-alt text-foreground">
       {/* Minimal Vault Toolbar: only + and Delete (+ Filter, Eye, Refresh) */}
-      <div className="flex items-center justify-between gap-3 border-b border-[#252732] bg-[#171820] px-3 py-2 shrink-0">
+      <div className="flex items-center justify-between gap-3 border-b border-border bg-surface px-3 py-2 shrink-0">
         <div className="flex items-center gap-2 min-w-0">
-          <Lock className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+          <Lock className="size-3.5 text-success shrink-0" />
           <span className="font-semibold text-xs text-white truncate">{tableName}</span>
-          <span className="text-[10px] font-mono text-zinc-500 shrink-0">
+          <span className="text-2xs font-mono text-muted-foreground shrink-0">
             {rows.length} {rows.length === 1 ? 'key' : 'keys'}
           </span>
         </div>
 
         <div className="flex items-center gap-1.5">
           <div className="relative">
-            <Search className="h-3 w-3 text-zinc-500 absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="size-3 text-muted-foreground absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={search}
@@ -418,7 +418,7 @@ export const VaultTableView: React.FC<VaultTableViewProps> = ({
                 setPage(1);
               }}
               placeholder="Filter key..."
-              className="h-6 w-36 rounded border border-[#2a2d3a] bg-[var(--koda-surface-alt)] pl-6 pr-2 text-[11px] text-[var(--koda-text)] placeholder-zinc-500 focus:border-emerald-500 focus:outline-none"
+              className="h-6 w-36 rounded border border-border bg-surface-alt pl-6 pr-2 text-label text-foreground placeholder-neutral-tint focus:border-success focus:outline-hidden"
             />
           </div>
 
@@ -432,9 +432,9 @@ export const VaultTableView: React.FC<VaultTableViewProps> = ({
                   setNewValue('');
                 }}
                 title="Add Key-Value"
-                className="flex h-6 w-6 items-center justify-center rounded border border-emerald-500/30 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25 hover:text-emerald-200 transition-colors cursor-pointer"
+                className="flex size-6 items-center justify-center rounded border border-success/30 bg-success/15 text-success hover:bg-accent-emerald/25 hover:text-accent-emerald-soft transition-colors cursor-pointer"
               >
-                <Plus className="h-3.5 w-3.5" />
+                <Plus className="size-3.5" />
               </button>
               <button
                 type="button"
@@ -445,9 +445,9 @@ export const VaultTableView: React.FC<VaultTableViewProps> = ({
                     ? `Delete ${selectedList.length} selected key(s)`
                     : 'Select checkboxes to delete'
                 }
-                className="flex h-6 items-center gap-1 px-2 rounded border border-rose-500/30 bg-rose-500/10 text-[11px] text-rose-300 hover:bg-rose-500/25 hover:text-rose-200 disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                className="flex h-6 items-center gap-1 px-2 rounded border border-destructive/30 bg-destructive/10 text-label text-destructive hover:bg-accent-rose/25 hover:text-destructive disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
               >
-                <Trash2 className="h-3.5 w-3.5" />
+                <Trash2 className="size-3.5" />
                 {selectedList.length > 0 && <span className="font-mono">{selectedList.length}</span>}
               </button>
             </>
@@ -457,9 +457,9 @@ export const VaultTableView: React.FC<VaultTableViewProps> = ({
             type="button"
             onClick={() => setRevealAll((prev) => !prev)}
             title={revealAll ? 'Mask all values' : 'Reveal all values'}
-            className="flex h-6 w-6 items-center justify-center rounded text-[var(--koda-text-muted)] hover:bg-[var(--koda-elevated)] hover:text-white transition-colors cursor-pointer"
+            className="flex size-6 items-center justify-center rounded text-muted-foreground hover:bg-elevated hover:text-white transition-colors cursor-pointer"
           >
-            {revealAll ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+            {revealAll ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
           </button>
 
           <button
@@ -467,9 +467,9 @@ export const VaultTableView: React.FC<VaultTableViewProps> = ({
             onClick={loadRows}
             disabled={isLoading}
             title="Refresh"
-            className="flex h-6 w-6 items-center justify-center rounded text-[var(--koda-text-muted)] hover:bg-[var(--koda-elevated)] hover:text-white transition-colors cursor-pointer"
+            className="flex size-6 items-center justify-center rounded text-muted-foreground hover:bg-elevated hover:text-white transition-colors cursor-pointer"
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`size-3.5 ${isLoading ? 'animate-spin' : ''}`} />
           </button>
         </div>
       </div>
@@ -478,7 +478,7 @@ export const VaultTableView: React.FC<VaultTableViewProps> = ({
       {isAdding && (
         <form
           onSubmit={handleAddSubmit}
-          className="flex items-center gap-2 border-b border-emerald-500/25 bg-emerald-500/5 px-3 py-2 shrink-0"
+          className="flex items-center gap-2 border-b border-accent-emerald/25 bg-accent-emerald/5 px-3 py-2 shrink-0"
         >
           <input
             type="text"
@@ -486,29 +486,29 @@ export const VaultTableView: React.FC<VaultTableViewProps> = ({
             value={newKey}
             onChange={(e) => setNewKey(e.target.value)}
             placeholder="Key"
-            className="h-7 w-56 rounded border border-[var(--koda-border-strong)] bg-[var(--koda-surface-alt)] px-2.5 text-xs font-mono text-[var(--koda-text)] placeholder-zinc-500 focus:border-emerald-500 focus:outline-none"
+            className="h-7 w-56 rounded border border-border-strong bg-surface-alt px-2.5 text-xs font-mono text-foreground placeholder-neutral-tint focus:border-success focus:outline-hidden"
           />
           <input
             type="password"
             value={newValue}
             onChange={(e) => setNewValue(e.target.value)}
             placeholder="Value (stored encrypted)"
-            className="h-7 flex-1 rounded border border-[var(--koda-border-strong)] bg-[var(--koda-surface-alt)] px-2.5 text-xs font-mono text-[var(--koda-text)] placeholder-zinc-500 focus:border-emerald-500 focus:outline-none"
+            className="h-7 flex-1 rounded border border-border-strong bg-surface-alt px-2.5 text-xs font-mono text-foreground placeholder-neutral-tint focus:border-success focus:outline-hidden"
           />
           <button
             type="submit"
             disabled={isSaving || !newKey.trim()}
-            className="flex h-7 items-center gap-1 rounded bg-emerald-600 px-3 text-xs font-medium text-white hover:bg-emerald-500 disabled:opacity-50 cursor-pointer"
+            className="flex h-7 items-center gap-1 rounded bg-accent-emerald-strong px-3 text-xs font-medium text-white hover:bg-success disabled:opacity-50 cursor-pointer"
           >
-            {isSaving && <Loader2 className="h-3 w-3 animate-spin" />}
+            {isSaving && <Loader2 className="size-3 animate-spin" />}
             Save
           </button>
           <button
             type="button"
             onClick={() => setIsAdding(false)}
-            className="flex h-7 w-7 items-center justify-center rounded border border-[#323544] bg-[#22242e] text-[var(--koda-text-muted)] hover:text-white cursor-pointer"
+            className="flex size-7 items-center justify-center rounded border border-border-strong bg-elevated text-muted-foreground hover:text-white cursor-pointer"
           >
-            <X className="h-3.5 w-3.5" />
+            <X className="size-3.5" />
           </button>
         </form>
       )}
@@ -516,23 +516,23 @@ export const VaultTableView: React.FC<VaultTableViewProps> = ({
       {/* Body */}
       <div className="flex-1 min-h-0 overflow-auto">
         {error ? (
-          <div className="m-4 rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-300">
+          <div className="m-4 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive">
             {error}
           </div>
         ) : isLoading && rows.length === 0 ? (
-          <div className="flex h-full items-center justify-center gap-2 text-xs text-[var(--koda-text-muted)]">
-            <Loader2 className="h-4 w-4 animate-spin text-emerald-400" />
+          <div className="flex h-full items-center justify-center gap-2 text-xs text-muted-foreground">
+            <Loader2 className="size-4 animate-spin text-success" />
             <span>Loading keys...</span>
           </div>
         ) : filteredRows.length === 0 ? (
-          <div className="flex h-full flex-col items-center justify-center gap-2 text-xs text-zinc-500">
-            <Lock className="h-6 w-6 text-zinc-600" />
+          <div className="flex h-full flex-col items-center justify-center gap-2 text-xs text-muted-foreground">
+            <Lock className="size-6 text-muted-foreground/75" />
             <span>{search ? 'No matching keys.' : 'No keys yet. Click + to add an encrypted key-value pair.'}</span>
           </div>
         ) : (
           <table className="w-full border-collapse text-xs">
-            <thead className="sticky top-0 z-10 bg-[#1a1b24] text-[11px] uppercase tracking-wide text-[var(--koda-text-muted)]">
-              <tr className="border-b border-[#252732]">
+            <thead className="sticky top-0 z-10 bg-elevated text-label uppercase tracking-wide text-muted-foreground">
+              <tr className="border-b border-border">
                 {!connection.isReadOnly && (
                   <>
                     <th className="w-8 px-2 py-2" />
@@ -542,7 +542,7 @@ export const VaultTableView: React.FC<VaultTableViewProps> = ({
                         checked={allPageSelected}
                         onChange={toggleSelectAllPage}
                         style={{ colorScheme: 'dark' }}
-                        className="h-3.5 w-3.5 rounded border border-zinc-600 bg-[var(--koda-surface-alt)] accent-emerald-500 cursor-pointer"
+                        className="size-3.5 rounded border border-border-strong bg-surface-alt accent-accent-emerald cursor-pointer"
                       />
                     </th>
                   </>
@@ -563,21 +563,21 @@ export const VaultTableView: React.FC<VaultTableViewProps> = ({
                   <tr
                     key={row.key}
                     data-vault-key={row.key}
-                    className={`border-b border-[#20222c] transition-colors ${
+                    className={`border-b border-border transition-colors ${
                       dragKey === row.key ? 'opacity-50' : ''
                     } ${
-                      isDragOver ? 'border-t-2 border-t-emerald-400 bg-emerald-500/5' : ''
-                    } ${checked ? 'bg-emerald-500/10' : 'hover:bg-[#1b1d26]'}`}
+                      isDragOver ? 'border-t-2 border-t-emerald-400 bg-accent-emerald/5' : ''
+                    } ${checked ? 'bg-success/10' : 'hover:bg-hover'}`}
                   >
                     {!connection.isReadOnly && (
                       <>
                         <td
-                          className="px-2 py-2 text-zinc-600 select-none"
+                          className="px-2 py-2 text-muted-foreground/75 select-none"
                           onPointerDown={(e) => handleGripPointerDown(e, row.key)}
                         >
                           <GripVertical
-                            className={`h-3.5 w-3.5 ${
-                              canReorder ? 'cursor-grab active:cursor-grabbing hover:text-[var(--koda-text)]' : 'opacity-25 cursor-not-allowed'
+                            className={`size-3.5 ${
+                              canReorder ? 'cursor-grab active:cursor-grabbing hover:text-foreground' : 'opacity-25 cursor-not-allowed'
                             }`}
                           />
                         </td>
@@ -587,13 +587,13 @@ export const VaultTableView: React.FC<VaultTableViewProps> = ({
                             checked={checked}
                             onChange={() => toggleCheck(row.key)}
                             style={{ colorScheme: 'dark' }}
-                            className="h-3.5 w-3.5 rounded border border-zinc-600 bg-[var(--koda-surface-alt)] accent-emerald-500 cursor-pointer"
+                            className="size-3.5 rounded border border-border-strong bg-surface-alt accent-accent-emerald cursor-pointer"
                           />
                         </td>
                       </>
                     )}
                     <td
-                      className="px-3 py-2 font-mono text-[var(--koda-text)] select-text"
+                      className="px-3 py-2 font-mono text-foreground select-text"
                       title={connection.isReadOnly ? undefined : 'Double-click to rename key'}
                       onDoubleClick={() => {
                         if (!connection.isReadOnly) {
@@ -613,21 +613,21 @@ export const VaultTableView: React.FC<VaultTableViewProps> = ({
                               if (e.key === 'Enter') handleCommitEdit();
                               if (e.key === 'Escape') setEditingCell(null);
                             }}
-                            className="h-6 flex-1 rounded border border-emerald-500 bg-[var(--koda-surface-alt)] px-2 text-xs font-mono text-[var(--koda-text)] focus:outline-none"
+                            className="h-6 flex-1 rounded border border-success bg-surface-alt px-2 text-xs font-mono text-foreground focus:outline-hidden"
                           />
                           <button
                             type="button"
                             onClick={handleCommitEdit}
-                            className="flex h-6 w-6 items-center justify-center rounded bg-emerald-600 text-white hover:bg-emerald-500 cursor-pointer"
+                            className="flex size-6 items-center justify-center rounded bg-accent-emerald-strong text-white hover:bg-success cursor-pointer"
                           >
-                            <Check className="h-3 w-3" />
+                            <Check className="size-3" />
                           </button>
                           <button
                             type="button"
                             onClick={() => setEditingCell(null)}
-                            className="flex h-6 w-6 items-center justify-center rounded bg-[#272936] text-[var(--koda-text)] hover:text-white cursor-pointer"
+                            className="flex size-6 items-center justify-center rounded bg-elevated text-foreground hover:text-white cursor-pointer"
                           >
-                            <X className="h-3 w-3" />
+                            <X className="size-3" />
                           </button>
                         </div>
                       ) : (
@@ -635,7 +635,7 @@ export const VaultTableView: React.FC<VaultTableViewProps> = ({
                       )}
                     </td>
                     <td
-                      className="px-3 py-2 font-mono text-[var(--koda-text)]"
+                      className="px-3 py-2 font-mono text-foreground"
                       title={connection.isReadOnly ? undefined : 'Double-click to edit value'}
                       onDoubleClick={() => {
                         if (!connection.isReadOnly) {
@@ -655,27 +655,27 @@ export const VaultTableView: React.FC<VaultTableViewProps> = ({
                               if (e.key === 'Enter') handleCommitEdit();
                               if (e.key === 'Escape') setEditingCell(null);
                             }}
-                            className="h-6 flex-1 rounded border border-emerald-500 bg-[var(--koda-surface-alt)] px-2 text-xs font-mono text-[var(--koda-text)] focus:outline-none"
+                            className="h-6 flex-1 rounded border border-success bg-surface-alt px-2 text-xs font-mono text-foreground focus:outline-hidden"
                           />
                           <button
                             type="button"
                             onClick={handleCommitEdit}
-                            className="flex h-6 w-6 items-center justify-center rounded bg-emerald-600 text-white hover:bg-emerald-500 cursor-pointer"
+                            className="flex size-6 items-center justify-center rounded bg-accent-emerald-strong text-white hover:bg-success cursor-pointer"
                           >
-                            <Check className="h-3 w-3" />
+                            <Check className="size-3" />
                           </button>
                           <button
                             type="button"
                             onClick={() => setEditingCell(null)}
-                            className="flex h-6 w-6 items-center justify-center rounded bg-[#272936] text-[var(--koda-text)] hover:text-white cursor-pointer"
+                            className="flex size-6 items-center justify-center rounded bg-elevated text-foreground hover:text-white cursor-pointer"
                           >
-                            <X className="h-3 w-3" />
+                            <X className="size-3" />
                           </button>
                         </div>
                       ) : shown ? (
-                        <span className="break-all select-text text-emerald-200">{row.value}</span>
+                        <span className="break-all select-text text-accent-emerald-soft">{row.value}</span>
                       ) : (
-                        <span className="tracking-widest text-zinc-500 select-none">••••••••••••</span>
+                        <span className="tracking-widest text-muted-foreground select-none">••••••••••••</span>
                       )}
                     </td>
                     <td className="px-3 py-2 text-right">
@@ -687,9 +687,9 @@ export const VaultTableView: React.FC<VaultTableViewProps> = ({
                             toggleReveal(row.key);
                           }}
                           title={shown ? 'Mask value' : 'Reveal value'}
-                          className="flex h-6 w-6 items-center justify-center rounded text-[var(--koda-text-muted)] hover:bg-[#2a2c38] hover:text-white transition-colors cursor-pointer"
+                          className="flex size-6 items-center justify-center rounded text-muted-foreground hover:bg-hover hover:text-white transition-colors cursor-pointer"
                         >
-                          {shown ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                          {shown ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
                         </button>
                         <button
                           type="button"
@@ -698,12 +698,12 @@ export const VaultTableView: React.FC<VaultTableViewProps> = ({
                             handleCopyValue(row);
                           }}
                           title="Copy value"
-                          className="flex h-6 w-6 items-center justify-center rounded text-[var(--koda-text-muted)] hover:bg-[#2a2c38] hover:text-white transition-colors cursor-pointer"
+                          className="flex size-6 items-center justify-center rounded text-muted-foreground hover:bg-hover hover:text-white transition-colors cursor-pointer"
                         >
                           {copiedKey === row.key ? (
-                            <Check className="h-3.5 w-3.5 text-emerald-400" />
+                            <Check className="size-3.5 text-success" />
                           ) : (
-                            <Copy className="h-3.5 w-3.5" />
+                            <Copy className="size-3.5" />
                           )}
                         </button>
                         {!connection.isReadOnly && (
@@ -714,9 +714,9 @@ export const VaultTableView: React.FC<VaultTableViewProps> = ({
                               handleDeleteKeys([row.key]);
                             }}
                             title={`Delete "${row.key}"`}
-                            className="flex h-6 w-6 items-center justify-center rounded text-zinc-500 hover:bg-rose-500/20 hover:text-rose-300 transition-colors cursor-pointer"
+                            className="flex size-6 items-center justify-center rounded text-muted-foreground hover:bg-destructive/20 hover:text-destructive transition-colors cursor-pointer"
                           >
-                            <Trash2 className="h-3.5 w-3.5" />
+                            <Trash2 className="size-3.5" />
                           </button>
                         )}
                       </div>
@@ -731,7 +731,7 @@ export const VaultTableView: React.FC<VaultTableViewProps> = ({
 
       {/* Pagination Footer */}
       {filteredRows.length > 0 && (
-        <div className="flex items-center justify-between border-t border-[#252732] bg-[#171820] px-3 py-1.5 text-[11px] text-[var(--koda-text-muted)] shrink-0">
+        <div className="flex items-center justify-between border-t border-border bg-surface px-3 py-1.5 text-label text-muted-foreground shrink-0">
           <div className="flex items-center gap-2">
             <span>Rows per page</span>
             <select
@@ -740,7 +740,7 @@ export const VaultTableView: React.FC<VaultTableViewProps> = ({
                 setPageSize(Number(e.target.value));
                 setPage(1);
               }}
-              className="rounded border border-[#2a2d3a] bg-[var(--koda-surface-alt)] px-1.5 py-0.5 text-[11px] text-[var(--koda-text)] focus:border-emerald-500 focus:outline-none cursor-pointer"
+              className="rounded border border-border bg-surface-alt px-1.5 py-0.5 text-label text-foreground focus:border-success focus:outline-hidden cursor-pointer"
             >
               {PAGE_SIZES.map((sz) => (
                 <option key={sz} value={sz}>
@@ -748,30 +748,30 @@ export const VaultTableView: React.FC<VaultTableViewProps> = ({
                 </option>
               ))}
             </select>
-            <span className="font-mono text-zinc-500">
+            <span className="font-mono text-muted-foreground">
               {startIdx + 1}–{Math.min(startIdx + pageSize, filteredRows.length)} of {filteredRows.length}
             </span>
           </div>
 
           <div className="flex items-center gap-1.5">
-            <span className="font-mono text-zinc-500">
+            <span className="font-mono text-muted-foreground">
               Page {currentPage} / {totalPages}
             </span>
             <button
               type="button"
               disabled={currentPage <= 1}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="flex h-6 w-6 items-center justify-center rounded border border-[#2a2d3a] bg-[var(--koda-surface-alt)] text-[var(--koda-text)] hover:bg-[#22242e] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+              className="flex size-6 items-center justify-center rounded border border-border bg-surface-alt text-foreground hover:bg-hover disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
             >
-              <ChevronLeft className="h-3.5 w-3.5" />
+              <ChevronLeft className="size-3.5" />
             </button>
             <button
               type="button"
               disabled={currentPage >= totalPages}
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              className="flex h-6 w-6 items-center justify-center rounded border border-[#2a2d3a] bg-[var(--koda-surface-alt)] text-[var(--koda-text)] hover:bg-[#22242e] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+              className="flex size-6 items-center justify-center rounded border border-border bg-surface-alt text-foreground hover:bg-hover disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
             >
-              <ChevronRight className="h-3.5 w-3.5" />
+              <ChevronRight className="size-3.5" />
             </button>
           </div>
         </div>

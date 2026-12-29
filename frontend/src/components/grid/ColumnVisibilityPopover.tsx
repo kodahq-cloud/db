@@ -143,8 +143,8 @@ export const ColumnVisibilityPopover: React.FC<ColumnVisibilityPopoverProps> = (
         onClick={() => setIsOpen((prev) => !prev)}
         className={`flex items-center gap-1 p-1 rounded transition-colors cursor-pointer shrink-0 ${
           isOpen || hiddenCount > 0 || hasCustomOrder
-            ? 'text-[var(--koda-accent)] bg-[var(--koda-accent-hover)]/10 hover:bg-[var(--koda-accent-hover)]/20'
-            : 'text-[var(--koda-text-muted)] hover:text-white hover:bg-[var(--koda-elevated)]'
+            ? 'text-primary bg-primary-hover/10 hover:bg-primary-hover/20'
+            : 'text-muted-foreground hover:text-white hover:bg-elevated'
         }`}
         title={
           hiddenCount > 0
@@ -152,21 +152,21 @@ export const ColumnVisibilityPopover: React.FC<ColumnVisibilityPopoverProps> = (
             : 'Show / Hide & Reorder Fields'
         }
       >
-        <Eye className="h-3.5 w-3.5" />
+        <Eye className="size-3.5" />
         {hiddenCount > 0 && (
-          <span className="text-[10px] font-mono font-semibold leading-none">
+          <span className="text-2xs font-mono font-semibold leading-none">
             {visibleCount}/{columns.length}
           </span>
         )}
       </button>
 
       {isOpen && (
-        <div className="absolute left-0 top-full mt-1.5 z-50 w-72 rounded-lg border border-[#373946] bg-[var(--koda-surface)] shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-100">
-          <div className="px-3 py-2 border-b border-[var(--koda-border)] bg-[var(--koda-bg)] flex items-center justify-between gap-2">
+        <div className="absolute left-0 top-full mt-1.5 z-50 w-72 rounded-lg border border-border-strong bg-surface shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-100">
+          <div className="px-3 py-2 border-b border-border bg-background flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5">
-              <Eye className="h-3.5 w-3.5 text-[var(--koda-accent)]" />
-              <span className="text-xs font-semibold text-[var(--koda-text)]">Fields</span>
-              <span className="text-[10px] font-mono text-[var(--koda-text-muted)]">
+              <Eye className="size-3.5 text-primary" />
+              <span className="text-xs font-semibold text-foreground">Fields</span>
+              <span className="text-2xs font-mono text-muted-foreground">
                 ({visibleCount}/{columns.length})
               </span>
             </div>
@@ -175,7 +175,7 @@ export const ColumnVisibilityPopover: React.FC<ColumnVisibilityPopoverProps> = (
                 <button
                   type="button"
                   onClick={handleShowAll}
-                  className="text-[11px] text-[var(--koda-accent)] hover:text-[var(--koda-accent-hover)] font-medium cursor-pointer"
+                  className="text-label text-primary hover:text-primary-hover font-medium cursor-pointer"
                 >
                   Show All
                 </button>
@@ -184,10 +184,10 @@ export const ColumnVisibilityPopover: React.FC<ColumnVisibilityPopoverProps> = (
                 <button
                   type="button"
                   onClick={handleResetAll}
-                  className="flex items-center gap-1 text-[11px] text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] cursor-pointer"
+                  className="flex items-center gap-1 text-label text-muted-foreground hover:text-foreground cursor-pointer"
                   title="Reset visibility & original column order"
                 >
-                  <RotateCcw className="h-3 w-3" />
+                  <RotateCcw className="size-3" />
                   <span>Reset</span>
                 </button>
               )}
@@ -195,23 +195,23 @@ export const ColumnVisibilityPopover: React.FC<ColumnVisibilityPopoverProps> = (
           </div>
 
           {columns.length > 6 && (
-            <div className="p-2 border-b border-[var(--koda-border)] bg-[var(--koda-bg)]">
+            <div className="p-2 border-b border-border bg-background">
               <div className="relative">
-                <Search className="h-3 w-3 text-zinc-500 absolute left-2.5 top-2 pointer-events-none" />
+                <Search className="size-3 text-muted-foreground absolute left-2.5 top-2 pointer-events-none" />
                 <input
                   type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Filter fields..."
-                  className="w-full rounded bg-[var(--koda-surface-alt)] pl-7 pr-2 py-1 text-[11px] text-[var(--koda-text)] border border-[var(--koda-border)] focus:border-[var(--koda-accent)] focus:outline-none"
+                  className="w-full rounded bg-surface-alt pl-7 pr-2 py-1 text-label text-foreground border border-border focus:border-primary focus:outline-hidden"
                 />
               </div>
             </div>
           )}
 
-          <div className="max-h-72 overflow-y-auto py-1 divide-y divide-[#22242e]/40">
+          <div className="max-h-72 overflow-y-auto py-1 divide-y divide-border/40">
             {filteredColumns.length === 0 ? (
-              <div className="py-6 text-center text-[11px] text-zinc-500">
+              <div className="py-6 text-center text-label text-muted-foreground">
                 No matching fields
               </div>
             ) : (
@@ -263,7 +263,7 @@ export const ColumnVisibilityPopover: React.FC<ColumnVisibilityPopoverProps> = (
                       setDraggedName(null);
                       setDropTarget(null);
                     }}
-                    className={`relative flex items-center justify-between gap-2 px-2.5 py-1.5 text-xs transition-colors hover:bg-[#232530] ${
+                    className={`relative flex items-center justify-between gap-2 px-2.5 py-1.5 text-xs transition-colors hover:bg-hover ${
                       isDragging ? 'opacity-40' : ''
                     } ${
                       isDropBefore
@@ -275,12 +275,12 @@ export const ColumnVisibilityPopover: React.FC<ColumnVisibilityPopoverProps> = (
                   >
                     <div className="flex items-center gap-2 min-w-0 flex-1">
                       <span
-                        className={`text-zinc-500 hover:text-[var(--koda-text)] shrink-0 ${
+                        className={`text-muted-foreground hover:text-foreground shrink-0 ${
                           search.trim() ? 'opacity-30 cursor-not-allowed' : 'cursor-grab active:cursor-grabbing'
                         }`}
                         title={search.trim() ? 'Clear filter to reorder' : 'Drag to reorder field'}
                       >
-                        <GripVertical className="h-3.5 w-3.5" />
+                        <GripVertical className="size-3.5" />
                       </span>
 
                       <label className="flex items-center gap-2 min-w-0 flex-1 cursor-pointer select-none">
@@ -289,12 +289,12 @@ export const ColumnVisibilityPopover: React.FC<ColumnVisibilityPopoverProps> = (
                           checked={isVisible}
                           onChange={() => handleToggleColumn(col.name)}
                           disabled={isVisible && visibleCount <= 1}
-                          className="rounded border-[#3b3e4f] bg-[var(--koda-elevated)] text-blue-500 focus:ring-0 cursor-pointer disabled:opacity-50"
+                          className="rounded border-border-strong bg-elevated text-accent-blue focus:ring-0 cursor-pointer disabled:opacity-50"
                         />
-                        {isPK && <Key className="h-3 w-3 text-amber-400 shrink-0" />}
+                        {isPK && <Key className="size-3 text-warning shrink-0" />}
                         <span
                           className={`font-mono truncate ${
-                            isVisible ? 'text-[var(--koda-text)]' : 'text-zinc-500 line-through'
+                            isVisible ? 'text-foreground' : 'text-muted-foreground line-through'
                           }`}
                           title={col.name}
                         >
@@ -303,7 +303,7 @@ export const ColumnVisibilityPopover: React.FC<ColumnVisibilityPopoverProps> = (
                       </label>
                     </div>
 
-                    <span className="font-mono text-[10px] text-zinc-500 shrink-0 max-w-[80px] truncate">
+                    <span className="font-mono text-2xs text-muted-foreground shrink-0 max-w-[80px] truncate">
                       {col.dataType}
                     </span>
                   </div>
@@ -312,7 +312,7 @@ export const ColumnVisibilityPopover: React.FC<ColumnVisibilityPopoverProps> = (
             )}
           </div>
 
-          <div className="px-3 py-1.5 border-t border-[var(--koda-border)] bg-[var(--koda-bg)] text-[10px] text-zinc-500">
+          <div className="px-3 py-1.5 border-t border-border bg-background text-2xs text-muted-foreground">
             Drag handle to reorder • Checkbox to show/hide
           </div>
         </div>

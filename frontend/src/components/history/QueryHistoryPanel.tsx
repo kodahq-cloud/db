@@ -101,17 +101,17 @@ export const QueryHistoryPanel: React.FC<QueryHistoryPanelProps> = ({
   };
 
   return (
-    <div className="flex h-full flex-col bg-[var(--koda-bg)] text-[var(--koda-text)] font-sans text-xs">
+    <div className="flex h-full flex-col bg-background text-foreground font-sans text-xs">
       {/* Top Filter Bar */}
-      <div className="flex h-9 items-center justify-between border-b border-[var(--koda-border)] px-3 bg-[var(--koda-surface)] shrink-0 gap-3">
+      <div className="flex h-9 items-center justify-between border-b border-border px-3 bg-surface shrink-0 gap-3">
         <div className="flex items-center gap-2 flex-1 min-w-0">
           {/* Connection Filter */}
           <div className="flex items-center gap-1.5 shrink-0">
-            <Database className="h-3.5 w-3.5 text-zinc-500" />
+            <Database className="size-3.5 text-muted-foreground" />
             <select
               value={filterConnId}
               onChange={(e) => setFilterConnId(e.target.value)}
-              className="bg-[var(--koda-elevated)] text-[var(--koda-text)] border border-[#3b3e4f] rounded px-2 py-0.5 text-xs outline-none focus:border-[var(--koda-accent)] font-mono"
+              className="bg-elevated text-foreground border border-border-strong rounded px-2 py-0.5 text-xs outline-hidden focus:border-primary font-mono"
             >
               <option value="all">Active Connection</option>
               {connections.map((c) => (
@@ -126,30 +126,30 @@ export const QueryHistoryPanel: React.FC<QueryHistoryPanelProps> = ({
           <div className="flex items-center gap-1 shrink-0">
             <button
               onClick={() => setFilterStatus('all')}
-              className={`px-2 py-0.5 rounded text-[11px] font-medium transition-colors ${
+              className={`px-2 py-0.5 rounded text-label font-medium transition-colors ${
                 filterStatus === 'all'
-                  ? 'bg-[var(--koda-accent)] text-white'
-                  : 'bg-[var(--koda-elevated)] text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
+                  ? 'bg-primary text-white'
+                  : 'bg-elevated text-muted-foreground hover:text-foreground'
               }`}
             >
               All
             </button>
             <button
               onClick={() => setFilterStatus('success')}
-              className={`px-2 py-0.5 rounded text-[11px] font-medium transition-colors ${
+              className={`px-2 py-0.5 rounded text-label font-medium transition-colors ${
                 filterStatus === 'success'
-                  ? 'bg-emerald-600 text-white'
-                  : 'bg-[var(--koda-elevated)] text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
+                  ? 'bg-accent-emerald-strong text-white'
+                  : 'bg-elevated text-muted-foreground hover:text-foreground'
               }`}
             >
               Success
             </button>
             <button
               onClick={() => setFilterStatus('error')}
-              className={`px-2 py-0.5 rounded text-[11px] font-medium transition-colors ${
+              className={`px-2 py-0.5 rounded text-label font-medium transition-colors ${
                 filterStatus === 'error'
-                  ? 'bg-rose-600 text-white'
-                  : 'bg-[var(--koda-elevated)] text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
+                  ? 'bg-accent-rose-strong text-white'
+                  : 'bg-elevated text-muted-foreground hover:text-foreground'
               }`}
             >
               Error
@@ -158,29 +158,29 @@ export const QueryHistoryPanel: React.FC<QueryHistoryPanelProps> = ({
 
           {/* Search Box */}
           <div className="relative flex-1 max-w-xs min-w-[140px]">
-            <Search className="absolute left-2 top-1.5 h-3.5 w-3.5 text-zinc-500" />
+            <Search className="absolute left-2 top-1.5 size-3.5 text-muted-foreground" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search history SQL..."
-              className="w-full bg-[var(--koda-elevated)] border border-[#2e313d] rounded pl-7 pr-2 py-0.5 text-xs text-[var(--koda-text)] placeholder-zinc-500 outline-none focus:border-[var(--koda-accent)]"
+              className="w-full bg-elevated border border-border rounded pl-7 pr-2 py-0.5 text-xs text-foreground placeholder-neutral-tint outline-hidden focus:border-primary"
             />
           </div>
         </div>
 
         {/* Refresh & Count */}
         <div className="flex items-center gap-2 shrink-0">
-          <span className="text-[11px] text-zinc-500 font-mono">
+          <span className="text-label text-muted-foreground font-mono">
             {filteredHistory.length} {filteredHistory.length === 1 ? 'entry' : 'entries'}
           </span>
           <button
             onClick={loadHistory}
             disabled={isLoading}
-            className="flex h-6 w-6 items-center justify-center rounded bg-[var(--koda-elevated)] hover:bg-[#2b2d37] text-[var(--koda-text-muted)] hover:text-white transition-colors cursor-pointer"
+            className="flex size-6 items-center justify-center rounded bg-elevated hover:bg-hover text-muted-foreground hover:text-white transition-colors cursor-pointer"
             title="Refresh History"
           >
-            <RefreshCw className={`h-3 w-3 ${isLoading ? 'animate-spin text-[var(--koda-accent)]' : ''}`} />
+            <RefreshCw className={`size-3 ${isLoading ? 'animate-spin text-primary' : ''}`} />
           </button>
         </div>
       </div>
@@ -188,8 +188,8 @@ export const QueryHistoryPanel: React.FC<QueryHistoryPanelProps> = ({
       {/* History List */}
       <div className="flex-1 overflow-auto p-2 space-y-1.5">
         {filteredHistory.length === 0 ? (
-          <div className="flex flex-col items-center justify-center h-40 text-zinc-500 gap-2">
-            <Clock className="h-6 w-6 stroke-[1.5] text-zinc-600" />
+          <div className="flex flex-col items-center justify-center h-40 text-muted-foreground gap-2">
+            <Clock className="size-6 stroke-[1.5] text-muted-foreground/75" />
             <p className="text-xs">No query history found</p>
           </div>
         ) : (
@@ -199,46 +199,46 @@ export const QueryHistoryPanel: React.FC<QueryHistoryPanelProps> = ({
             return (
               <div
                 key={item.id}
-                className="group flex flex-col rounded border border-[#242732] bg-[#191b22] hover:border-[#383d4e] transition-colors p-2 text-xs"
+                className="group flex flex-col rounded border border-border bg-surface hover:border-border-strong transition-colors p-2 text-xs"
               >
                 {/* Meta Header */}
                 <div className="flex items-center justify-between gap-2 mb-1">
                   <div className="flex items-center gap-2 min-w-0">
                     {/* Status Badge */}
                     {isSuccess ? (
-                      <span className="flex items-center gap-1 text-[10px] font-bold text-emerald-400 bg-emerald-950/40 border border-emerald-800/50 px-1.5 py-0.2 rounded font-mono">
-                        <CheckCircle2 className="h-3 w-3 text-emerald-400" />
+                      <span className="flex items-center gap-1 text-2xs font-bold text-success bg-accent-emerald-deep/40 border border-accent-emerald-deep/50 px-1.5 py-0.2 rounded font-mono">
+                        <CheckCircle2 className="size-3 text-success" />
                         SUCCESS
                       </span>
                     ) : isError ? (
-                      <span className="flex items-center gap-1 text-[10px] font-bold text-rose-400 bg-rose-950/40 border border-rose-800/50 px-1.5 py-0.2 rounded font-mono">
-                        <XCircle className="h-3 w-3 text-rose-400" />
+                      <span className="flex items-center gap-1 text-2xs font-bold text-destructive bg-accent-rose-deep/40 border border-accent-rose-deep/50 px-1.5 py-0.2 rounded font-mono">
+                        <XCircle className="size-3 text-destructive" />
                         ERROR
                       </span>
                     ) : (
-                      <span className="flex items-center gap-1 text-[10px] font-bold text-amber-400 bg-amber-950/40 border border-amber-800/50 px-1.5 py-0.2 rounded font-mono">
+                      <span className="flex items-center gap-1 text-2xs font-bold text-warning bg-accent-amber-deep/40 border border-accent-amber-deep/50 px-1.5 py-0.2 rounded font-mono">
                         CANCELLED
                       </span>
                     )}
 
                     {/* Time */}
-                    <span className="text-[11px] text-zinc-500 font-mono">
+                    <span className="text-label text-muted-foreground font-mono">
                       {formatTimestamp(item.executedAt)}
                     </span>
 
                     {/* Database & Schema */}
                     {item.databaseName && item.databaseName !== 'default' && (
-                      <span className="text-[11px] text-[var(--koda-text-muted)] font-mono bg-[var(--koda-surface-alt)] px-1.5 py-0.2 rounded border border-[var(--koda-border)]">
+                      <span className="text-label text-muted-foreground font-mono bg-surface-alt px-1.5 py-0.2 rounded border border-border">
                         db: {item.databaseName}
                       </span>
                     )}
 
                     {/* Stats */}
-                    <span className="text-[11px] text-zinc-500 font-mono">
+                    <span className="text-label text-muted-foreground font-mono">
                       {item.durationMs}ms
                     </span>
                     {item.rowsAffected !== undefined && (
-                      <span className="text-[11px] text-zinc-500 font-mono">
+                      <span className="text-label text-muted-foreground font-mono">
                         • {item.rowsAffected} {item.rowsAffected === 1 ? 'row' : 'rows'}
                       </span>
                     )}
@@ -248,17 +248,17 @@ export const QueryHistoryPanel: React.FC<QueryHistoryPanelProps> = ({
                   <div className="flex items-center gap-1 opacity-80 group-hover:opacity-100 transition-opacity">
                     <button
                       onClick={() => handleCopySql(item.id, item.sqlText)}
-                      className="flex items-center gap-1 px-1.5 py-0.5 rounded bg-[var(--koda-elevated)] hover:bg-[#2e313d] text-[var(--koda-text)] hover:text-white transition-colors cursor-pointer text-[10px]"
+                      className="flex items-center gap-1 px-1.5 py-0.5 rounded bg-elevated hover:bg-hover text-foreground hover:text-white transition-colors cursor-pointer text-2xs"
                       title="Copy SQL to Clipboard"
                     >
                       {copiedId === item.id ? (
                         <>
-                          <Check className="h-3 w-3 text-emerald-400" />
-                          <span className="text-emerald-400">Copied</span>
+                          <Check className="size-3 text-success" />
+                          <span className="text-success">Copied</span>
                         </>
                       ) : (
                         <>
-                          <Copy className="h-3 w-3 text-[var(--koda-text-muted)]" />
+                          <Copy className="size-3 text-muted-foreground" />
                           <span>Copy</span>
                         </>
                       )}
@@ -270,10 +270,10 @@ export const QueryHistoryPanel: React.FC<QueryHistoryPanelProps> = ({
                           onInsertToEditor(item.sqlText);
                           alertSuccess('Inserted query into active worksheet');
                         }}
-                        className="flex items-center gap-1 px-1.5 py-0.5 rounded bg-[var(--koda-elevated)] hover:bg-[#2e313d] text-[var(--koda-text)] hover:text-white transition-colors cursor-pointer text-[10px]"
+                        className="flex items-center gap-1 px-1.5 py-0.5 rounded bg-elevated hover:bg-hover text-foreground hover:text-white transition-colors cursor-pointer text-2xs"
                         title="Insert into active worksheet"
                       >
-                        <FileCode className="h-3 w-3 text-[var(--koda-accent)]" />
+                        <FileCode className="size-3 text-primary" />
                         <span>Insert</span>
                       </button>
                     )}
@@ -281,10 +281,10 @@ export const QueryHistoryPanel: React.FC<QueryHistoryPanelProps> = ({
                     {onExecuteQuery && (
                       <button
                         onClick={() => onExecuteQuery(item.sqlText, item.databaseName)}
-                        className="flex items-center gap-1 px-1.5 py-0.5 rounded bg-[var(--koda-accent)]/80 hover:bg-[var(--koda-accent)] text-white transition-colors cursor-pointer text-[10px]"
+                        className="flex items-center gap-1 px-1.5 py-0.5 rounded bg-primary/80 hover:bg-primary text-white transition-colors cursor-pointer text-2xs"
                         title="Run query again"
                       >
-                        <Play className="h-3 w-3 fill-current" />
+                        <Play className="size-3 fill-current" />
                         <span>Run</span>
                       </button>
                     )}
@@ -292,14 +292,14 @@ export const QueryHistoryPanel: React.FC<QueryHistoryPanelProps> = ({
                 </div>
 
                 {/* SQL Code Block */}
-                <pre className="font-mono text-[11px] text-[var(--koda-text)] bg-[var(--koda-surface-alt)] border border-[#20222a] rounded p-2 overflow-x-auto whitespace-pre-wrap break-all leading-relaxed max-h-32">
+                <pre className="font-mono text-label text-foreground bg-surface-alt border border-border rounded p-2 overflow-x-auto whitespace-pre-wrap break-all leading-relaxed max-h-32">
                   {item.sqlText}
                 </pre>
 
                 {/* Error Message banner if error */}
                 {isError && item.errorMessage && (
-                  <div className="mt-1 flex items-start gap-1 text-[11px] text-rose-300 bg-rose-950/20 border border-rose-900/40 rounded px-2 py-1 font-mono">
-                    <AlertCircle className="h-3.5 w-3.5 text-rose-400 shrink-0 mt-0.5" />
+                  <div className="mt-1 flex items-start gap-1 text-label text-destructive bg-accent-rose-deep/20 border border-accent-rose-deep/40 rounded px-2 py-1 font-mono">
+                    <AlertCircle className="size-3.5 text-destructive shrink-0 mt-0.5" />
                     <span>{item.errorMessage}</span>
                   </div>
                 )}

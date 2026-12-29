@@ -117,7 +117,7 @@ const DataGridRowInner: React.FC<DataGridRowProps> = ({
     const isDeleted = staged?.type === 'delete';
 
     let rowClass = gridRowClass;
-    if (isDeleted) rowClass += ' bg-rose-950/20 text-zinc-500 line-through';
+    if (isDeleted) rowClass += ' bg-accent-rose-deep/20 text-muted-foreground line-through';
 
     return (
       <tr style={{ height: '28px' }} className={`${rowClass} group/row`}>
@@ -125,14 +125,14 @@ const DataGridRowInner: React.FC<DataGridRowProps> = ({
           onMouseDown={(e) => onRowHeaderMouseDown(e, vIdx)}
           onMouseEnter={() => onRowHeaderMouseEnter(vIdx)}
           onContextMenu={(e) => onRowHeaderContextMenu(e, vIdx)}
-          className={`sticky left-0 z-10 px-2 py-1 text-center text-[11px] tabular-nums border-r border-b border-b-[#22242c] ${gridCellBorder} select-none cursor-pointer transition-colors ${
+          className={`sticky left-0 z-10 px-2 py-1 text-center text-label tabular-nums border-r border-b border-b-border ${gridCellBorder} select-none cursor-pointer transition-colors ${
             isFullRowSelected
-              ? 'bg-[#1b4ea3] text-white font-semibold'
+              ? 'bg-selection-cell text-white font-semibold'
               : isRowInSelection
-              ? 'bg-[#1e293b] text-[var(--koda-accent-hover)] font-medium'
+              ? 'bg-selection-active text-primary-hover font-medium'
               : isDeleted
-              ? 'bg-[#2a1219] text-rose-400/70 line-through'
-              : 'bg-[var(--koda-bg)] text-zinc-500 group-hover/row:bg-[#20222a] group-hover/row:text-[var(--koda-text)]'
+              ? 'bg-diff-del-bg text-accent-rose/70 line-through'
+              : 'bg-background text-muted-foreground group-hover/row:bg-hover group-hover/row:text-foreground'
           } ${
             frozenColumnSet.size === 0 && isScrolledX
               ? 'border-r-2 border-r-zinc-600/60 shadow-[4px_0_8px_-2px_rgba(0,0,0,0.45)]'
@@ -188,25 +188,25 @@ const DataGridRowInner: React.FC<DataGridRowProps> = ({
                   onStartEdit(globalRowIndex, cIdx, displayVal);
                 }
               }}
-              className={`group/cell relative px-3 py-1 border-r border-b border-b-[#22242c] ${gridCellBorder} truncate select-none transition-colors ${
+              className={`group/cell relative px-3 py-1 border-r border-b border-b-border ${gridCellBorder} truncate select-none transition-colors ${
                 isFrozen
                   ? `sticky z-10 ${
                       isSelected
-                        ? 'bg-[#1b4ea3] text-white font-medium'
+                        ? 'bg-selection-cell text-white font-medium'
                         : hasColChange
-                        ? 'bg-[#17284a] text-blue-200 font-medium'
+                        ? 'bg-selection-row-alt text-accent-blue-soft font-medium'
                         : isDeleted
-                        ? 'bg-[#2a1219] text-zinc-500 line-through'
+                        ? 'bg-diff-del-bg text-muted-foreground line-through'
                         : !isEditable
-                        ? 'bg-[var(--koda-surface-alt)] text-[var(--koda-text-muted)]/80 group-hover/row:bg-[#1a1c23]'
-                        : 'bg-[var(--koda-bg)] group-hover/row:bg-[#20222a]'
+                        ? 'bg-surface-alt text-muted-foreground/80 group-hover/row:bg-surface'
+                        : 'bg-background group-hover/row:bg-hover'
                     }`
                   : isSelected
-                  ? 'bg-[#1b4ea3] text-white font-medium'
+                  ? 'bg-selection-cell text-white font-medium'
                   : hasColChange
-                  ? 'bg-blue-900/30 text-blue-200 font-medium'
+                  ? 'bg-accent-blue-deep/30 text-accent-blue-soft font-medium'
                   : !isEditable
-                  ? 'bg-[var(--koda-surface-alt)]/50 text-[var(--koda-text-muted)]/80 group-hover/row:bg-[var(--koda-surface)]'
+                  ? 'bg-surface-alt/50 text-muted-foreground/80 group-hover/row:bg-surface'
                   : ''
               } ${!isEditable ? 'cursor-default' : 'cursor-text'} ${
                 isLastFrozen && isScrolledX
@@ -244,27 +244,27 @@ const DataGridRowInner: React.FC<DataGridRowProps> = ({
                   onTabNext={() => onTabNextFromEditor(vIdx, cIdx)}
                 />
               ) : displayVal === null || displayVal === undefined ? (
-                <span className={isSelected ? 'text-blue-200/80 italic text-[12px]' : 'text-[#6B7280] italic text-[12px]'}>
+                <span className={isSelected ? 'text-accent-blue-soft/80 italic text-xs' : 'text-muted-foreground italic text-xs'}>
                   NULL
                 </span>
               ) : maskSensitiveData && isSensitiveColumn(col.name) ? (
-                <span className={isSelected ? 'text-amber-200 font-mono' : 'text-amber-300/80 font-mono'}>
+                <span className={isSelected ? 'text-warning font-mono' : 'text-accent-amber-soft/80 font-mono'}>
                   {maskCellValue(col.name, displayVal)}
                 </span>
               ) : colInputType !== 'text' ? (
                 String(displayVal).replace('T', ' ').replace(/Z$/, '')
               ) : isHexBlobValue(displayVal, col.dataType, col.rawType) ? (
-                <span className="inline-flex items-center gap-1.5 font-mono text-[11px]">
+                <span className="inline-flex items-center gap-1.5 font-mono text-label">
                   <span
-                    className={`px-1 py-0.2 rounded text-[10px] font-semibold ${
+                    className={`px-1 py-0.2 rounded text-2xs font-semibold ${
                       isSelected
-                        ? 'bg-cyan-500/40 text-cyan-100'
-                        : 'bg-cyan-500/15 text-cyan-300 border border-cyan-500/30'
+                        ? 'bg-accent-cyan/40 text-accent-cyan-soft'
+                        : 'bg-accent-cyan/15 text-accent-cyan-soft border border-accent-cyan/30'
                     }`}
                   >
                     BLOB
                   </span>
-                  <span className={isSelected ? 'text-blue-100' : 'text-[var(--koda-text)]'}>
+                  <span className={isSelected ? 'text-accent-blue-soft' : 'text-foreground'}>
                     {formatBlobSize(hexByteLength(String(displayVal)))}
                   </span>
                 </span>
@@ -280,17 +280,17 @@ const DataGridRowInner: React.FC<DataGridRowProps> = ({
                   const badgeClass =
                     vec.kind === 'sparse'
                       ? isSelected
-                        ? 'bg-emerald-500/40 text-emerald-100'
-                        : 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+                        ? 'bg-accent-emerald/40 text-accent-emerald-soft'
+                        : 'bg-success/15 text-success border border-success/30'
                       : isSelected
-                      ? 'bg-[var(--koda-accent-hover)]/40 text-blue-100'
-                      : 'bg-violet-500/15 text-violet-300 border border-violet-500/30';
+                      ? 'bg-primary-hover/40 text-accent-blue-soft'
+                      : 'bg-accent-violet/15 text-accent-violet-soft border border-accent-violet/30';
                   return (
-                    <span className="inline-flex items-center gap-1.5 font-mono text-[11px]">
-                      <span className={`px-1 py-0.2 rounded text-[10px] font-semibold ${badgeClass}`}>
+                    <span className="inline-flex items-center gap-1.5 font-mono text-label">
+                      <span className={`px-1 py-0.2 rounded text-2xs font-semibold ${badgeClass}`}>
                         {badgeLabel}
                       </span>
-                      <span className={isSelected ? 'text-blue-100' : 'text-[var(--koda-text)]'}>
+                      <span className={isSelected ? 'text-accent-blue-soft' : 'text-foreground'}>
                         {vec.preview}
                       </span>
                     </span>
@@ -310,10 +310,10 @@ const DataGridRowInner: React.FC<DataGridRowProps> = ({
                       e.stopPropagation();
                       onForeignKeyJump(fkMapByCol[col.name], displayVal);
                     }}
-                    className="opacity-0 group-hover/cell:opacity-100 absolute right-1 top-1/2 -translate-y-1/2 p-0.5 rounded bg-[#1e2029]/90 hover:bg-[var(--koda-accent)] text-[var(--koda-accent)] hover:text-white border border-[#2f3342] transition-all cursor-pointer"
+                    className="opacity-0 group-hover/cell:opacity-100 absolute right-1 top-1/2 -translate-y-1/2 p-0.5 rounded bg-elevated/90 hover:bg-primary text-primary hover:text-white border border-border-strong transition-all cursor-pointer"
                     title={`Jump to ${fkMapByCol[col.name].refTable}.${fkMapByCol[col.name].refColumn} = ${String(displayVal)}`}
                   >
-                    <ExternalLink className="h-3 w-3" />
+                    <ExternalLink className="size-3" />
                   </button>
                 )}
               </td>
@@ -333,7 +333,7 @@ const DataGridRowInner: React.FC<DataGridRowProps> = ({
 
   const change = vr.insertChange!;
   const rowClass =
-    'border-b border-emerald-800/40 bg-emerald-950/25 hover:bg-emerald-900/35 border-l-4 border-l-emerald-500 transition-colors group/insert';
+    'border-b border-accent-emerald-deep/40 bg-accent-emerald-deep/25 hover:bg-accent-emerald-deep/35 border-l-4 border-l-emerald-500 transition-colors group/insert';
 
   return (
     <tr style={{ height: '28px' }} className={rowClass}>
@@ -341,12 +341,12 @@ const DataGridRowInner: React.FC<DataGridRowProps> = ({
         onMouseDown={(e) => onRowHeaderMouseDown(e, vIdx)}
         onMouseEnter={() => onRowHeaderMouseEnter(vIdx)}
         onContextMenu={(e) => onRowHeaderContextMenu(e, vIdx)}
-        className={`sticky left-0 z-10 px-2 py-1 text-center text-[11px] font-bold border-r border-b border-b-emerald-800/40 border-[var(--koda-border)] select-none cursor-pointer transition-colors ${
+        className={`sticky left-0 z-10 px-2 py-1 text-center text-label font-bold border-r border-b border-b-emerald-800/40 border-border select-none cursor-pointer transition-colors ${
           isFullRowSelected
-            ? 'bg-[#1b4ea3] text-white'
+            ? 'bg-selection-cell text-white'
             : isRowInSelection
-            ? 'bg-[#1e293b] text-[var(--koda-accent-hover)]'
-            : 'bg-[#0d1e17] group-hover/insert:bg-[#132b21] text-emerald-400'
+            ? 'bg-selection-active text-primary-hover'
+            : 'bg-diff-add-bg group-hover/insert:bg-elevated text-success'
         } ${
           frozenColumnSet.size === 0 && isScrolledX
             ? 'border-r-2 border-r-zinc-600/60 shadow-[4px_0_8px_-2px_rgba(0,0,0,0.45)]'
@@ -403,24 +403,24 @@ const DataGridRowInner: React.FC<DataGridRowProps> = ({
                 onStartEdit(change.rowIndex, cIdx, displayVal ?? '');
               }
             }}
-            className={`px-3 py-1 border-r border-b border-b-emerald-800/40 border-[var(--koda-border)] truncate select-none transition-colors ${
+            className={`px-3 py-1 border-r border-b border-b-emerald-800/40 border-border truncate select-none transition-colors ${
               isFrozen
                 ? `sticky z-10 ${
                     isSelected
-                      ? 'bg-[#1b4ea3] text-white font-medium'
+                      ? 'bg-selection-cell text-white font-medium'
                       : isSet
-                      ? 'bg-[#0c3b2a] text-emerald-100 font-medium'
+                      ? 'bg-diff-add-strong text-accent-emerald-soft font-medium'
                       : !isInsEditable
-                      ? 'bg-[#0a1611] text-zinc-500'
-                      : 'bg-[#0d1e17] group-hover/insert:bg-[#132b21] text-[var(--koda-text-muted)]'
+                      ? 'bg-surface-alt text-muted-foreground'
+                      : 'bg-diff-add-bg group-hover/insert:bg-elevated text-muted-foreground'
                   }`
                 : isSelected
-                ? 'bg-[#1b4ea3] text-white font-medium'
+                ? 'bg-selection-cell text-white font-medium'
                 : isSet
-                ? 'bg-emerald-900/40 text-emerald-100 font-medium'
+                ? 'bg-accent-emerald-deep/40 text-accent-emerald-soft font-medium'
                 : !isInsEditable
-                ? 'bg-[#08120e]/60 text-zinc-500'
-                : 'text-[var(--koda-text-muted)]'
+                ? 'bg-surface-alt/60 text-muted-foreground'
+                : 'text-muted-foreground'
             } ${!isInsEditable ? 'cursor-default' : 'cursor-text'} ${
               isLastFrozen && isScrolledX
                 ? 'border-r-2 border-r-cyan-500/50 shadow-[4px_0_8px_-2px_rgba(0,0,0,0.5)]'
@@ -451,23 +451,23 @@ const DataGridRowInner: React.FC<DataGridRowProps> = ({
                 onTabNext={() => onTabNextFromEditor(vIdx, cIdx)}
               />
             ) : displayVal === null || displayVal === undefined || displayVal === '' ? (
-              <span className={isSelected ? 'text-blue-200/80 italic' : 'text-zinc-600 italic'}>
+              <span className={isSelected ? 'text-accent-blue-soft/80 italic' : 'text-muted-foreground/75 italic'}>
                 {col.isAutoIncrement ? '(Auto)' : 'NULL'}
               </span>
             ) : colInputType !== 'text' ? (
               String(displayVal).replace('T', ' ').replace(/Z$/, '')
             ) : isHexBlobValue(displayVal, col.dataType, col.rawType) ? (
-              <span className="inline-flex items-center gap-1.5 font-mono text-[11px]">
+              <span className="inline-flex items-center gap-1.5 font-mono text-label">
                 <span
-                  className={`px-1 py-0.2 rounded text-[10px] font-semibold ${
+                  className={`px-1 py-0.2 rounded text-2xs font-semibold ${
                     isSelected
-                      ? 'bg-cyan-500/40 text-cyan-100'
-                      : 'bg-cyan-500/15 text-cyan-300 border border-cyan-500/30'
+                      ? 'bg-accent-cyan/40 text-accent-cyan-soft'
+                      : 'bg-accent-cyan/15 text-accent-cyan-soft border border-accent-cyan/30'
                   }`}
                 >
                   BLOB
                 </span>
-                <span className={isSelected ? 'text-blue-100' : 'text-[var(--koda-text)]'}>
+                <span className={isSelected ? 'text-accent-blue-soft' : 'text-foreground'}>
                   {formatBlobSize(hexByteLength(String(displayVal)))}
                 </span>
               </span>

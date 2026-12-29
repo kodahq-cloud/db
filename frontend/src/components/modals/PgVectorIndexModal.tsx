@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { Dialog } from '../../../../../core/ui';
 import { Call } from '@wailsio/runtime';
 import * as QueryService from '../../../bindings/github.com/kodahq-cloud/db/internal/services/queryservice';
 import {
@@ -386,19 +387,18 @@ export const PgVectorIndexModal: React.FC<PgVectorIndexModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-[2px] p-4">
-      <div className="w-full max-w-3xl rounded-xl border border-[#2b2d36] bg-[var(--koda-bg)] text-[#dfe1e5] shadow-2xl overflow-hidden flex flex-col max-h-[88vh]">
+    <Dialog open={isOpen} onClose={onClose} closeOnBackdrop={false} overlayClassName="z-50 bg-black/65 backdrop-blur-[2px]" className="w-full max-w-3xl rounded-xl border border-border bg-background text-foreground shadow-2xl max-h-[88vh]">
         {/* Header */}
-        <div className="flex items-center justify-between px-4 py-3 border-b border-[#252730] bg-[var(--koda-surface)]">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-surface">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="h-7 w-7 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center shrink-0">
-              <Layers className="h-4 w-4 text-emerald-400" />
+            <div className="size-7 rounded-lg bg-success/15 border border-success/30 flex items-center justify-center shrink-0">
+              <Layers className="size-4 text-success" />
             </div>
             <div className="min-w-0">
               <h3 className="text-sm font-semibold text-white truncate">
                 pgvector Index Manager & Advisor
               </h3>
-              <p className="text-[11px] font-mono text-[var(--koda-text-muted)] truncate">
+              <p className="text-label font-mono text-muted-foreground truncate">
                 {schema ? `${schema}.` : ''}{tableName}
                 {overview ? ` • ~${overview.rowEstimate.toLocaleString()} rows` : ''}
               </p>
@@ -408,7 +408,7 @@ export const PgVectorIndexModal: React.FC<PgVectorIndexModalProps> = ({
             {status && (
               status.installed ? (
                 <div className="flex items-center gap-1.5">
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                  <span className="px-2 py-0.5 rounded-full text-2xs font-mono bg-success/15 text-success border border-success/30">
                     vector v{status.installedVersion}{status.schema ? ` (${status.schema})` : ''}
                   </span>
                   {status.defaultVersion && status.installedVersion !== status.defaultVersion && (
@@ -416,7 +416,7 @@ export const PgVectorIndexModal: React.FC<PgVectorIndexModalProps> = ({
                       type="button"
                       disabled={busyAction !== null}
                       onClick={() => handleInstallOrUpgrade('upgrade')}
-                      className="px-2 py-0.5 rounded text-[10px] bg-amber-500/20 text-amber-200 border border-amber-500/40 hover:bg-amber-500/30 cursor-pointer"
+                      className="px-2 py-0.5 rounded text-2xs bg-warning/20 text-warning border border-warning/40 hover:bg-accent-amber/30 cursor-pointer"
                     >
                       Upgrade to v{status.defaultVersion}
                     </button>
@@ -429,7 +429,7 @@ export const PgVectorIndexModal: React.FC<PgVectorIndexModalProps> = ({
                     onChange={(e) => setInstallSchema(e.target.value)}
                     disabled={busyAction !== null}
                     title="Target schema for pgvector extension"
-                    className="h-6 rounded border border-[var(--koda-border-strong)] bg-[var(--koda-bg)] px-1.5 text-[11px] font-mono text-[var(--koda-text)] focus:border-emerald-500 focus:outline-none"
+                    className="h-6 rounded border border-border-strong bg-background px-1.5 text-label font-mono text-foreground focus:border-success focus:outline-hidden"
                   >
                     {availableSchemas.map((s) => (
                       <option key={s} value={s}>
@@ -441,7 +441,7 @@ export const PgVectorIndexModal: React.FC<PgVectorIndexModalProps> = ({
                     type="button"
                     disabled={busyAction !== null}
                     onClick={() => handleInstallOrUpgrade('install')}
-                    className="px-2.5 py-1 rounded text-[11px] font-medium bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer disabled:opacity-50"
+                    className="px-2.5 py-1 rounded text-label font-medium bg-accent-emerald-strong hover:bg-success text-white cursor-pointer disabled:opacity-50"
                   >
                     Install pgvector Extension
                   </button>
@@ -452,30 +452,30 @@ export const PgVectorIndexModal: React.FC<PgVectorIndexModalProps> = ({
               type="button"
               onClick={() => loadAll()}
               disabled={loading}
-              className="p-1.5 rounded text-[var(--koda-text-muted)] hover:text-white hover:bg-[#23252e] cursor-pointer"
+              className="p-1.5 rounded text-muted-foreground hover:text-white hover:bg-hover cursor-pointer"
               title="Refresh"
             >
-              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`size-3.5 ${loading ? 'animate-spin' : ''}`} />
             </button>
             <button
               type="button"
               onClick={onClose}
-              className="p-1.5 rounded text-[var(--koda-text-muted)] hover:text-white hover:bg-[#23252e] cursor-pointer"
+              className="p-1.5 rounded text-muted-foreground hover:text-white hover:bg-hover cursor-pointer"
             >
-              <X className="h-4 w-4" />
+              <X className="size-4" />
             </button>
           </div>
         </div>
 
         {/* Tabs */}
-        <div className="flex items-center gap-1 px-4 pt-2 border-b border-[#252730] bg-[var(--koda-bg)]">
+        <div className="flex items-center gap-1 px-4 pt-2 border-b border-border bg-background">
           <button
             type="button"
             onClick={() => setActiveTab('existing')}
             className={`px-3 py-1.5 text-xs font-medium rounded-t-md border-b-2 transition-colors cursor-pointer ${
               activeTab === 'existing'
-                ? 'border-emerald-400 text-emerald-300 bg-[#1e2029]'
-                : 'border-transparent text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
+                ? 'border-accent-emerald text-success bg-elevated'
+                : 'border-transparent text-muted-foreground hover:text-foreground'
             }`}
           >
             Existing Vector Indexes ({overview?.indexes?.length ?? 0})
@@ -485,11 +485,11 @@ export const PgVectorIndexModal: React.FC<PgVectorIndexModalProps> = ({
             onClick={() => setActiveTab('create')}
             className={`px-3 py-1.5 text-xs font-medium rounded-t-md border-b-2 transition-colors cursor-pointer flex items-center gap-1.5 ${
               activeTab === 'create'
-                ? 'border-emerald-400 text-emerald-300 bg-[#1e2029]'
-                : 'border-transparent text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
+                ? 'border-accent-emerald text-success bg-elevated'
+                : 'border-transparent text-muted-foreground hover:text-foreground'
             }`}
           >
-            <Sparkles className="h-3 w-3" />
+            <Sparkles className="size-3" />
             <span>Create / Advise Index</span>
           </button>
         </div>
@@ -497,10 +497,10 @@ export const PgVectorIndexModal: React.FC<PgVectorIndexModalProps> = ({
         {/* Body */}
         <div className="flex-1 overflow-y-auto p-4 space-y-3">
           {loadError && (
-            <div className="rounded-lg border border-rose-500/40 bg-rose-500/10 p-3 flex items-start justify-between gap-3">
+            <div className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 flex items-start justify-between gap-3">
               <div className="flex items-start gap-2 min-w-0">
-                <AlertTriangle className="h-4 w-4 text-rose-400 shrink-0 mt-0.5" />
-                <div className="text-xs text-rose-200 break-words">
+                <AlertTriangle className="size-4 text-destructive shrink-0 mt-0.5" />
+                <div className="text-xs text-destructive break-words">
                   <span className="font-semibold">Failed to load pgvector status: </span>
                   {loadError}
                 </div>
@@ -509,7 +509,7 @@ export const PgVectorIndexModal: React.FC<PgVectorIndexModalProps> = ({
                 type="button"
                 onClick={() => loadAll()}
                 disabled={loading}
-                className="px-2 py-1 rounded text-[11px] font-medium bg-rose-500/20 hover:bg-rose-500/30 text-rose-100 border border-rose-500/40 shrink-0 cursor-pointer"
+                className="px-2 py-1 rounded text-label font-medium bg-destructive/20 hover:bg-accent-rose/30 text-accent-rose-soft border border-destructive/40 shrink-0 cursor-pointer"
               >
                 Retry
               </button>
@@ -518,10 +518,10 @@ export const PgVectorIndexModal: React.FC<PgVectorIndexModalProps> = ({
 
           {/* Live build progress */}
           {((overview?.inProgress && overview.inProgress.length > 0) || (busyAction !== null && activeExecutionId !== null)) && (
-            <div className="rounded-lg border border-[var(--koda-accent)]/35 bg-[var(--koda-accent-hover)]/10 p-3 space-y-2">
+            <div className="rounded-lg border border-primary/35 bg-primary-hover/10 p-3 space-y-2">
               <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-xs font-semibold text-[var(--koda-accent-hover)]">
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <div className="flex items-center gap-2 text-xs font-semibold text-primary-hover">
+                  <Loader2 className="size-3.5 animate-spin" />
                   <span>
                     {overview?.inProgress?.length
                       ? 'Index Build in Progress (pg_stat_progress_create_index)'
@@ -532,7 +532,7 @@ export const PgVectorIndexModal: React.FC<PgVectorIndexModalProps> = ({
                   <button
                     type="button"
                     onClick={handleCancelBuild}
-                    className="px-2.5 py-1 rounded text-[11px] font-medium bg-rose-500/20 border border-rose-500/40 text-rose-200 hover:bg-rose-500/30 cursor-pointer"
+                    className="px-2.5 py-1 rounded text-label font-medium bg-destructive/20 border border-destructive/40 text-destructive hover:bg-accent-rose/30 cursor-pointer"
                   >
                     Cancel Build
                   </button>
@@ -540,13 +540,13 @@ export const PgVectorIndexModal: React.FC<PgVectorIndexModalProps> = ({
               </div>
               {overview?.inProgress?.map((p, i) => (
                 <div key={i} className="space-y-1">
-                  <div className="flex justify-between text-[11px] font-mono text-[var(--koda-text)]">
+                  <div className="flex justify-between text-label font-mono text-foreground">
                     <span>{p.indexName || 'building index'} — {p.phase}</span>
                     <span>{p.percent.toFixed(1)}% ({p.tuplesDone.toLocaleString()}/{p.tuplesTotal.toLocaleString()} tuples)</span>
                   </div>
-                  <div className="h-1.5 w-full rounded-full bg-zinc-800 overflow-hidden">
+                  <div className="h-1.5 w-full rounded-full bg-elevated overflow-hidden">
                     <div
-                      className="h-full bg-[var(--koda-accent-hover)] transition-all duration-300"
+                      className="h-full bg-primary-hover transition-all duration-300"
                       style={{ width: `${Math.min(100, Math.max(2, p.percent))}%` }}
                     />
                   </div>
@@ -558,16 +558,16 @@ export const PgVectorIndexModal: React.FC<PgVectorIndexModalProps> = ({
           {activeTab === 'existing' ? (
             <>
               {loading && !overview ? (
-                <div className="py-10 text-center text-xs text-[var(--koda-text-muted)]">Loading vector indexes...</div>
+                <div className="py-10 text-center text-xs text-muted-foreground">Loading vector indexes...</div>
               ) : !overview?.indexes?.length ? (
-                <div className="rounded-lg border border-dashed border-[#2c2f3a] p-6 text-center space-y-2">
-                  <p className="text-xs text-[var(--koda-text)]">No pgvector indexes (HNSW or IVFFlat) found on this table.</p>
+                <div className="rounded-lg border border-dashed border-border p-6 text-center space-y-2">
+                  <p className="text-xs text-foreground">No pgvector indexes (HNSW or IVFFlat) found on this table.</p>
                   <button
                     type="button"
                     onClick={() => setActiveTab('create')}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-emerald-600 hover:bg-emerald-500 text-xs font-medium text-white cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-accent-emerald-strong hover:bg-success text-xs font-medium text-white cursor-pointer"
                   >
-                    <Sparkles className="h-3.5 w-3.5" />
+                    <Sparkles className="size-3.5" />
                     <span>Design & Create Vector Index</span>
                   </button>
                 </div>
@@ -576,38 +576,38 @@ export const PgVectorIndexModal: React.FC<PgVectorIndexModalProps> = ({
                   {overview.indexes.map((idx) => (
                     <div
                       key={idx.indexName}
-                      className="rounded-lg border border-[#282a34] bg-[#1a1c23] p-3 space-y-2"
+                      className="rounded-lg border border-border bg-surface p-3 space-y-2"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="space-y-1 min-w-0">
                           <div className="flex items-center gap-2 flex-wrap">
                             <span className="text-xs font-mono font-semibold text-white">{idx.indexName}</span>
-                            <span className="px-1.5 py-0.5 rounded text-[10px] font-mono uppercase bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                            <span className="px-1.5 py-0.5 rounded text-2xs font-mono uppercase bg-success/15 text-success border border-success/30">
                               {idx.method}
                             </span>
                             {idx.isValid ? (
-                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] bg-emerald-500/10 text-emerald-300">
-                                <CheckCircle2 className="h-3 w-3" /> VALID
+                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-2xs bg-success/10 text-success">
+                                <CheckCircle2 className="size-3" /> VALID
                               </span>
                             ) : (
-                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] bg-rose-500/20 text-rose-300 border border-rose-500/40">
-                                <AlertTriangle className="h-3 w-3" /> INVALID (needs REINDEX)
+                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-2xs bg-destructive/20 text-destructive border border-destructive/40">
+                                <AlertTriangle className="size-3" /> INVALID (needs REINDEX)
                               </span>
                             )}
                             {idx.isExpressionQuantized && (
-                              <span className="px-1.5 py-0.5 rounded text-[10px] bg-purple-500/15 text-purple-300 border border-purple-500/30">
+                              <span className="px-1.5 py-0.5 rounded text-2xs bg-accent-purple/15 text-accent-purple-soft border border-accent-purple/30">
                                 Quantized Expression
                               </span>
                             )}
                           </div>
-                          <div className="text-[11px] font-mono text-[var(--koda-text-muted)]">
-                            Target: <span className="text-[var(--koda-text)]">{idx.columnOrExpr}</span> • Opclass:{' '}
-                            <span className="text-cyan-300">{idx.opclass || 'default'}</span> • Size:{' '}
-                            <span className="text-[var(--koda-text)]">{idx.sizePretty || '0 bytes'}</span> • Scans:{' '}
-                            <span className="text-[var(--koda-text)]">{idx.idxScan.toLocaleString()}</span>
+                          <div className="text-label font-mono text-muted-foreground">
+                            Target: <span className="text-foreground">{idx.columnOrExpr}</span> • Opclass:{' '}
+                            <span className="text-accent-cyan-soft">{idx.opclass || 'default'}</span> • Size:{' '}
+                            <span className="text-foreground">{idx.sizePretty || '0 bytes'}</span> • Scans:{' '}
+                            <span className="text-foreground">{idx.idxScan.toLocaleString()}</span>
                           </div>
                           {idx.wherePredicate && (
-                            <div className="text-[11px] font-mono text-amber-300">
+                            <div className="text-label font-mono text-warning">
                               WHERE {idx.wherePredicate}
                             </div>
                           )}
@@ -617,29 +617,29 @@ export const PgVectorIndexModal: React.FC<PgVectorIndexModalProps> = ({
                             type="button"
                             disabled={busyAction !== null}
                             onClick={() => handleReindex(idx)}
-                            className={`inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] border cursor-pointer ${
+                            className={`inline-flex items-center gap-1 px-2 py-1 rounded text-label border cursor-pointer ${
                               !idx.isValid
-                                ? 'bg-amber-500/20 border-amber-500/40 text-amber-200 hover:bg-amber-500/30'
-                                : 'bg-[#232630] border-[var(--koda-border-strong)] text-[var(--koda-text)] hover:bg-[var(--koda-elevated)]'
+                                ? 'bg-warning/20 border-warning/40 text-warning hover:bg-accent-amber/30'
+                                : 'bg-elevated border-border-strong text-foreground hover:bg-elevated'
                             }`}
                             title="REINDEX INDEX CONCURRENTLY"
                           >
-                            <RotateCw className="h-3 w-3" />
+                            <RotateCw className="size-3" />
                             <span>Reindex</span>
                           </button>
                           <button
                             type="button"
                             disabled={busyAction !== null}
                             onClick={() => handleDropIndex(idx)}
-                            className="inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] bg-rose-500/15 border border-rose-500/35 text-rose-300 hover:bg-rose-500/25 cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded text-label bg-destructive/15 border border-accent-rose/35 text-destructive hover:bg-accent-rose/25 cursor-pointer"
                             title="DROP INDEX CONCURRENTLY"
                           >
-                            <Trash2 className="h-3 w-3" />
+                            <Trash2 className="size-3" />
                             <span>Drop</span>
                           </button>
                         </div>
                       </div>
-                      <pre className="text-[10px] font-mono text-[var(--koda-text-muted)] bg-[var(--koda-surface-alt)] rounded p-2 overflow-x-auto border border-[#23252e]">
+                      <pre className="text-2xs font-mono text-muted-foreground bg-surface-alt rounded p-2 overflow-x-auto border border-border">
                         {idx.definition}
                       </pre>
                     </div>
@@ -650,17 +650,17 @@ export const PgVectorIndexModal: React.FC<PgVectorIndexModalProps> = ({
           ) : (
             <div className="space-y-3">
               {/* Advisor Card */}
-              <div className="rounded-lg border border-emerald-500/25 bg-emerald-500/5 p-3 space-y-1.5 text-xs">
-                <div className="flex items-center gap-1.5 font-semibold text-emerald-300">
-                  <Sparkles className="h-3.5 w-3.5" />
+              <div className="rounded-lg border border-accent-emerald/25 bg-accent-emerald/5 p-3 space-y-1.5 text-xs">
+                <div className="flex items-center gap-1.5 font-semibold text-success">
+                  <Sparkles className="size-3.5" />
                   <span>Index Advisor</span>
                 </div>
-                <p className="text-[11px] text-[var(--koda-text)]">
+                <p className="text-label text-foreground">
                   Table has <strong className="text-white">~{rowEstimate.toLocaleString()}</strong> rows
                   {activeColMeta ? (
                     <>
-                      {' '}and column <code className="text-cyan-300">{activeColMeta.name}</code> is{' '}
-                      <code className="text-cyan-300">{activeColMeta.dataType}</code> ({dims || '?'} dims).
+                      {' '}and column <code className="text-accent-cyan-soft">{activeColMeta.name}</code> is{' '}
+                      <code className="text-accent-cyan-soft">{activeColMeta.dataType}</code> ({dims || '?'} dims).
                     </>
                   ) : '.'}{' '}
                   {rowEstimate < 100_000
@@ -671,7 +671,7 @@ export const PgVectorIndexModal: React.FC<PgVectorIndexModalProps> = ({
                     : ''}
                 </p>
                 {exceedsDimsLimit && (
-                  <div className="mt-1 rounded bg-amber-500/15 border border-amber-500/40 px-2.5 py-1.5 text-[11px] text-amber-200">
+                  <div className="mt-1 rounded bg-warning/15 border border-warning/40 px-2.5 py-1.5 text-label text-warning">
                     Warning: {dims} dims exceeds the {maxDims}-dim limit for {effectiveKind}. Choose{' '}
                     <strong>Scalar Halfvec</strong> (up to 4,000 dims) or <strong>Binary Quantize</strong> (up to 64,000 bits).
                   </div>
@@ -681,11 +681,11 @@ export const PgVectorIndexModal: React.FC<PgVectorIndexModalProps> = ({
               {/* Form */}
               <div className="grid grid-cols-2 gap-3 text-xs">
                 <label className="space-y-1">
-                  <span className="text-[11px] text-[var(--koda-text-muted)]">Vector Column</span>
+                  <span className="text-label text-muted-foreground">Vector Column</span>
                   <select
                     value={selectedCol}
                     onChange={(e) => setSelectedCol(e.target.value)}
-                    className="w-full h-8 px-2.5 rounded bg-[#1d1f27] border border-[#2f323e] font-mono text-[var(--koda-text)]"
+                    className="w-full h-8 px-2.5 rounded bg-elevated border border-border font-mono text-foreground"
                   >
                     {(overview?.columns || []).map((c) => (
                       <option key={c.name} value={c.name}>
@@ -696,22 +696,22 @@ export const PgVectorIndexModal: React.FC<PgVectorIndexModalProps> = ({
                 </label>
 
                 <label className="space-y-1">
-                  <span className="text-[11px] text-[var(--koda-text-muted)]">Index Name (optional)</span>
+                  <span className="text-label text-muted-foreground">Index Name (optional)</span>
                   <input
                     type="text"
                     value={indexName}
                     onChange={(e) => setIndexName(e.target.value)}
                     placeholder={`idx_${tableName}_${selectedCol || 'vec'}_${method}`}
-                    className="w-full h-8 px-2.5 rounded bg-[#1d1f27] border border-[#2f323e] font-mono text-[var(--koda-text)]"
+                    className="w-full h-8 px-2.5 rounded bg-elevated border border-border font-mono text-foreground"
                   />
                 </label>
 
                 <label className="space-y-1">
-                  <span className="text-[11px] text-[var(--koda-text-muted)]">Index Method</span>
+                  <span className="text-label text-muted-foreground">Index Method</span>
                   <select
                     value={method}
                     onChange={(e) => setMethod(e.target.value as 'hnsw' | 'ivfflat')}
-                    className="w-full h-8 px-2.5 rounded bg-[#1d1f27] border border-[#2f323e] text-[var(--koda-text)]"
+                    className="w-full h-8 px-2.5 rounded bg-elevated border border-border text-foreground"
                   >
                     <option value="hnsw">HNSW (recommended)</option>
                     <option value="ivfflat">IVFFlat (fast build)</option>
@@ -719,11 +719,11 @@ export const PgVectorIndexModal: React.FC<PgVectorIndexModalProps> = ({
                 </label>
 
                 <label className="space-y-1">
-                  <span className="text-[11px] text-[var(--koda-text-muted)]">Distance Metric</span>
+                  <span className="text-label text-muted-foreground">Distance Metric</span>
                   <select
                     value={metric}
                     onChange={(e) => setMetric(e.target.value as any)}
-                    className="w-full h-8 px-2.5 rounded bg-[#1d1f27] border border-[#2f323e] text-[var(--koda-text)]"
+                    className="w-full h-8 px-2.5 rounded bg-elevated border border-border text-foreground"
                   >
                     <option value="cosine">Cosine (&lt;=&gt;)</option>
                     <option value="l2">L2 / Euclidean (&lt;-&gt;)</option>
@@ -735,11 +735,11 @@ export const PgVectorIndexModal: React.FC<PgVectorIndexModalProps> = ({
                 </label>
 
                 <label className="space-y-1">
-                  <span className="text-[11px] text-[var(--koda-text-muted)]">Quantization</span>
+                  <span className="text-label text-muted-foreground">Quantization</span>
                   <select
                     value={quantization}
                     onChange={(e) => setQuantization(e.target.value as any)}
-                    className="w-full h-8 px-2.5 rounded bg-[#1d1f27] border border-[#2f323e] text-[var(--koda-text)]"
+                    className="w-full h-8 px-2.5 rounded bg-elevated border border-border text-foreground"
                   >
                     <option value="none">None (native column type)</option>
                     <option value="halfvec">Scalar Halfvec (col::halfvec(dims))</option>
@@ -748,12 +748,12 @@ export const PgVectorIndexModal: React.FC<PgVectorIndexModalProps> = ({
                 </label>
 
                 <label className="space-y-1">
-                  <span className="text-[11px] text-[var(--koda-text-muted)]">Operator Class</span>
+                  <span className="text-label text-muted-foreground">Operator Class</span>
                   <input
                     type="text"
                     value={opclass}
                     onChange={(e) => setOpclass(e.target.value)}
-                    className="w-full h-8 px-2.5 rounded bg-[#1d1f27] border border-[#2f323e] font-mono text-cyan-300"
+                    className="w-full h-8 px-2.5 rounded bg-elevated border border-border font-mono text-accent-cyan-soft"
                   />
                 </label>
               </div>
@@ -761,55 +761,55 @@ export const PgVectorIndexModal: React.FC<PgVectorIndexModalProps> = ({
               {method === 'hnsw' ? (
                 <div className="grid grid-cols-2 gap-3 text-xs">
                   <label className="space-y-1">
-                    <span className="text-[11px] text-[var(--koda-text-muted)]">HNSW m (max connections/layer)</span>
+                    <span className="text-label text-muted-foreground">HNSW m (max connections/layer)</span>
                     <input
                       type="number"
                       min={2}
                       max={100}
                       value={withM}
                       onChange={(e) => setWithM(e.target.value)}
-                      className="w-full h-8 px-2.5 rounded bg-[#1d1f27] border border-[#2f323e] font-mono text-[var(--koda-text)]"
+                      className="w-full h-8 px-2.5 rounded bg-elevated border border-border font-mono text-foreground"
                     />
                   </label>
                   <label className="space-y-1">
-                    <span className="text-[11px] text-[var(--koda-text-muted)]">HNSW ef_construction</span>
+                    <span className="text-label text-muted-foreground">HNSW ef_construction</span>
                     <input
                       type="number"
                       min={4}
                       max={1000}
                       value={withEfConstruction}
                       onChange={(e) => setWithEfConstruction(e.target.value)}
-                      className="w-full h-8 px-2.5 rounded bg-[#1d1f27] border border-[#2f323e] font-mono text-[var(--koda-text)]"
+                      className="w-full h-8 px-2.5 rounded bg-elevated border border-border font-mono text-foreground"
                     />
                   </label>
                 </div>
               ) : (
                 <label className="block space-y-1 text-xs">
-                  <span className="text-[11px] text-[var(--koda-text-muted)]">IVFFlat lists (recommended: {recommendedLists})</span>
+                  <span className="text-label text-muted-foreground">IVFFlat lists (recommended: {recommendedLists})</span>
                   <input
                     type="number"
                     min={1}
                     value={withLists}
                     onChange={(e) => setWithLists(e.target.value)}
-                    className="w-full h-8 px-2.5 rounded bg-[#1d1f27] border border-[#2f323e] font-mono text-[var(--koda-text)]"
+                    className="w-full h-8 px-2.5 rounded bg-elevated border border-border font-mono text-foreground"
                   />
                 </label>
               )}
 
               <label className="block space-y-1 text-xs">
-                <span className="text-[11px] text-[var(--koda-text-muted)]">Partial Index WHERE Predicate (optional)</span>
+                <span className="text-label text-muted-foreground">Partial Index WHERE Predicate (optional)</span>
                 <input
                   type="text"
                   value={whereClause}
                   onChange={(e) => setWhereClause(e.target.value)}
                   placeholder="e.g. tenant_id = 42 AND deleted_at IS NULL"
-                  className="w-full h-8 px-2.5 rounded bg-[#1d1f27] border border-[#2f323e] font-mono text-[var(--koda-text)]"
+                  className="w-full h-8 px-2.5 rounded bg-elevated border border-border font-mono text-foreground"
                 />
               </label>
 
               <div className="grid grid-cols-2 gap-3 text-xs">
                 <label className="space-y-1">
-                  <span className="text-[11px] text-[var(--koda-text-muted)]">
+                  <span className="text-label text-muted-foreground">
                     maintenance_work_mem (optional{estimatedBuildMemMb ? `, est. ~${estimatedBuildMemMb}MB` : ''})
                   </span>
                   <input
@@ -817,11 +817,11 @@ export const PgVectorIndexModal: React.FC<PgVectorIndexModalProps> = ({
                     value={maintenanceWorkMem}
                     onChange={(e) => setMaintenanceWorkMem(e.target.value)}
                     placeholder="e.g. 512MB, 2GB"
-                    className="w-full h-8 px-2.5 rounded bg-[#1d1f27] border border-[#2f323e] font-mono text-[var(--koda-text)]"
+                    className="w-full h-8 px-2.5 rounded bg-elevated border border-border font-mono text-foreground"
                   />
                 </label>
                 <label className="space-y-1">
-                  <span className="text-[11px] text-[var(--koda-text-muted)]">max_parallel_maintenance_workers (optional)</span>
+                  <span className="text-label text-muted-foreground">max_parallel_maintenance_workers (optional)</span>
                   <input
                     type="number"
                     min={0}
@@ -829,25 +829,25 @@ export const PgVectorIndexModal: React.FC<PgVectorIndexModalProps> = ({
                     value={maxParallelWorkers}
                     onChange={(e) => setMaxParallelWorkers(e.target.value)}
                     placeholder="e.g. 4"
-                    className="w-full h-8 px-2.5 rounded bg-[#1d1f27] border border-[#2f323e] font-mono text-[var(--koda-text)]"
+                    className="w-full h-8 px-2.5 rounded bg-elevated border border-border font-mono text-foreground"
                   />
                 </label>
               </div>
 
-              <label className="inline-flex items-center gap-2 text-xs text-[var(--koda-text)] cursor-pointer">
+              <label className="inline-flex items-center gap-2 text-xs text-foreground cursor-pointer">
                 <input
                   type="checkbox"
                   checked={concurrently}
                   onChange={(e) => setConcurrently(e.target.checked)}
-                  className="rounded border-[#2f323e] bg-[#1d1f27] accent-emerald-500"
+                  className="rounded border-border bg-elevated accent-accent-emerald"
                 />
                 <span>CREATE INDEX CONCURRENTLY (non-blocking, cannot run inside transaction)</span>
               </label>
 
               {/* SQL Preview */}
               <div className="space-y-1">
-                <div className="text-[11px] text-[var(--koda-text-muted)]">Generated DDL Preview</div>
-                <pre className="text-[11px] font-mono text-emerald-300 bg-[#0f1014] rounded-lg p-3 border border-[#262832] overflow-x-auto whitespace-pre-wrap">
+                <div className="text-label text-muted-foreground">Generated DDL Preview</div>
+                <pre className="text-label font-mono text-success bg-surface-alt rounded-lg p-3 border border-border overflow-x-auto whitespace-pre-wrap">
                   {generatedSql}
                 </pre>
               </div>
@@ -860,9 +860,9 @@ export const PgVectorIndexModal: React.FC<PgVectorIndexModalProps> = ({
                       onOpenInConsole(generatedSql);
                       onClose();
                     }}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#232630] hover:bg-[#2c303d] border border-[var(--koda-border-strong)] text-xs text-[var(--koda-text)] cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-elevated hover:bg-hover border border-border-strong text-xs text-foreground cursor-pointer"
                   >
-                    <Terminal className="h-3.5 w-3.5" />
+                    <Terminal className="size-3.5" />
                     <span>Open in Console</span>
                   </button>
                 )}
@@ -870,16 +870,15 @@ export const PgVectorIndexModal: React.FC<PgVectorIndexModalProps> = ({
                   type="button"
                   disabled={busyAction !== null || exceedsDimsLimit}
                   onClick={() => execSql(generatedSql, 'Create Vector Index', 'existing')}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-xs font-medium text-white cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-accent-emerald-strong hover:bg-success disabled:opacity-50 text-xs font-medium text-white cursor-pointer"
                 >
-                  <Play className="h-3.5 w-3.5" />
+                  <Play className="size-3.5" />
                   <span>{busyAction === 'Create Vector Index' ? 'Creating...' : 'Create Index Now'}</span>
                 </button>
               </div>
             </div>
           )}
         </div>
-      </div>
-    </div>
+      </Dialog>
   );
 };

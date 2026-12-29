@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { Dialog } from '../../../../../core/ui';
 import * as QueryService from '../../../bindings/github.com/kodahq-cloud/db/internal/services/queryservice';
 import { X, Sparkles, Play, Square, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { ColumnMeta } from '../../types/domain';
@@ -369,33 +370,32 @@ export const EmbeddingBackfillModal: React.FC<EmbeddingBackfillModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-[2px] p-4">
-      <div className="w-full max-w-xl rounded-xl border border-[#2b2d36] bg-[var(--koda-bg)] text-[#dfe1e5] shadow-2xl overflow-hidden flex flex-col">
-        <div className="flex items-center justify-between px-4 py-3 border-b border-[#252730] bg-[var(--koda-surface)]">
+    <Dialog open={isOpen} onClose={onClose} closeOnBackdrop={false} overlayClassName="z-50 bg-black/65 backdrop-blur-[2px]" className="w-full max-w-xl rounded-xl border border-border bg-background text-foreground shadow-2xl">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-surface">
           <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-violet-400" />
+            <Sparkles className="size-4 text-accent-violet" />
             <h3 className="text-sm font-semibold text-white">Batch Backfill Null Embeddings</h3>
           </div>
           <button
             type="button"
             disabled={running}
             onClick={onClose}
-            className="p-1 rounded text-[var(--koda-text-muted)] hover:text-white hover:bg-[#23252e] disabled:opacity-40 cursor-pointer"
+            className="p-1 rounded text-muted-foreground hover:text-white hover:bg-hover disabled:opacity-40 cursor-pointer"
           >
-            <X className="h-4 w-4" />
+            <X className="size-4" />
           </button>
         </div>
 
         <div className="p-4 space-y-3 text-xs">
-          <div className="rounded bg-[#1a1c23] border border-[#282a34] p-2.5 text-[11px] text-[var(--koda-text)]">
+          <div className="rounded bg-surface border border-border p-2.5 text-label text-foreground">
             Provider: <strong className="text-white">{embedCfg.provider}</strong> • Model:{' '}
-            <code className="text-cyan-300">{embedCfg.model}</code>
+            <code className="text-accent-cyan-soft">{embedCfg.model}</code>
             {embedCfg.dimensions ? ` • Matryoshka dims: ${embedCfg.dimensions}` : ''}
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <label className="space-y-1">
-              <span className="text-[11px] text-[var(--koda-text-muted)]">Target Vector Column</span>
+              <span className="text-label text-muted-foreground">Target Vector Column</span>
               <select
                 value={effectiveTarget}
                 onChange={(e) => {
@@ -403,7 +403,7 @@ export const EmbeddingBackfillModal: React.FC<EmbeddingBackfillModalProps> = ({
                   if (!isEs) setWhereFilter(`${qIdent(e.target.value)} IS NULL`);
                 }}
                 disabled={running}
-                className="w-full h-8 px-2 rounded bg-[#1d1f27] border border-[#2f323e] font-mono text-[var(--koda-text)]"
+                className="w-full h-8 px-2 rounded bg-elevated border border-border font-mono text-foreground"
               >
                 {vectorCols.map((c) => (
                   <option key={c.name} value={c.name}>
@@ -414,7 +414,7 @@ export const EmbeddingBackfillModal: React.FC<EmbeddingBackfillModalProps> = ({
             </label>
 
             <label className="space-y-1">
-              <span className="text-[11px] text-[var(--koda-text-muted)]">Batch Size</span>
+              <span className="text-label text-muted-foreground">Batch Size</span>
               <input
                 type="number"
                 min={1}
@@ -422,13 +422,13 @@ export const EmbeddingBackfillModal: React.FC<EmbeddingBackfillModalProps> = ({
                 value={batchSize}
                 disabled={running}
                 onChange={(e) => setBatchSize(Math.max(1, Number(e.target.value) || 20))}
-                className="w-full h-8 px-2 rounded bg-[#1d1f27] border border-[#2f323e] font-mono text-[var(--koda-text)]"
+                className="w-full h-8 px-2 rounded bg-elevated border border-border font-mono text-foreground"
               />
             </label>
           </div>
 
           <div className="space-y-1">
-            <span className="text-[11px] text-[var(--koda-text-muted)]">Source Text Column(s) (concatenated)</span>
+            <span className="text-label text-muted-foreground">Source Text Column(s) (concatenated)</span>
             <div className="flex flex-wrap gap-1.5">
               {textCols.map((c) => {
                 const active = selectedSourceCols.includes(c.name);
@@ -438,10 +438,10 @@ export const EmbeddingBackfillModal: React.FC<EmbeddingBackfillModalProps> = ({
                     type="button"
                     disabled={running}
                     onClick={() => toggleSourceCol(c.name)}
-                    className={`px-2 py-1 rounded text-[11px] font-mono border cursor-pointer ${
+                    className={`px-2 py-1 rounded text-label font-mono border cursor-pointer ${
                       active
-                        ? 'bg-violet-600/25 border-violet-500/50 text-violet-200'
-                        : 'bg-[#1d1f27] border-[#2f323e] text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
+                        ? 'bg-accent-violet/25 border-accent-violet/50 text-accent-violet-soft'
+                        : 'bg-elevated border-border text-muted-foreground hover:text-foreground'
                     }`}
                   >
                     {c.name}
@@ -452,7 +452,7 @@ export const EmbeddingBackfillModal: React.FC<EmbeddingBackfillModalProps> = ({
           </div>
 
           <label className="block space-y-1">
-            <span className="text-[11px] text-[var(--koda-text-muted)]">
+            <span className="text-label text-muted-foreground">
               {isEs ? 'Extra filter (Query DSL JSON, optional; docs missing the target field are always selected)' : 'Filter (WHERE)'}
             </span>
             <input
@@ -461,53 +461,52 @@ export const EmbeddingBackfillModal: React.FC<EmbeddingBackfillModalProps> = ({
               placeholder={isEs ? '{"term": {"status": "published"}}' : undefined}
               disabled={running}
               onChange={(e) => setWhereFilter(e.target.value)}
-              className="w-full h-8 px-2.5 rounded bg-[#1d1f27] border border-[#2f323e] font-mono text-[var(--koda-text)]"
+              className="w-full h-8 px-2.5 rounded bg-elevated border border-border font-mono text-foreground"
             />
           </label>
 
           {statusMsg && (
-            <div className="rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] p-2.5 flex items-center justify-between text-[11px]">
-              <span className="flex items-center gap-1.5 text-[var(--koda-text)]">
+            <div className="rounded bg-surface-alt border border-border p-2.5 flex items-center justify-between text-label">
+              <span className="flex items-center gap-1.5 text-foreground">
                 {running ? (
-                  <Sparkles className="h-3.5 w-3.5 text-violet-400 animate-pulse" />
+                  <Sparkles className="size-3.5 text-accent-violet animate-pulse" />
                 ) : failedCount > 0 ? (
-                  <AlertTriangle className="h-3.5 w-3.5 text-amber-400" />
+                  <AlertTriangle className="size-3.5 text-warning" />
                 ) : (
-                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
+                  <CheckCircle2 className="size-3.5 text-success" />
                 )}
                 <span>{statusMsg}</span>
               </span>
-              <span className="font-mono text-[var(--koda-text-muted)]">
+              <span className="font-mono text-muted-foreground">
                 done: {processed} {failedCount > 0 ? `• skipped/err: ${failedCount}` : ''}
               </span>
             </div>
           )}
         </div>
 
-        <div className="flex items-center justify-end gap-2 px-4 py-3 border-t border-[#252730] bg-[var(--koda-bg)]">
+        <div className="flex items-center justify-end gap-2 px-4 py-3 border-t border-border bg-background">
           {running ? (
             <button
               type="button"
               onClick={() => {
                 cancelRef.current = true;
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-rose-600 hover:bg-rose-500 text-xs font-medium text-white cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-accent-rose-strong hover:bg-accent-rose text-xs font-medium text-white cursor-pointer"
             >
-              <Square className="h-3 w-3" />
+              <Square className="size-3" />
               <span>Cancel</span>
             </button>
           ) : (
             <button
               type="button"
               onClick={handleStart}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded bg-violet-600 hover:bg-violet-500 text-xs font-medium text-white cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded bg-accent-violet hover:bg-accent-violet text-xs font-medium text-white cursor-pointer"
             >
-              <Play className="h-3.5 w-3.5" />
+              <Play className="size-3.5" />
               <span>Start Backfill</span>
             </button>
           )}
         </div>
-      </div>
-    </div>
+      </Dialog>
   );
 };

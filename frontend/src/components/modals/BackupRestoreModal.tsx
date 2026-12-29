@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { Dialog } from '../../../../../core/ui';
 import { CheckCircle2, AlertTriangle, Download, Upload, RefreshCw, Search, Table, X, Terminal, Copy, Trash2, ChevronDown, ChevronRight } from 'lucide-react';
 import { Events } from '@wailsio/runtime';
 import { ConnectionConfig, resolveConnectionEnv } from '../../types/domain';
@@ -231,72 +232,70 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-xs p-4 animate-in fade-in duration-150"
-      onClick={() => {
+    <Dialog
+      open={backupRestoreModal.isOpen}
+      onClose={() => {
         if (!backupRestoreModal.isProcessing) {
           setBackupRestoreModal((prev) => ({ ...prev, isOpen: false }));
         }
       }}
+      overlayClassName="z-50 bg-black/65 backdrop-blur-xs animate-in fade-in duration-150"
+      className={`w-full ${
+        isBackup ? 'max-w-2xl' : 'max-w-lg'
+      } max-h-[90vh] rounded-2xl bg-background shadow-2xl animate-in zoom-in-95 duration-150 text-foreground ${
+        brEnv === 'dev'
+          ? 'border-accent-emerald-strong/60'
+          : brEnv === 'prod'
+          ? 'border-accent-rose-strong/60'
+          : 'border-border-strong'
+      }`}
     >
-      <div
-        className={`w-full ${
-          isBackup ? 'max-w-2xl' : 'max-w-lg'
-        } max-h-[90vh] rounded-2xl border bg-[var(--koda-bg)] shadow-2xl animate-in zoom-in-95 duration-150 flex flex-col overflow-hidden text-[var(--koda-text)] ${
-          brEnv === 'dev'
-            ? 'border-emerald-700/60'
-            : brEnv === 'prod'
-            ? 'border-rose-700/60'
-            : 'border-[var(--koda-border-strong)]'
-        }`}
-        onClick={(e) => e.stopPropagation()}
-      >
         {/* Modal Header */}
         <div
           className={`flex items-start justify-between gap-3 px-6 py-4 border-b ${
             brEnv === 'dev'
-              ? 'bg-emerald-950/60 border-emerald-800/60'
+              ? 'bg-accent-emerald-deep/60 border-accent-emerald-deep/60'
               : brEnv === 'prod'
-              ? 'bg-rose-950/60 border-rose-800/60'
-              : 'bg-[#16171f] border-[var(--koda-border)]'
+              ? 'bg-accent-rose-deep/60 border-accent-rose-deep/60'
+              : 'bg-surface border-border'
           }`}
         >
           <div className="flex items-center gap-3">
             <div
-              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${
+              className={`flex size-10 shrink-0 items-center justify-center rounded-xl border ${
                 isBackup
-                  ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-400'
-                  : 'bg-amber-500/15 border-amber-500/35 text-amber-400'
+                  ? 'bg-success/15 border-accent-emerald/35 text-success'
+                  : 'bg-warning/15 border-accent-amber/35 text-warning'
               }`}
             >
               {isBackup ? (
-                <Download className="h-5 w-5" />
+                <Download className="size-5" />
               ) : (
-                <Upload className="h-5 w-5" />
+                <Upload className="size-5" />
               )}
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="text-base font-semibold text-[var(--koda-text)]">
+                <h3 className="text-base font-semibold text-foreground">
                   {isBackup ? 'Backup Database' : 'Restore Database'}
                 </h3>
-                <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold bg-[var(--koda-elevated)] border border-[#323544] text-[var(--koda-text)]">
+                <span className="px-1.5 py-0.5 rounded text-2xs font-mono font-semibold bg-elevated border border-border-strong text-foreground">
                   {cliTool}
                 </span>
                 {brEnv !== 'local' && (
                   <span
-                    className={`px-1.5 py-0.5 rounded text-[10px] font-bold uppercase font-mono border ${
+                    className={`px-1.5 py-0.5 rounded text-2xs font-bold uppercase font-mono border ${
                       brEnv === 'dev'
-                        ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
-                        : 'bg-rose-500/20 text-rose-300 border-rose-500/40'
+                        ? 'bg-success/20 text-success border-success/40'
+                        : 'bg-destructive/20 text-destructive border-destructive/40'
                     }`}
                   >
                     {brEnv === 'dev' ? 'DEV' : 'PROD'}
                   </span>
                 )}
               </div>
-              <p className="text-[11px] text-[var(--koda-text-muted)] font-mono mt-0.5">
-                Database: <span className="text-[var(--koda-text)] font-semibold">{backupRestoreModal.database}</span> •{' '}
+              <p className="text-label text-muted-foreground font-mono mt-0.5">
+                Database: <span className="text-foreground font-semibold">{backupRestoreModal.database}</span> •{' '}
                 {backupRestoreModal.connection?.name}
               </p>
             </div>
@@ -307,16 +306,16 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
             onClick={() =>
               setBackupRestoreModal((prev) => ({ ...prev, isOpen: false }))
             }
-            className="p-1 rounded-lg text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] hover:bg-white/10 transition-colors cursor-pointer disabled:opacity-40"
+            className="p-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-white/10 transition-colors cursor-pointer disabled:opacity-40"
           >
-            <X className="h-4 w-4" />
+            <X className="size-4" />
           </button>
         </div>
 
         {/* Modal Body */}
         <form onSubmit={handleConfirmBackupRestore} className="p-6 space-y-4 overflow-y-auto flex-1 custom-scrollbar">
           <div>
-            <label className="block text-xs font-semibold text-[var(--koda-text)] uppercase tracking-wider mb-1.5">
+            <label className="block text-xs font-semibold text-foreground uppercase tracking-wider mb-1.5">
               {drv === 'mongodb'
                 ? isBackup
                   ? 'Backup Archive Location (.archive.gz / .archive)'
@@ -324,7 +323,7 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
                 : isBackup
                 ? 'Backup File Location (.sql)'
                 : 'SQL File to Restore (.sql)'}{' '}
-              <span className="text-rose-400">*</span>
+              <span className="text-destructive">*</span>
             </label>
             <div className="flex items-center gap-2">
               <input
@@ -347,7 +346,7 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
                     filePath: e.target.value,
                   }))
                 }
-                className="flex-1 rounded-lg bg-[var(--koda-surface-alt)] border border-[var(--koda-border-strong)] px-3 py-2 text-xs font-mono text-[var(--koda-text)] placeholder-zinc-500 focus:border-[var(--koda-accent)] focus:outline-none transition-colors"
+                className="flex-1 rounded-lg bg-surface-alt border border-border-strong px-3 py-2 text-xs font-mono text-foreground placeholder-neutral-tint focus:border-primary focus:outline-hidden transition-colors"
               />
               <button
                 type="button"
@@ -355,12 +354,12 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
                 onClick={
                   isBackup ? handleBrowseBackupFile : handleBrowseRestoreFile
                 }
-                className="px-3 py-2 rounded-lg bg-[var(--koda-elevated)] hover:bg-[#2c303c] border border-[#363948] text-xs font-medium text-[var(--koda-text)] hover:text-white transition-colors cursor-pointer shrink-0"
+                className="px-3 py-2 rounded-lg bg-elevated hover:bg-hover border border-border-strong text-xs font-medium text-foreground hover:text-white transition-colors cursor-pointer shrink-0"
               >
                 {isBackup ? 'Browse...' : 'Choose File...'}
               </button>
             </div>
-            <p className="text-[11px] text-zinc-500 mt-1.5">
+            <p className="text-label text-muted-foreground mt-1.5">
               {drv === 'mongodb'
                 ? isBackup
                   ? `Exports MongoDB database "${backupRestoreModal.database}" as a BSON archive using ${cliTool}.`
@@ -377,24 +376,24 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
             return (
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <label className="block text-xs font-semibold text-[var(--koda-text)] uppercase tracking-wider">
+                  <label className="block text-xs font-semibold text-foreground uppercase tracking-wider">
                     Path to {activeTool}
                   </label>
                   {toolStatus && (
                     <span
-                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium border ${
+                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-2xs font-medium border ${
                         isInstalled
                           ? (toolStatus as any).isPortable
-                            ? 'bg-cyan-500/10 border-cyan-500/30 text-cyan-300'
-                            : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
-                          : 'bg-amber-500/10 border-amber-500/30 text-amber-300'
+                            ? 'bg-accent-cyan/10 border-accent-cyan/30 text-accent-cyan-soft'
+                            : 'bg-success/10 border-success/30 text-success'
+                          : 'bg-warning/10 border-warning/30 text-warning'
                       }`}
                     >
                       {isInstalled ? (
                         <>
                           <CheckCircle2
-                            className={`h-3 w-3 ${
-                              (toolStatus as any).isPortable ? 'text-cyan-400' : 'text-emerald-400'
+                            className={`size-3 ${
+                              (toolStatus as any).isPortable ? 'text-accent-cyan' : 'text-success'
                             }`}
                           />
                           <span>
@@ -409,7 +408,7 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
                         </>
                       ) : (
                         <>
-                          <AlertTriangle className="h-3 w-3 text-amber-400" />
+                          <AlertTriangle className="size-3 text-warning" />
                           <span>Not Installed</span>
                         </>
                       )}
@@ -434,7 +433,7 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
                         toolPath: val,
                       }));
                     }}
-                    className="flex-1 rounded-lg bg-[var(--koda-surface-alt)] border border-[var(--koda-border-strong)] px-3 py-2 text-xs font-mono text-[var(--koda-text)] placeholder-zinc-500 focus:border-[var(--koda-accent)] focus:outline-none transition-colors"
+                    className="flex-1 rounded-lg bg-surface-alt border border-border-strong px-3 py-2 text-xs font-mono text-foreground placeholder-neutral-tint focus:border-primary focus:outline-hidden transition-colors"
                   />
                   {backupRestoreModal.toolPath && (
                     <button
@@ -445,23 +444,23 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
                         setBackupRestoreModal((prev) => ({ ...prev, toolPath: '' }));
                         useSettingsStore.getState().setBackupToolPath(activeTool, '');
                       }}
-                      className="p-2 rounded-lg bg-[var(--koda-elevated)] hover:bg-[#2c303c] border border-[#363948] text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] transition-colors cursor-pointer shrink-0 disabled:opacity-40"
+                      className="p-2 rounded-lg bg-elevated hover:bg-hover border border-border-strong text-muted-foreground hover:text-foreground transition-colors cursor-pointer shrink-0 disabled:opacity-40"
                     >
-                      <X className="h-3.5 w-3.5" />
+                      <X className="size-3.5" />
                     </button>
                   )}
                   <button
                     type="button"
                     disabled={backupRestoreModal.isProcessing || isDownloadingTool}
                     onClick={handleBrowseBackupToolPath}
-                    className="px-3 py-2 rounded-lg bg-[var(--koda-elevated)] hover:bg-[#2c303c] border border-[#363948] text-xs font-medium text-[var(--koda-text)] hover:text-white transition-colors cursor-pointer shrink-0 disabled:opacity-40"
+                    className="px-3 py-2 rounded-lg bg-elevated hover:bg-hover border border-border-strong text-xs font-medium text-foreground hover:text-white transition-colors cursor-pointer shrink-0 disabled:opacity-40"
                   >
                     Browse...
                   </button>
                 </div>
 
                 {(toolStatus as any)?.isPortable && (
-                  <p className="text-[11px] text-cyan-300/80 bg-cyan-950/30 border border-cyan-500/20 rounded-lg px-2.5 py-1.5">
+                  <p className="text-label text-accent-cyan-soft/80 bg-accent-cyan-deep/30 border border-accent-cyan/20 rounded-lg px-2.5 py-1.5">
                     Using <strong>Koda DB Portable SQL Engine</strong> (supports Schema, Data, Views, Triggers, and <code>.sql.gz</code>).{' '}
                     {drv === 'postgres'
                       ? `For binary .dump/.tar formats or Stored Routines, select a native ${activeTool} binary.`
@@ -470,15 +469,15 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
                 )}
 
                 {!isInstalled && canDownload && (
-                  <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 space-y-2">
+                  <div className="rounded-xl border border-warning/30 bg-warning/10 p-3 space-y-2">
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-start gap-2 min-w-0">
-                        <AlertTriangle className="h-4 w-4 text-amber-400 shrink-0 mt-0.5" />
-                        <div className="text-[11px] text-amber-100/90 leading-relaxed">
-                          <div className="font-semibold text-amber-200">
+                        <AlertTriangle className="size-4 text-warning shrink-0 mt-0.5" />
+                        <div className="text-label text-accent-amber-soft/90 leading-relaxed">
+                          <div className="font-semibold text-warning">
                             {activeTool} is not installed on this computer
                           </div>
-                          <div className="text-[var(--koda-text-muted)] mt-0.5">
+                          <div className="text-muted-foreground mt-0.5">
                             Download the portable client tool directly into Koda DB to run{' '}
                             {isBackup ? 'backup' : 'restore'} without installing the full database server.
                           </div>
@@ -488,16 +487,16 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
                         type="button"
                         disabled={isDownloadingTool || backupRestoreModal.isProcessing}
                         onClick={handleDownloadTool}
-                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)] text-white text-xs font-semibold transition-colors cursor-pointer shrink-0 disabled:opacity-50 shadow-xs"
+                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary hover:bg-primary-hover text-white text-xs font-semibold transition-colors cursor-pointer shrink-0 disabled:opacity-50 shadow-xs"
                       >
                         {isDownloadingTool ? (
                           <>
-                            <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                            <RefreshCw className="size-3.5 animate-spin" />
                             <span>Downloading...</span>
                           </>
                         ) : (
                           <>
-                            <Download className="h-3.5 w-3.5" />
+                            <Download className="size-3.5" />
                             <span>Download {activeTool}</span>
                           </>
                         )}
@@ -506,15 +505,15 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
 
                     {isDownloadingTool && toolDownloadProgress && (
                       <div className="space-y-1 pt-1">
-                        <div className="flex items-center justify-between text-[10px] font-mono text-[var(--koda-text)]">
+                        <div className="flex items-center justify-between text-2xs font-mono text-foreground">
                           <span className="truncate pr-2">{toolDownloadProgress.message}</span>
-                          <span className="text-[var(--koda-accent)] font-bold">
+                          <span className="text-primary font-bold">
                             {Math.round(toolDownloadProgress.percent)}%
                           </span>
                         </div>
-                        <div className="h-1.5 w-full rounded-full bg-[#191b24] overflow-hidden">
+                        <div className="h-1.5 w-full rounded-full bg-surface overflow-hidden">
                           <div
-                            className="h-full rounded-full bg-[var(--koda-accent-hover)] transition-all duration-150"
+                            className="h-full rounded-full bg-primary-hover transition-all duration-150"
                             style={{ width: `${Math.min(100, Math.max(2, toolDownloadProgress.percent))}%` }}
                           />
                         </div>
@@ -532,7 +531,7 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
               <>
               {/* Dump Content Mode */}
               <div>
-                <label className="block text-xs font-semibold text-[var(--koda-text)] uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-semibold text-foreground uppercase tracking-wider mb-1.5">
                   Backup Content
                 </label>
                 <div className="grid grid-cols-3 gap-2">
@@ -553,12 +552,12 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
                       }
                       className={`px-3 py-2.5 rounded-xl border text-left cursor-pointer transition-colors ${
                         backupRestoreModal.dumpMode === item.id
-                          ? 'bg-[var(--koda-accent)]/20 border-[var(--koda-accent)] text-blue-200 shadow-xs'
-                          : 'bg-[var(--koda-surface)] border-[var(--koda-border-strong)] text-[var(--koda-text-muted)] hover:border-zinc-600 hover:text-[var(--koda-text)]'
+                          ? 'bg-primary/20 border-primary text-accent-blue-soft shadow-xs'
+                          : 'bg-surface border-border-strong text-muted-foreground hover:border-border-strong hover:text-foreground'
                       }`}
                     >
                       <div className="text-xs font-semibold">{item.label}</div>
-                      <div className="text-[10px] text-zinc-500 mt-0.5">{item.desc}</div>
+                      <div className="text-2xs text-muted-foreground mt-0.5">{item.desc}</div>
                     </button>
                   ))}
                 </div>
@@ -568,7 +567,7 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
               {drv === 'postgres' && (
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold text-[var(--koda-text)] uppercase tracking-wider mb-1.5">
+                    <label className="block text-xs font-semibold text-foreground uppercase tracking-wider mb-1.5">
                       pg_dump Format
                     </label>
                     <select
@@ -588,7 +587,7 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
                           return { ...prev, format: fmt, filePath: nextPath };
                         });
                       }}
-                      className="w-full rounded-lg bg-[var(--koda-surface-alt)] border border-[var(--koda-border-strong)] px-3 py-2 text-xs text-[var(--koda-text)] focus:border-[var(--koda-accent)] focus:outline-none"
+                      className="w-full rounded-lg bg-surface-alt border border-border-strong px-3 py-2 text-xs text-foreground focus:border-primary focus:outline-hidden"
                     >
                       <option value="plain">Plain SQL (.sql / .sql.gz)</option>
                       <option value="custom">Custom Archive (.dump)</option>
@@ -597,7 +596,7 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-[var(--koda-text)] uppercase tracking-wider mb-1.5">
+                    <label className="block text-xs font-semibold text-foreground uppercase tracking-wider mb-1.5">
                       Schema Filter (-n)
                     </label>
                     <select
@@ -609,7 +608,7 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
                           schema: e.target.value,
                         }))
                       }
-                      className="w-full rounded-lg bg-[var(--koda-surface-alt)] border border-[var(--koda-border-strong)] px-3 py-2 text-xs text-[var(--koda-text)] font-mono focus:border-[var(--koda-accent)] focus:outline-none"
+                      className="w-full rounded-lg bg-surface-alt border border-border-strong px-3 py-2 text-xs text-foreground font-mono focus:border-primary focus:outline-hidden"
                     >
                       <option value="all">All Schemas</option>
                       {(backupRestoreModal.availableSchemas || ['public']).map((sch) => (
@@ -625,10 +624,10 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
               {/* Stored Programs & Options (MySQL / MariaDB) */}
               {(drv === 'mysql' || drv === 'mariadb') && (
               <div>
-                <label className="block text-xs font-semibold text-[var(--koda-text)] uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-semibold text-foreground uppercase tracking-wider mb-1.5">
                   Stored Programs & Options
                 </label>
-                <div className="grid grid-cols-2 gap-2 text-xs text-[var(--koda-text)] bg-[var(--koda-surface-alt)] p-3 rounded-xl border border-[var(--koda-border-strong)]">
+                <div className="grid grid-cols-2 gap-2 text-xs text-foreground bg-surface-alt p-3 rounded-xl border border-border-strong">
                   <label className="flex items-center gap-2 cursor-pointer select-none">
                     <input
                       type="checkbox"
@@ -640,7 +639,7 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
                           includeTriggers: e.target.checked,
                         }))
                       }
-                      className="rounded border-[#3a3d4d] bg-[var(--koda-surface)] text-blue-500 focus:ring-0"
+                      className="rounded border-border-strong bg-surface text-accent-blue focus:ring-0"
                     />
                     <span>Include Triggers</span>
                   </label>
@@ -655,7 +654,7 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
                           includeRoutines: e.target.checked,
                         }))
                       }
-                      className="rounded border-[#3a3d4d] bg-[var(--koda-surface)] text-blue-500 focus:ring-0"
+                      className="rounded border-border-strong bg-surface text-accent-blue focus:ring-0"
                     />
                     <span>Include Routines (Procedures/Functions)</span>
                   </label>
@@ -670,7 +669,7 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
                           includeEvents: e.target.checked,
                         }))
                       }
-                      className="rounded border-[#3a3d4d] bg-[var(--koda-surface)] text-blue-500 focus:ring-0"
+                      className="rounded border-border-strong bg-surface text-accent-blue focus:ring-0"
                     />
                     <span>Include Events</span>
                   </label>
@@ -685,7 +684,7 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
                           singleTransaction: e.target.checked,
                         }))
                       }
-                      className="rounded border-[#3a3d4d] bg-[var(--koda-surface)] text-blue-500 focus:ring-0"
+                      className="rounded border-border-strong bg-surface text-accent-blue focus:ring-0"
                     />
                     <span>Single Transaction</span>
                   </label>
@@ -698,11 +697,11 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
               {/* Table Selection */}
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <label className="block text-xs font-semibold text-[var(--koda-text)] uppercase tracking-wider">
+                  <label className="block text-xs font-semibold text-foreground uppercase tracking-wider">
                     {drv === 'mongodb' ? 'Collections Selection' : 'Tables Selection'}
                   </label>
                   {backupRestoreModal.tableSelection !== 'all' && (
-                    <span className="text-[11px] text-[var(--koda-text-muted)] font-mono">
+                    <span className="text-label text-muted-foreground font-mono">
                       {backupRestoreModal.selectedTables.length} of{' '}
                       {backupRestoreModal.availableTables.length} tables selected
                     </span>
@@ -726,21 +725,21 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
                       }
                       className={`px-3 py-2 rounded-xl border text-left cursor-pointer transition-colors ${
                         backupRestoreModal.tableSelection === item.id
-                          ? 'bg-[var(--koda-accent)]/20 border-[var(--koda-accent)] text-blue-200 shadow-xs'
-                          : 'bg-[var(--koda-surface)] border-[var(--koda-border-strong)] text-[var(--koda-text-muted)] hover:border-zinc-600 hover:text-[var(--koda-text)]'
+                          ? 'bg-primary/20 border-primary text-accent-blue-soft shadow-xs'
+                          : 'bg-surface border-border-strong text-muted-foreground hover:border-border-strong hover:text-foreground'
                       }`}
                     >
                       <div className="text-xs font-semibold">{item.label}</div>
-                      <div className="text-[10px] text-zinc-500 mt-0.5">{item.desc}</div>
+                      <div className="text-2xs text-muted-foreground mt-0.5">{item.desc}</div>
                     </button>
                   ))}
                 </div>
 
                 {backupRestoreModal.tableSelection !== 'all' && (
-                  <div className="rounded-xl border border-[var(--koda-border-strong)] bg-[var(--koda-surface-alt)] p-3 space-y-2">
+                  <div className="rounded-xl border border-border-strong bg-surface-alt p-3 space-y-2">
                     <div className="flex items-center gap-2">
                       <div className="relative flex-1">
-                        <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-zinc-500" />
+                        <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
                         <input
                           type="text"
                           placeholder="Filter tables..."
@@ -751,20 +750,20 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
                               tableSearch: e.target.value,
                             }))
                           }
-                          className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-[var(--koda-surface)] border border-[#2d303f] text-xs text-[var(--koda-text)] placeholder-zinc-500 focus:outline-none focus:border-[var(--koda-accent)]"
+                          className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-surface border border-border text-xs text-foreground placeholder-neutral-tint focus:outline-hidden focus:border-primary"
                         />
                       </div>
                       <button
                         type="button"
                         onClick={selectAllTables}
-                        className="px-2.5 py-1.5 rounded-lg bg-[#1f212a] hover:bg-[#2a2d3b] border border-[#323646] text-[11px] text-[var(--koda-text)] transition-colors cursor-pointer"
+                        className="px-2.5 py-1.5 rounded-lg bg-elevated hover:bg-hover border border-border-strong text-label text-foreground transition-colors cursor-pointer"
                       >
                         Select All
                       </button>
                       <button
                         type="button"
                         onClick={deselectAllTables}
-                        className="px-2.5 py-1.5 rounded-lg bg-[#1f212a] hover:bg-[#2a2d3b] border border-[#323646] text-[11px] text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] transition-colors cursor-pointer"
+                        className="px-2.5 py-1.5 rounded-lg bg-elevated hover:bg-hover border border-border-strong text-label text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
                       >
                         Clear
                       </button>
@@ -772,12 +771,12 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
 
                     <div className="max-h-44 overflow-y-auto space-y-1 pr-1 custom-scrollbar">
                       {backupRestoreModal.isLoadingTables ? (
-                        <div className="py-4 text-center text-xs text-zinc-500 flex items-center justify-center gap-2">
-                          <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                        <div className="py-4 text-center text-xs text-muted-foreground flex items-center justify-center gap-2">
+                          <RefreshCw className="size-3.5 animate-spin" />
                           Loading tables...
                         </div>
                       ) : filteredTables.length === 0 ? (
-                        <div className="py-4 text-center text-xs text-zinc-500">
+                        <div className="py-4 text-center text-xs text-muted-foreground">
                           {backupRestoreModal.availableTables.length === 0
                             ? 'No tables found in this database.'
                             : 'No matching tables found.'}
@@ -791,17 +790,17 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
                               onClick={() => toggleTable(tbl)}
                               className={`flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg cursor-pointer transition-colors text-xs select-none ${
                                 isSelected
-                                  ? 'bg-[var(--koda-accent)]/15 text-blue-200'
-                                  : 'hover:bg-white/5 text-[var(--koda-text)]'
+                                  ? 'bg-primary/15 text-accent-blue-soft'
+                                  : 'hover:bg-white/5 text-foreground'
                               }`}
                             >
                               <input
                                 type="checkbox"
                                 checked={isSelected}
                                 onChange={() => {}}
-                                className="rounded border-[#3a3d4d] bg-[var(--koda-surface)] text-blue-500 focus:ring-0"
+                                className="rounded border-border-strong bg-surface text-accent-blue focus:ring-0"
                               />
-                              <Table className="h-3.5 w-3.5 text-zinc-500 shrink-0" />
+                              <Table className="size-3.5 text-muted-foreground shrink-0" />
                               <span className="font-mono truncate">{tbl}</span>
                             </div>
                           );
@@ -815,7 +814,7 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
           )}
 
           {!isBackup && brEnv === 'prod' && (
-            <div className="rounded-lg bg-rose-950/40 border border-rose-800/60 px-3 py-2 text-[11px] text-rose-200">
+            <div className="rounded-lg bg-accent-rose-deep/40 border border-accent-rose-deep/60 px-3 py-2 text-label text-destructive">
               Warning: You are performing a <strong>Restore</strong> on a{' '}
               <strong>PRODUCTION</strong> connection. Please make sure the selected SQL file is correct.
             </div>
@@ -838,31 +837,31 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
                 : formatBytes(bytes);
             return (
               <div
-                className={`rounded-xl bg-[var(--koda-surface-alt)] border p-3.5 space-y-2 ${
-                  isBackup ? 'border-emerald-500/30' : 'border-amber-500/30'
+                className={`rounded-xl bg-surface-alt border p-3.5 space-y-2 ${
+                  isBackup ? 'border-success/30' : 'border-warning/30'
                 }`}
               >
                 <div className="flex items-center justify-between text-xs">
-                  <span className="text-[var(--koda-text)] font-medium truncate pr-2">
+                  <span className="text-foreground font-medium truncate pr-2">
                     {prog?.message || (isBackup ? 'Backing up database...' : 'Restoring database...')}
                   </span>
                   <div className="flex items-center gap-2 shrink-0 font-mono">
                     {sizeLabel && (
-                      <span className="text-[11px] text-[var(--koda-text-muted)]">{sizeLabel}</span>
+                      <span className="text-label text-muted-foreground">{sizeLabel}</span>
                     )}
                     <span
                       className={`font-bold tabular-nums ${
-                        isBackup ? 'text-emerald-400' : 'text-amber-400'
+                        isBackup ? 'text-success' : 'text-warning'
                       }`}
                     >
                       {pct}%
                     </span>
                   </div>
                 </div>
-                <div className="h-2 w-full rounded-full bg-[#1d1f28] overflow-hidden">
+                <div className="h-2 w-full rounded-full bg-elevated overflow-hidden">
                   <div
                     className={`h-full rounded-full transition-all duration-150 ${
-                      isBackup ? 'bg-emerald-500' : 'bg-amber-500'
+                      isBackup ? 'bg-success' : 'bg-warning'
                     }`}
                     style={{ width: `${pct}%` }}
                   />
@@ -872,21 +871,21 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
           })()}
 
           {(backupRestoreModal.isProcessing || backupRestoreModal.consoleLogs.length > 0) && (
-            <div className="rounded-xl bg-[#0b0c10] border border-[#232634] overflow-hidden">
-              <div className="flex items-center justify-between px-3 py-1.5 bg-[#12141c] border-b border-[#232634]">
+            <div className="rounded-xl bg-surface-alt border border-border overflow-hidden">
+              <div className="flex items-center justify-between px-3 py-1.5 bg-surface border-b border-border">
                 <button
                   type="button"
                   onClick={() => setIsConsoleExpanded((v) => !v)}
-                  className="flex items-center gap-1.5 text-[11px] font-medium text-[var(--koda-text)] hover:text-white cursor-pointer"
+                  className="flex items-center gap-1.5 text-label font-medium text-foreground hover:text-white cursor-pointer"
                 >
                   {isConsoleExpanded ? (
-                    <ChevronDown className="h-3.5 w-3.5 text-zinc-500" />
+                    <ChevronDown className="size-3.5 text-muted-foreground" />
                   ) : (
-                    <ChevronRight className="h-3.5 w-3.5 text-zinc-500" />
+                    <ChevronRight className="size-3.5 text-muted-foreground" />
                   )}
-                  <Terminal className="h-3.5 w-3.5 text-emerald-400" />
+                  <Terminal className="size-3.5 text-success" />
                   <span>Console Output</span>
-                  <span className="ml-1 px-1.5 py-0.5 rounded bg-[#1d202b] text-[10px] font-mono text-[var(--koda-text-muted)]">
+                  <span className="ml-1 px-1.5 py-0.5 rounded bg-elevated text-2xs font-mono text-muted-foreground">
                     {backupRestoreModal.consoleLogs.length}
                   </span>
                 </button>
@@ -903,9 +902,9 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
                     }}
                     disabled={backupRestoreModal.consoleLogs.length === 0}
                     title="Copy console output"
-                    className="p-1 rounded hover:bg-[#1f222e] text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] disabled:opacity-30 cursor-pointer transition-colors"
+                    className="p-1 rounded hover:bg-hover text-muted-foreground hover:text-foreground disabled:opacity-30 cursor-pointer transition-colors"
                   >
-                    <Copy className="h-3 w-3" />
+                    <Copy className="size-3" />
                   </button>
                   {!backupRestoreModal.isProcessing && (
                     <button
@@ -914,17 +913,17 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
                         setBackupRestoreModal((prev) => ({ ...prev, consoleLogs: [] }))
                       }
                       title="Clear console"
-                      className="p-1 rounded hover:bg-[#1f222e] text-[var(--koda-text-muted)] hover:text-rose-300 cursor-pointer transition-colors"
+                      className="p-1 rounded hover:bg-hover text-muted-foreground hover:text-destructive cursor-pointer transition-colors"
                     >
-                      <Trash2 className="h-3 w-3" />
+                      <Trash2 className="size-3" />
                     </button>
                   )}
                 </div>
               </div>
               {isConsoleExpanded && (
-                <div className="max-h-40 overflow-y-auto px-3 py-2 font-mono text-[11px] leading-relaxed space-y-0.5 custom-scrollbar select-text">
+                <div className="max-h-40 overflow-y-auto px-3 py-2 font-mono text-label leading-relaxed space-y-0.5 custom-scrollbar select-text">
                   {backupRestoreModal.consoleLogs.length === 0 ? (
-                    <div className="text-zinc-500 italic">Waiting for output...</div>
+                    <div className="text-muted-foreground italic">Waiting for output...</div>
                   ) : (
                     backupRestoreModal.consoleLogs.map((line, idx) => {
                       const lower = line.toLowerCase();
@@ -941,10 +940,10 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
                           key={idx}
                           className={`break-all whitespace-pre-wrap ${
                             isErr
-                              ? 'text-rose-400'
+                              ? 'text-destructive'
                               : isStatus
-                              ? 'text-sky-300'
-                              : 'text-[var(--koda-text)]'
+                              ? 'text-accent-sky-soft'
+                              : 'text-foreground'
                           }`}
                         >
                           {line}
@@ -958,7 +957,7 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
             </div>
           )}
 
-          <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-[#232530] shrink-0">
+          <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-border shrink-0">
             <button
               type="button"
               disabled={backupRestoreModal.isProcessing && !onCancelProcessing}
@@ -971,8 +970,8 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
               }}
               className={`px-3.5 py-1.5 rounded-lg border text-xs font-medium cursor-pointer transition-colors disabled:opacity-40 ${
                 backupRestoreModal.isProcessing
-                  ? 'bg-rose-600/20 hover:bg-rose-600/35 border-rose-500/40 text-rose-300'
-                  : 'bg-[#20222a] hover:bg-[#2b2d38] border-[#2d303f] text-[var(--koda-text)]'
+                  ? 'bg-accent-rose-strong/20 hover:bg-accent-rose-strong/35 border-destructive/40 text-destructive'
+                  : 'bg-elevated hover:bg-hover border-border text-foreground'
               }`}
             >
               {backupRestoreModal.isProcessing ? 'Stop' : 'Cancel'}
@@ -985,13 +984,13 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
               }
               className={`flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-white text-xs font-semibold cursor-pointer transition-colors shadow-sm disabled:opacity-50 ${
                 isBackup
-                  ? 'bg-emerald-600 hover:bg-emerald-500'
-                  : 'bg-amber-600 hover:bg-amber-500'
+                  ? 'bg-accent-emerald-strong hover:bg-success'
+                  : 'bg-warning hover:bg-warning'
               }`}
             >
               {backupRestoreModal.isProcessing ? (
                 <>
-                  <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                  <RefreshCw className="size-3.5 animate-spin" />
                   <span>
                     {isBackup
                       ? `Backing up (${Math.round(backupRestoreModal.backupProgress?.percent ?? 0)}%)...`
@@ -1001,9 +1000,9 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
               ) : (
                 <>
                   {isBackup ? (
-                    <Download className="h-3.5 w-3.5" />
+                    <Download className="size-3.5" />
                   ) : (
-                    <Upload className="h-3.5 w-3.5" />
+                    <Upload className="size-3.5" />
                   )}
                   <span>{isBackup ? 'Start Backup' : 'Restore Database'}</span>
                 </>
@@ -1011,7 +1010,6 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </Dialog>
   );
 };

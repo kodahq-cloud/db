@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Dialog } from '../../../../../core/ui';
 import { useWorkbenchStore } from '../../stores/useWorkbenchStore';
 import { useConnectionStore } from '../../stores/useConnectionStore';
 import { ConnectionService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';
@@ -620,76 +621,80 @@ export const ConnectionDialog: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs">
-      <div
-        className={`flex w-[600px] max-h-[90vh] flex-col rounded-lg bg-[var(--koda-surface)] border shadow-2xl text-xs text-[var(--koda-text)] overflow-hidden transition-colors ${
+    <>
+      <Dialog
+        open={isConnectionDialogOpen}
+        onClose={() => setConnectionDialogOpen(false)}
+        closeOnBackdrop={false}
+        overlayClassName="z-50"
+        className={`w-[600px] max-w-[600px] max-h-[90vh] rounded-lg bg-surface shadow-2xl text-xs text-foreground transition-colors ${
           envType === 'dev'
-            ? 'border-emerald-700/60'
+            ? 'border-accent-emerald-strong/60'
             : envType === 'prod'
-            ? 'border-rose-700/60'
-            : 'border-[var(--koda-border)]'
+            ? 'border-accent-rose-strong/60'
+            : 'border-border'
         }`}
       >
         {/* Modal Header */}
         <div
           className={`flex h-11 items-center justify-between border-b px-4 transition-colors shrink-0 ${
             envType === 'dev'
-              ? 'bg-emerald-950/70 border-emerald-800/60'
+              ? 'bg-accent-emerald-deep/70 border-accent-emerald-deep/60'
               : envType === 'prod'
-              ? 'bg-rose-950/70 border-rose-800/60'
-              : 'bg-[var(--koda-bg)] border-[var(--koda-border)]'
+              ? 'bg-accent-rose-deep/70 border-accent-rose-deep/60'
+              : 'bg-background border-border'
           }`}
         >
           <div className="flex items-center gap-2">
             <Database
-              className={`h-4 w-4 ${
+              className={`size-4 ${
                 envType === 'dev'
-                  ? 'text-emerald-400'
+                  ? 'text-success'
                   : envType === 'prod'
-                  ? 'text-rose-400'
-                  : 'text-[var(--koda-accent)]'
+                  ? 'text-destructive'
+                  : 'text-primary'
               }`}
             />
-            <span className="font-semibold text-sm text-[var(--koda-text)]">
+            <span className="font-semibold text-sm text-foreground">
               {editingConnectionId ? `Edit Connection: ${name || 'Database'}` : 'New Database Connection'}
             </span>
             {envType !== 'local' && (
               <span
-                className={`px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider font-mono border ${
+                className={`px-1.5 py-0.5 rounded text-2xs font-bold uppercase tracking-wider font-mono border ${
                   envType === 'dev'
-                    ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
-                    : 'bg-rose-500/20 text-rose-300 border-rose-500/40'
+                    ? 'bg-success/20 text-success border-success/40'
+                    : 'bg-destructive/20 text-destructive border-destructive/40'
                 }`}
               >
                 {envType === 'dev' ? 'DEV' : 'PROD'}
               </span>
             )}
             {isReadOnly && (
-              <span className="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider font-mono bg-amber-500/20 text-amber-300 border border-amber-500/40">
+              <span className="px-1.5 py-0.5 rounded text-2xs font-bold uppercase tracking-wider font-mono bg-warning/20 text-warning border border-warning/40">
                 READ-ONLY
               </span>
             )}
           </div>
           <button
             onClick={() => setConnectionDialogOpen(false)}
-            className="rounded p-1 text-[var(--koda-text-muted)] hover:text-white hover:bg-white/10 cursor-pointer"
+            className="rounded p-1 text-muted-foreground hover:text-white hover:bg-white/10 cursor-pointer"
           >
-            <X className="h-4 w-4" />
+            <X className="size-4" />
           </button>
         </div>
 
         {/* Tab Navigation Header */}
-        <div className="flex items-center gap-1 border-b border-[var(--koda-border)] px-4 bg-[var(--koda-bg)] shrink-0">
+        <div className="flex items-center gap-1 border-b border-border px-4 bg-background shrink-0">
           <button
             type="button"
             onClick={() => setDialogTab('general')}
             className={`flex items-center gap-1.5 py-2.5 px-3 border-b-2 font-medium cursor-pointer transition-colors ${
               dialogTab === 'general'
-                ? 'border-[var(--koda-accent)] text-white font-semibold'
-                : 'border-transparent text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
+                ? 'border-primary text-white font-semibold'
+                : 'border-transparent text-muted-foreground hover:text-foreground'
             }`}
           >
-            <Database className="h-3.5 w-3.5" />
+            <Database className="size-3.5" />
             <span>General</span>
           </button>
 
@@ -700,14 +705,14 @@ export const ConnectionDialog: React.FC = () => {
                 onClick={() => setDialogTab('ssh')}
                 className={`flex items-center gap-1.5 py-2.5 px-3 border-b-2 font-medium cursor-pointer transition-colors ${
                   dialogTab === 'ssh'
-                    ? 'border-[var(--koda-accent)] text-white font-semibold'
-                    : 'border-transparent text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
+                    ? 'border-primary text-white font-semibold'
+                    : 'border-transparent text-muted-foreground hover:text-foreground'
                 }`}
               >
-                <Terminal className="h-3.5 w-3.5" />
+                <Terminal className="size-3.5" />
                 <span>SSH Tunnel</span>
                 {sshEnabled && (
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 ml-0.5" />
+                  <span className="size-1.5 rounded-full bg-accent-emerald ml-0.5" />
                 )}
               </button>
 
@@ -716,14 +721,14 @@ export const ConnectionDialog: React.FC = () => {
                 onClick={() => setDialogTab('ssl')}
                 className={`flex items-center gap-1.5 py-2.5 px-3 border-b-2 font-medium cursor-pointer transition-colors ${
                   dialogTab === 'ssl'
-                    ? 'border-[var(--koda-accent)] text-white font-semibold'
-                    : 'border-transparent text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
+                    ? 'border-primary text-white font-semibold'
+                    : 'border-transparent text-muted-foreground hover:text-foreground'
                 }`}
               >
-                <Lock className="h-3.5 w-3.5" />
+                <Lock className="size-3.5" />
                 <span>SSL / TLS</span>
                 {sslMode !== 'disable' && (
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 ml-0.5" />
+                  <span className="size-1.5 rounded-full bg-accent-emerald ml-0.5" />
                 )}
               </button>
             </>
@@ -734,14 +739,14 @@ export const ConnectionDialog: React.FC = () => {
             onClick={() => setDialogTab('advanced')}
             className={`flex items-center gap-1.5 py-2.5 px-3 border-b-2 font-medium cursor-pointer transition-colors ${
               dialogTab === 'advanced'
-                ? 'border-[var(--koda-accent)] text-white font-semibold'
-                : 'border-transparent text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
+                ? 'border-primary text-white font-semibold'
+                : 'border-transparent text-muted-foreground hover:text-foreground'
             }`}
           >
-            <Sliders className="h-3.5 w-3.5" />
+            <Sliders className="size-3.5" />
             <span>Advanced</span>
             {isReadOnly && (
-              <span className="h-1.5 w-1.5 rounded-full bg-amber-400 ml-0.5" />
+              <span className="size-1.5 rounded-full bg-warning ml-0.5" />
             )}
           </button>
         </div>
@@ -753,46 +758,46 @@ export const ConnectionDialog: React.FC = () => {
             <div className="space-y-4">
               {/* Driver Selector Combobox */}
               <div>
-                <label className="block text-[11px] uppercase tracking-wider text-[var(--koda-text-muted)] mb-1.5 font-semibold">
+                <label className="block text-label uppercase tracking-wider text-muted-foreground mb-1.5 font-semibold">
                   Driver
                 </label>
                 <button
                   type="button"
                   onClick={() => setIsDriverModalOpen(true)}
-                  className="flex items-center justify-between w-full px-3.5 py-2.5 rounded-lg border border-[var(--koda-border)] bg-[var(--koda-bg)] hover:bg-[#1c1d25] hover:border-zinc-500 transition-all text-left cursor-pointer group shadow-xs"
+                  className="flex items-center justify-between w-full px-3.5 py-2.5 rounded-lg border border-border bg-background hover:bg-hover hover:border-border-strong transition-all text-left cursor-pointer group shadow-xs"
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-9 h-9 rounded-md bg-[#21232d] border border-[#2f3342] flex items-center justify-center shrink-0 group-hover:border-[var(--koda-accent)]/60 transition-colors">
-                      <DbDriverIcon driver={driver} className="h-5 w-5" />
+                    <div className="size-9 rounded-md bg-elevated border border-border-strong flex items-center justify-center shrink-0 group-hover:border-primary/60 transition-colors">
+                      <DbDriverIcon driver={driver} className="size-5" />
                     </div>
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="font-semibold text-sm text-[var(--koda-text)] truncate">
+                        <span className="font-semibold text-sm text-foreground truncate">
                           {getDriverOption(driver).name}
                         </span>
                         <span
-                          className={`text-[10px] font-mono font-medium uppercase px-1.5 py-0.5 rounded border shrink-0 ${getDriverTagStyle(
+                          className={`text-2xs font-mono font-medium uppercase px-1.5 py-0.5 rounded border shrink-0 ${getDriverTagStyle(
                             getDriverOption(driver).tag
                           )}`}
                         >
                           {getDriverOption(driver).tag}
                         </span>
                       </div>
-                      <p className="text-[11px] text-[var(--koda-text-muted)] truncate mt-0.5">
+                      <p className="text-label text-muted-foreground truncate mt-0.5">
                         {getDriverOption(driver).description}
                       </p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-1.5 ml-3 px-2.5 py-1.5 rounded-md bg-[#21232d] border border-[#2e313e] text-[var(--koda-text)] group-hover:border-[var(--koda-accent)]/40 group-hover:text-[var(--koda-accent-hover)] transition-colors shrink-0">
-                    <span className="text-[11px] font-medium">Select</span>
-                    <ChevronDown className="h-3.5 w-3.5" />
+                  <div className="flex items-center gap-1.5 ml-3 px-2.5 py-1.5 rounded-md bg-elevated border border-border-strong text-foreground group-hover:border-primary/40 group-hover:text-primary-hover transition-colors shrink-0">
+                    <span className="text-label font-medium">Select</span>
+                    <ChevronDown className="size-3.5" />
                   </div>
                 </button>
               </div>
 
               {/* Connection Type / Environment Selector */}
               <div>
-                <label className="block text-[11px] uppercase tracking-wider text-[var(--koda-text-muted)] mb-1 font-semibold">
+                <label className="block text-label uppercase tracking-wider text-muted-foreground mb-1 font-semibold">
                   Environment Type
                 </label>
                 <div className="grid grid-cols-3 gap-2">
@@ -801,8 +806,8 @@ export const ConnectionDialog: React.FC = () => {
                     onClick={() => handleEnvTypeChange('local')}
                     className={`flex items-center justify-center gap-2 rounded border py-2 px-3 font-medium cursor-pointer transition-all ${
                       envType === 'local'
-                        ? 'border-zinc-500 bg-[#232631] text-[var(--koda-text)] shadow-xs'
-                        : 'border-[var(--koda-border)] bg-[var(--koda-bg)] text-[var(--koda-text-muted)] hover:border-zinc-600'
+                        ? 'border-neutral-tint bg-elevated text-foreground shadow-xs'
+                        : 'border-border bg-background text-muted-foreground hover:border-border-strong'
                     }`}
                   >
                     <span>Local (Default)</span>
@@ -813,11 +818,11 @@ export const ConnectionDialog: React.FC = () => {
                     onClick={() => handleEnvTypeChange('dev')}
                     className={`flex items-center justify-center gap-2 rounded border py-2 px-3 font-medium cursor-pointer transition-all ${
                       envType === 'dev'
-                        ? 'border-emerald-500 bg-emerald-600/25 text-emerald-200 shadow-xs'
-                        : 'border-[var(--koda-border)] bg-[var(--koda-bg)] text-[var(--koda-text-muted)] hover:border-emerald-700/60'
+                        ? 'border-success bg-accent-emerald-strong/25 text-accent-emerald-soft shadow-xs'
+                        : 'border-border bg-background text-muted-foreground hover:border-accent-emerald-strong/60'
                     }`}
                   >
-                    <span className="h-2.5 w-2.5 rounded-full bg-emerald-500 shrink-0" />
+                    <span className="size-2.5 rounded-full bg-success shrink-0" />
                     <span>Development</span>
                   </button>
 
@@ -826,11 +831,11 @@ export const ConnectionDialog: React.FC = () => {
                     onClick={() => handleEnvTypeChange('prod')}
                     className={`flex items-center justify-center gap-2 rounded border py-2 px-3 font-medium cursor-pointer transition-all ${
                       envType === 'prod'
-                        ? 'border-rose-500 bg-rose-600/25 text-rose-200 shadow-xs'
-                        : 'border-[var(--koda-border)] bg-[var(--koda-bg)] text-[var(--koda-text-muted)] hover:border-rose-700/60'
+                        ? 'border-accent-rose bg-accent-rose-strong/25 text-destructive shadow-xs'
+                        : 'border-border bg-background text-muted-foreground hover:border-accent-rose-strong/60'
                     }`}
                   >
-                    <span className="h-2.5 w-2.5 rounded-full bg-rose-500 shrink-0" />
+                    <span className="size-2.5 rounded-full bg-accent-rose shrink-0" />
                     <span>Production</span>
                   </button>
                 </div>
@@ -839,22 +844,22 @@ export const ConnectionDialog: React.FC = () => {
               {/* Connection Name & Folder */}
               <div className={folders.length > 0 ? 'grid grid-cols-3 gap-2' : ''}>
                 <div className={folders.length > 0 ? 'col-span-2' : ''}>
-                  <label className="block text-[11px] text-[var(--koda-text-muted)] mb-1">Display Name</label>
+                  <label className="block text-label text-muted-foreground mb-1">Display Name</label>
                   <input
                     type="text"
                     placeholder={`e.g. Local ${driver.toUpperCase()}`}
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    className="w-full rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] px-3 py-1.5 text-[var(--koda-text)] focus:border-[var(--koda-accent)] focus:outline-none"
+                    className="w-full rounded bg-surface-alt border border-border px-3 py-1.5 text-foreground focus:border-primary focus:outline-hidden"
                   />
                 </div>
                 {folders.length > 0 && (
                   <div>
-                    <label className="block text-[11px] text-[var(--koda-text-muted)] mb-1">Folder / Group</label>
+                    <label className="block text-label text-muted-foreground mb-1">Folder / Group</label>
                     <select
                       value={folderId}
                       onChange={(e) => setFolderId(e.target.value)}
-                      className="w-full rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] px-2.5 py-1.5 text-[var(--koda-text)] focus:border-[var(--koda-accent)] focus:outline-none"
+                      className="w-full rounded bg-surface-alt border border-border px-2.5 py-1.5 text-foreground focus:border-primary focus:outline-hidden"
                     >
                       <option value="">None (Ungrouped)</option>
                       {folders.map((f) => (
@@ -869,52 +874,52 @@ export const ConnectionDialog: React.FC = () => {
 
               {/* Specific Inputs based on Driver */}
               {driver === 'vault' ? (
-                <div className="rounded-lg border border-emerald-500/25 bg-emerald-500/10 p-3 text-[11px] text-emerald-200 space-y-1">
-                  <div className="font-semibold text-emerald-300">Internal Encrypted Key-Value Database</div>
-                  <p className="text-emerald-100/80 leading-relaxed">
+                <div className="rounded-lg border border-accent-emerald/25 bg-success/10 p-3 text-label text-accent-emerald-soft space-y-1">
+                  <div className="font-semibold text-success">Internal Encrypted Key-Value Database</div>
+                  <p className="text-accent-emerald-soft/80 leading-relaxed">
                     Stored inside Koda DB&apos;s local SQLite database with <span className="font-mono">AES-256-GCM</span> encryption at rest.
                     Create tables and store encrypted key-value pairs with simple <span className="font-mono">SET</span> / <span className="font-mono">GET</span> commands or the DataGrid, with E2E encrypted cloud sync.
                   </p>
                 </div>
               ) : driver === 'sqlite' ? (
                 <div>
-                  <label className="block text-[11px] text-[var(--koda-text-muted)] mb-1">Database File Path</label>
+                  <label className="block text-label text-muted-foreground mb-1">Database File Path</label>
                   <div className="flex items-center gap-2">
                     <input
                       type="text"
                       placeholder="/path/to/database.db"
                       value={filePath}
                       onChange={(e) => setFilePath(e.target.value)}
-                      className="flex-1 rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] px-3 py-1.5 text-[var(--koda-text)] font-mono text-[11px] focus:border-[var(--koda-accent)] focus:outline-none"
+                      className="flex-1 rounded bg-surface-alt border border-border px-3 py-1.5 text-foreground font-mono text-label focus:border-primary focus:outline-hidden"
                     />
                     <button
                       type="button"
                       onClick={handleBrowseSqlite}
                       title="Open existing SQLite database file"
-                      className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-[var(--koda-elevated)] hover:bg-[#2e313d] border border-[#3b3e4f] text-[var(--koda-text)] hover:text-white transition-colors cursor-pointer shrink-0 font-medium"
+                      className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-elevated hover:bg-hover border border-border-strong text-foreground hover:text-white transition-colors cursor-pointer shrink-0 font-medium"
                     >
-                      <FolderOpen className="h-3.5 w-3.5 text-[var(--koda-accent)]" />
+                      <FolderOpen className="size-3.5 text-primary" />
                       <span>Browse...</span>
                     </button>
                     <button
                       type="button"
                       onClick={handleCreateNewSqlite}
                       title="Create a new SQLite database file"
-                      className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-emerald-600/15 hover:bg-emerald-600/25 border border-emerald-500/40 text-emerald-300 hover:text-emerald-200 transition-colors cursor-pointer shrink-0 font-medium"
+                      className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-accent-emerald-strong/15 hover:bg-accent-emerald-strong/25 border border-success/40 text-success hover:text-accent-emerald-soft transition-colors cursor-pointer shrink-0 font-medium"
                     >
-                      <FilePlus className="h-3.5 w-3.5 text-emerald-400" />
+                      <FilePlus className="size-3.5 text-success" />
                       <span>New...</span>
                     </button>
                   </div>
-                  <p className="mt-1 text-[10px] text-zinc-500">
-                    Use <span className="text-[var(--koda-text-muted)]">Browse...</span> to open an existing SQLite file, or <span className="text-emerald-400">New...</span> to create a new database file.
+                  <p className="mt-1 text-2xs text-muted-foreground">
+                    Use <span className="text-muted-foreground">Browse...</span> to open an existing SQLite file, or <span className="text-success">New...</span> to create a new database file.
                   </p>
                 </div>
               ) : (
                 <div className="space-y-3">
                   <div className="grid grid-cols-3 gap-2">
                     <div className="col-span-2">
-                      <label className="block text-[11px] text-[var(--koda-text-muted)] mb-1">
+                      <label className="block text-label text-muted-foreground mb-1">
                         {driver === 'qdrant'
                           ? 'Host / Qdrant URL'
                           : driver === 'elasticsearch'
@@ -979,31 +984,31 @@ export const ConnectionDialog: React.FC = () => {
                             setSslMode('disable');
                           }
                         }}
-                        className="w-full rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] px-3 py-1.5 text-[var(--koda-text)] focus:border-[var(--koda-accent)] focus:outline-none font-mono"
+                        className="w-full rounded bg-surface-alt border border-border px-3 py-1.5 text-foreground focus:border-primary focus:outline-hidden font-mono"
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] text-[var(--koda-text-muted)] mb-1">Port</label>
+                      <label className="block text-label text-muted-foreground mb-1">Port</label>
                       <input
                         type="number"
                         value={port}
                         onChange={(e) => setPort(Number(e.target.value))}
-                        className="w-full rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] px-3 py-1.5 text-[var(--koda-text)] focus:border-[var(--koda-accent)] focus:outline-none font-mono"
+                        className="w-full rounded bg-surface-alt border border-border px-3 py-1.5 text-foreground focus:border-primary focus:outline-hidden font-mono"
                       />
                     </div>
                   </div>
 
                   {driver === 'qdrant' ? (
                     <div>
-                      <label className="block text-[11px] text-[var(--koda-text-muted)] mb-1">
-                        API Key <span className="text-zinc-500 text-[10px] lowercase">(optional)</span>
+                      <label className="block text-label text-muted-foreground mb-1">
+                        API Key <span className="text-muted-foreground text-2xs lowercase">(optional)</span>
                       </label>
                       <input
                         type="password"
                         placeholder="Optional Qdrant API Key"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
-                        className="w-full rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] px-3 py-1.5 text-[var(--koda-text)] focus:border-[var(--koda-accent)] focus:outline-none"
+                        className="w-full rounded bg-surface-alt border border-border px-3 py-1.5 text-foreground focus:border-primary focus:outline-hidden"
                       />
                     </div>
                   ) : driver === 'elasticsearch' ? (
@@ -1019,7 +1024,7 @@ export const ConnectionDialog: React.FC = () => {
                       return (
                         <div className="space-y-2.5">
                           <div>
-                            <label className="block text-[11px] text-[var(--koda-text-muted)] mb-1">
+                            <label className="block text-label text-muted-foreground mb-1">
                               Authentication Mode
                             </label>
                             <div className="grid grid-cols-4 gap-1.5">
@@ -1046,10 +1051,10 @@ export const ConnectionDialog: React.FC = () => {
                                       setPassword('');
                                     }
                                   }}
-                                  className={`py-1.5 px-2 rounded border text-[11px] font-medium transition-colors cursor-pointer ${
+                                  className={`py-1.5 px-2 rounded border text-label font-medium transition-colors cursor-pointer ${
                                     esAuthMode === m.id
-                                      ? 'border-[var(--koda-accent)] bg-[var(--koda-accent)]/20 text-blue-200'
-                                      : 'border-[var(--koda-border)] bg-[var(--koda-surface-alt)] text-[var(--koda-text-muted)] hover:border-zinc-600'
+                                      ? 'border-primary bg-primary/20 text-accent-blue-soft'
+                                      : 'border-border bg-surface-alt text-muted-foreground hover:border-border-strong'
                                   }`}
                                 >
                                   {m.label}
@@ -1061,23 +1066,23 @@ export const ConnectionDialog: React.FC = () => {
                           {esAuthMode === 'basic' && (
                             <div className="grid grid-cols-2 gap-2">
                               <div>
-                                <label className="block text-[11px] text-[var(--koda-text-muted)] mb-1">Username</label>
+                                <label className="block text-label text-muted-foreground mb-1">Username</label>
                                 <input
                                   type="text"
                                   placeholder="elastic"
                                   value={username.startsWith('__') ? '' : username}
                                   onChange={(e) => setUsername(e.target.value)}
-                                  className="w-full rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] px-3 py-1.5 text-[var(--koda-text)] focus:border-[var(--koda-accent)] focus:outline-none"
+                                  className="w-full rounded bg-surface-alt border border-border px-3 py-1.5 text-foreground focus:border-primary focus:outline-hidden"
                                 />
                               </div>
                               <div>
-                                <label className="block text-[11px] text-[var(--koda-text-muted)] mb-1">Password</label>
+                                <label className="block text-label text-muted-foreground mb-1">Password</label>
                                 <input
                                   type="password"
                                   placeholder="••••••••"
                                   value={password}
                                   onChange={(e) => setPassword(e.target.value)}
-                                  className="w-full rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] px-3 py-1.5 text-[var(--koda-text)] focus:border-[var(--koda-accent)] focus:outline-none"
+                                  className="w-full rounded bg-surface-alt border border-border px-3 py-1.5 text-foreground focus:border-primary focus:outline-hidden"
                                 />
                               </div>
                             </div>
@@ -1085,22 +1090,22 @@ export const ConnectionDialog: React.FC = () => {
 
                           {esAuthMode === 'apikey' && (
                             <div>
-                              <label className="block text-[11px] text-[var(--koda-text-muted)] mb-1">
-                                Encoded API Key or <code className="text-[var(--koda-text)]">id:api_key</code>
+                              <label className="block text-label text-muted-foreground mb-1">
+                                Encoded API Key or <code className="text-foreground">id:api_key</code>
                               </label>
                               <input
                                 type="password"
                                 placeholder="Base64 encoded key or key_id:secret_key"
                                 value={password}
                                 onChange={(e) => setPassword(e.target.value)}
-                                className="w-full rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] px-3 py-1.5 text-[var(--koda-text)] focus:border-[var(--koda-accent)] focus:outline-none font-mono"
+                                className="w-full rounded bg-surface-alt border border-border px-3 py-1.5 text-foreground focus:border-primary focus:outline-hidden font-mono"
                               />
                             </div>
                           )}
 
                           {esAuthMode === 'bearer' && (
                             <div>
-                              <label className="block text-[11px] text-[var(--koda-text-muted)] mb-1">
+                              <label className="block text-label text-muted-foreground mb-1">
                                 Bearer / Service Account Token
                               </label>
                               <input
@@ -1108,7 +1113,7 @@ export const ConnectionDialog: React.FC = () => {
                                 placeholder="AAEAAWVsYXN0aWM..."
                                 value={password}
                                 onChange={(e) => setPassword(e.target.value)}
-                                className="w-full rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] px-3 py-1.5 text-[var(--koda-text)] focus:border-[var(--koda-accent)] focus:outline-none font-mono"
+                                className="w-full rounded bg-surface-alt border border-border px-3 py-1.5 text-foreground focus:border-primary focus:outline-hidden font-mono"
                               />
                             </div>
                           )}
@@ -1119,40 +1124,40 @@ export const ConnectionDialog: React.FC = () => {
                     <>
                       <div className="grid grid-cols-2 gap-2">
                         <div>
-                          <label className="block text-[11px] text-[var(--koda-text-muted)] mb-1">
-                            User {driver === 'redis' && <span className="text-zinc-500 text-[10px] lowercase">(optional)</span>}
+                          <label className="block text-label text-muted-foreground mb-1">
+                            User {driver === 'redis' && <span className="text-muted-foreground text-2xs lowercase">(optional)</span>}
                           </label>
                           <input
                             type="text"
                             placeholder={driver === 'redis' ? 'default (optional)' : driver === 'postgres' ? 'e.g. postgres' : 'e.g. root'}
                             value={username}
                             onChange={(e) => setUsername(e.target.value)}
-                            className="w-full rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] px-3 py-1.5 text-[var(--koda-text)] focus:border-[var(--koda-accent)] focus:outline-none"
+                            className="w-full rounded bg-surface-alt border border-border px-3 py-1.5 text-foreground focus:border-primary focus:outline-hidden"
                           />
                         </div>
                         <div>
-                          <label className="block text-[11px] text-[var(--koda-text-muted)] mb-1">
+                          <label className="block text-label text-muted-foreground mb-1">
                             Password{' '}
-                            {driver === 'redis' && <span className="text-zinc-500 text-[10px] lowercase">(AUTH)</span>}
+                            {driver === 'redis' && <span className="text-muted-foreground text-2xs lowercase">(AUTH)</span>}
                           </label>
                           <input
                             type="password"
                             placeholder="••••••••"
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
-                            className="w-full rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] px-3 py-1.5 text-[var(--koda-text)] focus:border-[var(--koda-accent)] focus:outline-none"
+                            className="w-full rounded bg-surface-alt border border-border px-3 py-1.5 text-foreground focus:border-primary focus:outline-hidden"
                           />
                         </div>
                       </div>
 
                       <div>
-                        <label className="block text-[11px] text-[var(--koda-text-muted)] mb-1">
+                        <label className="block text-label text-muted-foreground mb-1">
                           {driver === 'redis' ? 'Database Index' : driver === 'oracle' ? 'Service Name' : 'Database Name'}{' '}
                           {(driver === 'mysql' || driver === 'mariadb') && (
-                            <span className="text-zinc-500 text-[10px] lowercase">(leave empty to show all databases)</span>
+                            <span className="text-muted-foreground text-2xs lowercase">(leave empty to show all databases)</span>
                           )}
                           {driver === 'redis' && (
-                            <span className="text-zinc-500 text-[10px] lowercase">(0-15, default 0)</span>
+                            <span className="text-muted-foreground text-2xs lowercase">(0-15, default 0)</span>
                           )}
                         </label>
                         <input
@@ -1174,20 +1179,20 @@ export const ConnectionDialog: React.FC = () => {
                           }
                           value={databaseName}
                           onChange={(e) => setDatabaseName(e.target.value)}
-                          className="w-full rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] px-3 py-1.5 text-[var(--koda-text)] focus:border-[var(--koda-accent)] focus:outline-none font-mono"
+                          className="w-full rounded bg-surface-alt border border-border px-3 py-1.5 text-foreground focus:border-primary focus:outline-hidden font-mono"
                         />
                       </div>
 
                       {driver === 'postgres' && (
-                        <div className="space-y-2 pt-2 border-t border-[#232530]">
+                        <div className="space-y-2 pt-2 border-t border-border">
                           <div className="flex items-center justify-between">
-                            <span className="text-[11px] font-medium text-[var(--koda-text-muted)]">Cloud / PgBouncer Presets</span>
-                            <label className="flex items-center gap-1.5 text-[11px] text-[var(--koda-text)] cursor-pointer select-none">
+                            <span className="text-label font-medium text-muted-foreground">Cloud / PgBouncer Presets</span>
+                            <label className="flex items-center gap-1.5 text-label text-foreground cursor-pointer select-none">
                               <input
                                 type="checkbox"
                                 checked={pgExecMode === 'simple_protocol'}
                                 onChange={(e) => setPgExecMode(e.target.checked ? 'simple_protocol' : 'cache_statement')}
-                                className="h-3.5 w-3.5 rounded border-[#3b3e4f] bg-[var(--koda-elevated)] text-blue-600 focus:ring-0 cursor-pointer"
+                                className="size-3.5 rounded border-border-strong bg-elevated text-accent-blue-strong focus:ring-0 cursor-pointer"
                               />
                               <span>Simple Protocol (PgBouncer Transaction Pool)</span>
                             </label>
@@ -1209,7 +1214,7 @@ export const ConnectionDialog: React.FC = () => {
                                   setPgExecMode(p.mode);
                                   if (!databaseName.trim() || databaseName === 'postgres') setDatabaseName(p.db);
                                 }}
-                                className="px-2 py-1 rounded bg-[#1a1c24] hover:bg-[var(--koda-elevated)] border border-[var(--koda-border-strong)] text-[10px] text-cyan-300 font-medium cursor-pointer transition-colors"
+                                className="px-2 py-1 rounded bg-surface hover:bg-elevated border border-border-strong text-2xs text-accent-cyan-soft font-medium cursor-pointer transition-colors"
                               >
                                 {p.label}
                               </button>
@@ -1219,100 +1224,100 @@ export const ConnectionDialog: React.FC = () => {
                       )}
 
                       {(driver === 'mysql' || driver === 'mariadb') && (
-                        <div className="space-y-2.5 pt-2 border-t border-[#232530]">
-                          <div className="text-[11px] font-semibold text-[var(--koda-text)]">
+                        <div className="space-y-2.5 pt-2 border-t border-border">
+                          <div className="text-label font-semibold text-foreground">
                             {driver === 'mariadb' ? 'MariaDB' : 'MySQL'} Advanced Options
                           </div>
                           <div className="grid grid-cols-2 gap-2">
                             <div>
-                              <label className="block text-[11px] text-[var(--koda-text-muted)] mb-1">Unix Socket Path</label>
+                              <label className="block text-label text-muted-foreground mb-1">Unix Socket Path</label>
                               <input
                                 type="text"
                                 placeholder="/var/run/mysqld/mysqld.sock"
                                 value={mysqlUnixSocket}
                                 onChange={(e) => setMysqlUnixSocket(e.target.value)}
-                                className="w-full rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] px-3 py-1.5 text-[var(--koda-text)] focus:border-[var(--koda-accent)] focus:outline-none font-mono text-xs"
+                                className="w-full rounded bg-surface-alt border border-border px-3 py-1.5 text-foreground focus:border-primary focus:outline-hidden font-mono text-xs"
                               />
                             </div>
                             <div>
-                              <label className="block text-[11px] text-[var(--koda-text-muted)] mb-1">Collation</label>
+                              <label className="block text-label text-muted-foreground mb-1">Collation</label>
                               <input
                                 type="text"
                                 placeholder="utf8mb4_general_ci"
                                 value={mysqlCollation}
                                 onChange={(e) => setMysqlCollation(e.target.value)}
-                                className="w-full rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] px-3 py-1.5 text-[var(--koda-text)] focus:border-[var(--koda-accent)] focus:outline-none font-mono text-xs"
+                                className="w-full rounded bg-surface-alt border border-border px-3 py-1.5 text-foreground focus:border-primary focus:outline-hidden font-mono text-xs"
                               />
                             </div>
                           </div>
                           <div className="grid grid-cols-3 gap-2">
                             <div>
-                              <label className="block text-[11px] text-[var(--koda-text-muted)] mb-1">Session Time Zone</label>
+                              <label className="block text-label text-muted-foreground mb-1">Session Time Zone</label>
                               <input
                                 type="text"
                                 placeholder="+07:00 or UTC"
                                 value={mysqlTimeZone}
                                 onChange={(e) => setMysqlTimeZone(e.target.value)}
-                                className="w-full rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] px-3 py-1.5 text-[var(--koda-text)] focus:border-[var(--koda-accent)] focus:outline-none font-mono text-xs"
+                                className="w-full rounded bg-surface-alt border border-border px-3 py-1.5 text-foreground focus:border-primary focus:outline-hidden font-mono text-xs"
                               />
                             </div>
                             <div>
-                              <label className="block text-[11px] text-[var(--koda-text-muted)] mb-1">Query Timeout (ms)</label>
+                              <label className="block text-label text-muted-foreground mb-1">Query Timeout (ms)</label>
                               <input
                                 type="number"
                                 min={0}
                                 placeholder="e.g. 30000"
                                 value={mysqlMaxExecMs}
                                 onChange={(e) => setMysqlMaxExecMs(e.target.value)}
-                                className="w-full rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] px-3 py-1.5 text-[var(--koda-text)] focus:border-[var(--koda-accent)] focus:outline-none font-mono text-xs"
+                                className="w-full rounded bg-surface-alt border border-border px-3 py-1.5 text-foreground focus:border-primary focus:outline-hidden font-mono text-xs"
                               />
                             </div>
                             <div>
-                              <label className="block text-[11px] text-[var(--koda-text-muted)] mb-1">Read / Write Timeout</label>
+                              <label className="block text-label text-muted-foreground mb-1">Read / Write Timeout</label>
                               <div className="flex gap-1">
                                 <input
                                   type="text"
                                   placeholder="30s"
                                   value={mysqlReadTimeout}
                                   onChange={(e) => setMysqlReadTimeout(e.target.value)}
-                                  className="w-1/2 rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] px-2 py-1.5 text-[var(--koda-text)] focus:border-[var(--koda-accent)] focus:outline-none font-mono text-xs"
+                                  className="w-1/2 rounded bg-surface-alt border border-border px-2 py-1.5 text-foreground focus:border-primary focus:outline-hidden font-mono text-xs"
                                 />
                                 <input
                                   type="text"
                                   placeholder="30s"
                                   value={mysqlWriteTimeout}
                                   onChange={(e) => setMysqlWriteTimeout(e.target.value)}
-                                  className="w-1/2 rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] px-2 py-1.5 text-[var(--koda-text)] focus:border-[var(--koda-accent)] focus:outline-none font-mono text-xs"
+                                  className="w-1/2 rounded bg-surface-alt border border-border px-2 py-1.5 text-foreground focus:border-primary focus:outline-hidden font-mono text-xs"
                                 />
                               </div>
                             </div>
                           </div>
                           <div>
-                            <label className="block text-[11px] text-[var(--koda-text-muted)] mb-1">Init SQL (per connection)</label>
+                            <label className="block text-label text-muted-foreground mb-1">Init SQL (per connection)</label>
                             <input
                               type="text"
                               placeholder="e.g. SET SESSION sql_mode='STRICT_TRANS_TABLES'"
                               value={mysqlInitSql}
                               onChange={(e) => setMysqlInitSql(e.target.value)}
-                              className="w-full rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] px-3 py-1.5 text-[var(--koda-text)] focus:border-[var(--koda-accent)] focus:outline-none font-mono text-xs"
+                              className="w-full rounded bg-surface-alt border border-border px-3 py-1.5 text-foreground focus:border-primary focus:outline-hidden font-mono text-xs"
                             />
                           </div>
                           <div className="flex items-center gap-4 pt-1">
-                            <label className="flex items-center gap-2 text-[11px] text-[var(--koda-text)] cursor-pointer select-none">
+                            <label className="flex items-center gap-2 text-label text-foreground cursor-pointer select-none">
                               <input
                                 type="checkbox"
                                 checked={mysqlCompress}
                                 onChange={(e) => setMysqlCompress(e.target.checked)}
-                                className="rounded border-[#3b3e4f] bg-[var(--koda-surface-alt)]"
+                                className="rounded border-border-strong bg-surface-alt"
                               />
                               <span>Protocol Compression</span>
                             </label>
-                            <label className="flex items-center gap-2 text-[11px] text-[var(--koda-text)] cursor-pointer select-none">
+                            <label className="flex items-center gap-2 text-label text-foreground cursor-pointer select-none">
                               <input
                                 type="checkbox"
                                 checked={mysqlAllowCleartext}
                                 onChange={(e) => setMysqlAllowCleartext(e.target.checked)}
-                                className="rounded border-[#3b3e4f] bg-[var(--koda-surface-alt)]"
+                                className="rounded border-border-strong bg-surface-alt"
                               />
                               <span>Allow Cleartext Passwords (TLS only)</span>
                             </label>
@@ -1321,26 +1326,26 @@ export const ConnectionDialog: React.FC = () => {
                       )}
 
                       {driver === 'mongodb' && (
-                        <div className="space-y-2.5 pt-1 border-t border-[#232530]">
+                        <div className="space-y-2.5 pt-1 border-t border-border">
                           <div className="grid grid-cols-2 gap-2">
                             <div>
-                              <label className="block text-[11px] text-[var(--koda-text-muted)] mb-1">
-                                Auth Source <span className="text-zinc-500 text-[10px]">(e.g. admin)</span>
+                              <label className="block text-label text-muted-foreground mb-1">
+                                Auth Source <span className="text-muted-foreground text-2xs">(e.g. admin)</span>
                               </label>
                               <input
                                 type="text"
                                 placeholder="admin"
                                 value={mongoAuthSource}
                                 onChange={(e) => setMongoAuthSource(e.target.value)}
-                                className="w-full rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] px-3 py-1.5 text-[var(--koda-text)] focus:border-[var(--koda-accent)] focus:outline-none font-mono"
+                                className="w-full rounded bg-surface-alt border border-border px-3 py-1.5 text-foreground focus:border-primary focus:outline-hidden font-mono"
                               />
                             </div>
                             <div>
-                              <label className="block text-[11px] text-[var(--koda-text-muted)] mb-1">Auth Mechanism</label>
+                              <label className="block text-label text-muted-foreground mb-1">Auth Mechanism</label>
                               <select
                                 value={mongoAuthMechanism}
                                 onChange={(e) => setMongoAuthMechanism(e.target.value)}
-                                className="w-full rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] px-2.5 py-1.5 text-[var(--koda-text)] focus:border-[var(--koda-accent)] focus:outline-none font-mono"
+                                className="w-full rounded bg-surface-alt border border-border px-2.5 py-1.5 text-foreground focus:border-primary focus:outline-hidden font-mono"
                               >
                                 <option value="">DEFAULT (Auto)</option>
                                 <option value="SCRAM-SHA-256">SCRAM-SHA-256</option>
@@ -1352,24 +1357,24 @@ export const ConnectionDialog: React.FC = () => {
                           </div>
                           <div className="grid grid-cols-2 gap-2 items-center">
                             <div>
-                              <label className="block text-[11px] text-[var(--koda-text-muted)] mb-1">
-                                Replica Set <span className="text-zinc-500 text-[10px]">(optional)</span>
+                              <label className="block text-label text-muted-foreground mb-1">
+                                Replica Set <span className="text-muted-foreground text-2xs">(optional)</span>
                               </label>
                               <input
                                 type="text"
                                 placeholder="e.g. rs0"
                                 value={mongoReplicaSet}
                                 onChange={(e) => setMongoReplicaSet(e.target.value)}
-                                className="w-full rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] px-3 py-1.5 text-[var(--koda-text)] focus:border-[var(--koda-accent)] focus:outline-none font-mono"
+                                className="w-full rounded bg-surface-alt border border-border px-3 py-1.5 text-foreground focus:border-primary focus:outline-hidden font-mono"
                               />
                             </div>
                             <div className="pt-4">
-                              <label className="flex items-center gap-2 text-[11px] text-[var(--koda-text)] cursor-pointer select-none">
+                              <label className="flex items-center gap-2 text-label text-foreground cursor-pointer select-none">
                                 <input
                                   type="checkbox"
                                   checked={mongoDirectConnection}
                                   onChange={(e) => setMongoDirectConnection(e.target.checked)}
-                                  className="h-3.5 w-3.5 rounded border-[#3b3e4f] bg-[var(--koda-elevated)] text-blue-600 focus:ring-0 cursor-pointer"
+                                  className="size-3.5 rounded border-border-strong bg-elevated text-accent-blue-strong focus:ring-0 cursor-pointer"
                                 />
                                 <span>Direct Connection</span>
                               </label>
@@ -1387,10 +1392,10 @@ export const ConnectionDialog: React.FC = () => {
           {/* TAB 2: SSH TUNNEL */}
           {dialogTab === 'ssh' && (
             <div className="space-y-4">
-              <div className="flex items-center justify-between p-3 rounded bg-[var(--koda-bg)] border border-[var(--koda-border)]">
+              <div className="flex items-center justify-between p-3 rounded bg-background border border-border">
                 <div>
-                  <div className="font-medium text-[var(--koda-text)] text-xs">Use SSH Tunnel</div>
-                  <div className="text-[11px] text-zinc-500">
+                  <div className="font-medium text-foreground text-xs">Use SSH Tunnel</div>
+                  <div className="text-label text-muted-foreground">
                     Route connection traffic securely through an intermediate bastion server
                   </div>
                 </div>
@@ -1398,7 +1403,7 @@ export const ConnectionDialog: React.FC = () => {
                   type="checkbox"
                   checked={sshEnabled}
                   onChange={(e) => setSshEnabled(e.target.checked)}
-                  className="h-4 w-4 rounded border-[#3b3e4f] bg-[var(--koda-elevated)] text-blue-600 focus:ring-0 cursor-pointer"
+                  className="size-4 rounded border-border-strong bg-elevated text-accent-blue-strong focus:ring-0 cursor-pointer"
                 />
               </div>
 
@@ -1406,43 +1411,43 @@ export const ConnectionDialog: React.FC = () => {
                 <div className="space-y-3 pt-1">
                   <div className="grid grid-cols-3 gap-2">
                     <div className="col-span-2">
-                      <label className="block text-[11px] text-[var(--koda-text-muted)] mb-1">SSH Host</label>
+                      <label className="block text-label text-muted-foreground mb-1">SSH Host</label>
                       <input
                         type="text"
                         placeholder="bastion.example.com"
                         value={sshHost}
                         onChange={(e) => setSshHost(e.target.value)}
-                        className="w-full rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] px-3 py-1.5 text-[var(--koda-text)] focus:border-[var(--koda-accent)] focus:outline-none font-mono"
+                        className="w-full rounded bg-surface-alt border border-border px-3 py-1.5 text-foreground focus:border-primary focus:outline-hidden font-mono"
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] text-[var(--koda-text-muted)] mb-1">SSH Port</label>
+                      <label className="block text-label text-muted-foreground mb-1">SSH Port</label>
                       <input
                         type="number"
                         value={sshPort}
                         onChange={(e) => setSshPort(Number(e.target.value))}
-                        className="w-full rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] px-3 py-1.5 text-[var(--koda-text)] focus:border-[var(--koda-accent)] focus:outline-none font-mono"
+                        className="w-full rounded bg-surface-alt border border-border px-3 py-1.5 text-foreground focus:border-primary focus:outline-hidden font-mono"
                       />
                     </div>
                   </div>
 
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className="block text-[11px] text-[var(--koda-text-muted)] mb-1">SSH Username</label>
+                      <label className="block text-label text-muted-foreground mb-1">SSH Username</label>
                       <input
                         type="text"
                         placeholder="e.g. ubuntu"
                         value={sshUser}
                         onChange={(e) => setSshUser(e.target.value)}
-                        className="w-full rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] px-3 py-1.5 text-[var(--koda-text)] focus:border-[var(--koda-accent)] focus:outline-none"
+                        className="w-full rounded bg-surface-alt border border-border px-3 py-1.5 text-foreground focus:border-primary focus:outline-hidden"
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] text-[var(--koda-text-muted)] mb-1">Authentication Method</label>
+                      <label className="block text-label text-muted-foreground mb-1">Authentication Method</label>
                       <select
                         value={sshAuthType}
                         onChange={(e) => setSshAuthType(e.target.value as any)}
-                        className="w-full rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] px-2.5 py-1.5 text-[var(--koda-text)] focus:border-[var(--koda-accent)] focus:outline-none"
+                        className="w-full rounded bg-surface-alt border border-border px-2.5 py-1.5 text-foreground focus:border-primary focus:outline-hidden"
                       >
                         <option value="key">Private Key (Recommended)</option>
                         <option value="password">Password</option>
@@ -1454,19 +1459,19 @@ export const ConnectionDialog: React.FC = () => {
                   {sshAuthType === 'key' ? (
                     <div>
                       <div className="mb-2">
-                        <label className="block text-[11px] text-[var(--koda-text-muted)] mb-1">Private Key</label>
+                        <label className="block text-label text-muted-foreground mb-1">Private Key</label>
                         {sshKeyPath && (sshKeyPath.startsWith('enc:') || sshKeyPath.includes('-----BEGIN ')) ? (
-                          <div className="flex items-center justify-between gap-2 rounded bg-[var(--koda-surface-alt)] border border-emerald-500/35 px-3 py-1.5">
+                          <div className="flex items-center justify-between gap-2 rounded bg-surface-alt border border-accent-emerald/35 px-3 py-1.5">
                             <div className="flex items-center gap-2 min-w-0">
-                              <FileKey className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
-                              <span className="text-[11px] font-medium text-emerald-300 truncate">
+                              <FileKey className="size-3.5 text-success shrink-0" />
+                              <span className="text-label font-medium text-success truncate">
                                 Private key is set (stored in SQLite)
                               </span>
                             </div>
                             <button
                               type="button"
                               onClick={() => setSshKeyPath('')}
-                              className="px-2.5 py-1 rounded bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-[11px] font-medium text-rose-300 transition-colors cursor-pointer shrink-0"
+                              className="px-2.5 py-1 rounded bg-destructive/10 hover:bg-destructive/20 border border-destructive/30 text-label font-medium text-destructive transition-colors cursor-pointer shrink-0"
                             >
                               Delete
                             </button>
@@ -1485,55 +1490,55 @@ export const ConnectionDialog: React.FC = () => {
                                     void handleImportSshKey(sshKeyPath);
                                   }
                                 }}
-                                className="flex-1 rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] px-3 py-1.5 text-[var(--koda-text)] font-mono text-[11px] focus:border-[var(--koda-accent)] focus:outline-none"
+                                className="flex-1 rounded bg-surface-alt border border-border px-3 py-1.5 text-foreground font-mono text-label focus:border-primary focus:outline-hidden"
                               />
                               <button
                                 type="button"
                                 disabled={!sshKeyPath.trim()}
                                 onClick={() => void handleImportSshKey(sshKeyPath)}
-                                className="px-3 py-1.5 rounded bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 transition-colors cursor-pointer shrink-0 font-medium disabled:opacity-50"
+                                className="px-3 py-1.5 rounded bg-success/15 hover:bg-accent-emerald/25 border border-accent-emerald/35 text-success transition-colors cursor-pointer shrink-0 font-medium disabled:opacity-50"
                               >
                                 Import
                               </button>
                               <button
                                 type="button"
                                 onClick={handleBrowseSshKey}
-                                className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-[var(--koda-elevated)] hover:bg-[#2e313d] border border-[#3b3e4f] text-[var(--koda-text)] hover:text-white transition-colors cursor-pointer shrink-0 font-medium"
+                                className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-elevated hover:bg-hover border border-border-strong text-foreground hover:text-white transition-colors cursor-pointer shrink-0 font-medium"
                               >
-                                <FileKey className="h-3.5 w-3.5 text-amber-400" />
+                                <FileKey className="size-3.5 text-warning" />
                                 <span>Browse...</span>
                               </button>
                             </div>
-                            <p className="text-[10px] text-zinc-500">
+                            <p className="text-2xs text-muted-foreground">
                               The key content will be read and stored encrypted directly in SQLite when saved.
                             </p>
                           </div>
                         )}
                       </div>
                       <div>
-                        <label className="block text-[11px] text-[var(--koda-text-muted)] mb-1">Key Passphrase (optional)</label>
+                        <label className="block text-label text-muted-foreground mb-1">Key Passphrase (optional)</label>
                         <input
                           type="password"
                           placeholder="Leave blank if key has no passphrase"
                           value={sshPassword}
                           onChange={(e) => setSshPassword(e.target.value)}
-                          className="w-full rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] px-3 py-1.5 text-[var(--koda-text)] focus:border-[var(--koda-accent)] focus:outline-none"
+                          className="w-full rounded bg-surface-alt border border-border px-3 py-1.5 text-foreground focus:border-primary focus:outline-hidden"
                         />
                       </div>
                     </div>
                   ) : sshAuthType === 'agent' ? (
-                    <div className="p-2.5 rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] text-[11px] text-[var(--koda-text-muted)]">
-                      Uses keys loaded in your local SSH agent via <code className="text-[var(--koda-text)] font-mono">SSH_AUTH_SOCK</code>.
+                    <div className="p-2.5 rounded bg-surface-alt border border-border text-label text-muted-foreground">
+                      Uses keys loaded in your local SSH agent via <code className="text-foreground font-mono">SSH_AUTH_SOCK</code>.
                     </div>
                   ) : (
                     <div>
-                      <label className="block text-[11px] text-[var(--koda-text-muted)] mb-1">SSH Password</label>
+                      <label className="block text-label text-muted-foreground mb-1">SSH Password</label>
                       <input
                         type="password"
                         placeholder="••••••••"
                         value={sshPassword}
                         onChange={(e) => setSshPassword(e.target.value)}
-                        className="w-full rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] px-3 py-1.5 text-[var(--koda-text)] focus:border-[var(--koda-accent)] focus:outline-none"
+                        className="w-full rounded bg-surface-alt border border-border px-3 py-1.5 text-foreground focus:border-primary focus:outline-hidden"
                       />
                     </div>
                   )}
@@ -1546,13 +1551,13 @@ export const ConnectionDialog: React.FC = () => {
           {dialogTab === 'ssl' && (
             <div className="space-y-4">
               <div>
-                <label className="block text-[11px] text-[var(--koda-text-muted)] mb-1 font-semibold uppercase tracking-wider">
+                <label className="block text-label text-muted-foreground mb-1 font-semibold uppercase tracking-wider">
                   SSL / TLS Mode
                 </label>
                 <select
                   value={sslMode}
                   onChange={(e) => setSslMode(e.target.value)}
-                  className="w-full rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] px-3 py-2 text-[var(--koda-text)] focus:border-[var(--koda-accent)] focus:outline-none font-mono"
+                  className="w-full rounded bg-surface-alt border border-border px-3 py-2 text-foreground focus:border-primary focus:outline-hidden font-mono"
                 >
                   <option value="disable">disable (No encryption)</option>
                   {driver === 'postgres' ? (
@@ -1591,7 +1596,7 @@ export const ConnectionDialog: React.FC = () => {
                   {driver === 'oracle' ? (
                     <>
                       <div>
-                        <label className="block text-[11px] text-[var(--koda-text-muted)] mb-1">
+                        <label className="block text-label text-muted-foreground mb-1">
                           Oracle Wallet Directory (Optional)
                         </label>
                         <div className="flex items-center gap-2">
@@ -1600,24 +1605,24 @@ export const ConnectionDialog: React.FC = () => {
                             placeholder="/path/to/oracle_wallet_dir (containing cwallet.sso or ewallet.p12)"
                             value={sslCaPath}
                             onChange={(e) => setSslCaPath(e.target.value)}
-                            className="flex-1 rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] px-3 py-1.5 text-[var(--koda-text)] font-mono text-[11px] focus:border-[var(--koda-accent)] focus:outline-none"
+                            className="flex-1 rounded bg-surface-alt border border-border px-3 py-1.5 text-foreground font-mono text-label focus:border-primary focus:outline-hidden"
                           />
                           <button
                             type="button"
                             onClick={handleBrowseOracleWallet}
-                            className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-[var(--koda-elevated)] hover:bg-[#2e313d] border border-[#3b3e4f] text-[var(--koda-text)] hover:text-white transition-colors cursor-pointer shrink-0 font-medium"
+                            className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-elevated hover:bg-hover border border-border-strong text-foreground hover:text-white transition-colors cursor-pointer shrink-0 font-medium"
                           >
-                            <FolderOpen className="h-3.5 w-3.5 text-amber-400" />
+                            <FolderOpen className="size-3.5 text-warning" />
                             <span>Browse...</span>
                           </button>
                         </div>
-                        <p className="mt-1 text-[10px] text-zinc-500">
+                        <p className="mt-1 text-2xs text-muted-foreground">
                           Select the directory containing cwallet.sso or ewallet.p12 (for mTLS / Oracle Autonomous Database).
                         </p>
                       </div>
 
                       <div>
-                        <label className="block text-[11px] text-[var(--koda-text-muted)] mb-1">
+                        <label className="block text-label text-muted-foreground mb-1">
                           Wallet Password (Optional)
                         </label>
                         <input
@@ -1625,14 +1630,14 @@ export const ConnectionDialog: React.FC = () => {
                           placeholder="Leave empty for auto-login wallet (cwallet.sso)"
                           value={oracleWalletPassword}
                           onChange={(e) => setOracleWalletPassword(e.target.value)}
-                          className="w-full rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] px-3 py-1.5 text-[var(--koda-text)] font-mono text-[11px] focus:border-[var(--koda-accent)] focus:outline-none"
+                          className="w-full rounded bg-surface-alt border border-border px-3 py-1.5 text-foreground font-mono text-label focus:border-primary focus:outline-hidden"
                         />
                       </div>
                     </>
                   ) : (
                     <>
                       <div>
-                        <label className="block text-[11px] text-[var(--koda-text-muted)] mb-1">
+                        <label className="block text-label text-muted-foreground mb-1">
                           {driver === 'elasticsearch'
                             ? 'CA Certificate File Path or SHA-256 Fingerprint (Optional)'
                             : 'CA Certificate (Optional)'}
@@ -1647,19 +1652,19 @@ export const ConnectionDialog: React.FC = () => {
                             }
                             value={sslCaPath}
                             onChange={(e) => setSslCaPath(e.target.value)}
-                            className="flex-1 rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] px-3 py-1.5 text-[var(--koda-text)] font-mono text-[11px] focus:border-[var(--koda-accent)] focus:outline-none"
+                            className="flex-1 rounded bg-surface-alt border border-border px-3 py-1.5 text-foreground font-mono text-label focus:border-primary focus:outline-hidden"
                           />
                           <button
                             type="button"
                             onClick={() => handleBrowseSslFile(setSslCaPath, 'Select CA Certificate')}
-                            className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-[var(--koda-elevated)] hover:bg-[#2e313d] border border-[#3b3e4f] text-[var(--koda-text)] hover:text-white transition-colors cursor-pointer shrink-0 font-medium"
+                            className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-elevated hover:bg-hover border border-border-strong text-foreground hover:text-white transition-colors cursor-pointer shrink-0 font-medium"
                           >
-                            <Shield className="h-3.5 w-3.5 text-[var(--koda-accent)]" />
+                            <Shield className="size-3.5 text-primary" />
                             <span>Browse...</span>
                           </button>
                         </div>
                         {driver === 'mssql' && (
-                          <p className="mt-1 text-[10px] text-zinc-500">
+                          <p className="mt-1 text-2xs text-muted-foreground">
                             For SQL Server, only CA Certificate is used for TLS verification.
                           </p>
                         )}
@@ -1668,50 +1673,50 @@ export const ConnectionDialog: React.FC = () => {
                       {driver !== 'mssql' && (
                         <>
                           <div>
-                            <label className="block text-[11px] text-[var(--koda-text-muted)] mb-1">Client Certificate (Optional)</label>
+                            <label className="block text-label text-muted-foreground mb-1">Client Certificate (Optional)</label>
                             <div className="flex items-center gap-2">
                               <input
                                 type="text"
                                 placeholder="/path/to/client-cert.pem"
                                 value={sslCertPath}
                                 onChange={(e) => setSslCertPath(e.target.value)}
-                                className="flex-1 rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] px-3 py-1.5 text-[var(--koda-text)] font-mono text-[11px] focus:border-[var(--koda-accent)] focus:outline-none"
+                                className="flex-1 rounded bg-surface-alt border border-border px-3 py-1.5 text-foreground font-mono text-label focus:border-primary focus:outline-hidden"
                               />
                               <button
                                 type="button"
                                 onClick={() => handleBrowseSslFile(setSslCertPath, 'Select Client Certificate')}
-                                className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-[var(--koda-elevated)] hover:bg-[#2e313d] border border-[#3b3e4f] text-[var(--koda-text)] hover:text-white transition-colors cursor-pointer shrink-0 font-medium"
+                                className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-elevated hover:bg-hover border border-border-strong text-foreground hover:text-white transition-colors cursor-pointer shrink-0 font-medium"
                               >
-                                <Shield className="h-3.5 w-3.5 text-teal-400" />
+                                <Shield className="size-3.5 text-accent-teal" />
                                 <span>Browse...</span>
                               </button>
                             </div>
                           </div>
 
                           <div>
-                            <label className="block text-[11px] text-[var(--koda-text-muted)] mb-1">Client Key (Optional)</label>
+                            <label className="block text-label text-muted-foreground mb-1">Client Key (Optional)</label>
                             <div className="flex items-center gap-2">
                               <input
                                 type="text"
                                 placeholder="/path/to/client-key.pem"
                                 value={sslKeyPath}
                                 onChange={(e) => setSslKeyPath(e.target.value)}
-                                className="flex-1 rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] px-3 py-1.5 text-[var(--koda-text)] font-mono text-[11px] focus:border-[var(--koda-accent)] focus:outline-none"
+                                className="flex-1 rounded bg-surface-alt border border-border px-3 py-1.5 text-foreground font-mono text-label focus:border-primary focus:outline-hidden"
                               />
                               <button
                                 type="button"
                                 onClick={() => handleBrowseSslFile(setSslKeyPath, 'Select Client Key')}
-                                className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-[var(--koda-elevated)] hover:bg-[#2e313d] border border-[#3b3e4f] text-[var(--koda-text)] hover:text-white transition-colors cursor-pointer shrink-0 font-medium"
+                                className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-elevated hover:bg-hover border border-border-strong text-foreground hover:text-white transition-colors cursor-pointer shrink-0 font-medium"
                               >
-                                <Key className="h-3.5 w-3.5 text-amber-400" />
+                                <Key className="size-3.5 text-warning" />
                                 <span>Browse...</span>
                               </button>
                             </div>
                           </div>
 
                           {Boolean(sslCertPath.trim()) !== Boolean(sslKeyPath.trim()) && (
-                            <p className="text-[11px] text-amber-400 flex items-center gap-1.5">
-                              <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                            <p className="text-label text-warning flex items-center gap-1.5">
+                              <AlertCircle className="size-3.5 shrink-0" />
                               <span>Both Client Certificate and Client Key must be provided together.</span>
                             </p>
                           )}
@@ -1728,17 +1733,17 @@ export const ConnectionDialog: React.FC = () => {
           {dialogTab === 'advanced' && (
             <div className="space-y-4">
               {/* Read Only Toggle */}
-              <div className="flex items-start justify-between p-3 rounded bg-[var(--koda-bg)] border border-[var(--koda-border)] gap-3">
+              <div className="flex items-start justify-between p-3 rounded bg-background border border-border gap-3">
                 <div>
-                  <div className="font-semibold text-[var(--koda-text)] text-xs flex items-center gap-1.5">
+                  <div className="font-semibold text-foreground text-xs flex items-center gap-1.5">
                     <span>Read-Only Connection</span>
                     {isReadOnly && (
-                      <span className="text-[10px] bg-amber-500/20 text-amber-300 border border-amber-500/40 px-1 py-0.2 rounded font-mono font-bold">
+                      <span className="text-2xs bg-warning/20 text-warning border border-warning/40 px-1 py-0.2 rounded font-mono font-bold">
                         ACTIVE
                       </span>
                     )}
                   </div>
-                  <div className="text-[11px] text-[var(--koda-text-muted)] mt-0.5">
+                  <div className="text-label text-muted-foreground mt-0.5">
                     Blocks all data modification statements (INSERT, UPDATE, DELETE, TRUNCATE) and DDL changes (DROP, ALTER, CREATE). Ideal for production environments.
                   </div>
                 </div>
@@ -1746,25 +1751,25 @@ export const ConnectionDialog: React.FC = () => {
                   type="checkbox"
                   checked={isReadOnly}
                   onChange={(e) => setIsReadOnly(e.target.checked)}
-                  className="h-4 w-4 rounded border-[#3b3e4f] bg-[var(--koda-elevated)] text-amber-500 focus:ring-0 cursor-pointer mt-0.5"
+                  className="size-4 rounded border-border-strong bg-elevated text-warning focus:ring-0 cursor-pointer mt-0.5"
                 />
               </div>
 
               {/* Transaction Mode (not applicable to Qdrant / Elasticsearch / MongoDB) */}
               {driver === 'qdrant' || driver === 'elasticsearch' || driver === 'mongodb' ? (
-                <div className="p-3 rounded bg-[var(--koda-bg)] border border-[var(--koda-border)] space-y-2.5 text-[11px] text-[var(--koda-text-muted)]">
-                  <div className="font-semibold text-[var(--koda-text)] text-xs mb-0.5">Execution Mode</div>
+                <div className="p-3 rounded bg-background border border-border space-y-2.5 text-label text-muted-foreground">
+                  <div className="font-semibold text-foreground text-xs mb-0.5">Execution Mode</div>
                   {driver === 'elasticsearch' ? (
                     <p>Elasticsearch executes REST, Bulk, and search operations immediately (Auto-Commit). Multi-statement SQL transactions are not used by Elasticsearch.</p>
                   ) : driver === 'mongodb' ? (
                     <>
                       <p>MongoDB operations execute immediately (Auto-Commit). Choose default Read Preference for queries:</p>
                       <div>
-                        <label className="block text-[11px] text-[var(--koda-text-muted)] mb-1">Read Preference</label>
+                        <label className="block text-label text-muted-foreground mb-1">Read Preference</label>
                         <select
                           value={mongoReadPreference}
                           onChange={(e) => setMongoReadPreference(e.target.value)}
-                          className="w-full rounded bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] px-2.5 py-1.5 text-[var(--koda-text)] focus:border-[var(--koda-accent)] focus:outline-none font-mono"
+                          className="w-full rounded bg-surface-alt border border-border px-2.5 py-1.5 text-foreground focus:border-primary focus:outline-hidden font-mono"
                         >
                           <option value="primaryPreferred">primaryPreferred (Recommended)</option>
                           <option value="primary">primary</option>
@@ -1779,10 +1784,10 @@ export const ConnectionDialog: React.FC = () => {
                   )}
                 </div>
               ) : (
-                <div className="p-3 rounded bg-[var(--koda-bg)] border border-[var(--koda-border)] space-y-2">
+                <div className="p-3 rounded bg-background border border-border space-y-2">
                   <div>
-                    <div className="font-semibold text-[var(--koda-text)] text-xs">Transaction Mode</div>
-                    <div className="text-[11px] text-[var(--koda-text-muted)] mt-0.5">
+                    <div className="font-semibold text-foreground text-xs">Transaction Mode</div>
+                    <div className="text-label text-muted-foreground mt-0.5">
                       Choose whether statements are committed automatically or staged inside explicit transactions.
                     </div>
                   </div>
@@ -1792,8 +1797,8 @@ export const ConnectionDialog: React.FC = () => {
                       onClick={() => setTxMode('auto')}
                       className={`flex items-center justify-center gap-2 rounded border py-2 px-3 font-medium cursor-pointer transition-colors ${
                         txMode === 'auto'
-                          ? 'border-[var(--koda-accent)] bg-[var(--koda-accent)]/20 text-blue-200'
-                          : 'border-[var(--koda-border)] bg-[var(--koda-surface)] text-[var(--koda-text-muted)] hover:border-zinc-600'
+                          ? 'border-primary bg-primary/20 text-accent-blue-soft'
+                          : 'border-border bg-surface text-muted-foreground hover:border-border-strong'
                       }`}
                     >
                       <span>Auto-Commit (Default)</span>
@@ -1803,8 +1808,8 @@ export const ConnectionDialog: React.FC = () => {
                       onClick={() => setTxMode('manual')}
                       className={`flex items-center justify-center gap-2 rounded border py-2 px-3 font-medium cursor-pointer transition-colors ${
                         txMode === 'manual'
-                          ? 'border-amber-500 bg-amber-600/20 text-amber-200'
-                          : 'border-[var(--koda-border)] bg-[var(--koda-surface)] text-[var(--koda-text-muted)] hover:border-zinc-600'
+                          ? 'border-accent-amber bg-accent-amber/20 text-warning'
+                          : 'border-border bg-surface text-muted-foreground hover:border-border-strong'
                       }`}
                     >
                       <span>Manual Commit / Rollback</span>
@@ -1818,17 +1823,17 @@ export const ConnectionDialog: React.FC = () => {
           {/* Test Status Banner */}
           {testResult && (
             <div
-              className={`flex items-center justify-between gap-2 p-2.5 rounded border text-[11px] ${
+              className={`flex items-center justify-between gap-2 p-2.5 rounded border text-label ${
                 testResult.success
-                  ? 'bg-emerald-950/30 border-emerald-500/40 text-emerald-300'
-                  : 'bg-rose-950/30 border-rose-500/40 text-rose-300'
+                  ? 'bg-accent-emerald-deep/30 border-success/40 text-success'
+                  : 'bg-destructive/15 border-destructive/40 text-destructive'
               }`}
             >
               <div className="flex items-center gap-2 min-w-0">
                 {testResult.success ? (
-                  <CheckCircle className="h-4 w-4 shrink-0 text-emerald-400" />
+                  <CheckCircle className="size-4 shrink-0 text-success" />
                 ) : (
-                  <AlertCircle className="h-4 w-4 shrink-0 text-rose-400" />
+                  <AlertCircle className="size-4 shrink-0 text-destructive" />
                 )}
                 <span className="truncate">{testResult.message}</span>
               </div>
@@ -1851,7 +1856,7 @@ export const ConnectionDialog: React.FC = () => {
                       alertError(err?.message || 'Failed to reset SSH host key');
                     }
                   }}
-                  className="shrink-0 px-2 py-1 rounded bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-200 font-medium cursor-pointer"
+                  className="shrink-0 px-2 py-1 rounded bg-destructive/20 hover:bg-accent-rose/30 border border-destructive/40 text-destructive font-medium cursor-pointer"
                 >
                   Reset & Trust Key
                 </button>
@@ -1861,13 +1866,13 @@ export const ConnectionDialog: React.FC = () => {
         </div>
 
         {/* Modal Footer */}
-        <div className="flex h-12 items-center justify-between border-t border-[var(--koda-border)] px-4 bg-[var(--koda-bg)] shrink-0">
+        <div className="flex h-12 items-center justify-between border-t border-border px-4 bg-background shrink-0">
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={handleTest}
               disabled={isBusy}
-              className="rounded border border-[var(--koda-border)] hover:bg-[var(--koda-elevated)] px-3 py-1.5 text-[var(--koda-text)] font-medium transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              className="rounded border border-border hover:bg-elevated px-3 py-1.5 text-foreground font-medium transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isTesting ? 'Testing...' : 'Test Connection'}
             </button>
@@ -1876,10 +1881,10 @@ export const ConnectionDialog: React.FC = () => {
                 type="button"
                 onClick={handleDelete}
                 disabled={isBusy}
-                className="flex items-center gap-1 text-rose-400 hover:text-rose-300 hover:bg-rose-950/30 rounded px-2.5 py-1.5 text-xs transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                className="flex items-center gap-1 text-destructive hover:text-destructive hover:bg-destructive/15 rounded px-2.5 py-1.5 text-xs transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 title="Delete Connection"
               >
-                <Trash2 className="h-3.5 w-3.5" />
+                <Trash2 className="size-3.5" />
                 <span>{isDeleting ? 'Deleting...' : 'Delete'}</span>
               </button>
             )}
@@ -1889,7 +1894,7 @@ export const ConnectionDialog: React.FC = () => {
             <button
               type="button"
               onClick={() => setConnectionDialogOpen(false)}
-              className="rounded px-3 py-1.5 text-[var(--koda-text-muted)] hover:text-white transition-colors cursor-pointer"
+              className="rounded px-3 py-1.5 text-muted-foreground hover:text-white transition-colors cursor-pointer"
             >
               Cancel
             </button>
@@ -1897,13 +1902,13 @@ export const ConnectionDialog: React.FC = () => {
               type="button"
               onClick={handleSave}
               disabled={isBusy}
-              className="rounded bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)] px-4 py-1.5 text-white font-medium transition-colors cursor-pointer shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+              className="rounded bg-primary hover:bg-primary-hover px-4 py-1.5 text-white font-medium transition-colors cursor-pointer shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isSaving ? 'Saving...' : editingConnectionId ? 'Save Changes' : 'Save & Connect'}
             </button>
           </div>
         </div>
-      </div>
+      </Dialog>
 
       <DriverPickerModal
         isOpen={isDriverModalOpen}
@@ -1911,6 +1916,6 @@ export const ConnectionDialog: React.FC = () => {
         selectedDriver={driver}
         onSelectDriver={(d) => handleDriverChange(d)}
       />
-    </div>
+    </>
   );
 };

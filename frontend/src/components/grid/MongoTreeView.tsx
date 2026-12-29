@@ -74,7 +74,7 @@ const TreeNodeRow: React.FC<{
   return (
     <>
       <div
-        className="grid grid-cols-[minmax(220px,36%)_1fr_110px_48px] items-center border-b border-[#1c1f28] hover:bg-[#191c25] text-[12px] font-mono group"
+        className="grid grid-cols-[minmax(220px,36%)_1fr_110px_48px] items-center border-b border-border hover:bg-hover text-xs font-mono group"
         style={{ paddingLeft: `${depth * 18 + 10}px` }}
       >
         <div className="flex items-center gap-1.5 py-1.5 pr-2 truncate">
@@ -82,30 +82,30 @@ const TreeNodeRow: React.FC<{
             <button
               type="button"
               onClick={() => setExpanded((p) => !p)}
-              className="text-zinc-500 hover:text-[var(--koda-text)] cursor-pointer shrink-0"
+              className="text-muted-foreground hover:text-foreground cursor-pointer shrink-0"
             >
-              {expanded ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
+              {expanded ? <ChevronDown className="size-3.5" /> : <ChevronRight className="size-3.5" />}
             </button>
           ) : (
             <span className="w-3.5 inline-block shrink-0" />
           )}
-          <span className="text-indigo-300 truncate">{label}</span>
+          <span className="text-accent-indigo-soft truncate">{label}</span>
         </div>
 
-        <div className="py-1.5 pr-3 truncate text-[var(--koda-text)]">
+        <div className="py-1.5 pr-3 truncate text-foreground">
           {value === null || value === undefined ? (
-            <span className="text-zinc-500 italic">null</span>
+            <span className="text-muted-foreground italic">null</span>
           ) : isContainer ? (
-            <span className="text-zinc-500">{valuePreview}</span>
+            <span className="text-muted-foreground">{valuePreview}</span>
           ) : (
-            <span className={typeof value === 'number' ? 'text-sky-400' : typeof value === 'boolean' ? 'text-amber-400' : 'text-[var(--koda-text)]'}>
+            <span className={typeof value === 'number' ? 'text-accent-sky' : typeof value === 'boolean' ? 'text-warning' : 'text-foreground'}>
               {valuePreview}
             </span>
           )}
         </div>
 
         <div className="py-1.5 px-2">
-          <span className="text-[10px] px-1.5 py-0.5 rounded bg-zinc-800/80 text-[var(--koda-text-muted)] border border-zinc-700/60">
+          <span className="text-2xs px-1.5 py-0.5 rounded bg-elevated/80 text-muted-foreground border border-border/60">
             {typeLabel}
           </span>
         </div>
@@ -119,10 +119,10 @@ const TreeNodeRow: React.FC<{
               setCopied(true);
               setTimeout(() => setCopied(false), 1200);
             }}
-            className="p-1 rounded hover:bg-zinc-700/60 text-[var(--koda-text-muted)] hover:text-white cursor-pointer"
+            className="p-1 rounded hover:bg-neutral-tint/60 text-muted-foreground hover:text-white cursor-pointer"
             title="Copy value"
           >
-            {copied ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+            {copied ? <Check className="size-3 text-success" /> : <Copy className="size-3" />}
           </button>
         </div>
       </div>
@@ -144,15 +144,15 @@ export const MongoTreeView: React.FC<MongoTreeViewProps> = ({
 }) => {
   if (rows.length === 0) {
     return (
-      <div className="flex items-center justify-center h-full text-xs text-zinc-500 py-12">
+      <div className="flex items-center justify-center h-full text-xs text-muted-foreground py-12">
         No documents matched the current query.
       </div>
     );
   }
 
   return (
-    <div className="h-full overflow-auto bg-[#0f1014]">
-      <div className="sticky top-0 z-10 grid grid-cols-[minmax(220px,36%)_1fr_110px_48px] bg-[#161820] border-b border-[#262934] text-[10px] font-semibold uppercase tracking-wider text-[var(--koda-text-muted)] px-3 py-1.5">
+    <div className="h-full overflow-auto bg-surface-alt">
+      <div className="sticky top-0 z-10 grid grid-cols-[minmax(220px,36%)_1fr_110px_48px] bg-surface border-b border-border text-2xs font-semibold uppercase tracking-wider text-muted-foreground px-3 py-1.5">
         <div>Key</div>
         <div>Value</div>
         <div>BSON Type</div>
@@ -162,19 +162,19 @@ export const MongoTreeView: React.FC<MongoTreeViewProps> = ({
         const doc = parseDocFromRow(columns, row);
         const idStr = doc._id !== undefined ? String(doc._id) : `#${rIdx + 1}`;
         return (
-          <div key={rIdx} className="border-b border-[var(--koda-border)]">
-            <div className="flex items-center justify-between px-3 py-1 bg-[#14161d] text-[11px] font-mono text-[var(--koda-text-muted)]">
+          <div key={rIdx} className="border-b border-border">
+            <div className="flex items-center justify-between px-3 py-1 bg-surface text-label font-mono text-muted-foreground">
               <span>
-                Document <span className="text-emerald-400">#{rIdx + 1}</span> — _id:{' '}
-                <span className="text-[var(--koda-text)]">{idStr}</span>
+                Document <span className="text-success">#{rIdx + 1}</span> — _id:{' '}
+                <span className="text-foreground">{idStr}</span>
               </span>
               {!isReadOnly && (
                 <button
                   type="button"
                   onClick={() => onEditDocument(rIdx, doc)}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] bg-[#20232e] hover:bg-[#2a2e3c] text-[var(--koda-text)] cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-2xs bg-elevated hover:bg-hover text-foreground cursor-pointer"
                 >
-                  <Edit3 className="w-3 h-3" /> Edit JSON
+                  <Edit3 className="size-3" /> Edit JSON
                 </button>
               )}
             </div>

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { Dialog } from '../../../../../core/ui';
 import {
   X,
   Activity,
@@ -407,32 +408,31 @@ export const ElasticsearchInfoModal: React.FC<ElasticsearchInfoModalProps> = ({
 
   const statusColor =
     health?.status === 'green'
-      ? 'text-emerald-400 bg-emerald-500/15 border-emerald-500/30'
+      ? 'text-success bg-success/15 border-success/30'
       : health?.status === 'yellow'
-      ? 'text-amber-300 bg-amber-500/15 border-amber-500/30'
+      ? 'text-warning bg-warning/15 border-warning/30'
       : health?.status === 'red'
-      ? 'text-rose-400 bg-rose-500/15 border-rose-500/30'
-      : 'text-[var(--koda-text)] bg-zinc-700/30 border-zinc-600/30';
+      ? 'text-destructive bg-destructive/15 border-destructive/30'
+      : 'text-foreground bg-neutral-tint/30 border-neutral-tint/30';
 
   const distroLabel =
     rootInfo?.version?.distribution === 'opensearch' ? 'OpenSearch' : 'Elasticsearch';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-[2px] p-4 select-none">
-      <div className="w-full max-w-4xl max-h-[88vh] flex flex-col rounded-xl border border-[var(--koda-border-strong)] bg-[#1b1c22] text-[var(--koda-text)] shadow-2xl overflow-hidden text-xs">
+    <Dialog open={isOpen} onClose={onClose} closeOnBackdrop={false} overlayClassName="z-50 bg-black/65 backdrop-blur-[2px] select-none" className="w-full max-w-4xl max-h-[88vh] rounded-xl border border-border-strong bg-surface text-foreground shadow-2xl text-xs">
         {/* Header */}
-        <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--koda-border-strong)] bg-[var(--koda-bg)] shrink-0">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-border-strong bg-background shrink-0">
           <div className="flex items-center gap-2">
-            <Activity className="h-4 w-4 text-emerald-400" />
-            <span className="font-semibold text-[var(--koda-text)] text-sm">{distroLabel} Cluster &amp; Info</span>
-            <span className="text-zinc-500 font-mono">— {connectionName}</span>
+            <Activity className="size-4 text-success" />
+            <span className="font-semibold text-foreground text-sm">{distroLabel} Cluster &amp; Info</span>
+            <span className="text-muted-foreground font-mono">— {connectionName}</span>
             {rootInfo?.version?.number && (
-              <span className="px-2 py-0.5 rounded bg-[var(--koda-accent-hover)]/15 text-[var(--koda-accent-hover)] border border-[var(--koda-accent)]/30 font-mono text-[10px]">
+              <span className="px-2 py-0.5 rounded bg-primary-hover/15 text-primary-hover border border-primary/30 font-mono text-2xs">
                 v{rootInfo.version.number}
               </span>
             )}
             {health?.status && (
-              <span className={`px-2 py-0.5 rounded border font-mono text-[10px] uppercase font-bold ${statusColor}`}>
+              <span className={`px-2 py-0.5 rounded border font-mono text-2xs uppercase font-bold ${statusColor}`}>
                 {health.status}
               </span>
             )}
@@ -442,23 +442,23 @@ export const ElasticsearchInfoModal: React.FC<ElasticsearchInfoModalProps> = ({
               type="button"
               onClick={fetchAll}
               disabled={loading}
-              className="p-1.5 rounded text-[var(--koda-text-muted)] hover:text-white hover:bg-[var(--koda-elevated)] cursor-pointer"
+              className="p-1.5 rounded text-muted-foreground hover:text-white hover:bg-elevated cursor-pointer"
               title="Refresh"
             >
-              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`size-3.5 ${loading ? 'animate-spin' : ''}`} />
             </button>
             <button
               type="button"
               onClick={onClose}
-              className="p-1 rounded text-[var(--koda-text-muted)] hover:text-white hover:bg-white/[0.06] cursor-pointer"
+              className="p-1 rounded text-muted-foreground hover:text-white hover:bg-white/[0.06] cursor-pointer"
             >
-              <X className="h-4 w-4" />
+              <X className="size-4" />
             </button>
           </div>
         </div>
 
         {/* Tabs */}
-        <div className="flex items-center gap-1 px-4 pt-2 border-b border-[#272934] bg-[var(--koda-bg)] overflow-x-auto">
+        <div className="flex items-center gap-1 px-4 pt-2 border-b border-border bg-background overflow-x-auto">
           {(
             [
               { id: 'overview', label: 'Cluster Health', icon: Activity },
@@ -476,13 +476,13 @@ export const ElasticsearchInfoModal: React.FC<ElasticsearchInfoModalProps> = ({
                 key={t.id}
                 type="button"
                 onClick={() => setActiveTab(t.id)}
-                className={`flex items-center gap-1.5 px-3 py-2 text-[11px] font-medium border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
+                className={`flex items-center gap-1.5 px-3 py-2 text-label font-medium border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
                   activeTab === t.id
-                    ? 'border-[var(--koda-accent)] text-[var(--koda-accent-hover)]'
-                    : 'border-transparent text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
+                    ? 'border-primary text-primary-hover'
+                    : 'border-transparent text-muted-foreground hover:text-foreground'
                 }`}
               >
-                <Icon className="h-3.5 w-3.5" />
+                <Icon className="size-3.5" />
                 <span>{t.label}</span>
               </button>
             );
@@ -494,27 +494,27 @@ export const ElasticsearchInfoModal: React.FC<ElasticsearchInfoModalProps> = ({
           {activeTab === 'overview' && (
             <div className="space-y-3">
               <div className="grid grid-cols-4 gap-2.5">
-                <div className="rounded-lg border border-[var(--koda-border)] bg-[var(--koda-bg)] p-3">
-                  <div className="text-[10px] text-zinc-500">Cluster Name</div>
-                  <div className="font-mono text-sm font-semibold text-[var(--koda-text)] mt-0.5 truncate">
+                <div className="rounded-lg border border-border bg-background p-3">
+                  <div className="text-2xs text-muted-foreground">Cluster Name</div>
+                  <div className="font-mono text-sm font-semibold text-foreground mt-0.5 truncate">
                     {health?.cluster_name || rootInfo?.cluster_name || '-'}
                   </div>
                 </div>
-                <div className="rounded-lg border border-[var(--koda-border)] bg-[var(--koda-bg)] p-3">
-                  <div className="text-[10px] text-zinc-500">Engine &amp; Lucene</div>
-                  <div className="font-mono text-xs font-semibold text-[var(--koda-text)] mt-0.5">
+                <div className="rounded-lg border border-border bg-background p-3">
+                  <div className="text-2xs text-muted-foreground">Engine &amp; Lucene</div>
+                  <div className="font-mono text-xs font-semibold text-foreground mt-0.5">
                     {distroLabel} {rootInfo?.version?.number || ''} (Lucene {rootInfo?.version?.lucene_version || '-'})
                   </div>
                 </div>
-                <div className="rounded-lg border border-[var(--koda-border)] bg-[var(--koda-bg)] p-3">
-                  <div className="text-[10px] text-zinc-500">Nodes / Data Nodes</div>
-                  <div className="font-mono text-sm font-semibold text-emerald-300 mt-0.5">
+                <div className="rounded-lg border border-border bg-background p-3">
+                  <div className="text-2xs text-muted-foreground">Nodes / Data Nodes</div>
+                  <div className="font-mono text-sm font-semibold text-success mt-0.5">
                     {health?.number_of_nodes ?? '-'} / {health?.number_of_data_nodes ?? '-'}
                   </div>
                 </div>
-                <div className="rounded-lg border border-[var(--koda-border)] bg-[var(--koda-bg)] p-3">
-                  <div className="text-[10px] text-zinc-500">Active Shards %</div>
-                  <div className="font-mono text-sm font-semibold text-[var(--koda-accent-hover)] mt-0.5">
+                <div className="rounded-lg border border-border bg-background p-3">
+                  <div className="text-2xs text-muted-foreground">Active Shards %</div>
+                  <div className="font-mono text-sm font-semibold text-primary-hover mt-0.5">
                     {health?.active_shards_percent_as_number != null
                       ? `${Number(health.active_shards_percent_as_number).toFixed(1)}%`
                       : '-'}
@@ -523,29 +523,29 @@ export const ElasticsearchInfoModal: React.FC<ElasticsearchInfoModalProps> = ({
               </div>
 
               <div className="grid grid-cols-4 gap-2.5">
-                <div className="rounded-lg border border-[var(--koda-border)] bg-[var(--koda-bg)] p-3">
-                  <div className="text-[10px] text-zinc-500">Active Primary Shards</div>
-                  <div className="font-mono text-sm font-semibold text-[var(--koda-text)] mt-0.5">
+                <div className="rounded-lg border border-border bg-background p-3">
+                  <div className="text-2xs text-muted-foreground">Active Primary Shards</div>
+                  <div className="font-mono text-sm font-semibold text-foreground mt-0.5">
                     {health?.active_primary_shards ?? 0}
                   </div>
                 </div>
-                <div className="rounded-lg border border-[var(--koda-border)] bg-[var(--koda-bg)] p-3">
-                  <div className="text-[10px] text-zinc-500">Total Active Shards</div>
-                  <div className="font-mono text-sm font-semibold text-[var(--koda-text)] mt-0.5">
+                <div className="rounded-lg border border-border bg-background p-3">
+                  <div className="text-2xs text-muted-foreground">Total Active Shards</div>
+                  <div className="font-mono text-sm font-semibold text-foreground mt-0.5">
                     {health?.active_shards ?? 0}
                   </div>
                 </div>
-                <div className="rounded-lg border border-[var(--koda-border)] bg-[var(--koda-bg)] p-3">
-                  <div className="text-[10px] text-zinc-500">Relocating / Initializing</div>
-                  <div className="font-mono text-sm font-semibold text-[var(--koda-text)] mt-0.5">
+                <div className="rounded-lg border border-border bg-background p-3">
+                  <div className="text-2xs text-muted-foreground">Relocating / Initializing</div>
+                  <div className="font-mono text-sm font-semibold text-foreground mt-0.5">
                     {health?.relocating_shards ?? 0} / {health?.initializing_shards ?? 0}
                   </div>
                 </div>
-                <div className="rounded-lg border border-[var(--koda-border)] bg-[var(--koda-bg)] p-3">
-                  <div className="text-[10px] text-zinc-500">Unassigned Shards</div>
+                <div className="rounded-lg border border-border bg-background p-3">
+                  <div className="text-2xs text-muted-foreground">Unassigned Shards</div>
                   <div
                     className={`font-mono text-sm font-semibold mt-0.5 ${
-                      (health?.unassigned_shards ?? 0) > 0 ? 'text-amber-400' : 'text-emerald-400'
+                      (health?.unassigned_shards ?? 0) > 0 ? 'text-warning' : 'text-success'
                     }`}
                   >
                     {health?.unassigned_shards ?? 0}
@@ -554,22 +554,22 @@ export const ElasticsearchInfoModal: React.FC<ElasticsearchInfoModalProps> = ({
               </div>
 
               {(health?.unassigned_shards ?? 0) > 0 && (
-                <div className="rounded-lg border border-amber-500/30 bg-amber-950/20 p-3 space-y-2">
+                <div className="rounded-lg border border-warning/30 bg-accent-amber-deep/20 p-3 space-y-2">
                   <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2 text-amber-300 font-medium">
-                      <AlertTriangle className="h-4 w-4" />
+                    <div className="flex items-center gap-2 text-warning font-medium">
+                      <AlertTriangle className="size-4" />
                       <span>{health.unassigned_shards} unassigned shard(s) detected in cluster</span>
                     </div>
                     <button
                       type="button"
                       onClick={handleExplainUnassigned}
-                      className="px-2.5 py-1 rounded bg-amber-600/30 hover:bg-amber-600/40 text-amber-200 border border-amber-500/40 text-[11px] font-medium cursor-pointer"
+                      className="px-2.5 py-1 rounded bg-accent-amber/30 hover:bg-accent-amber/40 text-warning border border-warning/40 text-label font-medium cursor-pointer"
                     >
                       Explain Unassigned Shards
                     </button>
                   </div>
                   {allocExplain && (
-                    <pre className="max-h-48 overflow-auto rounded bg-[#101116] p-2.5 font-mono text-[11px] text-amber-200 whitespace-pre-wrap">
+                    <pre className="max-h-48 overflow-auto rounded bg-surface-alt p-2.5 font-mono text-label text-warning whitespace-pre-wrap">
                       {allocExplain}
                     </pre>
                   )}
@@ -579,9 +579,9 @@ export const ElasticsearchInfoModal: React.FC<ElasticsearchInfoModalProps> = ({
           )}
 
           {activeTab === 'nodes' && (
-            <div className="rounded-lg border border-[var(--koda-border)] overflow-hidden">
+            <div className="rounded-lg border border-border overflow-hidden">
               <table className="w-full text-left border-collapse">
-                <thead className="bg-[var(--koda-bg)] text-[var(--koda-text-muted)] border-b border-[var(--koda-border)] text-[11px]">
+                <thead className="bg-background text-muted-foreground border-b border-border text-label">
                   <tr>
                     <th className="py-2 px-3">Node Name</th>
                     <th className="py-2 px-3">IP</th>
@@ -592,21 +592,21 @@ export const ElasticsearchInfoModal: React.FC<ElasticsearchInfoModalProps> = ({
                     <th className="py-2 px-3">Disk %</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#232630] font-mono text-[11px]">
+                <tbody className="divide-y divide-border font-mono text-label">
                   {nodes.length === 0 ? (
                     <tr>
-                      <td colSpan={7} className="py-6 text-center text-zinc-500 font-sans">
+                      <td colSpan={7} className="py-6 text-center text-muted-foreground font-sans">
                         No node telemetry available
                       </td>
                     </tr>
                   ) : (
                     nodes.map((n, i) => (
-                      <tr key={i} className="hover:bg-[#222530]/60">
-                        <td className="py-2 px-3 text-[var(--koda-text)] font-semibold">
-                          {n.name} {n.master === '*' && <span className="text-amber-400">★</span>}
+                      <tr key={i} className="hover:bg-hover/60">
+                        <td className="py-2 px-3 text-foreground font-semibold">
+                          {n.name} {n.master === '*' && <span className="text-warning">★</span>}
                         </td>
-                        <td className="py-2 px-3 text-[var(--koda-text-muted)]">{n.ip}</td>
-                        <td className="py-2 px-3 text-[var(--koda-accent-hover)]">{n['node.role'] || '-'}</td>
+                        <td className="py-2 px-3 text-muted-foreground">{n.ip}</td>
+                        <td className="py-2 px-3 text-primary-hover">{n['node.role'] || '-'}</td>
                         <td className="py-2 px-3">{n['heap.percent'] ? `${n['heap.percent']}%` : '-'}</td>
                         <td className="py-2 px-3">{n['ram.percent'] ? `${n['ram.percent']}%` : '-'}</td>
                         <td className="py-2 px-3">{n.cpu ? `${n.cpu}%` : '-'}</td>
@@ -624,10 +624,10 @@ export const ElasticsearchInfoModal: React.FC<ElasticsearchInfoModalProps> = ({
               {!isReadOnly && (
                 <form
                   onSubmit={handleSwapAlias}
-                  className="rounded-lg border border-[var(--koda-border)] bg-[var(--koda-bg)] p-3 space-y-2"
+                  className="rounded-lg border border-border bg-background p-3 space-y-2"
                 >
-                  <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[var(--koda-text)]">
-                    <ArrowLeftRight className="h-3.5 w-3.5 text-cyan-400" />
+                  <div className="flex items-center gap-1.5 text-label font-semibold text-foreground">
+                    <ArrowLeftRight className="size-3.5 text-accent-cyan" />
                     <span>Zero-Downtime Atomic Alias Swap (POST /_aliases)</span>
                   </div>
                   <div className="grid grid-cols-4 gap-2">
@@ -636,26 +636,26 @@ export const ElasticsearchInfoModal: React.FC<ElasticsearchInfoModalProps> = ({
                       placeholder="Alias name"
                       value={swapAliasName}
                       onChange={(e) => setSwapAliasName(e.target.value)}
-                      className="rounded bg-[#1b1c22] border border-[var(--koda-border-strong)] px-2.5 py-1.5 text-[var(--koda-text)] font-mono"
+                      className="rounded bg-surface border border-border-strong px-2.5 py-1.5 text-foreground font-mono"
                     />
                     <input
                       type="text"
                       placeholder="From old index"
                       value={swapOldIndex}
                       onChange={(e) => setSwapOldIndex(e.target.value)}
-                      className="rounded bg-[#1b1c22] border border-[var(--koda-border-strong)] px-2.5 py-1.5 text-[var(--koda-text)] font-mono"
+                      className="rounded bg-surface border border-border-strong px-2.5 py-1.5 text-foreground font-mono"
                     />
                     <input
                       type="text"
                       placeholder="To new index"
                       value={swapNewIndex}
                       onChange={(e) => setSwapNewIndex(e.target.value)}
-                      className="rounded bg-[#1b1c22] border border-[var(--koda-border-strong)] px-2.5 py-1.5 text-[var(--koda-text)] font-mono"
+                      className="rounded bg-surface border border-border-strong px-2.5 py-1.5 text-foreground font-mono"
                     />
                     <button
                       type="submit"
                       disabled={!swapAliasName.trim() || !swapOldIndex.trim() || !swapNewIndex.trim()}
-                      className="px-3 py-1.5 rounded bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)] text-white font-medium cursor-pointer disabled:opacity-50"
+                      className="px-3 py-1.5 rounded bg-primary hover:bg-primary-hover text-white font-medium cursor-pointer disabled:opacity-50"
                     >
                       Swap Alias Target
                     </button>
@@ -663,9 +663,9 @@ export const ElasticsearchInfoModal: React.FC<ElasticsearchInfoModalProps> = ({
                 </form>
               )}
 
-              <div className="rounded-lg border border-[var(--koda-border)] overflow-hidden">
+              <div className="rounded-lg border border-border overflow-hidden">
                 <table className="w-full text-left border-collapse">
-                  <thead className="bg-[var(--koda-bg)] text-[var(--koda-text-muted)] border-b border-[var(--koda-border)] text-[11px]">
+                  <thead className="bg-background text-muted-foreground border-b border-border text-label">
                     <tr>
                       <th className="py-2 px-3">Alias</th>
                       <th className="py-2 px-3">Target Index</th>
@@ -673,20 +673,20 @@ export const ElasticsearchInfoModal: React.FC<ElasticsearchInfoModalProps> = ({
                       <th className="py-2 px-3">Routing</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#232630] font-mono text-[11px]">
+                  <tbody className="divide-y divide-border font-mono text-label">
                     {aliases.length === 0 ? (
                       <tr>
-                        <td colSpan={4} className="py-6 text-center text-zinc-500 font-sans">
+                        <td colSpan={4} className="py-6 text-center text-muted-foreground font-sans">
                           No cluster aliases found
                         </td>
                       </tr>
                     ) : (
                       aliases.map((a, idx) => (
-                        <tr key={idx} className="hover:bg-[#222530]/60">
-                          <td className="py-2 px-3 text-cyan-300 font-semibold">{a.alias}</td>
-                          <td className="py-2 px-3 text-[var(--koda-text)]">{a.index}</td>
+                        <tr key={idx} className="hover:bg-hover/60">
+                          <td className="py-2 px-3 text-accent-cyan-soft font-semibold">{a.alias}</td>
+                          <td className="py-2 px-3 text-foreground">{a.index}</td>
                           <td className="py-2 px-3">{a['is_write_index'] || '-'}</td>
-                          <td className="py-2 px-3 text-[var(--koda-text-muted)]">{a['routing.index'] || '-'}</td>
+                          <td className="py-2 px-3 text-muted-foreground">{a['routing.index'] || '-'}</td>
                         </tr>
                       ))
                     )}
@@ -699,31 +699,31 @@ export const ElasticsearchInfoModal: React.FC<ElasticsearchInfoModalProps> = ({
           {activeTab === 'templates' && (
             <div className="space-y-4">
               <div>
-                <div className="text-[11px] font-semibold text-[var(--koda-text)] mb-2">
+                <div className="text-label font-semibold text-foreground mb-2">
                   Index Templates ({templates.length})
                 </div>
-                <div className="rounded-lg border border-[var(--koda-border)] overflow-hidden max-h-52 overflow-y-auto">
+                <div className="rounded-lg border border-border overflow-hidden max-h-52 overflow-y-auto">
                   <table className="w-full text-left border-collapse">
-                    <thead className="bg-[var(--koda-bg)] text-[var(--koda-text-muted)] border-b border-[var(--koda-border)] text-[11px]">
+                    <thead className="bg-background text-muted-foreground border-b border-border text-label">
                       <tr>
                         <th className="py-2 px-3">Template Name</th>
                         <th className="py-2 px-3">Index Patterns</th>
                         <th className="py-2 px-3">Priority</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#232630] font-mono text-[11px]">
+                    <tbody className="divide-y divide-border font-mono text-label">
                       {templates.length === 0 ? (
                         <tr>
-                          <td colSpan={3} className="py-4 text-center text-zinc-500 font-sans">
+                          <td colSpan={3} className="py-4 text-center text-muted-foreground font-sans">
                             No index templates found
                           </td>
                         </tr>
                       ) : (
                         templates.map((t) => (
-                          <tr key={t.name} className="hover:bg-[#222530]/60">
-                            <td className="py-1.5 px-3 text-[var(--koda-text)]">{t.name}</td>
-                            <td className="py-1.5 px-3 text-amber-300">{t.patterns}</td>
-                            <td className="py-1.5 px-3 text-[var(--koda-text-muted)]">{t.priority}</td>
+                          <tr key={t.name} className="hover:bg-hover/60">
+                            <td className="py-1.5 px-3 text-foreground">{t.name}</td>
+                            <td className="py-1.5 px-3 text-warning">{t.patterns}</td>
+                            <td className="py-1.5 px-3 text-muted-foreground">{t.priority}</td>
                           </tr>
                         ))
                       )}
@@ -733,21 +733,21 @@ export const ElasticsearchInfoModal: React.FC<ElasticsearchInfoModalProps> = ({
               </div>
 
               <div>
-                <div className="text-[11px] font-semibold text-[var(--koda-text)] mb-2">
+                <div className="text-label font-semibold text-foreground mb-2">
                   Component Templates ({componentTemplates.length})
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {componentTemplates.length === 0 ? (
-                    <span className="text-zinc-500 italic">No component templates registered</span>
+                    <span className="text-muted-foreground italic">No component templates registered</span>
                   ) : (
                     componentTemplates.map((c) => (
                       <span
                         key={c.name}
                         title={JSON.stringify(c.raw, null, 2)}
-                        className="px-2 py-1 rounded bg-[var(--koda-bg)] border border-[var(--koda-border)] font-mono text-[11px] text-[var(--koda-text)]"
+                        className="px-2 py-1 rounded bg-background border border-border font-mono text-label text-foreground"
                       >
                         {c.name}
-                        <span className="ml-1.5 text-zinc-500">
+                        <span className="ml-1.5 text-muted-foreground">
                           {[c.hasMappings && 'mappings', c.hasSettings && 'settings', c.hasAliases && 'aliases']
                             .filter(Boolean)
                             .join('+')}
@@ -758,17 +758,17 @@ export const ElasticsearchInfoModal: React.FC<ElasticsearchInfoModalProps> = ({
                 </div>
               </div>
               <div>
-                <div className="text-[11px] font-semibold text-[var(--koda-text)] mb-2">
+                <div className="text-label font-semibold text-foreground mb-2">
                   Ingest Pipelines ({pipelines.length})
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {pipelines.length === 0 ? (
-                    <span className="text-zinc-500 italic">No ingest pipelines registered</span>
+                    <span className="text-muted-foreground italic">No ingest pipelines registered</span>
                   ) : (
                     pipelines.map((p) => (
                       <span
                         key={p}
-                        className="px-2 py-1 rounded bg-[var(--koda-bg)] border border-[var(--koda-border)] font-mono text-[11px] text-[var(--koda-text)]"
+                        className="px-2 py-1 rounded bg-background border border-border font-mono text-label text-foreground"
                       >
                         {p}
                       </span>
@@ -781,11 +781,11 @@ export const ElasticsearchInfoModal: React.FC<ElasticsearchInfoModalProps> = ({
 
           {activeTab === 'lifecycle' && (
             <div className="space-y-3">
-              <div className="text-[11px] font-semibold text-[var(--koda-text)]">
+              <div className="text-label font-semibold text-foreground">
                 {isOpenSearch ? 'ISM Policies' : 'ILM Policies'} ({lifecyclePolicies.length})
               </div>
               {lifecyclePolicies.length === 0 ? (
-                <div className="text-zinc-500 italic">
+                <div className="text-muted-foreground italic">
                   No {isOpenSearch ? 'ISM' : 'ILM'} policies found (or the feature is unavailable on this cluster).
                 </div>
               ) : (
@@ -796,17 +796,17 @@ export const ElasticsearchInfoModal: React.FC<ElasticsearchInfoModalProps> = ({
                         key={p.name}
                         type="button"
                         onClick={() => setSelectedPolicy(p.name)}
-                        className={`px-2 py-1 rounded border font-mono text-[11px] cursor-pointer ${
+                        className={`px-2 py-1 rounded border font-mono text-label cursor-pointer ${
                           selectedPolicy === p.name
-                            ? 'bg-[var(--koda-accent)]/25 border-[var(--koda-accent)]/50 text-blue-200'
-                            : 'bg-[var(--koda-bg)] border-[var(--koda-border)] text-[var(--koda-text)] hover:text-white'
+                            ? 'bg-primary/25 border-primary/50 text-accent-blue-soft'
+                            : 'bg-background border-border text-foreground hover:text-white'
                         }`}
                       >
                         {p.name}
                       </button>
                     ))}
                   </div>
-                  <pre className="rounded-lg border border-[var(--koda-border)] bg-[var(--koda-surface-alt)] p-3 max-h-80 overflow-auto font-mono text-[11px] text-[var(--koda-text)]">
+                  <pre className="rounded-lg border border-border bg-surface-alt p-3 max-h-80 overflow-auto font-mono text-label text-foreground">
                     {JSON.stringify(lifecyclePolicies.find((p) => p.name === selectedPolicy)?.raw ?? null, null, 2)}
                   </pre>
                 </>
@@ -816,16 +816,16 @@ export const ElasticsearchInfoModal: React.FC<ElasticsearchInfoModalProps> = ({
           {activeTab === 'snapshots' && (
             <div className="space-y-4">
               {/* Repository selector & actions bar */}
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--koda-border)] bg-[var(--koda-bg)] p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-background p-3">
                 <div className="flex items-center gap-2">
-                  <span className="text-[11px] text-[var(--koda-text-muted)]">Repository:</span>
+                  <span className="text-label text-muted-foreground">Repository:</span>
                   {repos.length === 0 ? (
-                    <span className="text-[11px] text-zinc-500">None registered (GET /_snapshot)</span>
+                    <span className="text-label text-muted-foreground">None registered (GET /_snapshot)</span>
                   ) : (
                     <select
                       value={selectedRepo}
                       onChange={(e) => setSelectedRepo(e.target.value)}
-                      className="rounded bg-[#1b1c22] border border-[var(--koda-border-strong)] px-2.5 py-1 text-[var(--koda-text)] font-mono text-[11px]"
+                      className="rounded bg-surface border border-border-strong px-2.5 py-1 text-foreground font-mono text-label"
                     >
                       {repos.map((r) => (
                         <option key={r.name} value={r.name}>
@@ -839,10 +839,10 @@ export const ElasticsearchInfoModal: React.FC<ElasticsearchInfoModalProps> = ({
                       type="button"
                       onClick={() => fetchSnapshots(selectedRepo)}
                       disabled={snapshotsLoading}
-                      className="inline-flex items-center gap-1 px-2 py-1 rounded bg-[#222530] hover:bg-[#2a2e3c] text-[var(--koda-text)] border border-[#323645] text-[11px] cursor-pointer disabled:opacity-50"
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded bg-elevated hover:bg-hover text-foreground border border-border-strong text-label cursor-pointer disabled:opacity-50"
                       title="Refresh snapshots in selected repository"
                     >
-                      <RefreshCw className={`h-3 w-3 ${snapshotsLoading ? 'animate-spin' : ''}`} />
+                      <RefreshCw className={`size-3 ${snapshotsLoading ? 'animate-spin' : ''}`} />
                       <span>Refresh</span>
                     </button>
                   )}
@@ -858,9 +858,9 @@ export const ElasticsearchInfoModal: React.FC<ElasticsearchInfoModalProps> = ({
                         setNewSnapName(`snap-${ts}`);
                       }
                     }}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 text-[11px] font-medium cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-accent-emerald-strong/20 hover:bg-accent-emerald-strong/30 text-success border border-success/30 text-label font-medium cursor-pointer"
                   >
-                    <Plus className="h-3.5 w-3.5" />
+                    <Plus className="size-3.5" />
                     <span>Create Snapshot</span>
                   </button>
                 )}
@@ -870,17 +870,17 @@ export const ElasticsearchInfoModal: React.FC<ElasticsearchInfoModalProps> = ({
               {!isReadOnly && showCreateSnapshot && selectedRepo && (
                 <form
                   onSubmit={handleCreateSnapshot}
-                  className="rounded-lg border border-emerald-500/30 bg-[var(--koda-bg)] p-3 space-y-2.5"
+                  className="rounded-lg border border-success/30 bg-background p-3 space-y-2.5"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-semibold text-emerald-300">
-                      Create Snapshot in <code className="text-[var(--koda-text)]">{selectedRepo}</code>{' '}
-                      <span className="text-zinc-500 font-normal">(wait_for_completion=false)</span>
+                    <span className="text-label font-semibold text-success">
+                      Create Snapshot in <code className="text-foreground">{selectedRepo}</code>{' '}
+                      <span className="text-muted-foreground font-normal">(wait_for_completion=false)</span>
                     </span>
                     <button
                       type="button"
                       onClick={() => setShowCreateSnapshot(false)}
-                      className="text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] text-[11px] cursor-pointer"
+                      className="text-muted-foreground hover:text-foreground text-label cursor-pointer"
                     >
                       Cancel
                     </button>
@@ -892,30 +892,30 @@ export const ElasticsearchInfoModal: React.FC<ElasticsearchInfoModalProps> = ({
                       placeholder="Snapshot name (e.g. snap-20261204)"
                       value={newSnapName}
                       onChange={(e) => setNewSnapName(e.target.value)}
-                      className="rounded bg-[#1b1c22] border border-[var(--koda-border-strong)] px-2.5 py-1.5 text-[var(--koda-text)] font-mono text-[11px]"
+                      className="rounded bg-surface border border-border-strong px-2.5 py-1.5 text-foreground font-mono text-label"
                     />
                     <input
                       type="text"
                       placeholder="Indices (optional, e.g. logs-*,orders — blank = all)"
                       value={newSnapIndices}
                       onChange={(e) => setNewSnapIndices(e.target.value)}
-                      className="rounded bg-[#1b1c22] border border-[var(--koda-border-strong)] px-2.5 py-1.5 text-[var(--koda-text)] font-mono text-[11px]"
+                      className="rounded bg-surface border border-border-strong px-2.5 py-1.5 text-foreground font-mono text-label"
                     />
                   </div>
                   <div className="flex items-center justify-between">
-                    <label className="inline-flex items-center gap-1.5 text-[11px] text-[var(--koda-text)] cursor-pointer">
+                    <label className="inline-flex items-center gap-1.5 text-label text-foreground cursor-pointer">
                       <input
                         type="checkbox"
                         checked={newSnapIncludeGlobalState}
                         onChange={(e) => setNewSnapIncludeGlobalState(e.target.checked)}
-                        className="accent-emerald-500"
+                        className="accent-accent-emerald"
                       />
                       <span>Include global cluster state</span>
                     </label>
                     <button
                       type="submit"
                       disabled={creatingSnapshot || !newSnapName.trim()}
-                      className="px-3 py-1.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-medium text-[11px] cursor-pointer disabled:opacity-50"
+                      className="px-3 py-1.5 rounded bg-accent-emerald-strong hover:bg-success text-white font-medium text-label cursor-pointer disabled:opacity-50"
                     >
                       {creatingSnapshot ? 'Starting...' : 'Start Snapshot'}
                     </button>
@@ -927,16 +927,16 @@ export const ElasticsearchInfoModal: React.FC<ElasticsearchInfoModalProps> = ({
               {!isReadOnly && restoreTarget && selectedRepo && (
                 <form
                   onSubmit={handleRestoreSnapshot}
-                  className="rounded-lg border border-[var(--koda-accent)]/30 bg-[var(--koda-bg)] p-3 space-y-2.5"
+                  className="rounded-lg border border-primary/30 bg-background p-3 space-y-2.5"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-semibold text-[var(--koda-accent-hover)]">
-                      Restore Snapshot <code className="text-[var(--koda-text)]">{restoreTarget.snapshot}</code>
+                    <span className="text-label font-semibold text-primary-hover">
+                      Restore Snapshot <code className="text-foreground">{restoreTarget.snapshot}</code>
                     </span>
                     <button
                       type="button"
                       onClick={() => setRestoreTarget(null)}
-                      className="text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] text-[11px] cursor-pointer"
+                      className="text-muted-foreground hover:text-foreground text-label cursor-pointer"
                     >
                       Cancel
                     </button>
@@ -947,37 +947,37 @@ export const ElasticsearchInfoModal: React.FC<ElasticsearchInfoModalProps> = ({
                       placeholder="Indices (optional, blank = all in snapshot)"
                       value={restoreIndices}
                       onChange={(e) => setRestoreIndices(e.target.value)}
-                      className="rounded bg-[#1b1c22] border border-[var(--koda-border-strong)] px-2.5 py-1.5 text-[var(--koda-text)] font-mono text-[11px]"
+                      className="rounded bg-surface border border-border-strong px-2.5 py-1.5 text-foreground font-mono text-label"
                     />
                     <input
                       type="text"
                       placeholder="Rename pattern (regex, e.g. (.+))"
                       value={restoreRenamePattern}
                       onChange={(e) => setRestoreRenamePattern(e.target.value)}
-                      className="rounded bg-[#1b1c22] border border-[var(--koda-border-strong)] px-2.5 py-1.5 text-[var(--koda-text)] font-mono text-[11px]"
+                      className="rounded bg-surface border border-border-strong px-2.5 py-1.5 text-foreground font-mono text-label"
                     />
                     <input
                       type="text"
                       placeholder="Rename replacement (e.g. restored-$1)"
                       value={restoreRenameReplacement}
                       onChange={(e) => setRestoreRenameReplacement(e.target.value)}
-                      className="rounded bg-[#1b1c22] border border-[var(--koda-border-strong)] px-2.5 py-1.5 text-[var(--koda-text)] font-mono text-[11px]"
+                      className="rounded bg-surface border border-border-strong px-2.5 py-1.5 text-foreground font-mono text-label"
                     />
                   </div>
                   <div className="flex items-center justify-between">
-                    <label className="inline-flex items-center gap-1.5 text-[11px] text-[var(--koda-text)] cursor-pointer">
+                    <label className="inline-flex items-center gap-1.5 text-label text-foreground cursor-pointer">
                       <input
                         type="checkbox"
                         checked={restoreIncludeGlobalState}
                         onChange={(e) => setRestoreIncludeGlobalState(e.target.checked)}
-                        className="accent-blue-500"
+                        className="accent-accent-blue"
                       />
                       <span>Include global cluster state</span>
                     </label>
                     <button
                       type="submit"
                       disabled={restoringSnapshot}
-                      className="px-3 py-1.5 rounded bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)] text-white font-medium text-[11px] cursor-pointer disabled:opacity-50"
+                      className="px-3 py-1.5 rounded bg-primary hover:bg-primary-hover text-white font-medium text-label cursor-pointer disabled:opacity-50"
                     >
                       {restoringSnapshot ? 'Restoring...' : 'Restore Snapshot'}
                     </button>
@@ -987,11 +987,11 @@ export const ElasticsearchInfoModal: React.FC<ElasticsearchInfoModalProps> = ({
 
               {/* Snapshot Status / Progress card */}
               {(statusLoading || snapshotStatus) && (
-                <div className="rounded-lg border border-[var(--koda-border)] bg-[var(--koda-bg)] p-3 space-y-2">
+                <div className="rounded-lg border border-border bg-background p-3 space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-semibold text-[var(--koda-text)]">
+                    <span className="text-label font-semibold text-foreground">
                       Snapshot Status:{' '}
-                      <code className="text-cyan-300">{snapshotStatus?.snapshot || '...'}</code>
+                      <code className="text-accent-cyan-soft">{snapshotStatus?.snapshot || '...'}</code>
                     </span>
                     <div className="flex items-center gap-2">
                       {snapshotStatus && (
@@ -999,7 +999,7 @@ export const ElasticsearchInfoModal: React.FC<ElasticsearchInfoModalProps> = ({
                           type="button"
                           onClick={() => handleViewSnapshotStatus(snapshotStatus.snapshot)}
                           disabled={statusLoading}
-                          className="text-[11px] text-[var(--koda-accent-hover)] hover:text-blue-200 cursor-pointer"
+                          className="text-label text-primary-hover hover:text-accent-blue-soft cursor-pointer"
                         >
                           Refresh Status
                         </button>
@@ -1007,45 +1007,45 @@ export const ElasticsearchInfoModal: React.FC<ElasticsearchInfoModalProps> = ({
                       <button
                         type="button"
                         onClick={() => setSnapshotStatus(null)}
-                        className="text-[11px] text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] cursor-pointer"
+                        className="text-label text-muted-foreground hover:text-foreground cursor-pointer"
                       >
                         Close
                       </button>
                     </div>
                   </div>
                   {statusLoading && !snapshotStatus ? (
-                    <div className="text-[11px] text-[var(--koda-text-muted)]">Loading snapshot status...</div>
+                    <div className="text-label text-muted-foreground">Loading snapshot status...</div>
                   ) : (
                     snapshotStatus && (
-                      <div className="space-y-2 text-[11px]">
+                      <div className="space-y-2 text-label">
                         <div className="flex flex-wrap items-center gap-3 font-mono">
-                          <span className="px-2 py-0.5 rounded bg-[var(--koda-accent-hover)]/15 text-[var(--koda-accent-hover)] border border-[var(--koda-accent)]/30">
+                          <span className="px-2 py-0.5 rounded bg-primary-hover/15 text-primary-hover border border-primary/30">
                             {snapshotStatus.state}
                           </span>
-                          <span className="text-[var(--koda-text)]">
+                          <span className="text-foreground">
                             Shards: {snapshotStatus.shardsDone}/{snapshotStatus.shardsTotal}
                             {snapshotStatus.shardsFailed > 0 && (
-                              <span className="text-rose-400 ml-1">
+                              <span className="text-destructive ml-1">
                                 ({snapshotStatus.shardsFailed} failed)
                               </span>
                             )}
                           </span>
                           {snapshotStatus.bytesTotal > 0 && (
-                            <span className="text-[var(--koda-text-muted)]">
+                            <span className="text-muted-foreground">
                               Bytes: {(snapshotStatus.bytesProcessed / (1024 * 1024)).toFixed(1)} MB /{' '}
                               {(snapshotStatus.bytesTotal / (1024 * 1024)).toFixed(1)} MB
                             </span>
                           )}
                           {snapshotStatus.percent !== null && (
-                            <span className="text-emerald-300 font-semibold">
+                            <span className="text-success font-semibold">
                               {snapshotStatus.percent}%
                             </span>
                           )}
                         </div>
                         {snapshotStatus.percent !== null && (
-                          <div className="w-full h-1.5 rounded-full bg-[#232630] overflow-hidden">
+                          <div className="w-full h-1.5 rounded-full bg-elevated overflow-hidden">
                             <div
-                              className="h-full bg-emerald-500 transition-all"
+                              className="h-full bg-success transition-all"
                               style={{ width: `${snapshotStatus.percent}%` }}
                             />
                           </div>
@@ -1058,15 +1058,15 @@ export const ElasticsearchInfoModal: React.FC<ElasticsearchInfoModalProps> = ({
 
               {/* Snapshots Error */}
               {snapshotsError && (
-                <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-[11px] text-rose-300 font-mono">
+                <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-label text-destructive font-mono">
                   {snapshotsError}
                 </div>
               )}
 
               {/* Snapshots Table */}
-              <div className="rounded-lg border border-[var(--koda-border)] overflow-hidden">
+              <div className="rounded-lg border border-border overflow-hidden">
                 <table className="w-full text-left border-collapse">
-                  <thead className="bg-[var(--koda-bg)] text-[var(--koda-text-muted)] border-b border-[var(--koda-border)] text-[11px]">
+                  <thead className="bg-background text-muted-foreground border-b border-border text-label">
                     <tr>
                       <th className="py-2 px-3">Snapshot</th>
                       <th className="py-2 px-3">State</th>
@@ -1077,22 +1077,22 @@ export const ElasticsearchInfoModal: React.FC<ElasticsearchInfoModalProps> = ({
                       <th className="py-2 px-3 text-right">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#232630] font-mono text-[11px]">
+                  <tbody className="divide-y divide-border font-mono text-label">
                     {repos.length === 0 ? (
                       <tr>
-                        <td colSpan={7} className="py-6 text-center text-zinc-500 font-sans">
+                        <td colSpan={7} className="py-6 text-center text-muted-foreground font-sans">
                           No snapshot repositories registered on this cluster
                         </td>
                       </tr>
                     ) : snapshotsLoading ? (
                       <tr>
-                        <td colSpan={7} className="py-6 text-center text-[var(--koda-text-muted)] font-sans">
+                        <td colSpan={7} className="py-6 text-center text-muted-foreground font-sans">
                           Loading snapshots for "{selectedRepo}"...
                         </td>
                       </tr>
                     ) : snapshots.length === 0 ? (
                       <tr>
-                        <td colSpan={7} className="py-6 text-center text-zinc-500 font-sans">
+                        <td colSpan={7} className="py-6 text-center text-muted-foreground font-sans">
                           No snapshots found in repository "{selectedRepo}"
                         </td>
                       </tr>
@@ -1100,29 +1100,29 @@ export const ElasticsearchInfoModal: React.FC<ElasticsearchInfoModalProps> = ({
                       snapshots.map((s) => {
                         const stateCls =
                           s.state === 'SUCCESS'
-                            ? 'text-emerald-300 bg-emerald-500/15 border-emerald-500/30'
+                            ? 'text-success bg-success/15 border-success/30'
                             : s.state === 'IN_PROGRESS'
-                            ? 'text-[var(--koda-accent-hover)] bg-[var(--koda-accent-hover)]/15 border-[var(--koda-accent)]/30'
+                            ? 'text-primary-hover bg-primary-hover/15 border-primary/30'
                             : s.state === 'PARTIAL'
-                            ? 'text-amber-300 bg-amber-500/15 border-amber-500/30'
-                            : 'text-rose-300 bg-rose-500/15 border-rose-500/30';
+                            ? 'text-warning bg-warning/15 border-warning/30'
+                            : 'text-destructive bg-destructive/15 border-destructive/30';
                         return (
-                          <tr key={s.uuid || s.snapshot} className="hover:bg-[#222530]/60">
-                            <td className="py-2 px-3 text-[var(--koda-text)] font-medium" title={s.uuid || s.snapshot}>
+                          <tr key={s.uuid || s.snapshot} className="hover:bg-hover/60">
+                            <td className="py-2 px-3 text-foreground font-medium" title={s.uuid || s.snapshot}>
                               {s.snapshot}
                             </td>
                             <td className="py-2 px-3">
-                              <span className={`px-1.5 py-0.5 rounded border text-[10px] ${stateCls}`}>
+                              <span className={`px-1.5 py-0.5 rounded border text-2xs ${stateCls}`}>
                                 {s.state}
                               </span>
                             </td>
-                            <td className="py-2 px-3 text-[var(--koda-text-muted)] font-sans">
+                            <td className="py-2 px-3 text-muted-foreground font-sans">
                               {s.startTime ? new Date(s.startTime).toLocaleString() : '-'}
                             </td>
-                            <td className="py-2 px-3 text-amber-300">{s.durationFormatted}</td>
-                            <td className="py-2 px-3 text-[var(--koda-text-muted)]">{s.version || '-'}</td>
+                            <td className="py-2 px-3 text-warning">{s.durationFormatted}</td>
+                            <td className="py-2 px-3 text-muted-foreground">{s.version || '-'}</td>
                             <td
-                              className="py-2 px-3 text-[var(--koda-text)] max-w-[180px] truncate"
+                              className="py-2 px-3 text-foreground max-w-[180px] truncate"
                               title={s.indices.join(', ')}
                             >
                               {s.indices.length > 0
@@ -1136,10 +1136,10 @@ export const ElasticsearchInfoModal: React.FC<ElasticsearchInfoModalProps> = ({
                                 <button
                                   type="button"
                                   onClick={() => handleViewSnapshotStatus(s.snapshot)}
-                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#222530] hover:bg-[#2c3040] text-[var(--koda-text)] border border-[#323645] text-[10px] cursor-pointer"
+                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-elevated hover:bg-hover text-foreground border border-border-strong text-2xs cursor-pointer"
                                   title="View snapshot status / progress"
                                 >
-                                  <Eye className="h-3 w-3" />
+                                  <Eye className="size-3" />
                                   <span>Status</span>
                                 </button>
                                 {!isReadOnly && (
@@ -1147,19 +1147,19 @@ export const ElasticsearchInfoModal: React.FC<ElasticsearchInfoModalProps> = ({
                                     <button
                                       type="button"
                                       onClick={() => handleOpenRestore(s)}
-                                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[var(--koda-accent)]/20 hover:bg-[var(--koda-accent)]/30 text-[var(--koda-accent-hover)] border border-[var(--koda-accent)]/30 text-[10px] cursor-pointer"
+                                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-primary/20 hover:bg-primary/30 text-primary-hover border border-primary/30 text-2xs cursor-pointer"
                                       title="Restore snapshot"
                                     >
-                                      <RotateCcw className="h-3 w-3" />
+                                      <RotateCcw className="size-3" />
                                       <span>Restore</span>
                                     </button>
                                     <button
                                       type="button"
                                       onClick={() => handleDeleteSnapshot(s.snapshot)}
-                                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 border border-rose-500/30 text-[10px] cursor-pointer"
+                                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-accent-rose-strong/20 hover:bg-accent-rose-strong/30 text-destructive border border-destructive/30 text-2xs cursor-pointer"
                                       title="Delete snapshot"
                                     >
-                                      <Trash2 className="h-3 w-3" />
+                                      <Trash2 className="size-3" />
                                     </button>
                                   </>
                                 )}
@@ -1176,9 +1176,9 @@ export const ElasticsearchInfoModal: React.FC<ElasticsearchInfoModalProps> = ({
           )}
 
           {activeTab === 'tasks' && (
-            <div className="rounded-lg border border-[var(--koda-border)] overflow-hidden">
+            <div className="rounded-lg border border-border overflow-hidden">
               <table className="w-full text-left border-collapse">
-                <thead className="bg-[var(--koda-bg)] text-[var(--koda-text-muted)] border-b border-[var(--koda-border)] text-[11px]">
+                <thead className="bg-background text-muted-foreground border-b border-border text-label">
                   <tr>
                     <th className="py-2 px-3">Task ID</th>
                     <th className="py-2 px-3">Action</th>
@@ -1187,20 +1187,20 @@ export const ElasticsearchInfoModal: React.FC<ElasticsearchInfoModalProps> = ({
                     <th className="py-2 px-3 text-right">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#232630] font-mono text-[11px]">
+                <tbody className="divide-y divide-border font-mono text-label">
                   {tasks.length === 0 ? (
                     <tr>
-                      <td colSpan={5} className="py-6 text-center text-zinc-500 font-sans">
+                      <td colSpan={5} className="py-6 text-center text-muted-foreground font-sans">
                         No active long-running tasks
                       </td>
                     </tr>
                   ) : (
                     tasks.map((t) => (
-                      <tr key={t.taskId} className="hover:bg-[#222530]/60">
-                        <td className="py-2 px-3 text-[var(--koda-text)]">{t.taskId}</td>
-                        <td className="py-2 px-3 text-[var(--koda-accent-hover)]">{t.action}</td>
-                        <td className="py-2 px-3 text-amber-300">{t.runningTime}</td>
-                        <td className="py-2 px-3 text-[var(--koda-text-muted)] truncate max-w-xs" title={t.description}>
+                      <tr key={t.taskId} className="hover:bg-hover/60">
+                        <td className="py-2 px-3 text-foreground">{t.taskId}</td>
+                        <td className="py-2 px-3 text-primary-hover">{t.action}</td>
+                        <td className="py-2 px-3 text-warning">{t.runningTime}</td>
+                        <td className="py-2 px-3 text-muted-foreground truncate max-w-xs" title={t.description}>
                           {t.description || '-'}
                         </td>
                         <td className="py-2 px-3 text-right">
@@ -1208,9 +1208,9 @@ export const ElasticsearchInfoModal: React.FC<ElasticsearchInfoModalProps> = ({
                             <button
                               type="button"
                               onClick={() => handleCancelTask(t.taskId)}
-                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 border border-rose-500/30 text-[10px] cursor-pointer"
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-accent-rose-strong/20 hover:bg-accent-rose-strong/30 text-destructive border border-destructive/30 text-2xs cursor-pointer"
                             >
-                              <Ban className="h-3 w-3" />
+                              <Ban className="size-3" />
                               <span>Cancel</span>
                             </button>
                           )}
@@ -1223,7 +1223,6 @@ export const ElasticsearchInfoModal: React.FC<ElasticsearchInfoModalProps> = ({
             </div>
           )}
         </div>
-      </div>
-    </div>
+      </Dialog>
   );
 };

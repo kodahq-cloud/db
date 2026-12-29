@@ -95,17 +95,17 @@ export const TabContextMenu: React.FC<TabContextMenuProps> = ({
 
   return (
     <div
-      className="fixed z-50 min-w-[190px] rounded-lg border border-[#2e313d] bg-[var(--koda-surface)]/95 backdrop-blur-md p-1 shadow-2xl text-[12px] text-[var(--koda-text)] select-none animate-in fade-in zoom-in-95 duration-100"
+      className="fixed z-50 min-w-[190px] rounded-lg border border-border bg-surface/95 backdrop-blur-md p-1 shadow-2xl text-xs text-foreground select-none animate-in fade-in zoom-in-95 duration-100"
       style={{ top: y, left: x }}
       onClick={(e) => e.stopPropagation()}
     >
-      <div className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-zinc-500 border-b border-[var(--koda-border)] mb-1 truncate flex items-center gap-1.5">
+      <div className="px-2.5 py-1 text-2xs font-semibold uppercase tracking-wider text-muted-foreground border-b border-border mb-1 truncate flex items-center gap-1.5">
         {tab.type === 'worksheet' ? (
-          <FileCode className="h-3 w-3 text-[var(--koda-accent)]" />
+          <FileCode className="size-3 text-primary" />
         ) : tab.type === 'users' ? (
-          <Users className="h-3 w-3 text-amber-400" />
+          <Users className="size-3 text-warning" />
         ) : (
-          <Table className="h-3 w-3 text-emerald-400" />
+          <Table className="size-3 text-success" />
         )}
         <span className="truncate">{tab.title}</span>
       </div>
@@ -118,9 +118,9 @@ export const TabContextMenu: React.FC<TabContextMenuProps> = ({
               onCloseMenu();
               onOpenRename(tab.id, tab.title);
             }}
-            className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
+            className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
           >
-            <Pencil className="h-3.5 w-3.5 text-[var(--koda-text-muted)] group-hover:text-white" />
+            <Pencil className="size-3.5 text-muted-foreground group-hover:text-white" />
             <span>Rename Tab...</span>
           </button>
           <button
@@ -129,9 +129,9 @@ export const TabContextMenu: React.FC<TabContextMenuProps> = ({
               onCloseMenu();
               onDuplicateTab(tab.id);
             }}
-            className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
+            className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
           >
-            <Copy className="h-3.5 w-3.5 text-[var(--koda-text-muted)] group-hover:text-white" />
+            <Copy className="size-3.5 text-muted-foreground group-hover:text-white" />
             <span>Duplicate Console</span>
           </button>
 
@@ -142,9 +142,9 @@ export const TabContextMenu: React.FC<TabContextMenuProps> = ({
               onCloseMenu();
               navigator.clipboard.writeText(content).catch(() => {});
             }}
-            className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
+            className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
           >
-            <Copy className="h-3.5 w-3.5 text-[var(--koda-text-muted)] group-hover:text-white" />
+            <Copy className="size-3.5 text-muted-foreground group-hover:text-white" />
             <span>Copy SQL</span>
           </button>
         </>
@@ -158,9 +158,9 @@ export const TabContextMenu: React.FC<TabContextMenuProps> = ({
               onCloseMenu();
               onReloadTableData(tab);
             }}
-            className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
+            className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
           >
-            <RefreshCw className="h-3.5 w-3.5 text-[var(--koda-text-muted)] group-hover:text-white" />
+            <RefreshCw className="size-3.5 text-muted-foreground group-hover:text-white" />
             <span>Reload Data</span>
           </button>
 
@@ -174,25 +174,25 @@ export const TabContextMenu: React.FC<TabContextMenuProps> = ({
               onClick={() => setIsConsoleSubmenuOpen((prev) => !prev)}
               className={`w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-md transition-colors text-left cursor-pointer group ${
                 isConsoleSubmenuOpen
-                  ? 'bg-[var(--koda-accent)] text-white'
-                  : 'hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)]'
+                  ? 'bg-primary text-white'
+                  : 'hover:bg-primary hover:text-white text-foreground'
               }`}
             >
               <span className="flex items-center gap-2">
                 <Terminal
-                  className={`h-3.5 w-3.5 ${
+                  className={`size-3.5 ${
                     isConsoleSubmenuOpen
                       ? 'text-white'
-                      : 'text-[var(--koda-text-muted)] group-hover:text-white'
+                      : 'text-muted-foreground group-hover:text-white'
                   }`}
                 />
                 <span>Console</span>
               </span>
               <ChevronRight
-                className={`h-3.5 w-3.5 ${
+                className={`size-3.5 ${
                   isConsoleSubmenuOpen
                     ? 'text-white'
-                    : 'text-zinc-500 group-hover:text-white'
+                    : 'text-muted-foreground group-hover:text-white'
                 }`}
               />
             </button>
@@ -203,22 +203,22 @@ export const TabContextMenu: React.FC<TabContextMenuProps> = ({
                   openSubmenuLeft ? 'right-full pr-1' : 'left-full pl-1'
                 }`}
               >
-                <div className="min-w-[200px] max-w-[280px] max-h-[260px] overflow-y-auto rounded-lg border border-[#2e313d] bg-[var(--koda-surface)]/95 backdrop-blur-md p-1 shadow-2xl text-[12px] text-[var(--koda-text)]">
+                <div className="min-w-[200px] max-w-[280px] max-h-[260px] overflow-y-auto rounded-lg border border-border bg-surface/95 backdrop-blur-md p-1 shadow-2xl text-xs text-foreground">
                   <button
                     type="button"
                     onClick={() => {
                       onCloseMenu();
                       onNewConsole?.(tab);
                     }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
                   >
-                    <Plus className="h-3.5 w-3.5 text-[var(--koda-accent)] group-hover:text-white shrink-0" />
+                    <Plus className="size-3.5 text-primary group-hover:text-white shrink-0" />
                     <span>New Console</span>
                   </button>
 
                   {connectionConsoles.length > 0 && (
                     <>
-                      <div className="my-1 border-t border-[var(--koda-border)]" />
+                      <div className="my-1 border-t border-border" />
                       {connectionConsoles.map((consoleRecord) => {
                         const isOpenTab = tabs.some((t) => t.id === consoleRecord.id);
                         return (
@@ -234,20 +234,20 @@ export const TabContextMenu: React.FC<TabContextMenuProps> = ({
                                 ? `${consoleRecord.title} (${consoleRecord.database})`
                                 : consoleRecord.title
                             }
-                            className="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
+                            className="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
                           >
                             <span className="flex items-center gap-2 min-w-0">
-                              <FileCode className="h-3.5 w-3.5 text-[var(--koda-accent)] group-hover:text-white shrink-0" />
+                              <FileCode className="size-3.5 text-primary group-hover:text-white shrink-0" />
                               <span className="truncate">{consoleRecord.title}</span>
                               {isOpenTab && (
                                 <span
-                                  className="h-1.5 w-1.5 rounded-full bg-emerald-400 shrink-0"
+                                  className="size-1.5 rounded-full bg-accent-emerald shrink-0"
                                   title="Currently open"
                                 />
                               )}
                             </span>
                             {consoleRecord.database && (
-                              <span className="text-[10px] font-mono text-zinc-500 group-hover:text-blue-100 truncate max-w-[80px] shrink-0">
+                              <span className="text-2xs font-mono text-muted-foreground group-hover:text-accent-blue-soft truncate max-w-[80px] shrink-0">
                                 {consoleRecord.database}
                               </span>
                             )}
@@ -263,7 +263,7 @@ export const TabContextMenu: React.FC<TabContextMenuProps> = ({
         </>
       )}
 
-      <div className="my-1 border-t border-[var(--koda-border)]" />
+      <div className="my-1 border-t border-border" />
 
       {onOpenSplitView && splitTabId !== tab.id && (tab.id !== activeTabId || tabCount > 1) && (
         <button
@@ -272,9 +272,9 @@ export const TabContextMenu: React.FC<TabContextMenuProps> = ({
             onCloseMenu();
             onOpenSplitView(tab.id);
           }}
-          className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-accent)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
+          className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
         >
-          <Columns className="h-3.5 w-3.5 text-cyan-400 group-hover:text-white" />
+          <Columns className="size-3.5 text-accent-cyan group-hover:text-white" />
           <span>Open in Right Sidebar (Split)</span>
         </button>
       )}
@@ -286,9 +286,9 @@ export const TabContextMenu: React.FC<TabContextMenuProps> = ({
             onCloseMenu();
             onCloseSplitView();
           }}
-          className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-elevated)] hover:text-white text-[var(--koda-text)] transition-colors text-left cursor-pointer group"
+          className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-elevated hover:text-white text-foreground transition-colors text-left cursor-pointer group"
         >
-          <Columns className="h-3.5 w-3.5 text-[var(--koda-text-muted)] group-hover:text-white" />
+          <Columns className="size-3.5 text-muted-foreground group-hover:text-white" />
           <span>Close Right Sidebar (Split)</span>
         </button>
       )}
@@ -299,9 +299,9 @@ export const TabContextMenu: React.FC<TabContextMenuProps> = ({
           onCloseMenu();
           onCloseTab(tab.id);
         }}
-        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-rose-600 hover:text-white text-rose-400 transition-colors text-left cursor-pointer group"
+        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-accent-rose-strong hover:text-white text-destructive transition-colors text-left cursor-pointer group"
       >
-        <X className="h-3.5 w-3.5 text-rose-400 group-hover:text-white" />
+        <X className="size-3.5 text-destructive group-hover:text-white" />
         <span>Close Tab</span>
       </button>
 
@@ -311,9 +311,9 @@ export const TabContextMenu: React.FC<TabContextMenuProps> = ({
           onCloseMenu();
           onCloseOtherTabs(tab.id);
         }}
-        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-elevated)] hover:text-[var(--koda-text)] text-[var(--koda-text-muted)] transition-colors text-left cursor-pointer group"
+        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-elevated hover:text-foreground text-muted-foreground transition-colors text-left cursor-pointer group"
       >
-        <X className="h-3.5 w-3.5 text-zinc-500 group-hover:text-white" />
+        <X className="size-3.5 text-muted-foreground group-hover:text-white" />
         <span>Close Other Tabs</span>
       </button>
 
@@ -323,15 +323,15 @@ export const TabContextMenu: React.FC<TabContextMenuProps> = ({
           onCloseMenu();
           onCloseAllTabs();
         }}
-        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-[var(--koda-elevated)] hover:text-[var(--koda-text)] text-[var(--koda-text-muted)] transition-colors text-left cursor-pointer group"
+        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-elevated hover:text-foreground text-muted-foreground transition-colors text-left cursor-pointer group"
       >
-        <X className="h-3.5 w-3.5 text-zinc-500 group-hover:text-white" />
+        <X className="size-3.5 text-muted-foreground group-hover:text-white" />
         <span>Close All Tabs</span>
       </button>
 
       {canMutateTable && (
         <>
-          <div className="my-1 border-t border-[var(--koda-border)]" />
+          <div className="my-1 border-t border-border" />
           {!isView && (
             <button
               type="button"
@@ -339,9 +339,9 @@ export const TabContextMenu: React.FC<TabContextMenuProps> = ({
                 onCloseMenu();
                 onTruncateTable(tab);
               }}
-              className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-rose-600 hover:text-white text-rose-400 transition-colors text-left cursor-pointer group"
+              className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-accent-rose-strong hover:text-white text-destructive transition-colors text-left cursor-pointer group"
             >
-              <Eraser className="h-3.5 w-3.5 text-rose-400 group-hover:text-white" />
+              <Eraser className="size-3.5 text-destructive group-hover:text-white" />
               <span>
                 {(() => {
                   const caps = getDriverCapabilities(tableMeta?.driver);
@@ -358,9 +358,9 @@ export const TabContextMenu: React.FC<TabContextMenuProps> = ({
               onCloseMenu();
               onDropTable(tab);
             }}
-            className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-rose-600 hover:text-white text-rose-400 transition-colors text-left cursor-pointer group"
+            className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-accent-rose-strong hover:text-white text-destructive transition-colors text-left cursor-pointer group"
           >
-            <Trash2 className="h-3.5 w-3.5 text-rose-400 group-hover:text-white" />
+            <Trash2 className="size-3.5 text-destructive group-hover:text-white" />
             <span>
               {(() => {
                 const caps = getDriverCapabilities(tableMeta?.driver);

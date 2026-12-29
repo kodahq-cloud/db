@@ -18,10 +18,10 @@ export const EmptyWorkbenchState: React.FC<EmptyWorkbenchStateProps> = ({
   onOpenHelp,
 }) => {
   return (
-    <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-zinc-500 select-none">
-      <Terminal className="h-10 w-10 text-zinc-600 mb-3 stroke-[1.5]" />
-      <h3 className="text-sm font-semibold text-[var(--koda-text)]">No Open Tabs</h3>
-      <p className="text-xs text-zinc-500 mt-1 max-w-md">
+    <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-muted-foreground select-none">
+      <Terminal className="size-10 text-muted-foreground/75 mb-3 stroke-[1.5]" />
+      <h3 className="text-sm font-semibold text-foreground">No Open Tabs</h3>
+      <p className="text-xs text-muted-foreground mt-1 max-w-md">
         Select a table from Database Explorer, right-click a connection to open a Query Console, or explore the User Guide to get started.
       </p>
 
@@ -29,20 +29,20 @@ export const EmptyWorkbenchState: React.FC<EmptyWorkbenchStateProps> = ({
         <button
           type="button"
           onClick={onNewConnection}
-          className="flex items-center gap-1.5 rounded-lg bg-[var(--koda-accent)]/90 hover:bg-[var(--koda-accent-hover)] px-3 py-1.5 text-xs font-medium text-white transition-colors cursor-pointer shadow-xs"
+          className="flex items-center gap-1.5 rounded-lg bg-primary/90 hover:bg-primary-hover px-3 py-1.5 text-xs font-medium text-white transition-colors cursor-pointer shadow-xs"
         >
-          <Plus className="h-3.5 w-3.5" />
+          <Plus className="size-3.5" />
           <span>New Connection</span>
         </button>
 
         <button
           type="button"
           onClick={onOpenSearchEverywhere}
-          className="flex items-center gap-2 rounded-lg bg-[var(--koda-surface)] hover:bg-[var(--koda-elevated)] border border-[var(--koda-border-strong)] px-3 py-1.5 text-xs text-[var(--koda-text)] hover:text-white transition-colors cursor-pointer"
+          className="flex items-center gap-2 rounded-lg bg-surface hover:bg-elevated border border-border-strong px-3 py-1.5 text-xs text-foreground hover:text-white transition-colors cursor-pointer"
         >
-          <Search className="h-3.5 w-3.5 text-emerald-400" />
+          <Search className="size-3.5 text-success" />
           <span>Search Everywhere</span>
-          <kbd className="rounded bg-[var(--koda-bg)] border border-[var(--koda-border-strong)] px-1.5 py-0.5 text-[10px] font-mono text-[var(--koda-text-muted)]">
+          <kbd className="rounded bg-background border border-border-strong px-1.5 py-0.5 text-2xs font-mono text-muted-foreground">
             {searchShortcutLabel}
           </kbd>
         </button>
@@ -50,11 +50,11 @@ export const EmptyWorkbenchState: React.FC<EmptyWorkbenchStateProps> = ({
         <button
           type="button"
           onClick={() => onOpenHelp('quickstart')}
-          className="flex items-center gap-2 rounded-lg bg-[var(--koda-surface)] hover:bg-[var(--koda-elevated)] border border-[var(--koda-border-strong)] px-3 py-1.5 text-xs text-[var(--koda-text)] hover:text-white transition-colors cursor-pointer"
+          className="flex items-center gap-2 rounded-lg bg-surface hover:bg-elevated border border-border-strong px-3 py-1.5 text-xs text-foreground hover:text-white transition-colors cursor-pointer"
         >
-          <BookOpen className="h-3.5 w-3.5 text-[var(--koda-accent)]" />
+          <BookOpen className="size-3.5 text-primary" />
           <span>User Guide &amp; Help</span>
-          <kbd className="rounded bg-[var(--koda-bg)] border border-[var(--koda-border-strong)] px-1.5 py-0.5 text-[10px] font-mono text-[var(--koda-text-muted)]">
+          <kbd className="rounded bg-background border border-border-strong px-1.5 py-0.5 text-2xs font-mono text-muted-foreground">
             {isMac ? '⌘H' : 'Ctrl+H'}
           </kbd>
         </button>
@@ -62,9 +62,9 @@ export const EmptyWorkbenchState: React.FC<EmptyWorkbenchStateProps> = ({
         <button
           type="button"
           onClick={() => onOpenHelp('databases')}
-          className="flex items-center gap-1.5 rounded-lg bg-[var(--koda-surface)] hover:bg-[var(--koda-elevated)] border border-[var(--koda-border-strong)] px-3 py-1.5 text-xs text-[var(--koda-text)] hover:text-white transition-colors cursor-pointer"
+          className="flex items-center gap-1.5 rounded-lg bg-surface hover:bg-elevated border border-border-strong px-3 py-1.5 text-xs text-foreground hover:text-white transition-colors cursor-pointer"
         >
-          <Database className="h-3.5 w-3.5 text-amber-400" />
+          <Database className="size-3.5 text-warning" />
           <span>Database Query Guide</span>
         </button>
       </div>

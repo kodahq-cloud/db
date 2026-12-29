@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Dialog } from '../../../../../core/ui';
 import { X, Filter, Trash2, Edit3, Loader2, Eye } from 'lucide-react';
 import { QueryService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';
 import { alertError, alertSuccess, confirmDialog } from '../../stores/useAlertStore';
@@ -183,15 +184,14 @@ export const QdrantBatchOpsModal: React.FC<QdrantBatchOpsModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-[2px] p-4 select-none">
-      <div className="w-full max-w-xl rounded-xl border border-[var(--koda-border-strong)] bg-[#1b1c22] text-[var(--koda-text)] shadow-2xl overflow-hidden text-xs">
-        <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--koda-border-strong)] bg-[var(--koda-bg)]">
+    <Dialog open={isOpen} onClose={onClose} closeOnBackdrop={false} overlayClassName="z-50 bg-black/65 backdrop-blur-[2px] select-none" className="w-full max-w-xl rounded-xl border border-border-strong bg-surface text-foreground shadow-2xl text-xs">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-border-strong bg-background">
           <div className="flex items-center gap-2">
-            <Filter className="h-4 w-4 text-amber-400" />
-            <span className="font-semibold text-sm text-[var(--koda-text)]">Batch Operations — {collectionName}</span>
+            <Filter className="size-4 text-warning" />
+            <span className="font-semibold text-sm text-foreground">Batch Operations — {collectionName}</span>
           </div>
-          <button type="button" onClick={onClose} className="p-1 rounded text-[var(--koda-text-muted)] hover:text-white cursor-pointer">
-            <X className="h-4 w-4" />
+          <button type="button" onClick={onClose} className="p-1 rounded text-muted-foreground hover:text-white cursor-pointer">
+            <X className="size-4" />
           </button>
         </div>
 
@@ -213,12 +213,12 @@ export const QdrantBatchOpsModal: React.FC<QdrantBatchOpsModalProps> = ({
                   className={`flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg border font-medium cursor-pointer transition-colors ${
                     opType === opt.id
                       ? opt.id === 'delete_points'
-                        ? 'bg-rose-600/20 border-rose-500 text-rose-200'
-                        : 'bg-[var(--koda-accent)]/20 border-[var(--koda-accent)] text-blue-200'
-                      : 'bg-[var(--koda-bg)] border-[var(--koda-border)] text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
+                        ? 'bg-accent-rose-strong/20 border-accent-rose text-destructive'
+                        : 'bg-primary/20 border-primary text-accent-blue-soft'
+                      : 'bg-background border-border text-muted-foreground hover:text-foreground'
                   }`}
                 >
-                  <Icon className="h-3.5 w-3.5" />
+                  <Icon className="size-3.5" />
                   <span>{opt.label}</span>
                 </button>
               );
@@ -227,14 +227,14 @@ export const QdrantBatchOpsModal: React.FC<QdrantBatchOpsModalProps> = ({
 
           <div>
             <div className="flex items-center justify-between mb-1">
-              <label className="font-medium text-[var(--koda-text)]">Qdrant Filter JSON</label>
+              <label className="font-medium text-foreground">Qdrant Filter JSON</label>
               <button
                 type="button"
                 disabled={isCounting}
                 onClick={handleDryRunCount}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#232632] hover:bg-[#2d3140] border border-[#343848] text-[11px] text-cyan-300 cursor-pointer"
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-elevated hover:bg-hover border border-border-strong text-label text-accent-cyan-soft cursor-pointer"
               >
-                {isCounting ? <Loader2 className="h-3 w-3 animate-spin" /> : <Eye className="h-3 w-3" />}
+                {isCounting ? <Loader2 className="size-3 animate-spin" /> : <Eye className="size-3" />}
                 <span>Dry-Run Count</span>
               </button>
             </div>
@@ -245,10 +245,10 @@ export const QdrantBatchOpsModal: React.FC<QdrantBatchOpsModalProps> = ({
                 setFilterJson(e.target.value);
                 setPreviewCount(null);
               }}
-              className="w-full rounded-lg border border-[var(--koda-border-strong)] bg-[var(--koda-surface-alt)] px-3 py-2 font-mono text-[11px] text-[var(--koda-text)] focus:border-[var(--koda-accent)] focus:outline-none"
+              className="w-full rounded-lg border border-border-strong bg-surface-alt px-3 py-2 font-mono text-label text-foreground focus:border-primary focus:outline-hidden"
             />
             {previewCount !== null && (
-              <div className="mt-1 text-[11px] text-cyan-300 font-mono">
+              <div className="mt-1 text-label text-accent-cyan-soft font-mono">
                 Matched points: {previewCount.toLocaleString()}
               </div>
             )}
@@ -256,52 +256,51 @@ export const QdrantBatchOpsModal: React.FC<QdrantBatchOpsModalProps> = ({
 
           {opType === 'set_payload' && (
             <div>
-              <label className="block font-medium text-[var(--koda-text)] mb-1">Payload JSON to Merge/Set</label>
+              <label className="block font-medium text-foreground mb-1">Payload JSON to Merge/Set</label>
               <textarea
                 rows={4}
                 value={payloadJson}
                 onChange={(e) => setPayloadJson(e.target.value)}
-                className="w-full rounded-lg border border-[var(--koda-border-strong)] bg-[var(--koda-surface-alt)] px-3 py-2 font-mono text-[11px] text-[var(--koda-text)] focus:border-[var(--koda-accent)] focus:outline-none"
+                className="w-full rounded-lg border border-border-strong bg-surface-alt px-3 py-2 font-mono text-label text-foreground focus:border-primary focus:outline-hidden"
               />
             </div>
           )}
 
           {opType === 'delete_keys' && (
             <div>
-              <label className="block font-medium text-[var(--koda-text)] mb-1">Payload Keys to Remove (comma-separated)</label>
+              <label className="block font-medium text-foreground mb-1">Payload Keys to Remove (comma-separated)</label>
               <input
                 type="text"
                 placeholder="e.g. legacy_tag, temp_flag"
                 value={keysInput}
                 onChange={(e) => setKeysInput(e.target.value)}
-                className="w-full rounded-lg border border-[var(--koda-border-strong)] bg-[var(--koda-surface-alt)] px-3 py-1.5 font-mono text-[var(--koda-text)] focus:border-[var(--koda-accent)] focus:outline-none"
+                className="w-full rounded-lg border border-border-strong bg-surface-alt px-3 py-1.5 font-mono text-foreground focus:border-primary focus:outline-hidden"
               />
             </div>
           )}
 
           {error && (
-            <div className="rounded-lg bg-rose-950/30 border border-rose-500/40 px-3 py-2 text-[11px] text-rose-300">
+            <div className="rounded-lg bg-destructive/15 border border-destructive/40 px-3 py-2 text-label text-destructive">
               {error}
             </div>
           )}
 
-          <div className="flex justify-end gap-2 pt-2 border-t border-[#272934]">
-            <button type="button" onClick={onClose} className="px-3 py-1.5 rounded-lg bg-[#23252f] text-[var(--koda-text)] cursor-pointer">
+          <div className="flex justify-end gap-2 pt-2 border-t border-border">
+            <button type="button" onClick={onClose} className="px-3 py-1.5 rounded-lg bg-elevated text-foreground cursor-pointer">
               Cancel
             </button>
             <button
               type="submit"
               disabled={isExecuting}
               className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-white font-medium cursor-pointer disabled:opacity-50 ${
-                opType === 'delete_points' ? 'bg-rose-600 hover:bg-rose-500' : 'bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)]'
+                opType === 'delete_points' ? 'bg-accent-rose-strong hover:bg-accent-rose' : 'bg-primary hover:bg-primary-hover'
               }`}
             >
-              {isExecuting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+              {isExecuting && <Loader2 className="size-3.5 animate-spin" />}
               <span>{opType === 'delete_points' ? 'Execute Delete' : 'Apply to Matched Points'}</span>
             </button>
           </div>
         </form>
-      </div>
-    </div>
+      </Dialog>
   );
 };

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Dialog } from '../../../../../core/ui';
 import * as QueryService from '../../../bindings/github.com/kodahq-cloud/db/internal/services/queryservice';
 import {
   X,
@@ -483,33 +484,26 @@ export const ClickHousePartsModal: React.FC<ClickHousePartsModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-xs p-4 animate-in fade-in duration-150"
-      onClick={() => !busyAction && onClose()}
-    >
-      <div
-        className="w-full max-w-5xl max-h-[88vh] rounded-2xl border border-[var(--koda-border-strong)] bg-[var(--koda-surface)] shadow-2xl animate-in zoom-in-95 duration-150 flex flex-col overflow-hidden text-xs text-[var(--koda-text)]"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <Dialog open={isOpen} onClose={() => !busyAction && onClose()} closeOnEscape={false} overlayClassName="z-50 bg-black/65 backdrop-blur-xs animate-in fade-in duration-150" className="w-full max-w-5xl max-h-[88vh] rounded-2xl border border-border-strong bg-surface shadow-2xl animate-in zoom-in-95 duration-150 text-xs text-foreground">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[var(--koda-border)] bg-[var(--koda-bg)] px-5 py-3.5 shrink-0">
+        <div className="flex items-center justify-between border-b border-border bg-background px-5 py-3.5 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-400">
-              <HardDrive className="h-4 w-4" />
+            <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-warning/15 border border-warning/30 text-warning">
+              <HardDrive className="size-4" />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <h3 className="font-semibold text-sm text-[var(--koda-text)] truncate">
+                <h3 className="font-semibold text-sm text-foreground truncate">
                   ClickHouse Partition &amp; Parts Manager
                 </h3>
                 {isReadOnly && (
-                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase bg-amber-500/15 text-amber-300 border border-amber-500/30">
-                    <ShieldAlert className="h-3 w-3" />
+                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-2xs font-semibold uppercase bg-warning/15 text-warning border border-warning/30">
+                    <ShieldAlert className="size-3" />
                     Read-Only
                   </span>
                 )}
               </div>
-              <p className="text-[11px] text-[var(--koda-text-muted)] font-mono truncate">
+              <p className="text-label text-muted-foreground font-mono truncate">
                 {effectiveDb}.{table}
               </p>
             </div>
@@ -520,65 +514,65 @@ export const ClickHousePartsModal: React.FC<ClickHousePartsModalProps> = ({
               <button
                 onClick={handleOptimizeTable}
                 disabled={loading || Boolean(busyAction)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-[11px] font-medium text-amber-300 hover:bg-amber-500/20 disabled:opacity-50 transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-warning/30 bg-warning/10 px-2.5 py-1.5 text-label font-medium text-warning hover:bg-warning/20 disabled:opacity-50 transition-colors"
                 title="Run OPTIMIZE TABLE ... FINAL"
               >
-                <Zap className="h-3.5 w-3.5" />
+                <Zap className="size-3.5" />
                 Optimize Table
               </button>
             )}
             <button
               onClick={loadData}
               disabled={loading || Boolean(busyAction)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--koda-border-strong)] bg-[#1d1f27] px-2.5 py-1.5 text-[11px] font-medium text-[var(--koda-text)] hover:bg-[#252833] disabled:opacity-50 transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-border-strong bg-elevated px-2.5 py-1.5 text-label font-medium text-foreground hover:bg-hover disabled:opacity-50 transition-colors"
               title="Refresh parts & compression stats"
             >
-              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`size-3.5 ${loading ? 'animate-spin' : ''}`} />
               Refresh
             </button>
             <button
               onClick={onClose}
               disabled={Boolean(busyAction)}
-              className="rounded-lg p-1.5 text-[var(--koda-text-muted)] hover:bg-[#252833] hover:text-[var(--koda-text)] disabled:opacity-50 transition-colors"
+              className="rounded-lg p-1.5 text-muted-foreground hover:bg-hover hover:text-foreground disabled:opacity-50 transition-colors"
               aria-label="Close"
             >
-              <X className="h-4 w-4" />
+              <X className="size-4" />
             </button>
           </div>
         </div>
 
         {/* Summary KPI Strip */}
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 border-b border-[var(--koda-border)] bg-[var(--koda-bg)] px-5 py-2.5 shrink-0">
-          <div className="rounded-lg bg-[#1d1f27]/70 border border-[var(--koda-border)] px-3 py-1.5">
-            <div className="text-[10px] uppercase tracking-wider text-zinc-500">Partitions</div>
-            <div className="text-sm font-semibold text-[var(--koda-text)] font-mono">
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 border-b border-border bg-background px-5 py-2.5 shrink-0">
+          <div className="rounded-lg bg-elevated/70 border border-border px-3 py-1.5">
+            <div className="text-2xs uppercase tracking-wider text-muted-foreground">Partitions</div>
+            <div className="text-sm font-semibold text-foreground font-mono">
               {formatNumber(totals.partitionCount)}
             </div>
           </div>
-          <div className="rounded-lg bg-[#1d1f27]/70 border border-[var(--koda-border)] px-3 py-1.5">
-            <div className="text-[10px] uppercase tracking-wider text-zinc-500">Active Parts</div>
-            <div className="text-sm font-semibold text-[var(--koda-text)] font-mono">
+          <div className="rounded-lg bg-elevated/70 border border-border px-3 py-1.5">
+            <div className="text-2xs uppercase tracking-wider text-muted-foreground">Active Parts</div>
+            <div className="text-sm font-semibold text-foreground font-mono">
               {formatNumber(totals.activeParts)}
             </div>
           </div>
-          <div className="rounded-lg bg-[#1d1f27]/70 border border-[var(--koda-border)] px-3 py-1.5">
-            <div className="text-[10px] uppercase tracking-wider text-zinc-500">Total Rows</div>
-            <div className="text-sm font-semibold text-[var(--koda-text)] font-mono">
+          <div className="rounded-lg bg-elevated/70 border border-border px-3 py-1.5">
+            <div className="text-2xs uppercase tracking-wider text-muted-foreground">Total Rows</div>
+            <div className="text-sm font-semibold text-foreground font-mono">
               {formatNumber(totals.totalRows)}
             </div>
           </div>
-          <div className="rounded-lg bg-[#1d1f27]/70 border border-[var(--koda-border)] px-3 py-1.5">
-            <div className="text-[10px] uppercase tracking-wider text-zinc-500">Disk Size</div>
-            <div className="text-sm font-semibold text-[var(--koda-text)] font-mono">
+          <div className="rounded-lg bg-elevated/70 border border-border px-3 py-1.5">
+            <div className="text-2xs uppercase tracking-wider text-muted-foreground">Disk Size</div>
+            <div className="text-sm font-semibold text-foreground font-mono">
               {formatBytes(totals.bytesOnDisk)}
             </div>
           </div>
-          <div className="rounded-lg bg-[#1d1f27]/70 border border-[var(--koda-border)] px-3 py-1.5">
-            <div className="text-[10px] uppercase tracking-wider text-zinc-500">Compression</div>
-            <div className="text-sm font-semibold text-emerald-400 font-mono">
+          <div className="rounded-lg bg-elevated/70 border border-border px-3 py-1.5">
+            <div className="text-2xs uppercase tracking-wider text-muted-foreground">Compression</div>
+            <div className="text-sm font-semibold text-success font-mono">
               {totals.ratio > 0 ? `${totals.ratio}x` : '—'}
               {totals.uncompressedBytes > 0 && (
-                <span className="ml-1.5 text-[10px] font-normal text-zinc-500">
+                <span className="ml-1.5 text-2xs font-normal text-muted-foreground">
                   ({formatBytes(totals.compressedBytes)} / {formatBytes(totals.uncompressedBytes)})
                 </span>
               )}
@@ -587,74 +581,74 @@ export const ClickHousePartsModal: React.FC<ClickHousePartsModalProps> = ({
         </div>
 
         {/* Tabs & Search */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--koda-border)] bg-[var(--koda-bg)]/70 px-5 py-2 shrink-0">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-background/70 px-5 py-2 shrink-0">
           <div className="flex items-center gap-1">
             <button
               onClick={() => setActiveTab('partitions')}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
                 activeTab === 'partitions'
-                  ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
-                  : 'text-[var(--koda-text-muted)] hover:bg-[#22242d] hover:text-[var(--koda-text)] border border-transparent'
+                  ? 'bg-warning/15 text-warning border border-warning/30'
+                  : 'text-muted-foreground hover:bg-hover hover:text-foreground border border-transparent'
               }`}
             >
-              <Layers className="h-3.5 w-3.5" />
+              <Layers className="size-3.5" />
               Partitions ({partitions.length})
             </button>
             <button
               onClick={() => setActiveTab('parts')}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
                 activeTab === 'parts'
-                  ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
-                  : 'text-[var(--koda-text-muted)] hover:bg-[#22242d] hover:text-[var(--koda-text)] border border-transparent'
+                  ? 'bg-warning/15 text-warning border border-warning/30'
+                  : 'text-muted-foreground hover:bg-hover hover:text-foreground border border-transparent'
               }`}
             >
-              <Database className="h-3.5 w-3.5" />
+              <Database className="size-3.5" />
               Parts ({parts.length})
             </button>
             <button
               onClick={() => setActiveTab('detached')}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
                 activeTab === 'detached'
-                  ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
-                  : 'text-[var(--koda-text-muted)] hover:bg-[#22242d] hover:text-[var(--koda-text)] border border-transparent'
+                  ? 'bg-warning/15 text-warning border border-warning/30'
+                  : 'text-muted-foreground hover:bg-hover hover:text-foreground border border-transparent'
               }`}
             >
-              <Archive className="h-3.5 w-3.5" />
+              <Archive className="size-3.5" />
               Detached ({detachedParts.length})
             </button>
             <button
               onClick={() => setActiveTab('columns')}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
                 activeTab === 'columns'
-                  ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
-                  : 'text-[var(--koda-text-muted)] hover:bg-[#22242d] hover:text-[var(--koda-text)] border border-transparent'
+                  ? 'bg-warning/15 text-warning border border-warning/30'
+                  : 'text-muted-foreground hover:bg-hover hover:text-foreground border border-transparent'
               }`}
             >
-              <Columns className="h-3.5 w-3.5" />
+              <Columns className="size-3.5" />
               Column Compression ({columnStats.length})
             </button>
           </div>
 
           <div className="flex items-center gap-2">
             {activeTab === 'parts' && (
-              <label className="inline-flex items-center gap-1.5 text-[11px] text-[var(--koda-text-muted)] cursor-pointer select-none">
+              <label className="inline-flex items-center gap-1.5 text-label text-muted-foreground cursor-pointer select-none">
                 <input
                   type="checkbox"
                   checked={showInactiveParts}
                   onChange={(e) => setShowInactiveParts(e.target.checked)}
-                  className="rounded border-zinc-600 bg-[#1d1f27] text-amber-500 focus:ring-0"
+                  className="rounded border-border-strong bg-elevated text-warning focus:ring-0"
                 />
                 Show inactive
               </label>
             )}
             <div className="relative">
-              <Search className="h-3.5 w-3.5 text-zinc-500 absolute left-2.5 top-1/2 -translate-y-1/2" />
+              <Search className="size-3.5 text-muted-foreground absolute left-2.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Filter..."
-                className="w-48 rounded-lg border border-[var(--koda-border-strong)] bg-[#1d1f27] pl-8 pr-2.5 py-1 text-xs text-[var(--koda-text)] placeholder-zinc-500 focus:border-amber-500/50 focus:outline-none"
+                className="w-48 rounded-lg border border-border-strong bg-elevated pl-8 pr-2.5 py-1 text-xs text-foreground placeholder-neutral-tint focus:border-accent-amber/50 focus:outline-hidden"
               />
             </div>
           </div>
@@ -663,34 +657,34 @@ export const ClickHousePartsModal: React.FC<ClickHousePartsModalProps> = ({
         {/* Body */}
         <div className="flex-1 overflow-auto p-4">
           {busyAction && (
-            <div className="mb-3 flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-amber-300">
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            <div className="mb-3 flex items-center gap-2 rounded-lg border border-warning/30 bg-warning/10 px-3 py-2 text-warning">
+              <Loader2 className="size-3.5 animate-spin" />
               <span>Executing {busyAction}...</span>
             </div>
           )}
 
           {error && (
-            <div className="mb-3 rounded-lg border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-rose-300">
+            <div className="mb-3 rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-destructive">
               <div className="font-semibold mb-1">Failed to load ClickHouse parts</div>
-              <div className="font-mono text-[11px] break-all">{error}</div>
+              <div className="font-mono text-label break-all">{error}</div>
             </div>
           )}
 
           {loading && parts.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-16 text-zinc-500 gap-2">
-              <Loader2 className="h-6 w-6 animate-spin text-amber-400" />
+            <div className="flex flex-col items-center justify-center py-16 text-muted-foreground gap-2">
+              <Loader2 className="size-6 animate-spin text-warning" />
               <span>Querying system.parts &amp; system.parts_columns...</span>
             </div>
           ) : activeTab === 'partitions' ? (
             filteredPartitions.length === 0 ? (
-              <div className="py-12 text-center text-zinc-500">
+              <div className="py-12 text-center text-muted-foreground">
                 No active or inactive partitions found for {effectiveDb}.{table}.
               </div>
             ) : (
-              <div className="overflow-x-auto rounded-xl border border-[var(--koda-border)]">
+              <div className="overflow-x-auto rounded-xl border border-border">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="border-b border-[var(--koda-border)] bg-[var(--koda-bg)] text-[11px] text-[var(--koda-text-muted)] uppercase tracking-wider">
+                    <tr className="border-b border-border bg-background text-label text-muted-foreground uppercase tracking-wider">
                       <th className="px-3 py-2 font-medium">Partition</th>
                       <th className="px-3 py-2 font-medium">ID</th>
                       <th className="px-3 py-2 font-medium text-right">Parts</th>
@@ -704,58 +698,58 @@ export const ClickHousePartsModal: React.FC<ClickHousePartsModalProps> = ({
                       )}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#23252f]">
+                  <tbody className="divide-y divide-border">
                     {filteredPartitions.map((p) => (
-                      <tr key={p.partitionId || p.partition} className="hover:bg-[var(--koda-elevated)]">
-                        <td className="px-3 py-2 font-mono text-[var(--koda-text)]">{p.partition || '—'}</td>
-                        <td className="px-3 py-2 font-mono text-[var(--koda-text-muted)]">{p.partitionId}</td>
+                      <tr key={p.partitionId || p.partition} className="hover:bg-elevated">
+                        <td className="px-3 py-2 font-mono text-foreground">{p.partition || '—'}</td>
+                        <td className="px-3 py-2 font-mono text-muted-foreground">{p.partitionId}</td>
                         <td className="px-3 py-2 text-right font-mono">
-                          <span className="text-[var(--koda-text)]">{p.activeParts}</span>
+                          <span className="text-foreground">{p.activeParts}</span>
                           {p.inactiveParts > 0 && (
-                            <span className="text-zinc-500 ml-1">(+{p.inactiveParts})</span>
+                            <span className="text-muted-foreground ml-1">(+{p.inactiveParts})</span>
                           )}
                         </td>
-                        <td className="px-3 py-2 text-right font-mono text-[var(--koda-text)]">
+                        <td className="px-3 py-2 text-right font-mono text-foreground">
                           {formatNumber(p.totalRows)}
                         </td>
-                        <td className="px-3 py-2 text-right font-mono text-[var(--koda-text)]">
+                        <td className="px-3 py-2 text-right font-mono text-foreground">
                           {formatBytes(p.bytesOnDisk)}
                         </td>
-                        <td className="px-3 py-2 text-right font-mono text-[var(--koda-text-muted)]">
+                        <td className="px-3 py-2 text-right font-mono text-muted-foreground">
                           {formatBytes(p.compressedBytes)} / {formatBytes(p.uncompressedBytes)}
                         </td>
-                        <td className="px-3 py-2 text-right font-mono text-emerald-400">
+                        <td className="px-3 py-2 text-right font-mono text-success">
                           {p.compressionRatio > 0 ? `${p.compressionRatio}x` : '—'}
                         </td>
-                        <td className="px-3 py-2 font-mono text-[var(--koda-text-muted)]">{p.engine}</td>
+                        <td className="px-3 py-2 font-mono text-muted-foreground">{p.engine}</td>
                         {!isReadOnly && (
                           <td className="px-3 py-2 text-right">
                             <div className="inline-flex items-center gap-1">
                               <button
                                 onClick={() => handleOptimizePartition(p.partitionId)}
                                 disabled={Boolean(busyAction)}
-                                className="inline-flex items-center gap-1 rounded border border-amber-500/30 bg-amber-500/10 px-2 py-1 text-[11px] text-amber-300 hover:bg-amber-500/20 disabled:opacity-50"
+                                className="inline-flex items-center gap-1 rounded border border-warning/30 bg-warning/10 px-2 py-1 text-label text-warning hover:bg-warning/20 disabled:opacity-50"
                                 title={`OPTIMIZE TABLE ... PARTITION ID '${p.partitionId}' FINAL`}
                               >
-                                <Zap className="h-3 w-3" />
+                                <Zap className="size-3" />
                                 Optimize
                               </button>
                               <button
                                 onClick={() => handleDetachPartition(p.partitionId)}
                                 disabled={Boolean(busyAction)}
-                                className="inline-flex items-center gap-1 rounded border border-[#2e313d] bg-[#22242e] px-2 py-1 text-[11px] text-[var(--koda-text)] hover:bg-[#2a2d3a] disabled:opacity-50"
+                                className="inline-flex items-center gap-1 rounded border border-border bg-elevated px-2 py-1 text-label text-foreground hover:bg-hover disabled:opacity-50"
                                 title={`DETACH PARTITION ID '${p.partitionId}'`}
                               >
-                                <Unlink className="h-3 w-3" />
+                                <Unlink className="size-3" />
                                 Detach
                               </button>
                               <button
                                 onClick={() => handleDropPartition(p.partitionId)}
                                 disabled={Boolean(busyAction)}
-                                className="inline-flex items-center gap-1 rounded border border-rose-500/30 bg-rose-500/10 px-2 py-1 text-[11px] text-rose-300 hover:bg-rose-500/20 disabled:opacity-50"
+                                className="inline-flex items-center gap-1 rounded border border-destructive/30 bg-destructive/10 px-2 py-1 text-label text-destructive hover:bg-destructive/20 disabled:opacity-50"
                                 title={`DROP PARTITION ID '${p.partitionId}'`}
                               >
-                                <Trash2 className="h-3 w-3" />
+                                <Trash2 className="size-3" />
                                 Drop
                               </button>
                             </div>
@@ -769,14 +763,14 @@ export const ClickHousePartsModal: React.FC<ClickHousePartsModalProps> = ({
             )
           ) : activeTab === 'parts' ? (
             filteredParts.length === 0 ? (
-              <div className="py-12 text-center text-zinc-500">
+              <div className="py-12 text-center text-muted-foreground">
                 No parts match the current filter.
               </div>
             ) : (
-              <div className="overflow-x-auto rounded-xl border border-[var(--koda-border)]">
+              <div className="overflow-x-auto rounded-xl border border-border">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="border-b border-[var(--koda-border)] bg-[var(--koda-bg)] text-[11px] text-[var(--koda-text-muted)] uppercase tracking-wider">
+                    <tr className="border-b border-border bg-background text-label text-muted-foreground uppercase tracking-wider">
                       <th className="px-3 py-2 font-medium">Part Name</th>
                       <th className="px-3 py-2 font-medium">Partition</th>
                       <th className="px-3 py-2 font-medium text-center">Active</th>
@@ -788,38 +782,38 @@ export const ClickHousePartsModal: React.FC<ClickHousePartsModalProps> = ({
                       <th className="px-3 py-2 font-medium">Engine</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#23252f]">
+                  <tbody className="divide-y divide-border">
                     {filteredParts.map((p) => (
-                      <tr key={p.name} className="hover:bg-[var(--koda-elevated)]">
-                        <td className="px-3 py-2 font-mono text-[var(--koda-text)]">{p.name}</td>
-                        <td className="px-3 py-2 font-mono text-[var(--koda-text-muted)]">{p.partition || p.partitionId}</td>
+                      <tr key={p.name} className="hover:bg-elevated">
+                        <td className="px-3 py-2 font-mono text-foreground">{p.name}</td>
+                        <td className="px-3 py-2 font-mono text-muted-foreground">{p.partition || p.partitionId}</td>
                         <td className="px-3 py-2 text-center">
                           <span
-                            className={`inline-block rounded px-1.5 py-0.5 text-[10px] font-medium ${
+                            className={`inline-block rounded px-1.5 py-0.5 text-2xs font-medium ${
                               p.active
-                                ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
-                                : 'bg-zinc-700/40 text-[var(--koda-text-muted)] border border-zinc-600/30'
+                                ? 'bg-success/15 text-success border border-success/30'
+                                : 'bg-elevated/40 text-muted-foreground border border-neutral-tint/30'
                             }`}
                           >
                             {p.active ? 'active' : 'inactive'}
                           </span>
                         </td>
-                        <td className="px-3 py-2 text-right font-mono text-[var(--koda-text)]">
+                        <td className="px-3 py-2 text-right font-mono text-foreground">
                           {formatNumber(p.rows)}
                         </td>
-                        <td className="px-3 py-2 text-right font-mono text-[var(--koda-text)]">
+                        <td className="px-3 py-2 text-right font-mono text-foreground">
                           {formatBytes(p.bytesOnDisk)}
                         </td>
-                        <td className="px-3 py-2 text-right font-mono text-[var(--koda-text-muted)]">
+                        <td className="px-3 py-2 text-right font-mono text-muted-foreground">
                           {formatBytes(p.compressedBytes)}
                         </td>
-                        <td className="px-3 py-2 text-right font-mono text-[var(--koda-text-muted)]">
+                        <td className="px-3 py-2 text-right font-mono text-muted-foreground">
                           {formatBytes(p.uncompressedBytes)}
                         </td>
-                        <td className="px-3 py-2 text-right font-mono text-emerald-400">
+                        <td className="px-3 py-2 text-right font-mono text-success">
                           {p.compressionRatio > 0 ? `${p.compressionRatio}x` : '—'}
                         </td>
-                        <td className="px-3 py-2 font-mono text-[var(--koda-text-muted)]">{p.engine}</td>
+                        <td className="px-3 py-2 font-mono text-muted-foreground">{p.engine}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -828,14 +822,14 @@ export const ClickHousePartsModal: React.FC<ClickHousePartsModalProps> = ({
             )
           ) : activeTab === 'detached' ? (
             filteredDetached.length === 0 ? (
-              <div className="py-12 text-center text-zinc-500">
+              <div className="py-12 text-center text-muted-foreground">
                 No detached parts found for {effectiveDb}.{table}.
               </div>
             ) : (
-              <div className="overflow-x-auto rounded-xl border border-[var(--koda-border)]">
+              <div className="overflow-x-auto rounded-xl border border-border">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="border-b border-[var(--koda-border)] bg-[var(--koda-bg)] text-[11px] text-[var(--koda-text-muted)] uppercase tracking-wider">
+                    <tr className="border-b border-border bg-background text-label text-muted-foreground uppercase tracking-wider">
                       <th className="px-3 py-2 font-medium">Partition ID</th>
                       <th className="px-3 py-2 font-medium">Part Name</th>
                       <th className="px-3 py-2 font-medium">Disk</th>
@@ -846,14 +840,14 @@ export const ClickHousePartsModal: React.FC<ClickHousePartsModalProps> = ({
                       )}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#23252f]">
+                  <tbody className="divide-y divide-border">
                     {filteredDetached.map((d, idx) => (
-                      <tr key={`${d.name}-${idx}`} className="hover:bg-[var(--koda-elevated)]">
-                        <td className="px-3 py-2 font-mono text-[var(--koda-text)]">{d.partitionId || '—'}</td>
-                        <td className="px-3 py-2 font-mono text-[var(--koda-text)]">{d.name}</td>
-                        <td className="px-3 py-2 font-mono text-[var(--koda-text-muted)]">{d.disk}</td>
-                        <td className="px-3 py-2 font-mono text-[var(--koda-text-muted)]">{d.reason || 'detached'}</td>
-                        <td className="px-3 py-2 text-right font-mono text-[var(--koda-text)]">
+                      <tr key={`${d.name}-${idx}`} className="hover:bg-elevated">
+                        <td className="px-3 py-2 font-mono text-foreground">{d.partitionId || '—'}</td>
+                        <td className="px-3 py-2 font-mono text-foreground">{d.name}</td>
+                        <td className="px-3 py-2 font-mono text-muted-foreground">{d.disk}</td>
+                        <td className="px-3 py-2 font-mono text-muted-foreground">{d.reason || 'detached'}</td>
+                        <td className="px-3 py-2 text-right font-mono text-foreground">
                           {formatBytes(d.bytesOnDisk)}
                         </td>
                         {!isReadOnly && (
@@ -862,10 +856,10 @@ export const ClickHousePartsModal: React.FC<ClickHousePartsModalProps> = ({
                               <button
                                 onClick={() => handleAttachPartition(d.partitionId)}
                                 disabled={Boolean(busyAction)}
-                                className="inline-flex items-center gap-1 rounded border border-emerald-500/30 bg-emerald-500/10 px-2 py-1 text-[11px] text-emerald-300 hover:bg-emerald-500/20 disabled:opacity-50"
+                                className="inline-flex items-center gap-1 rounded border border-success/30 bg-success/10 px-2 py-1 text-label text-success hover:bg-success/20 disabled:opacity-50"
                                 title={`ATTACH PARTITION ID '${d.partitionId}'`}
                               >
-                                <Link2 className="h-3 w-3" />
+                                <Link2 className="size-3" />
                                 Attach Partition
                               </button>
                             )}
@@ -878,14 +872,14 @@ export const ClickHousePartsModal: React.FC<ClickHousePartsModalProps> = ({
               </div>
             )
           ) : filteredColumns.length === 0 ? (
-            <div className="py-12 text-center text-zinc-500">
+            <div className="py-12 text-center text-muted-foreground">
               No column compression statistics available in system.parts_columns.
             </div>
           ) : (
-            <div className="overflow-x-auto rounded-xl border border-[var(--koda-border)]">
+            <div className="overflow-x-auto rounded-xl border border-border">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-[var(--koda-border)] bg-[var(--koda-bg)] text-[11px] text-[var(--koda-text-muted)] uppercase tracking-wider">
+                  <tr className="border-b border-border bg-background text-label text-muted-foreground uppercase tracking-wider">
                     <th className="px-3 py-2 font-medium">Column</th>
                     <th className="px-3 py-2 font-medium">Type</th>
                     <th className="px-3 py-2 font-medium text-right">Compressed</th>
@@ -894,26 +888,26 @@ export const ClickHousePartsModal: React.FC<ClickHousePartsModalProps> = ({
                     <th className="px-3 py-2 font-medium w-44">Relative Footprint</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#23252f]">
+                <tbody className="divide-y divide-border">
                   {filteredColumns.map((col) => {
                     const pct = Math.max(2, Math.round((col.compressedBytes / maxColumnCompressed) * 100));
                     return (
-                      <tr key={col.column} className="hover:bg-[var(--koda-elevated)]">
-                        <td className="px-3 py-2 font-mono text-[var(--koda-text)]">{col.column}</td>
-                        <td className="px-3 py-2 font-mono text-[var(--koda-text-muted)]">{col.type}</td>
-                        <td className="px-3 py-2 text-right font-mono text-[var(--koda-text)]">
+                      <tr key={col.column} className="hover:bg-elevated">
+                        <td className="px-3 py-2 font-mono text-foreground">{col.column}</td>
+                        <td className="px-3 py-2 font-mono text-muted-foreground">{col.type}</td>
+                        <td className="px-3 py-2 text-right font-mono text-foreground">
                           {formatBytes(col.compressedBytes)}
                         </td>
-                        <td className="px-3 py-2 text-right font-mono text-[var(--koda-text-muted)]">
+                        <td className="px-3 py-2 text-right font-mono text-muted-foreground">
                           {formatBytes(col.uncompressedBytes)}
                         </td>
-                        <td className="px-3 py-2 text-right font-mono text-emerald-400">
+                        <td className="px-3 py-2 text-right font-mono text-success">
                           {col.compressionRatio > 0 ? `${col.compressionRatio}x` : '—'}
                         </td>
                         <td className="px-3 py-2">
-                          <div className="h-2 w-full rounded-full bg-[#252833] overflow-hidden">
+                          <div className="h-2 w-full rounded-full bg-elevated overflow-hidden">
                             <div
-                              className="h-full rounded-full bg-amber-500/80"
+                              className="h-full rounded-full bg-accent-amber/80"
                               style={{ width: `${pct}%` }}
                             />
                           </div>
@@ -926,7 +920,6 @@ export const ClickHousePartsModal: React.FC<ClickHousePartsModalProps> = ({
             </div>
           )}
         </div>
-      </div>
-    </div>
+      </Dialog>
   );
 };

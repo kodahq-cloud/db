@@ -25,21 +25,21 @@ export const QrCodeImage: React.FC<QrCodeImageProps> = ({
   const src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(qrString)}`;
 
   return (
-    <div className="relative w-44 h-44 bg-white p-2 rounded-xl mx-auto flex items-center justify-center shadow-md overflow-hidden">
+    <div className="relative size-44 bg-white p-2 rounded-xl mx-auto flex items-center justify-center shadow-md overflow-hidden">
       {isLoading && !hasError && (
         <div
           role="status"
           aria-live="polite"
-          className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-white text-slate-600 p-3"
+          className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-white text-neutral-tint p-3"
         >
-          <Loader2 className="h-6 w-6 text-emerald-600 animate-spin" />
-          <span className="text-[11px] font-medium text-center">{loadingText}</span>
+          <Loader2 className="size-6 text-accent-emerald-strong animate-spin" />
+          <span className="text-label font-medium text-center">{loadingText}</span>
         </div>
       )}
       {hasError ? (
-        <div className="flex flex-col items-center justify-center gap-1.5 text-rose-500 p-3 text-center">
-          <ImageOff className="h-6 w-6" />
-          <span className="text-[11px] font-medium">{errorText}</span>
+        <div className="flex flex-col items-center justify-center gap-1.5 text-accent-rose p-3 text-center">
+          <ImageOff className="size-6" />
+          <span className="text-label font-medium">{errorText}</span>
         </div>
       ) : (
         <img

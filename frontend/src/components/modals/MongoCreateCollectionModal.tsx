@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { Dialog } from '../../../../../core/ui';
 import { X, Plus, Loader2, Database, Eye } from 'lucide-react';
 import { QueryService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';
 import { alertError, alertSuccess } from '../../stores/useAlertStore';
@@ -122,38 +123,37 @@ export const MongoCreateCollectionModal: React.FC<MongoCreateCollectionModalProp
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs p-4">
-      <div className="w-full max-w-2xl rounded-xl border border-[var(--koda-border)] bg-[#14161d] shadow-2xl flex flex-col max-h-[90vh]">
-        <div className="flex items-center justify-between px-4 py-3 border-b border-[#222530]">
+    <Dialog open={isOpen} onClose={onClose} closeOnBackdrop={false} overlayClassName="z-50 bg-black/70 backdrop-blur-xs" className="w-full max-w-2xl rounded-xl border border-border bg-surface shadow-2xl max-h-[90vh]">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-border">
           <div className="flex items-center gap-2">
-            <Database className="w-4 h-4 text-emerald-400" />
-            <h3 className="text-sm font-semibold text-[var(--koda-text)]">
+            <Database className="size-4 text-success" />
+            <h3 className="text-sm font-semibold text-foreground">
               Create MongoDB Collection / View ({database})
             </h3>
           </div>
-          <button type="button" onClick={onClose} className="p-1 rounded hover:bg-[#232633] text-[var(--koda-text-muted)] hover:text-white cursor-pointer">
-            <X className="w-4 h-4" />
+          <button type="button" onClick={onClose} className="p-1 rounded hover:bg-hover text-muted-foreground hover:text-white cursor-pointer">
+            <X className="size-4" />
           </button>
         </div>
 
         <div className="p-4 overflow-y-auto space-y-4 text-xs">
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-[var(--koda-text-muted)] mb-1">Name</label>
+              <label className="block text-muted-foreground mb-1">Name</label>
               <input
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g. orders, sensor_events"
-                className="w-full rounded-md border border-[#2a2d3a] bg-[#0d0e13] px-3 py-1.5 text-[var(--koda-text)] focus:border-emerald-500 outline-none"
+                className="w-full rounded-md border border-border bg-surface-alt px-3 py-1.5 text-foreground focus:border-success outline-hidden"
               />
             </div>
             <div>
-              <label className="block text-[var(--koda-text-muted)] mb-1">Type</label>
+              <label className="block text-muted-foreground mb-1">Type</label>
               <select
                 value={kind}
                 onChange={(e) => setKind(e.target.value as CollectionKind)}
-                className="w-full rounded-md border border-[#2a2d3a] bg-[#0d0e13] px-3 py-1.5 text-[var(--koda-text)] focus:border-emerald-500 outline-none"
+                className="w-full rounded-md border border-border bg-surface-alt px-3 py-1.5 text-foreground focus:border-success outline-hidden"
               >
                 <option value="standard">Standard Collection</option>
                 <option value="capped">Capped Collection (Fixed Size)</option>
@@ -164,59 +164,59 @@ export const MongoCreateCollectionModal: React.FC<MongoCreateCollectionModalProp
           </div>
 
           {kind === 'capped' && (
-            <div className="grid grid-cols-2 gap-3 rounded-lg border border-[var(--koda-border)] bg-[#101218] p-3">
+            <div className="grid grid-cols-2 gap-3 rounded-lg border border-border bg-surface-alt p-3">
               <div>
-                <label className="block text-[var(--koda-text-muted)] mb-1">Max Size (MB)</label>
+                <label className="block text-muted-foreground mb-1">Max Size (MB)</label>
                 <input
                   type="number"
                   min={1}
                   value={cappedSizeMB}
                   onChange={(e) => setCappedSizeMB(e.target.value)}
-                  className="w-full rounded-md border border-[#2a2d3a] bg-[#0d0e13] px-2.5 py-1.5 text-[var(--koda-text)] outline-none"
+                  className="w-full rounded-md border border-border bg-surface-alt px-2.5 py-1.5 text-foreground outline-hidden"
                 />
               </div>
               <div>
-                <label className="block text-[var(--koda-text-muted)] mb-1">Max Documents (Optional)</label>
+                <label className="block text-muted-foreground mb-1">Max Documents (Optional)</label>
                 <input
                   type="number"
                   min={1}
                   value={cappedMaxDocs}
                   onChange={(e) => setCappedMaxDocs(e.target.value)}
                   placeholder="Unlimited"
-                  className="w-full rounded-md border border-[#2a2d3a] bg-[#0d0e13] px-2.5 py-1.5 text-[var(--koda-text)] outline-none"
+                  className="w-full rounded-md border border-border bg-surface-alt px-2.5 py-1.5 text-foreground outline-hidden"
                 />
               </div>
             </div>
           )}
 
           {kind === 'timeseries' && (
-            <div className="space-y-3 rounded-lg border border-[var(--koda-border)] bg-[#101218] p-3">
+            <div className="space-y-3 rounded-lg border border-border bg-surface-alt p-3">
               <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-[var(--koda-text-muted)] mb-1">timeField *</label>
+                  <label className="block text-muted-foreground mb-1">timeField *</label>
                   <input
                     type="text"
                     value={tsTimeField}
                     onChange={(e) => setTsTimeField(e.target.value)}
-                    className="w-full rounded-md border border-[#2a2d3a] bg-[#0d0e13] px-2.5 py-1.5 text-[var(--koda-text)] outline-none"
+                    className="w-full rounded-md border border-border bg-surface-alt px-2.5 py-1.5 text-foreground outline-hidden"
                   />
                 </div>
                 <div>
-                  <label className="block text-[var(--koda-text-muted)] mb-1">metaField</label>
+                  <label className="block text-muted-foreground mb-1">metaField</label>
                   <input
                     type="text"
                     value={tsMetaField}
                     onChange={(e) => setTsMetaField(e.target.value)}
-                    className="w-full rounded-md border border-[#2a2d3a] bg-[#0d0e13] px-2.5 py-1.5 text-[var(--koda-text)] outline-none"
+                    className="w-full rounded-md border border-border bg-surface-alt px-2.5 py-1.5 text-foreground outline-hidden"
                   />
                 </div>
                 <div>
-                  <label className="block text-[var(--koda-text-muted)] mb-1">Granularity</label>
+                  <label className="block text-muted-foreground mb-1">Granularity</label>
                   <select
                     value={tsGranularity}
                     disabled={Boolean(tsBucketMaxSpan.trim())}
                     onChange={(e) => setTsGranularity(e.target.value as any)}
-                    className="w-full rounded-md border border-[#2a2d3a] bg-[#0d0e13] px-2.5 py-1.5 text-[var(--koda-text)] outline-none disabled:opacity-50"
+                    className="w-full rounded-md border border-border bg-surface-alt px-2.5 py-1.5 text-foreground outline-hidden disabled:opacity-50"
                   >
                     <option value="seconds">seconds</option>
                     <option value="minutes">minutes</option>
@@ -226,36 +226,36 @@ export const MongoCreateCollectionModal: React.FC<MongoCreateCollectionModalProp
               </div>
               <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-[var(--koda-text-muted)] mb-1">bucketMaxSpanSeconds</label>
+                  <label className="block text-muted-foreground mb-1">bucketMaxSpanSeconds</label>
                   <input
                     type="number"
                     min={1}
                     value={tsBucketMaxSpan}
                     onChange={(e) => setTsBucketMaxSpan(e.target.value)}
                     placeholder="optional (6.3+)"
-                    className="w-full rounded-md border border-[#2a2d3a] bg-[#0d0e13] px-2.5 py-1.5 text-[var(--koda-text)] outline-none"
+                    className="w-full rounded-md border border-border bg-surface-alt px-2.5 py-1.5 text-foreground outline-hidden"
                   />
                 </div>
                 <div>
-                  <label className="block text-[var(--koda-text-muted)] mb-1">bucketRoundingSeconds</label>
+                  <label className="block text-muted-foreground mb-1">bucketRoundingSeconds</label>
                   <input
                     type="number"
                     min={1}
                     value={tsBucketRounding}
                     onChange={(e) => setTsBucketRounding(e.target.value)}
                     placeholder="optional (6.3+)"
-                    className="w-full rounded-md border border-[#2a2d3a] bg-[#0d0e13] px-2.5 py-1.5 text-[var(--koda-text)] outline-none"
+                    className="w-full rounded-md border border-border bg-surface-alt px-2.5 py-1.5 text-foreground outline-hidden"
                   />
                 </div>
                 <div>
-                  <label className="block text-[var(--koda-text-muted)] mb-1">expireAfterSeconds (TTL)</label>
+                  <label className="block text-muted-foreground mb-1">expireAfterSeconds (TTL)</label>
                   <input
                     type="number"
                     min={0}
                     value={expireAfterSeconds}
                     onChange={(e) => setExpireAfterSeconds(e.target.value)}
                     placeholder="optional"
-                    className="w-full rounded-md border border-[#2a2d3a] bg-[#0d0e13] px-2.5 py-1.5 text-[var(--koda-text)] outline-none"
+                    className="w-full rounded-md border border-border bg-surface-alt px-2.5 py-1.5 text-foreground outline-hidden"
                   />
                 </div>
               </div>
@@ -263,24 +263,24 @@ export const MongoCreateCollectionModal: React.FC<MongoCreateCollectionModalProp
           )}
 
           {kind === 'view' ? (
-            <div className="space-y-3 rounded-lg border border-[var(--koda-border)] bg-[#101218] p-3">
+            <div className="space-y-3 rounded-lg border border-border bg-surface-alt p-3">
               <div>
-                <label className="block text-[var(--koda-text-muted)] mb-1">Source Collection (viewOn) *</label>
+                <label className="block text-muted-foreground mb-1">Source Collection (viewOn) *</label>
                 <input
                   type="text"
                   value={viewOn}
                   onChange={(e) => setViewOn(e.target.value)}
                   placeholder="e.g. users"
-                  className="w-full rounded-md border border-[#2a2d3a] bg-[#0d0e13] px-2.5 py-1.5 text-[var(--koda-text)] outline-none"
+                  className="w-full rounded-md border border-border bg-surface-alt px-2.5 py-1.5 text-foreground outline-hidden"
                 />
               </div>
               <div>
-                <label className="block text-[var(--koda-text-muted)] mb-1">Aggregation Pipeline (JSON Array)</label>
+                <label className="block text-muted-foreground mb-1">Aggregation Pipeline (JSON Array)</label>
                 <textarea
                   rows={5}
                   value={viewPipeline}
                   onChange={(e) => setViewPipeline(e.target.value)}
-                  className="w-full rounded-md border border-[#2a2d3a] bg-[#0b0c10] p-2.5 font-mono text-[var(--koda-text)] outline-none"
+                  className="w-full rounded-md border border-border bg-surface-alt p-2.5 font-mono text-foreground outline-hidden"
                 />
               </div>
             </div>
@@ -288,22 +288,22 @@ export const MongoCreateCollectionModal: React.FC<MongoCreateCollectionModalProp
             <div className="space-y-3">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[var(--koda-text-muted)] mb-1">Collation Locale (Optional)</label>
+                  <label className="block text-muted-foreground mb-1">Collation Locale (Optional)</label>
                   <input
                     type="text"
                     value={collationLocale}
                     onChange={(e) => setCollationLocale(e.target.value)}
                     placeholder="e.g. en, id, fr"
-                    className="w-full rounded-md border border-[#2a2d3a] bg-[#0d0e13] px-2.5 py-1.5 text-[var(--koda-text)] outline-none"
+                    className="w-full rounded-md border border-border bg-surface-alt px-2.5 py-1.5 text-foreground outline-hidden"
                   />
                 </div>
                 <div className="flex items-end pb-1.5">
-                  <label className="flex items-center gap-2 text-[var(--koda-text)] cursor-pointer">
+                  <label className="flex items-center gap-2 text-foreground cursor-pointer">
                     <input
                       type="checkbox"
                       checked={clusteredIndex}
                       onChange={(e) => setClusteredIndex(e.target.checked)}
-                      className="rounded border-zinc-600 bg-zinc-900 text-emerald-500"
+                      className="rounded border-border-strong bg-surface text-success"
                     />
                     <span>Use Clustered Index (_id)</span>
                   </label>
@@ -311,27 +311,27 @@ export const MongoCreateCollectionModal: React.FC<MongoCreateCollectionModalProp
               </div>
 
               {clusteredIndex && (
-                <div className="grid grid-cols-2 gap-3 rounded-lg border border-[var(--koda-border)] bg-[#101218] p-3">
+                <div className="grid grid-cols-2 gap-3 rounded-lg border border-border bg-surface-alt p-3">
                   <div>
-                    <label className="block text-[var(--koda-text-muted)] mb-1">Clustered Index Name (Optional)</label>
+                    <label className="block text-muted-foreground mb-1">Clustered Index Name (Optional)</label>
                     <input
                       type="text"
                       value={clusteredIndexName}
                       onChange={(e) => setClusteredIndexName(e.target.value)}
                       placeholder="default: _id_"
-                      className="w-full rounded-md border border-[#2a2d3a] bg-[#0d0e13] px-2.5 py-1.5 text-[var(--koda-text)] outline-none"
+                      className="w-full rounded-md border border-border bg-surface-alt px-2.5 py-1.5 text-foreground outline-hidden"
                     />
                   </div>
                   {kind !== 'timeseries' && (
                     <div>
-                      <label className="block text-[var(--koda-text-muted)] mb-1">expireAfterSeconds (TTL, Optional)</label>
+                      <label className="block text-muted-foreground mb-1">expireAfterSeconds (TTL, Optional)</label>
                       <input
                         type="number"
                         min={0}
                         value={expireAfterSeconds}
                         onChange={(e) => setExpireAfterSeconds(e.target.value)}
                         placeholder="optional"
-                        className="w-full rounded-md border border-[#2a2d3a] bg-[#0d0e13] px-2.5 py-1.5 text-[var(--koda-text)] outline-none"
+                        className="w-full rounded-md border border-border bg-surface-alt px-2.5 py-1.5 text-foreground outline-hidden"
                       />
                     </div>
                   )}
@@ -339,44 +339,43 @@ export const MongoCreateCollectionModal: React.FC<MongoCreateCollectionModalProp
               )}
 
               <div>
-                <label className="block text-[var(--koda-text-muted)] mb-1">JSON Schema Validator (Optional)</label>
+                <label className="block text-muted-foreground mb-1">JSON Schema Validator (Optional)</label>
                 <textarea
                   rows={4}
                   value={validatorJson}
                   onChange={(e) => setValidatorJson(e.target.value)}
                   placeholder='{ "$jsonSchema": { "bsonType": "object", "required": ["email"] } }'
-                  className="w-full rounded-md border border-[#2a2d3a] bg-[#0b0c10] p-2.5 font-mono text-[var(--koda-text)] outline-none"
+                  className="w-full rounded-md border border-border bg-surface-alt p-2.5 font-mono text-foreground outline-hidden"
                 />
               </div>
             </div>
           )}
 
           <div>
-            <div className="flex items-center gap-1.5 text-[var(--koda-text-muted)] mb-1">
-              <Eye className="w-3.5 h-3.5 text-emerald-400" />
+            <div className="flex items-center gap-1.5 text-muted-foreground mb-1">
+              <Eye className="size-3.5 text-success" />
               <span>Live MQL Preview</span>
             </div>
-            <pre className="rounded-lg border border-[#232633] bg-[#0b0c10] p-3 font-mono text-[11px] text-emerald-300 overflow-x-auto">
+            <pre className="rounded-lg border border-border bg-surface-alt p-3 font-mono text-label text-success overflow-x-auto">
               {generatedMql}
             </pre>
           </div>
         </div>
 
-        <div className="flex items-center justify-end gap-2 px-4 py-3 border-t border-[#222530]">
-          <button type="button" onClick={onClose} className="px-3 py-1.5 rounded-md text-xs bg-[#1e212b] hover:bg-[#282c3a] text-[var(--koda-text)] cursor-pointer">
+        <div className="flex items-center justify-end gap-2 px-4 py-3 border-t border-border">
+          <button type="button" onClick={onClose} className="px-3 py-1.5 rounded-md text-xs bg-elevated hover:bg-hover text-foreground cursor-pointer">
             Cancel
           </button>
           <button
             type="button"
             onClick={handleCreate}
             disabled={isSubmitting}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-xs font-medium bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-xs font-medium bg-accent-emerald-strong hover:bg-success disabled:opacity-50 text-white cursor-pointer"
           >
-            {isSubmitting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
+            {isSubmitting ? <Loader2 className="size-3.5 animate-spin" /> : <Plus className="size-3.5" />}
             Create
           </button>
         </div>
-      </div>
-    </div>
+      </Dialog>
   );
 };

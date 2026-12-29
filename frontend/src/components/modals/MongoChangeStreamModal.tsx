@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { Dialog } from '../../../../../core/ui';
 import { X, Radio, Pause, Play, Trash2 } from 'lucide-react';
 import { Call, Events } from '@wailsio/runtime';
 import { QueryService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';
@@ -118,15 +119,14 @@ export const MongoChangeStreamModal: React.FC<MongoChangeStreamModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs p-4">
-      <div className="w-full max-w-3xl rounded-xl border border-[var(--koda-border)] bg-[#14161d] shadow-2xl flex flex-col max-h-[85vh]">
-        <div className="flex items-center justify-between px-4 py-3 border-b border-[#222530]">
+    <Dialog open={isOpen} onClose={onClose} closeOnBackdrop={false} overlayClassName="z-50 bg-black/70 backdrop-blur-xs" className="w-full max-w-3xl rounded-xl border border-border bg-surface shadow-2xl max-h-[85vh]">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-border">
           <div className="flex items-center gap-2">
-            <Radio className={`w-4 h-4 ${isTailing ? 'text-emerald-400 animate-pulse' : 'text-zinc-500'}`} />
-            <h3 className="text-sm font-semibold text-[var(--koda-text)]">
+            <Radio className={`size-4 ${isTailing ? 'text-success animate-pulse' : 'text-muted-foreground'}`} />
+            <h3 className="text-sm font-semibold text-foreground">
               Live Tail — {database}.{collectionName}
             </h3>
-            <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-zinc-800 text-[var(--koda-text)] border border-zinc-700">
+            <span className="text-2xs font-mono px-1.5 py-0.5 rounded bg-elevated text-foreground border border-border">
               {streamMode === 'changestream' ? 'Change Stream (watch)' : 'Polling Fallback'}
             </span>
           </div>
@@ -134,54 +134,53 @@ export const MongoChangeStreamModal: React.FC<MongoChangeStreamModalProps> = ({
             <button
               type="button"
               onClick={() => setIsTailing((p) => !p)}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#1d202b] hover:bg-[#272b3a] text-xs text-[var(--koda-text)] cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-elevated hover:bg-hover text-xs text-foreground cursor-pointer"
             >
-              {isTailing ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
+              {isTailing ? <Pause className="size-3" /> : <Play className="size-3" />}
               {isTailing ? 'Pause' : 'Resume'}
             </button>
             <button
               type="button"
               onClick={() => setEvents([])}
-              className="p-1.5 rounded hover:bg-[#232633] text-[var(--koda-text-muted)] hover:text-white cursor-pointer"
+              className="p-1.5 rounded hover:bg-hover text-muted-foreground hover:text-white cursor-pointer"
               title="Clear Events"
             >
-              <Trash2 className="w-3.5 h-3.5" />
+              <Trash2 className="size-3.5" />
             </button>
-            <button type="button" onClick={onClose} className="p-1 rounded hover:bg-[#232633] text-[var(--koda-text-muted)] hover:text-white cursor-pointer">
-              <X className="w-4 h-4" />
+            <button type="button" onClick={onClose} className="p-1 rounded hover:bg-hover text-muted-foreground hover:text-white cursor-pointer">
+              <X className="size-4" />
             </button>
           </div>
         </div>
 
         <div className="p-4 flex-1 overflow-y-auto space-y-2 text-xs font-mono">
           {errorMsg && (
-            <div className="rounded border border-rose-500/30 bg-rose-500/10 p-2 text-rose-300">{errorMsg}</div>
+            <div className="rounded border border-destructive/30 bg-destructive/10 p-2 text-destructive">{errorMsg}</div>
           )}
           {events.length === 0 ? (
-            <div className="text-center text-zinc-500 py-12 border border-dashed border-[#242733] rounded-lg">
+            <div className="text-center text-muted-foreground py-12 border border-dashed border-border rounded-lg">
               {streamMode === 'changestream'
                 ? `Listening to Change Stream on ${database}.${collectionName}...`
                 : `Watching ${database}.${collectionName} for new documents (polling every 2.5s)...`}
             </div>
           ) : (
             events.map((ev, i) => (
-              <div key={i} className="rounded border border-[#232633] bg-[#0d0e13] p-2.5 space-y-1">
-                <div className="flex items-center gap-2 text-[11px]">
-                  <span className="text-zinc-500">{ev.ts}</span>
-                  <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300">{ev.op}</span>
+              <div key={i} className="rounded border border-border bg-surface-alt p-2.5 space-y-1">
+                <div className="flex items-center gap-2 text-label">
+                  <span className="text-muted-foreground">{ev.ts}</span>
+                  <span className="px-1.5 py-0.5 rounded bg-success/15 text-success">{ev.op}</span>
                 </div>
-                <div className="text-[var(--koda-text)] break-all">{ev.summary}</div>
+                <div className="text-foreground break-all">{ev.summary}</div>
               </div>
             ))
           )}
         </div>
 
-        <div className="flex justify-end px-4 py-3 border-t border-[#222530]">
-          <button type="button" onClick={onClose} className="px-3.5 py-1.5 rounded-md text-xs bg-[#1e212b] hover:bg-[#282c3a] text-[var(--koda-text)] cursor-pointer">
+        <div className="flex justify-end px-4 py-3 border-t border-border">
+          <button type="button" onClick={onClose} className="px-3.5 py-1.5 rounded-md text-xs bg-elevated hover:bg-hover text-foreground cursor-pointer">
             Close
           </button>
         </div>
-      </div>
-    </div>
+      </Dialog>
   );
 };
