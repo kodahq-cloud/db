@@ -10,10 +10,13 @@ import (
 
 // EnvConfig holds application environment configuration loaded from embedded .env, local .env, or env vars.
 type EnvConfig struct {
-	AppEnv         string `mapstructure:"APP_ENV"`
-	GRPCServerAddr string `mapstructure:"GRPC_SERVER_ADDR"`
-	GRPCUseTLS     bool   `mapstructure:"GRPC_USE_TLS"`
-	SentryDSN      string `mapstructure:"SENTRY_DSN"`
+	AppEnv                    string `mapstructure:"APP_ENV"`
+	GRPCServerAddr            string `mapstructure:"GRPC_SERVER_ADDR"`
+	GRPCUseTLS                bool   `mapstructure:"GRPC_USE_TLS"`
+	GRPCServerAddrFallback    string `mapstructure:"GRPC_SERVER_ADDR_FALLBACK"`
+	GRPCUseTLSFallback        bool   `mapstructure:"GRPC_USE_TLS_FALLBACK"`
+	GRPCTLSServerNameFallback string `mapstructure:"GRPC_TLS_SERVER_NAME_FALLBACK"`
+	SentryDSN                 string `mapstructure:"SENTRY_DSN"`
 }
 
 // LoadEnvConfig reads configuration from embedded bytes, .env file, or environment variables.
@@ -27,6 +30,9 @@ func LoadEnvConfig(path string, embeddedEnv ...[]byte) (*EnvConfig, error) {
 	v.SetDefault("APP_ENV", "development")
 	v.SetDefault("GRPC_SERVER_ADDR", "127.0.0.1:50051")
 	v.SetDefault("GRPC_USE_TLS", false)
+	v.SetDefault("GRPC_SERVER_ADDR_FALLBACK", "")
+	v.SetDefault("GRPC_USE_TLS_FALLBACK", true)
+	v.SetDefault("GRPC_TLS_SERVER_NAME_FALLBACK", "")
 	v.SetDefault("SENTRY_DSN", "")
 
 	var configFound bool

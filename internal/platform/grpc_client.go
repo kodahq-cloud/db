@@ -2,30 +2,26 @@ package platform
 
 import (
 	"context"
-	"crypto/tls"
 	"errors"
 	"fmt"
-	"net"
 	"strings"
 	"time"
 
 	corebilling "github.com/kodahq-cloud/core/billing"
+	"github.com/kodahq-cloud/core/grpcendpoint"
 	"github.com/kodahq-cloud/db/internal/config"
 
 	kodaapiv1 "github.com/kodahq-cloud/proto/gen/go/koda-api/v1"
 	kodadbv1 "github.com/kodahq-cloud/proto/gen/go/koda-db/v1"
 	platformpb "github.com/kodahq-cloud/proto/gen/go/platform/v1"
-	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/credentials"
-	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 )
 
 // Client wraps platform AuthService and InvoiceService gRPC clients.
 type Client struct {
-	conn          *grpc.ClientConn
+	conn          *grpcendpoint.Manager
 	authClient    platformpb.AuthServiceClient
 	invoiceClient platformpb.InvoiceServiceClient
 	releaseClient platformpb.ReleaseServiceClient
@@ -54,49 +50,17 @@ func cleanGRPCError(err error) error {
 	return err
 }
 
-func isLoopbackAddr(hostPort string) bool {
-	host := hostPort
-	if h, _, err := net.SplitHostPort(hostPort); err == nil {
-		host = h
-	}
-	if strings.EqualFold(host, "localhost") {
-		return true
-	}
-	if ip := net.ParseIP(host); ip != nil {
-		return ip.IsLoopback()
-	}
-	return false
-}
-
-func resolveGRPCTransport(cfg *config.EnvConfig) (string, credentials.TransportCredentials) {
-	addr := ""
-	useTLS := false
-	if cfg != nil {
-		addr = strings.TrimSpace(cfg.GRPCServerAddr)
-		useTLS = cfg.GRPCUseTLS
-	}
-	if addr == "" {
-		addr = "127.0.0.1:50051"
-	}
-
-	explicitPlaintext := strings.HasPrefix(addr, "http://") || strings.HasPrefix(addr, "grpc://")
-	explicitTLS := strings.HasPrefix(addr, "https://") || strings.HasPrefix(addr, "grpcs://")
-
-	cleanAddr := strings.TrimPrefix(addr, "https://")
-	cleanAddr = strings.TrimPrefix(cleanAddr, "http://")
-	cleanAddr = strings.TrimPrefix(cleanAddr, "grpcs://")
-	cleanAddr = strings.TrimPrefix(cleanAddr, "grpc://")
-
-	if useTLS || explicitTLS || strings.HasSuffix(cleanAddr, ":443") || (!explicitPlaintext && !isLoopbackAddr(cleanAddr)) {
-		return cleanAddr, credentials.NewTLS(&tls.Config{MinVersion: tls.VersionTLS12})
-	}
-	return cleanAddr, insecure.NewCredentials()
-}
-
 // NewClient creates a new gRPC platform client from EnvConfig.
 func NewClient(cfg *config.EnvConfig) (*Client, error) {
-	cleanAddr, creds := resolveGRPCTransport(cfg)
-	conn, err := grpc.NewClient(cleanAddr, grpc.WithTransportCredentials(creds))
+	epCfg := grpcendpoint.Config{}
+	if cfg != nil {
+		epCfg.PrimaryAddr = cfg.GRPCServerAddr
+		epCfg.PrimaryUseTLS = cfg.GRPCUseTLS
+		epCfg.FallbackAddr = cfg.GRPCServerAddrFallback
+		epCfg.FallbackUseTLS = cfg.GRPCUseTLSFallback
+		epCfg.FallbackServerName = cfg.GRPCTLSServerNameFallback
+	}
+	conn, err := grpcendpoint.NewManager(epCfg)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create gRPC client connection: %w", err)
 	}
