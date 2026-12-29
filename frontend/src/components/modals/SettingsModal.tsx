@@ -145,10 +145,6 @@ export const SettingsModal: React.FC = () => {
   const isSignedInAccount = Boolean(authUser && !authUser.is_guest);
 
   const fetchSessions = async () => {
-    if (!isSignedInAccount) {
-      setSessions([]);
-      return;
-    }
     setIsLoadingSessions(true);
     setSessionsError(null);
     try {
@@ -162,16 +158,16 @@ export const SettingsModal: React.FC = () => {
   };
 
   useEffect(() => {
-    if (isSettingsOpen && activeSettingsTab === 'sessions' && isSignedInAccount) {
+    if (isSettingsOpen && activeSettingsTab === 'sessions') {
       fetchSessions();
     }
-  }, [isSettingsOpen, activeSettingsTab, isSignedInAccount]);
+  }, [isSettingsOpen, activeSettingsTab]);
 
   useEffect(() => {
-    if (isSettingsOpen && isSignedInAccount && sessions.length === 0 && !isLoadingSessions) {
+    if (isSettingsOpen && sessions.length === 0 && !isLoadingSessions) {
       fetchSessions();
     }
-  }, [isSettingsOpen, isSignedInAccount]);
+  }, [isSettingsOpen]);
 
   useEffect(() => {
     const handleLangClickOutside = (e: MouseEvent) => {
@@ -679,7 +675,7 @@ export const SettingsModal: React.FC = () => {
                 <span className="material-symbols-outlined text-base shrink-0">desktop_windows</span>
                 <span>{t('settings.sessions', 'Sessions')}</span>
               </span>
-              {isSignedInAccount && sessions.length > 0 && (
+              {sessions.length > 0 && (
                 <span
                   className={`px-1.5 py-0.5 rounded-full text-2xs font-mono font-semibold border ${
                     activeSettingsTab === 'sessions'
@@ -932,63 +928,36 @@ export const SettingsModal: React.FC = () => {
                     </p>
                   </div>
 
-                  {isSignedInAccount && (
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={fetchSessions}
-                        disabled={isLoadingSessions}
-                        className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-border-strong bg-surface hover:bg-hover text-foreground text-label font-medium transition-colors cursor-pointer disabled:opacity-50"
-                      >
-                        <span className={`material-symbols-outlined text-sm ${isLoadingSessions ? 'animate-spin' : ''}`}>refresh</span>
-                        <span>{t('common.refresh', 'Refresh')}</span>
-                      </button>
-
-                      {sessions.filter((s) => !s.is_current).length > 0 && (
-                        <button
-                          type="button"
-                          onClick={handleRevokeAllOther}
-                          disabled={isRevokingAll}
-                          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-destructive/30 bg-destructive/10 hover:bg-destructive/20 text-destructive text-label font-semibold transition-colors cursor-pointer disabled:opacity-50"
-                        >
-                          <span className="material-symbols-outlined text-sm">logout</span>
-                          <span>
-                            {isRevokingAll
-                              ? t('settings.signingOut', 'Signing out...')
-                              : t('settings.signOutAllOther', 'Sign Out All Other Devices')}
-                          </span>
-                        </button>
-                      )}
-                    </div>
-                  )}
-                </div>
-
-                {!isSignedInAccount ? (
-                  <div className="p-6 rounded-xl bg-surface border border-border-strong text-center space-y-3">
-                    <div className="size-10 mx-auto rounded-xl bg-primary-hover/10 border border-primary/25 flex items-center justify-center text-primary">
-                      <span className="material-symbols-outlined text-xl">desktop_windows</span>
-                    </div>
-                    <p className="text-xs text-foreground max-w-md mx-auto leading-relaxed">
-                      {t(
-                        'settings.sessionsSignInRequired',
-                        'Sign in to your Koda account to view and manage active device sessions (max 3 per account).'
-                      )}
-                    </p>
+                  <div className="flex items-center gap-2">
                     <button
                       type="button"
-                      onClick={() => {
-                        closeSettings();
-                        openAuthModal('login');
-                      }}
-                      className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-primary hover:bg-primary-hover text-white text-xs font-semibold transition-colors cursor-pointer"
+                      onClick={fetchSessions}
+                      disabled={isLoadingSessions}
+                      className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-border-strong bg-surface hover:bg-hover text-foreground text-label font-medium transition-colors cursor-pointer disabled:opacity-50"
                     >
-                      <span className="material-symbols-outlined text-sm">login</span>
-                      <span>{t('settings.signInButton', 'Sign In')}</span>
+                      <span className={`material-symbols-outlined text-sm ${isLoadingSessions ? 'animate-spin' : ''}`}>refresh</span>
+                      <span>{t('common.refresh', 'Refresh')}</span>
                     </button>
+
+                    {sessions.filter((s) => !s.is_current).length > 0 && (
+                      <button
+                        type="button"
+                        onClick={handleRevokeAllOther}
+                        disabled={isRevokingAll}
+                        className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-destructive/30 bg-destructive/10 hover:bg-destructive/20 text-destructive text-label font-semibold transition-colors cursor-pointer disabled:opacity-50"
+                      >
+                        <span className="material-symbols-outlined text-sm">logout</span>
+                        <span>
+                          {isRevokingAll
+                            ? t('settings.signingOut', 'Signing out...')
+                            : t('settings.signOutAllOther', 'Sign Out All Other Devices')}
+                        </span>
+                      </button>
+                    )}
                   </div>
-                ) : (
-                  <>
-                    {/* 3-Session Slot Capacity Card */}
+                </div>
+
+                {/* 3-Session Slot Capacity Card */}
                     <div className="p-4 rounded-xl bg-surface border border-border-strong space-y-3">
                       <div className="flex items-center justify-between gap-2 flex-wrap">
                         <div className="flex items-center gap-2">
@@ -1072,7 +1041,7 @@ export const SettingsModal: React.FC = () => {
 
                       {isLoadingSessions && sessions.length === 0 ? (
                         <div className="p-8 rounded-xl bg-surface border border-border-strong text-center space-y-2">
-                          <span className="material-symbols-outlined text-2xl mx-auto text-primary animate-spin">progress_activity</span>
+                          <div className="size-8 mx-auto border-2 border-primary border-t-transparent rounded-full animate-spin"></div>
                           <p className="text-xs text-muted-foreground">
                             {t('settings.loadingSessions', 'Loading active sessions...')}
                           </p>
@@ -1088,19 +1057,16 @@ export const SettingsModal: React.FC = () => {
                         sessions.map((sess) => {
                           const isRevoking = revokingSessionId === sess.id;
                           const deviceLower = (sess.device_name || '').toLowerCase();
-                          const deviceIconName =
-                            deviceLower.includes('mac') ||
-                            deviceLower.includes('darwin') ||
-                            deviceLower.includes('laptop')
-                              ? 'laptop_mac'
-                              : deviceLower.includes('linux')
-                              ? 'terminal'
-                              : deviceLower.includes('phone') ||
-                                deviceLower.includes('android') ||
-                                deviceLower.includes('ios') ||
-                                deviceLower.includes('iphone')
-                              ? 'smartphone'
-                              : 'desktop_windows';
+                          let deviceIconName = 'computer';
+                          if (deviceLower.includes('mac') || deviceLower.includes('darwin') || deviceLower.includes('laptop')) {
+                            deviceIconName = 'laptop_mac';
+                          } else if (deviceLower.includes('windows')) {
+                            deviceIconName = 'desktop_windows';
+                          } else if (deviceLower.includes('linux')) {
+                            deviceIconName = 'terminal';
+                          } else if (deviceLower.includes('phone') || deviceLower.includes('android') || deviceLower.includes('ios') || deviceLower.includes('iphone')) {
+                            deviceIconName = 'smartphone';
+                          }
 
                           return (
                             <div
@@ -1168,8 +1134,6 @@ export const SettingsModal: React.FC = () => {
                         })
                       )}
                     </div>
-                  </>
-                )}
               </div>
             )}
 
