@@ -169,6 +169,24 @@ export interface PlanPricing {
     "currency": string;
 }
 
+export interface ResourceAccessItem {
+    "resource_type": string;
+    "resource_id": string;
+    "has_access": boolean;
+    "role": string;
+}
+
+export interface TeamMember {
+    "id": string;
+    "user_id": string;
+    "name": string;
+    "email": string;
+    "role": string;
+    "status": string;
+    "expires_at_unix"?: number;
+    "is_expired"?: boolean;
+}
+
 /**
  * User represents the authenticated Koda platform user entity.
  */
@@ -221,4 +239,26 @@ export interface VoucherValidation {
     "discount_amount": number;
     "final_amount": number;
     "trial_days"?: number;
+}
+
+export interface WorkspaceInvitation {
+    "id": string;
+    "workspace_id": string;
+    "workspace_name": string;
+    "inviter_name": string;
+    "role": string;
+    "dek_encrypted"?: string;
+    "invite_key"?: string;
+    "created_at": string;
+    "expires_at_unix"?: number;
+    "is_expired"?: boolean;
+}
+
+export interface WorkspaceTeams {
+    "workspace_id": string;
+    "workspace_name": string;
+    "seats_limit": number;
+    "seats_used": number;
+    "is_expired": boolean;
+    "members": TeamMember[] | null;
 }

@@ -97,8 +97,10 @@ export interface Invoice {
   total_amount: number;
   status: string;
   payment_method?: string;
+  payment_url?: string;
   voucher_code?: string;
   discount_amount: number;
+  paid_at?: string;
   created_at: string;
 }
 
@@ -305,4 +307,85 @@ export const authApi = {
     Call.ByName(`${svc}.ViewRecoveryCodeViaOAuth`, provider),
   rotateRecoveryCode: (): Promise<string> =>
     Call.ByName(`${svc}.RotateRecoveryCode`),
+
+  // Workspace Teams & Access Management
+  getTeams: (workspaceId: string): Promise<WorkspaceTeams> =>
+    Call.ByName(`${svc}.GetTeams`, workspaceId),
+  inviteMember: (workspaceId: string, name: string, email: string, role: string): Promise<TeamMember> =>
+    Call.ByName(`${svc}.InviteMember`, workspaceId, name, email, role),
+  resendInvitation: (workspaceId: string, targetUserId: string): Promise<void> =>
+    Call.ByName(`${svc}.ResendInvitation`, workspaceId, targetUserId),
+  revokeInvitation: (workspaceId: string, targetUserId: string): Promise<void> =>
+    Call.ByName(`${svc}.RevokeInvitation`, workspaceId, targetUserId),
+  removeWorkspaceUser: (workspaceId: string, targetUserId: string): Promise<void> =>
+    Call.ByName(`${svc}.RemoveWorkspaceUser`, workspaceId, targetUserId),
+  updateCloudWorkspace: (workspaceId: string, name: string): Promise<void> =>
+    Call.ByName(`${svc}.UpdateCloudWorkspace`, workspaceId, name),
+  deleteCloudWorkspace: (workspaceId: string, password: string): Promise<void> =>
+    Call.ByName(`${svc}.DeleteCloudWorkspace`, workspaceId, password),
+  leaveCloudWorkspace: (workspaceId: string, password: string): Promise<void> =>
+    Call.ByName(`${svc}.LeaveCloudWorkspace`, workspaceId, password),
+  getUserResourceAccess: (
+    workspaceId: string,
+    targetUserId: string,
+    resourceType = ''
+  ): Promise<UserResourceAccessResult> =>
+    Call.ByName(`${svc}.GetUserResourceAccess`, workspaceId, targetUserId, resourceType),
+  setUserResourceAccess: (
+    workspaceId: string,
+    targetUserId: string,
+    items: ResourceAccessItem[]
+  ): Promise<ResourceAccessItem[]> =>
+    Call.ByName(`${svc}.SetUserResourceAccess`, workspaceId, targetUserId, items),
+  listInvitations: (): Promise<WorkspaceInvitation[]> =>
+    Call.ByName(`${svc}.ListInvitations`),
+  acceptInvitation: (invitationId: string, dekEncrypted = ''): Promise<void> =>
+    Call.ByName(`${svc}.AcceptInvitation`, invitationId, dekEncrypted),
+  rejectInvitation: (invitationId: string): Promise<void> =>
+    Call.ByName(`${svc}.RejectInvitation`, invitationId),
 };
+
+export interface WorkspaceInvitation {
+  id: string;
+  workspace_id: string;
+  workspace_name: string;
+  inviter_name: string;
+  role: string;
+  dek_encrypted?: string;
+  invite_key?: string;
+  created_at: string;
+  expires_at_unix?: number;
+  is_expired?: boolean;
+}
+
+export interface ResourceAccessItem {
+  resource_type: string;
+  resource_id: string;
+  has_access: boolean;
+  role: string;
+}
+
+export interface UserResourceAccessResult {
+  items: ResourceAccessItem[];
+  can_manage: boolean;
+}
+
+export interface TeamMember {
+  id: string;
+  user_id: string;
+  name: string;
+  email: string;
+  role: string;
+  status: string;
+  expires_at_unix?: number;
+  is_expired?: boolean;
+}
+
+export interface WorkspaceTeams {
+  workspace_id: string;
+  workspace_name: string;
+  seats_limit: number;
+  seats_used: number;
+  is_expired: boolean;
+  members: TeamMember[];
+}

@@ -9,6 +9,7 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { authApi, type UserSession } from '../../services/authApi';
 import { useI18n, SUPPORTED_LANGUAGES, type Language } from '../../utils/i18n';
 import { AccountSecurityPanel } from './AccountSecurityPanel';
+import { WorkspaceTeamsPanel } from './WorkspaceTeamsPanel';
 import {
   isUserProActive,
   isUserExpired,
@@ -333,8 +334,8 @@ export const SettingsModal: React.FC = () => {
       setPasswordMessage({ type: 'error', text: 'New passwords do not match.' });
       return;
     }
-    if (newPassword.length < 8) {
-      setPasswordMessage({ type: 'error', text: 'Password must be at least 8 characters.' });
+    if (newPassword.length < 6) {
+      setPasswordMessage({ type: 'error', text: 'Password must be at least 6 characters.' });
       return;
     }
     setIsUpdatingPassword(true);
@@ -701,6 +702,18 @@ export const SettingsModal: React.FC = () => {
             >
               <span className="material-symbols-outlined text-base">person</span>
               <span>{t('settings.users', 'Users')}</span>
+            </button>
+
+            <button
+              onClick={() => setActiveSettingsTab('workspace')}
+              className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-colors text-left cursor-pointer ${
+                activeSettingsTab === 'workspace'
+                  ? 'bg-primary text-white shadow-xs'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-elevated'
+              }`}
+            >
+              <span className="material-symbols-outlined text-base">group</span>
+              <span>{t('settings.workspace', 'Workspace')}</span>
             </button>
 
             <button
@@ -1434,9 +1447,6 @@ export const SettingsModal: React.FC = () => {
                             </span>
                           )}
                         </div>
-                        <p className="text-label text-muted-foreground mt-0.5">
-                          GitHub Releases channel (`tss182/koda-db`) • User Scope
-                        </p>
                       </div>
                     </div>
 
@@ -1595,14 +1605,6 @@ export const SettingsModal: React.FC = () => {
                     {/* Action Buttons */}
                     <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={openUpdateModal}
-                          className="px-3 py-1.5 rounded-lg border border-border-strong bg-elevated hover:bg-hover text-foreground text-xs font-medium transition-colors cursor-pointer"
-                        >
-                          Open Update Dialog
-                        </button>
-
                         {isReadyToInstall ? (
                           <button
                             type="button"
@@ -1638,7 +1640,7 @@ export const SettingsModal: React.FC = () => {
                             className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-primary hover:bg-primary-hover text-white text-xs font-semibold shadow-sm transition-colors cursor-pointer"
                           >
                             <span className="material-symbols-outlined text-sm">download</span>
-                            <span>Update Now (In-App)</span>
+                            <span>{t('settings.about.downloadUpdate', 'Download Update')}</span>
                           </button>
                         )}
                       </div>
@@ -1722,30 +1724,8 @@ export const SettingsModal: React.FC = () => {
                   </p>
                 </div>
 
-                {!isSignedInAccount ? (
-                  <div className="p-6 rounded-xl bg-surface border border-border-strong text-center space-y-3">
-                    <div className="size-10 mx-auto rounded-xl bg-primary-hover/10 border border-primary/25 flex items-center justify-center text-primary">
-                      <span className="material-symbols-outlined text-xl">person</span>
-                    </div>
-                    <p className="text-xs text-foreground max-w-md mx-auto leading-relaxed">
-                      Sign in with Email, Google, or GitHub to manage your profile, connected login methods, and E2EE recovery code.
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        closeSettings();
-                        openAuthModal('login');
-                      }}
-                      className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-primary hover:bg-primary-hover text-white text-xs font-semibold transition-colors cursor-pointer"
-                    >
-                      <span className="material-symbols-outlined text-sm">login</span>
-                      <span>{t('settings.signInButton', 'Sign In')}</span>
-                    </button>
-                  </div>
-                ) : (
-                  <>
-                    {/* 0. Subscription & Plan */}
-                    <div className="p-4 rounded-xl bg-surface border border-border-strong flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                {/* 0. Subscription & Plan */}
+                <div className="p-4 rounded-xl bg-surface border border-border-strong flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                       <div className="space-y-1">
                         <div className="flex items-center gap-2">
                           <h4 className="text-xs font-semibold text-foreground uppercase tracking-wider">
@@ -1993,7 +1973,7 @@ export const SettingsModal: React.FC = () => {
                           Change Password
                         </h4>
                         <p className="text-label text-muted-foreground mt-0.5">
-                          Ensure your account uses a strong password of at least 8 characters.
+                          Ensure your account uses a strong password of at least 6 characters.
                         </p>
                       </div>
 
@@ -2095,12 +2075,12 @@ export const SettingsModal: React.FC = () => {
 
                     {/* 4. Connected Login Methods (Email/Password, Google, GitHub) & Recovery Code */}
                     <AccountSecurityPanel user={authUser} onUserUpdated={setAuthUser} />
-                  </>
-                )}
               </div>
             )}
 
             {/* Import & Export Tab */}
+            {activeSettingsTab === 'workspace' && <WorkspaceTeamsPanel />}
+
             {activeSettingsTab === 'backup' && (
               <div className="space-y-6">
                 <div>

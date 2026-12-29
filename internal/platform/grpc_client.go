@@ -25,8 +25,9 @@ type Client struct {
 	authClient    platformpb.AuthServiceClient
 	invoiceClient platformpb.InvoiceServiceClient
 	releaseClient platformpb.ReleaseServiceClient
-	dbSyncClient  kodadbv1.KodaDBSyncServiceClient
-	eventClient   kodaapiv1.EventServiceClient
+	dbSyncClient    kodadbv1.KodaDBSyncServiceClient
+	eventClient     kodaapiv1.EventServiceClient
+	workspaceClient kodaapiv1.WorkspaceServiceClient
 }
 
 func cleanGRPCError(err error) error {
@@ -69,8 +70,9 @@ func NewClient(cfg *config.EnvConfig) (*Client, error) {
 		authClient:    platformpb.NewAuthServiceClient(conn),
 		invoiceClient: platformpb.NewInvoiceServiceClient(conn),
 		releaseClient: platformpb.NewReleaseServiceClient(conn),
-		dbSyncClient:  kodadbv1.NewKodaDBSyncServiceClient(conn),
-		eventClient:   kodaapiv1.NewEventServiceClient(conn),
+		dbSyncClient:    kodadbv1.NewKodaDBSyncServiceClient(conn),
+		eventClient:     kodaapiv1.NewEventServiceClient(conn),
+		workspaceClient: kodaapiv1.NewWorkspaceServiceClient(conn),
 	}, nil
 }
 

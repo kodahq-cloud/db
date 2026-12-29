@@ -14,6 +14,14 @@ import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wails
 // @ts-ignore: Unused imports
 import * as platform$0 from "../platform/models.js";
 
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import * as $models from "./models.js";
+
+export function AcceptInvitation(invitationID: string, dekEncrypted: string): $CancellablePromise<void> {
+    return $Call.ByID(2055920982, invitationID, dekEncrypted);
+}
+
 export function ApproveDeviceRequest(requestID: string): $CancellablePromise<void> {
     return $Call.ByID(2340947089, requestID);
 }
@@ -46,6 +54,10 @@ export function CreateInvoice(planID: string, planPricingID: string, seats: numb
 
 export function CreatePaymentTransaction(invoiceID: string, paymentMethod: string): $CancellablePromise<platform$0.PaymentTransactionResponse | null> {
     return $Call.ByID(3378918443, invoiceID, paymentMethod);
+}
+
+export function DeleteCloudWorkspace(workspaceID: string, password: string): $CancellablePromise<void> {
+    return $Call.ByID(1523717232, workspaceID, password);
 }
 
 export function ExportPrivateKey(): $CancellablePromise<string> {
@@ -84,12 +96,28 @@ export function GetSyncPasswords(): $CancellablePromise<boolean> {
     return $Call.ByID(294431178);
 }
 
+export function GetTeams(workspaceID: string): $CancellablePromise<platform$0.WorkspaceTeams | null> {
+    return $Call.ByID(3045835827, workspaceID);
+}
+
+export function GetUserResourceAccess(workspaceID: string, targetUserID: string, resourceType: string): $CancellablePromise<$models.UserResourceAccessResult | null> {
+    return $Call.ByID(2065760982, workspaceID, targetUserID, resourceType);
+}
+
 export function ImportPrivateKey(pemContent: string): $CancellablePromise<void> {
     return $Call.ByID(4123216274, pemContent);
 }
 
+export function InviteMember(workspaceID: string, name: string, email: string, role: string): $CancellablePromise<platform$0.TeamMember | null> {
+    return $Call.ByID(1198348934, workspaceID, name, email, role);
+}
+
 export function IsProActive(): $CancellablePromise<boolean> {
     return $Call.ByID(2559540558);
+}
+
+export function LeaveCloudWorkspace(workspaceID: string, password: string): $CancellablePromise<void> {
+    return $Call.ByID(1405428246, workspaceID, password);
 }
 
 /**
@@ -97,6 +125,10 @@ export function IsProActive(): $CancellablePromise<boolean> {
  */
 export function LinkOAuthIdentity(provider: string): $CancellablePromise<platform$0.OAuthIdentity | null> {
     return $Call.ByID(1208174534, provider);
+}
+
+export function ListInvitations(): $CancellablePromise<platform$0.WorkspaceInvitation[] | null> {
+    return $Call.ByID(1813929015);
 }
 
 export function ListInvoices(page: number, limit: number, statuses: string[] | null, search: string): $CancellablePromise<platform$0.InvoiceListResponse | null> {
@@ -161,6 +193,14 @@ export function RejectDeviceApproval(requestID: string): $CancellablePromise<voi
     return $Call.ByID(1940627695, requestID);
 }
 
+export function RejectInvitation(invitationID: string): $CancellablePromise<void> {
+    return $Call.ByID(3387407457, invitationID);
+}
+
+export function RemoveWorkspaceUser(workspaceID: string, targetUserID: string): $CancellablePromise<void> {
+    return $Call.ByID(1059738749, workspaceID, targetUserID);
+}
+
 /**
  * RequestChangeEmail sends a 6-digit OTP to the new email address to initiate an email change.
  */
@@ -170,6 +210,10 @@ export function RequestChangeEmail(newEmail: string): $CancellablePromise<void> 
 
 export function RequestDeviceApproval(): $CancellablePromise<platform$0.DeviceApprovalInfo | null> {
     return $Call.ByID(789459795);
+}
+
+export function ResendInvitation(workspaceID: string, targetUserID: string): $CancellablePromise<void> {
+    return $Call.ByID(3020301905, workspaceID, targetUserID);
 }
 
 export function ResendOTP(email: string): $CancellablePromise<void> {
@@ -185,6 +229,10 @@ export function ResetPassword(email: string, otp: string, newPassword: string): 
  */
 export function RevokeAllOtherSessions(): $CancellablePromise<void> {
     return $Call.ByID(2018277101);
+}
+
+export function RevokeInvitation(workspaceID: string, targetUserID: string): $CancellablePromise<void> {
+    return $Call.ByID(2338099416, workspaceID, targetUserID);
 }
 
 /**
@@ -214,6 +262,10 @@ export function SetPassword(newPassword: string): $CancellablePromise<void> {
 
 export function SetSyncPasswords(enabled: boolean): $CancellablePromise<void> {
     return $Call.ByID(2721295446, enabled);
+}
+
+export function SetUserResourceAccess(workspaceID: string, targetUserID: string, items: platform$0.ResourceAccessItem[] | null): $CancellablePromise<platform$0.ResourceAccessItem[] | null> {
+    return $Call.ByID(4042846642, workspaceID, targetUserID, items);
 }
 
 export function SetupEncryptionKeys(): $CancellablePromise<string> {
@@ -254,6 +306,10 @@ export function UnlockWithPassword(password: string): $CancellablePromise<void> 
 
 export function UnlockWithRecoveryCode(recoveryCode: string): $CancellablePromise<void> {
     return $Call.ByID(208780883, recoveryCode);
+}
+
+export function UpdateCloudWorkspace(workspaceID: string, name: string): $CancellablePromise<void> {
+    return $Call.ByID(2889825642, workspaceID, name);
 }
 
 /**

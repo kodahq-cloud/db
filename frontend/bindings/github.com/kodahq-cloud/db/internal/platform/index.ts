@@ -14,7 +14,11 @@ export type {
     PaymentTransactionResponse,
     Plan,
     PlanPricing,
+    ResourceAccessItem,
+    TeamMember,
     User,
     UserSession,
-    VoucherValidation
+    VoucherValidation,
+    WorkspaceInvitation,
+    WorkspaceTeams
 } from "./models.js";

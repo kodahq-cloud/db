@@ -4,6 +4,9 @@
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
 import * as driver$0 from "../driver/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import * as platform$0 from "../platform/models.js";
 
 export interface BackupToolStatus {
     "driver": string;
@@ -218,4 +221,9 @@ export interface UpdateInfo {
     "publishedAt": string;
     "platformOS": string;
     "platformArch": string;
+}
+
+export interface UserResourceAccessResult {
+    "items": platform$0.ResourceAccessItem[] | null;
+    "can_manage": boolean;
 }

@@ -37,5 +37,6 @@ export type {
     SchemaDiffResult,
     TableDiff,
     TxStatus,
-    UpdateInfo
+    UpdateInfo,
+    UserResourceAccessResult
 } from "./models.js";

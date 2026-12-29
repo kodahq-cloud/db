@@ -419,6 +419,60 @@ func (s *AuthService) RefreshToken() (*platform.AuthTokens, error) {
 	return tokens, nil
 }
 
+// refreshTokenIfStale prevents duplicate refresh calls when concurrent requests
+// fail with the same expired access token (matching Koda API / Koda Term).
+func (s *AuthService) refreshTokenIfStale(staleAccessToken string) (*platform.AuthTokens, error) {
+	s.refreshMu.Lock()
+	defer s.refreshMu.Unlock()
+
+	s.mu.RLock()
+	curAT := s.accessToken
+	curRT := s.refreshToken
+	u := s.currentUser
+	s.mu.RUnlock()
+
+	if curAT != "" && curAT != staleAccessToken {
+		return &platform.AuthTokens{AccessToken: curAT, RefreshToken: curRT}, nil
+	}
+	if s.client == nil {
+		return nil, errors.New("server client unavailable")
+	}
+	if curRT == "" {
+		if u != nil && !u.IsGuest {
+			s.forceLogoutExpired("missing refresh token")
+		}
+		return nil, errors.New("no refresh token available")
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	tokens, err := s.client.RefreshToken(ctx, curRT)
+	if err != nil {
+		if !isNetworkErr(err) {
+			s.forceLogoutExpired(err.Error())
+		}
+		return nil, err
+	}
+	if tokens == nil || tokens.AccessToken == "" {
+		s.forceLogoutExpired("empty access token")
+		return nil, errors.New("invalid refresh token response")
+	}
+
+	s.mu.Lock()
+	s.accessToken = tokens.AccessToken
+	if tokens.RefreshToken != "" {
+		s.refreshToken = tokens.RefreshToken
+	}
+	curUser := s.currentUser
+	newRT := s.refreshToken
+	s.mu.Unlock()
+
+	if s.sessionStore != nil && curUser != nil {
+		_ = s.sessionStore.SaveSession(curUser, tokens.AccessToken, newRT)
+	}
+	return tokens, nil
+}
+
 func (s *AuthService) finishOAuthLogin(resp *platform.AuthResponse) (*platform.AuthResponse, error) {
 	resp.KeyStatus = s.computeKeyStatus(resp.User.Email, resp.User.PublicKey)
 

@@ -1,9 +1,10 @@
-import React, { useState, useEffect } from 'react';
-import { Eye, EyeOff, Lock, Mail, X, ArrowLeft, Loader2, LogIn, AlertCircle, Minus, Square, Copy, Maximize2 } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { Eye, EyeOff, Lock, Mail, X, ArrowLeft, Loader2, LogIn, AlertCircle, CheckCircle2, ShieldCheck, Send, Minus, Square, Copy, Maximize2 } from 'lucide-react';
 import { Window, System } from '@wailsio/runtime';
 import { authApi } from '../../services/authApi';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { KodaDBLogo } from '../common/KodaDBLogo';
+import { RecoveryCodeModal } from './RecoveryCodeModal';
 
 interface AuthModalProps {
   /** When true, renders as full-screen startup gate (no close button unless guest). */
@@ -118,6 +119,25 @@ export const AuthModal: React.FC<AuthModalProps> = ({ fullScreen = false }) => {
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
 
   const [otpStep, setOtpStep] = useState<'none' | 'verify-account' | 'reset-password'>('none');
+  const [pendingRecoveryCode, setPendingRecoveryCode] = useState<string | null>(null);
+  const [forgotStep, setForgotStep] = useState<1 | 2 | 3>(1);
+  const [forgotDigits, setForgotDigits] = useState<string[]>(['', '', '', '', '', '']);
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [forgotCooldown, setForgotCooldown] = useState(0);
+  const [forgotResending, setForgotResending] = useState(false);
+  const forgotInputsRef = useRef<(HTMLInputElement | null)[]>([]);
+
+  useEffect(() => {
+    if (forgotCooldown <= 0) return;
+    const timer = setTimeout(() => setForgotCooldown((c) => c - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [forgotCooldown]);
+
+  const formatCooldown = (seconds: number) => {
+    const m = Math.floor(seconds / 60);
+    const s = seconds % 60;
+    return m > 0 ? `${m}m ${s > 0 ? `${s}s` : ''}`.trim() : `${s}s`;
+  };
 
   if (!fullScreen && !isAuthModalOpen) return null;
 
@@ -177,7 +197,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({ fullScreen = false }) => {
     try {
       const resp = await authApi.register(name.trim(), email.trim(), password);
       if (resp.recovery_code) {
-        setSetupRecoveryCode(resp.recovery_code);
+        setPendingRecoveryCode(resp.recovery_code);
+        return;
       }
       setOtpStep('verify-account');
       setInfoMsg('Account created! Enter the OTP sent to your email to verify.');
@@ -212,39 +233,106 @@ export const AuthModal: React.FC<AuthModalProps> = ({ fullScreen = false }) => {
   const handleForgotSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim()) {
-      setError('Please enter your email.');
+      setError('Please enter your account email.');
       return;
     }
     setLoading(true);
     setError(null);
+    setInfoMsg(null);
     try {
       await authApi.forgotPassword(email.trim());
-      setOtpStep('reset-password');
-      setInfoMsg('Reset code sent to your email.');
+      setInfoMsg('Reset code has been sent to your email.');
+      setForgotCooldown(180);
+      setForgotStep(2);
+      setTimeout(() => forgotInputsRef.current[0]?.focus(), 150);
     } catch (err) {
-      setError(extractErr(err, 'Failed to send reset code.'));
+      setError(extractErr(err, 'Failed to send recovery OTP.'));
     } finally {
       setLoading(false);
     }
   };
 
+  const handleForgotResend = async () => {
+    if (forgotCooldown > 0 || forgotResending) return;
+    setForgotResending(true);
+    setError(null);
+    try {
+      await authApi.forgotPassword(email.trim());
+      setInfoMsg('New reset code has been sent to your email.');
+      setForgotCooldown(180);
+    } catch (err) {
+      setError(extractErr(err, 'Failed to resend recovery OTP.'));
+    } finally {
+      setForgotResending(false);
+    }
+  };
+
+  const handleForgotDigitChange = (index: number, value: string) => {
+    if (!/^\d*$/.test(value)) return;
+    const next = [...forgotDigits];
+    next[index] = value.slice(-1);
+    setForgotDigits(next);
+    if (value && index < 5) forgotInputsRef.current[index + 1]?.focus();
+  };
+
+  const handleForgotDigitKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Backspace' && !forgotDigits[index] && index > 0) {
+      forgotInputsRef.current[index - 1]?.focus();
+    }
+  };
+
+  const handleForgotDigitPaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
+    e.preventDefault();
+    const paste = e.clipboardData.getData('text').trim();
+    if (/^\d{6}$/.test(paste)) {
+      setForgotDigits(paste.split(''));
+      forgotInputsRef.current[5]?.focus();
+    }
+  };
+
+  const handleForgotVerifyOTP = (e: React.FormEvent) => {
+    e.preventDefault();
+    const code = forgotDigits.join('');
+    if (code.length !== 6) {
+      setError('Please enter all 6 digits of the OTP code.');
+      return;
+    }
+    setOtp(code);
+    setError(null);
+    setInfoMsg('Code accepted. Now choose your new password.');
+    setForgotStep(3);
+  };
+
   const handleResetPassword = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!otp.trim() || !newPassword) {
-      setError('Please enter the OTP and new password.');
+    if (!newPassword || !confirmPassword) {
+      setError('Please fill in both password fields.');
+      return;
+    }
+    if (newPassword.length < 6) {
+      setError('Password must be at least 6 characters.');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setError('Passwords do not match.');
       return;
     }
     setLoading(true);
     setError(null);
     try {
-      await authApi.resetPassword(email.trim(), otp.trim(), newPassword);
-      setOtpStep('none');
-      setOtp('');
-      setNewPassword('');
-      setInfoMsg('Password reset successful. You can now sign in.');
-      openAuthModal('login');
+      await authApi.resetPassword(email.trim(), forgotDigits.join('') || otp.trim(), newPassword);
+      setInfoMsg('Password has been successfully updated! Redirecting to login...');
+      setTimeout(() => {
+        setOtpStep('none');
+        setForgotStep(1);
+        setForgotDigits(['', '', '', '', '', '']);
+        setOtp('');
+        setNewPassword('');
+        setConfirmPassword('');
+        openAuthModal('login');
+      }, 1500);
     } catch (err) {
-      setError(extractErr(err, 'Failed to reset password.'));
+      setError(extractErr(err, 'Failed to reset password. The code might have expired.'));
     } finally {
       setLoading(false);
     }
@@ -285,6 +373,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ fullScreen = false }) => {
     'bg-surface border border-border rounded px-3 py-2 text-ui leading-5 text-foreground focus:outline-hidden focus:border-primary transition-colors placeholder:text-muted-foreground/50';
 
   const isRegisterView = otpStep === 'none' && authModalView === 'register';
+  const isForgotView = otpStep === 'none' && authModalView === 'forgot-password';
 
   const loginOAuthButtons = (
     <>
@@ -342,51 +431,47 @@ export const AuthModal: React.FC<AuthModalProps> = ({ fullScreen = false }) => {
                 'radial-gradient(ellipse at center, color-mix(in srgb, var(--koda-accent) 15%, transparent) 0%, var(--koda-bg) 70%)',
             }}
           />
-          <header
+          <div
             style={dragStyle}
             onDoubleClick={(e) => {
               if (e.target === e.currentTarget) handleToggleMaximize();
             }}
-            className={`fixed top-0 left-0 right-0 z-20 flex h-10 items-center justify-between border-b border-border/60 bg-background/85 backdrop-blur-sm select-none ${
+            className={`fixed top-0 left-0 right-0 z-20 flex h-10 items-center justify-between select-none ${
               controlsOnLeft ? 'px-3' : 'pl-3 pr-0'
             }`}
           >
-            <div className="flex items-center gap-3 shrink-0" style={noDragStyle}>
+            <div className="flex items-center h-full" style={noDragStyle}>
               {controlsOnLeft && (
-                <>
-                  <div className="group/traffic flex items-center gap-2 pr-0.5">
-                    <button
-                      type="button"
-                      onClick={handleCloseWindow}
-                      className="flex size-3 items-center justify-center rounded-full bg-window-close hover:bg-window-close/90 text-black/80 transition-opacity cursor-pointer"
-                      title="Close"
-                      aria-label="Close window"
-                    >
-                      <X className="size-2 stroke-[3] opacity-0 group-hover/traffic:opacity-100 transition-opacity" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleMinimize}
-                      className="flex size-3 items-center justify-center rounded-full bg-window-min hover:bg-window-min/90 text-black/80 transition-opacity cursor-pointer"
-                      title="Minimize"
-                      aria-label="Minimize window"
-                    >
-                      <Minus className="size-2 stroke-[3] opacity-0 group-hover/traffic:opacity-100 transition-opacity" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleToggleMaximize}
-                      className="flex size-3 items-center justify-center rounded-full bg-window-max hover:bg-window-max/90 text-black/80 transition-opacity cursor-pointer"
-                      title={isMaximised ? 'Restore' : 'Zoom / Maximize'}
-                      aria-label={isMaximised ? 'Restore window' : 'Maximize window'}
-                    >
-                      <Maximize2 className="size-1.5 stroke-[3] opacity-0 group-hover/traffic:opacity-100 transition-opacity" />
-                    </button>
-                  </div>
-                  <div className="h-4 w-px bg-elevated" />
-                </>
+                <div className="group/traffic flex items-center gap-2 pr-0.5">
+                  <button
+                    type="button"
+                    onClick={handleCloseWindow}
+                    className="flex size-3 items-center justify-center rounded-full bg-window-close hover:bg-window-close/90 text-black/80 transition-opacity cursor-pointer"
+                    title="Close"
+                    aria-label="Close window"
+                  >
+                    <X className="size-2 stroke-[3] opacity-0 group-hover/traffic:opacity-100 transition-opacity" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleMinimize}
+                    className="flex size-3 items-center justify-center rounded-full bg-window-min hover:bg-window-min/90 text-black/80 transition-opacity cursor-pointer"
+                    title="Minimize"
+                    aria-label="Minimize window"
+                  >
+                    <Minus className="size-2 stroke-[3] opacity-0 group-hover/traffic:opacity-100 transition-opacity" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleToggleMaximize}
+                    className="flex size-3 items-center justify-center rounded-full bg-window-max hover:bg-window-max/90 text-black/80 transition-opacity cursor-pointer"
+                    title={isMaximised ? 'Restore' : 'Zoom / Maximize'}
+                    aria-label={isMaximised ? 'Restore window' : 'Maximize window'}
+                  >
+                    <Maximize2 className="size-1.5 stroke-[3] opacity-0 group-hover/traffic:opacity-100 transition-opacity" />
+                  </button>
+                </div>
               )}
-              <KodaDBLogo variant="full" size={22} />
             </div>
 
             {!controlsOnLeft && (
@@ -424,7 +509,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ fullScreen = false }) => {
                 </button>
               </div>
             )}
-          </header>
+          </div>
         </>
       )}
 
@@ -590,6 +675,214 @@ export const AuthModal: React.FC<AuthModalProps> = ({ fullScreen = false }) => {
             </button>
           </div>
         </div>
+      ) : isForgotView ? (
+        <main className="relative z-10 w-full max-w-[480px] bg-surface rounded-xl border border-border shadow-2xl shadow-black/50 p-7 flex flex-col gap-5 text-foreground">
+          {!fullScreen && (
+            <button
+              type="button"
+              onClick={closeAuthModal}
+              className="absolute right-4 top-4 rounded-lg p-1.5 text-muted-foreground hover:bg-white/10 hover:text-foreground cursor-pointer"
+              title="Close"
+            >
+              <X className="size-4" />
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => {
+              setError(null);
+              setInfoMsg(null);
+              setForgotStep(1);
+              openAuthModal('login');
+            }}
+            className="inline-flex items-center gap-1 self-start text-label font-semibold text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+          >
+            <ArrowLeft className="size-3.5" />
+            <span>Back to Login</span>
+          </button>
+
+          <div className="flex flex-col items-center gap-2.5 text-center">
+            <div className="size-14 flex items-center justify-center rounded-2xl shadow-lg shadow-[var(--koda-accent)]/20">
+              <KodaDBLogo variant="badge" size={56} />
+            </div>
+            <div>
+              <h1 className="text-lg leading-6 text-foreground mb-0.5 font-semibold">
+                Recover your access
+              </h1>
+              <p className="text-xs leading-4.5 text-muted-foreground">
+                Follow the steps below to reset your Koda DB password.
+              </p>
+            </div>
+          </div>
+
+          {error && (
+            <div className="p-3 bg-destructive/30 border border-destructive/30 rounded text-destructive text-xs leading-4.5 flex items-center gap-2">
+              <AlertCircle className="size-4.5 shrink-0" />
+              <span>{error}</span>
+            </div>
+          )}
+
+          {infoMsg && (
+            <div className="p-3 bg-primary/10 border border-primary/30 rounded text-primary-hover text-xs leading-4.5 flex items-center gap-2">
+              <CheckCircle2 className="size-4.5 shrink-0" />
+              <span>{infoMsg}</span>
+            </div>
+          )}
+
+          {forgotStep === 1 && (
+            <form onSubmit={handleForgotSubmit} className="flex flex-col gap-5">
+              <fieldset className="flex flex-col gap-3">
+                <div className="flex items-center gap-2 mb-1">
+                  <span className="flex items-center justify-center size-5 rounded-full bg-primary/20 text-primary text-2xs font-bold">
+                    1
+                  </span>
+                  <legend className="text-label text-foreground uppercase tracking-wider font-semibold">
+                    Account Identity
+                  </legend>
+                </div>
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <div className="relative flex-1">
+                    <Mail className="size-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+                    <input
+                      id="kdb-forgot-email"
+                      type="email"
+                      required
+                      autoFocus
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="developer@company.com"
+                      className="w-full h-10 bg-surface border border-border rounded-lg pl-9 pr-3 py-2 text-foreground font-mono text-ui leading-5 focus:outline-hidden focus:border-primary focus:ring-1 focus:ring-ring transition-colors placeholder:text-muted-foreground/50"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="h-10 px-4 bg-primary hover:bg-primary-hover text-white rounded-lg text-label font-semibold transition-colors whitespace-nowrap flex items-center justify-center gap-2 shadow-sm cursor-pointer disabled:opacity-50"
+                  >
+                    {loading ? <Loader2 className="size-4 animate-spin" /> : (<><span>Send OTP</span><Send className="size-3.5" /></>)}
+                  </button>
+                </div>
+              </fieldset>
+            </form>
+          )}
+
+          {forgotStep === 2 && (
+            <form onSubmit={handleForgotVerifyOTP} className="flex flex-col gap-5">
+              <fieldset className="flex flex-col gap-3">
+                <div className="flex items-center justify-between mb-1">
+                  <div className="flex items-center gap-2">
+                    <span className="flex items-center justify-center size-5 rounded-full bg-primary/20 text-primary text-2xs font-bold">
+                      2
+                    </span>
+                    <legend className="text-label text-foreground uppercase tracking-wider font-semibold">
+                      Verification Code
+                    </legend>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => { setError(null); setForgotStep(1); }}
+                    className="text-primary text-label font-semibold hover:underline cursor-pointer"
+                  >
+                    Change Email
+                  </button>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Enter the 6-digit code sent to <span className="text-foreground font-mono">{email}</span>
+                </p>
+                <div className="flex justify-between gap-2 mb-2" onPaste={handleForgotDigitPaste}>
+                  {forgotDigits.map((digit, i) => (
+                    <input
+                      key={i}
+                      ref={(el) => { forgotInputsRef.current[i] = el; }}
+                      type="text"
+                      maxLength={1}
+                      value={digit}
+                      onChange={(e) => handleForgotDigitChange(i, e.target.value)}
+                      onKeyDown={(e) => handleForgotDigitKeyDown(i, e)}
+                      className="size-12 text-center font-mono text-lg bg-surface border border-border rounded-lg text-foreground focus:outline-hidden focus:border-primary focus:ring-1 focus:ring-ring transition-colors"
+                    />
+                  ))}
+                </div>
+                <button
+                  type="submit"
+                  disabled={forgotDigits.join('').length !== 6}
+                  className="w-full h-10 bg-primary hover:bg-primary-hover text-white rounded-lg text-label font-semibold transition-colors flex items-center justify-center gap-2 shadow-sm cursor-pointer disabled:opacity-50"
+                >
+                  <span>Verify Code</span>
+                  <CheckCircle2 className="size-4" />
+                </button>
+                <div className="text-center text-xs text-muted-foreground mt-1 flex items-center justify-center gap-1">
+                  <span>Didn&apos;t receive the code?</span>
+                  <button
+                    type="button"
+                    onClick={handleForgotResend}
+                    disabled={forgotCooldown > 0 || forgotResending}
+                    className="text-primary hover:underline font-medium disabled:text-muted-foreground/50 disabled:no-underline ml-1 cursor-pointer"
+                  >
+                    {forgotCooldown > 0 ? `Resend in ${formatCooldown(forgotCooldown)}` : 'Resend Code'}
+                  </button>
+                </div>
+              </fieldset>
+            </form>
+          )}
+
+          {forgotStep === 3 && (
+            <form onSubmit={handleResetPassword} className="flex flex-col gap-4">
+              <fieldset className="flex flex-col gap-3">
+                <div className="flex items-center gap-2 mb-0.5">
+                  <span className="flex items-center justify-center size-5 rounded-full bg-primary/20 text-primary text-2xs font-bold">
+                    3
+                  </span>
+                  <legend className="text-label text-foreground uppercase tracking-wider font-semibold">
+                    Set New Password
+                  </legend>
+                </div>
+                <div className="p-2.5 bg-primary/10 border border-primary/30 rounded-lg text-primary text-xs flex items-center gap-2">
+                  <ShieldCheck className="size-4.5 shrink-0" />
+                  <span>Your encryption key is protected by your Recovery Code and will remain intact.</span>
+                </div>
+                <div className="relative">
+                  <Lock className="size-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    autoFocus
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    placeholder="New password (min 6 chars)"
+                    className="w-full h-10 bg-surface border border-border rounded-lg pl-9 pr-9 py-2 text-foreground font-mono text-ui leading-5 focus:outline-hidden focus:border-primary focus:ring-1 focus:ring-ring transition-colors placeholder:text-muted-foreground/50"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-primary transition-colors cursor-pointer"
+                  >
+                    {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                  </button>
+                </div>
+                <div className="relative">
+                  <Lock className="size-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    placeholder="Confirm new password"
+                    className="w-full h-10 bg-surface border border-border rounded-lg pl-9 pr-3 py-2 text-foreground font-mono text-ui leading-5 focus:outline-hidden focus:border-primary focus:ring-1 focus:ring-ring transition-colors placeholder:text-muted-foreground/50"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="w-full h-10 bg-primary hover:bg-primary-hover text-white rounded-lg text-label font-semibold transition-colors flex items-center justify-center gap-2 shadow-sm mt-1 cursor-pointer disabled:opacity-50"
+                >
+                  {loading ? <Loader2 className="size-4 animate-spin" /> : <span>Update Password</span>}
+                </button>
+              </fieldset>
+            </form>
+          )}
+        </main>
       ) : (
         <main className="relative z-10 w-full max-w-100 px-3">
           {/* Brand Header outside card (exact match to koda-api Login.tsx, Koda DB emerald primary color) */}
@@ -817,6 +1110,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({ fullScreen = false }) => {
                       type="button"
                       onClick={() => {
                         setError(null);
+                        setInfoMsg(null);
+                        setForgotStep(1);
+                        setForgotDigits(['', '', '', '', '', '']);
+                        setNewPassword('');
+                        setConfirmPassword('');
                         openAuthModal('forgot-password');
                       }}
                       className="absolute top-0 right-0 text-label leading-4 tracking-[0.02em] font-semibold text-primary hover:text-primary-hover transition-colors cursor-pointer"
@@ -860,6 +1158,19 @@ export const AuthModal: React.FC<AuthModalProps> = ({ fullScreen = false }) => {
             )}
           </div>
         </main>
+      )}
+
+      {pendingRecoveryCode && (
+        <RecoveryCodeModal
+          isOpen={true}
+          email={email.trim()}
+          recoveryCode={pendingRecoveryCode}
+          onContinue={() => {
+            setPendingRecoveryCode(null);
+            setOtpStep('verify-account');
+            setInfoMsg('Account created! Enter the OTP sent to your email to verify.');
+          }}
+        />
       )}
     </div>
   );

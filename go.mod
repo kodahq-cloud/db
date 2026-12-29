@@ -16,7 +16,7 @@ require (
 	github.com/google/wire v0.7.0
 	github.com/jackc/pgx/v5 v5.13.0
 	github.com/kodahq-cloud/core v0.0.4
-	github.com/kodahq-cloud/proto v0.0.8
+	github.com/kodahq-cloud/proto v0.0.9
 	github.com/microsoft/go-mssqldb v1.12.0
 	github.com/redis/go-redis/v9 v9.24.1
 	github.com/rs/zerolog v1.35.1

@@ -17,7 +17,7 @@ export type CopyFormat =
   | 'mongo_insert'
   | 'mongo_ejson';
 export type AiProvider = 'openai' | 'gemini';
-export type SettingsTab = 'appearance' | 'datagrid' | 'editor' | 'sessions' | 'users' | 'backup' | 'version';
+export type SettingsTab = 'appearance' | 'datagrid' | 'editor' | 'sessions' | 'users' | 'workspace' | 'backup' | 'version';
 
 interface SettingsValues {
   theme: ThemeMode;
