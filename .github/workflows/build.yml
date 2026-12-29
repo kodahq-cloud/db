@@ -180,7 +180,7 @@ jobs:
         uses: actions/checkout@v7.0.1
         with:
           repository: kodahq-cloud/core
-          ref: v0.0.3
+          ref: v0.0.5
           token: ${{ secrets.GH_PAT }}
           path: .core-tmp
 
@@ -228,7 +228,7 @@ jobs:
         uses: actions/checkout@v7.0.1
         with:
           repository: kodahq-cloud/core
-          ref: v0.0.3
+          ref: v0.0.5
           token: ${{ secrets.GH_PAT }}
           path: .core-tmp
 
@@ -354,7 +354,7 @@ jobs:
         uses: actions/checkout@v7.0.1
         with:
           repository: kodahq-cloud/core
-          ref: v0.0.3
+          ref: v0.0.5
           token: ${{ secrets.GH_PAT }}
           path: .core-tmp
 
@@ -475,7 +475,7 @@ jobs:
         uses: actions/checkout@v7.0.1
         with:
           repository: kodahq-cloud/core
-          ref: v0.0.3
+          ref: v0.0.5
           token: ${{ secrets.GH_PAT }}
           path: .core-tmp
 
