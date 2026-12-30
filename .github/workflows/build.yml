@@ -823,7 +823,7 @@ jobs:
               })
 
           payload = {
-              "product_id": "01a2af0f-9708-79c1-8d90-6ae0aee02222",
+              "product": "koda-db",
               "version": version,
               "title": f"Koda DB v{version}",
               "changelog": os.environ.get("RELEASE_CHANGELOG", "").strip() or f"Release v{version}",
