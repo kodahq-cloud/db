@@ -1,4 +1,4 @@
 package version
 
 // CurrentVersion defines the running application version
-const CurrentVersion = "0.1.9"
+const CurrentVersion = "0.1.10"

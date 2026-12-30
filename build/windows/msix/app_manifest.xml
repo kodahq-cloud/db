@@ -10,7 +10,7 @@
   <Identity 
     Name="cloud.kodahq.db"
     Publisher="CN=Koda"
-    Version="0.1.9.0" 
+    Version="0.1.10.0" 
     ProcessorArchitecture="x64" />
   
   <Properties>
