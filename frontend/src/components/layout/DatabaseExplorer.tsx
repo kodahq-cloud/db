@@ -285,6 +285,7 @@ export const DatabaseExplorer: React.FC<DatabaseExplorerProps> = ({ onCollapse }
 
   const [filterText, setFilterText] = useState('');
   const [loadingConnId, setLoadingConnId] = useState<string | null>(null);
+  const [loadingDbKeys, setLoadingDbKeys] = useState<Set<string>>(() => new Set());
   const [copiedText, setCopiedText] = useState<string | null>(null);
 
   // Schema Filter Modal / Popover state (e.g. "3 of 10")
@@ -2532,9 +2533,16 @@ export const DatabaseExplorer: React.FC<DatabaseExplorerProps> = ({ onCollapse }
 
   // Database handlers
   const handleRefreshDatabase = async (connId: string, dbName: string) => {
+    const dbKey = `${connId}:${dbName}`;
+    setLoadingDbKeys((prev) => {
+      if (prev.has(dbKey)) return prev;
+      const next = new Set(prev);
+      next.add(dbKey);
+      return next;
+    });
     const conn = connections.find((c) => c.id === connId);
-    if (conn?.driver === 'postgres' || conn?.driver === 'mssql' || conn?.driver === 'oracle') {
-      try {
+    try {
+      if (conn?.driver === 'postgres' || conn?.driver === 'mssql' || conn?.driver === 'oracle') {
         const defaultSchema = conn?.driver === 'mssql' ? 'dbo' : conn?.driver === 'oracle' ? (conn?.username || 'SYSTEM').toUpperCase() : 'public';
         const schemas = (await SchemaService.GetSchemas(connId, dbName)) ?? [];
         const safeSchemas = schemas.length > 0 ? schemas : [defaultSchema];
@@ -2545,15 +2553,11 @@ export const DatabaseExplorer: React.FC<DatabaseExplorerProps> = ({ onCollapse }
           setTreeObjects(sKey, objects as any);
         }
         alertSuccess(`Database "${dbName}" refreshed.`, 'Refreshed');
-      } catch (err: any) {
-        alertError(err?.message || String(err), 'Failed to Refresh Database');
+        return;
       }
-      return;
-    }
 
-    const targetSchema = dbName;
-    const schemaKey = `${connId}:${dbName}:${targetSchema}`;
-    try {
+      const targetSchema = dbName;
+      const schemaKey = `${connId}:${dbName}:${targetSchema}`;
       const objects = (await SchemaService.GetObjects(connId, dbName, targetSchema)) ?? [];
       setTreeObjects(schemaKey, objects as any);
       if (conn?.driver?.toLowerCase() === 'redis') {
@@ -2565,6 +2569,13 @@ export const DatabaseExplorer: React.FC<DatabaseExplorerProps> = ({ onCollapse }
       alertSuccess(`Database "${dbName}" refreshed.`, 'Refreshed');
     } catch (err: any) {
       alertError(err?.message || String(err), 'Failed to Refresh Database');
+    } finally {
+      setLoadingDbKeys((prev) => {
+        if (!prev.has(dbKey)) return prev;
+        const next = new Set(prev);
+        next.delete(dbKey);
+        return next;
+      });
     }
   };
 
@@ -4022,8 +4033,12 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
               <ChevronRight className="size-3.5 text-muted-foreground shrink-0" />
             )}
             <div className="relative shrink-0 flex items-center justify-center">
-              <DbDriverIcon driver={c.driver} className="size-3.5" />
-              {isConnFailed && !isLocked && (
+              {isConnLoading ? (
+                <Loader2 className="size-3.5 animate-spin text-primary" />
+              ) : (
+                <DbDriverIcon driver={c.driver} className="size-3.5" />
+              )}
+              {isConnFailed && !isLocked && !isConnLoading && (
                 <span
                   className="absolute -bottom-1 -right-1 flex size-2.5 items-center justify-center rounded-full bg-background ring-1 ring-accent-rose/80"
                   title={`Connection failed: ${connError}`}
@@ -4089,11 +4104,12 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
             </button>
             <button
               type="button"
+              disabled={isConnLoading}
               onClick={(e) => handleRefreshConnection(c.id, e)}
-              className="p-1 rounded text-muted-foreground hover:text-white hover:bg-hover"
+              className="p-1 rounded text-muted-foreground hover:text-white hover:bg-hover disabled:opacity-50 disabled:cursor-not-allowed"
               title="Refresh Connection"
             >
-              <RefreshCw className={`size-3 ${isConnLoading ? 'animate-spin' : ''}`} />
+              <RefreshCw className="size-3" />
             </button>
             <button
               type="button"
@@ -4458,11 +4474,12 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                         </button>
                         <button
                           type="button"
+                          disabled={isConnLoading}
                           onClick={(e) => handleRefreshConnection(c.id, e)}
-                          className="opacity-0 group-hover/tbl:opacity-100 p-0.5 rounded text-muted-foreground hover:text-white hover:bg-hover transition-opacity cursor-pointer"
+                          className="opacity-0 group-hover/tbl:opacity-100 p-0.5 rounded text-muted-foreground hover:text-white hover:bg-hover disabled:opacity-50 disabled:cursor-not-allowed transition-opacity cursor-pointer"
                           title="Refresh Indices"
                         >
-                          <RefreshCw className={`size-3 ${isConnLoading ? 'animate-spin' : ''}`} />
+                          <RefreshCw className="size-3" />
                         </button>
                         {!c.isReadOnly && (
                           <button
@@ -4620,6 +4637,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                   const sequences = isRedis || !dbCaps.supportsSequences ? [] : baseList.filter((o) => o.type === 'sequence');
                   const dictionaries = isRedis || !dbCaps.supportsDictionaries ? [] : baseList.filter((o) => o.type === 'dictionary');
                   const isDbActive = activeConnectionId === c.id && activeDatabase === dbName;
+                  const isDbLoading = loadingDbKeys.has(`${c.id}:${dbName}`);
 
                   return (
                     <div key={dbName} className="mb-0.5">
@@ -4660,7 +4678,11 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                         ) : (
                           <ChevronRight className="size-3 text-muted-foreground shrink-0" />
                         )}
-                        <Database className="size-3 shrink-0 text-muted-foreground" />
+                        {isDbLoading ? (
+                          <Loader2 className="size-3 shrink-0 animate-spin text-primary" />
+                        ) : (
+                          <Database className="size-3 shrink-0 text-muted-foreground" />
+                        )}
                         <span className="truncate flex-1">{dbName}</span>
                         <div
                           onMouseEnter={(e) => {
@@ -4694,11 +4716,12 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                           )}
                           <button
                             type="button"
+                            disabled={isDbLoading}
                             onClick={(e) => {
                               e.stopPropagation();
                               handleRefreshDatabase(c.id, dbName);
                             }}
-                            className="p-0.5 rounded text-muted-foreground hover:text-white hover:bg-hover transition-colors cursor-pointer"
+                            className="p-0.5 rounded text-muted-foreground hover:text-white hover:bg-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer"
                             title={`Refresh "${dbName}"`}
                           >
                             <RefreshCw className="size-3" />
@@ -5886,11 +5909,12 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                                           )}
                                           <button
                                             type="button"
+                                            disabled={isDbLoading}
                                             onClick={(e) => {
                                               e.stopPropagation();
                                               handleRefreshDatabase(c.id, dbName);
                                             }}
-                                            className="opacity-0 group-hover/tbl:opacity-100 p-0.5 rounded text-muted-foreground hover:text-white hover:bg-hover transition-opacity cursor-pointer"
+                                            className="opacity-0 group-hover/tbl:opacity-100 p-0.5 rounded text-muted-foreground hover:text-white hover:bg-hover disabled:opacity-50 disabled:cursor-not-allowed transition-opacity cursor-pointer"
                                             title={`Refresh ${c.driver === 'redis' ? 'keys' : c.driver === 'qdrant' ? 'collections' : 'indices'} in "${dbName}"`}
                                           >
                                             <RefreshCw className="size-2.5" />
