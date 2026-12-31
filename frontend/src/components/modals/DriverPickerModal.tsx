@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Button, Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Input } from '../../../../../core/ui';
-import { X, Search, Check, Database, Lock } from 'lucide-react';
+import { LuX as X, LuSearch as Search, LuCheck as Check, LuDatabase as Database, LuLock as Lock } from 'react-icons/lu';
 import { DbDriverIcon } from '../common/DbDriverIcon';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { isFreeDriver, isUserProActive } from '../../utils/plan';

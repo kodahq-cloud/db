@@ -1,5 +1,5 @@
 import React from 'react';
-import { Terminal, Plus, Search, BookOpen, Database } from 'lucide-react';
+import { LuTerminal as Terminal, LuPlus as Plus, LuSearch as Search, LuBookOpen as BookOpen, LuDatabase as Database } from 'react-icons/lu';
 import { HelpTab } from '../../stores/useWorkbenchStore';
 
 export interface EmptyWorkbenchStateProps {

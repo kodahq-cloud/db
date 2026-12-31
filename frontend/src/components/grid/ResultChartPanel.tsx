@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { BarChart3, LineChart, AreaChart, PieChart, Download, AlertCircle, ScatterChart } from 'lucide-react';
+import { LuChartColumn as BarChart3, LuChartLine as LineChart, LuChartArea as AreaChart, LuChartPie as PieChart, LuDownload as Download, LuCircleAlert as AlertCircle, LuChartScatter as ScatterChart } from 'react-icons/lu';
 import { ColumnMeta } from '../../types/domain';
 import { isVectorColumn } from './gridFormatters';
 import { VectorPcaChart } from './VectorPcaChart';

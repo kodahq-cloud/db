@@ -1,16 +1,16 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Button, Dialog, DialogBody, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../../../../../core/ui';
 import {
-  X,
-  Database,
-  RefreshCw,
-  HardDrive,
-  Sliders,
-  Lock,
-  Check,
-  Loader2,
-  AlertCircle,
-} from 'lucide-react';
+  LuX as X,
+  LuDatabase as Database,
+  LuRefreshCw as RefreshCw,
+  LuHardDrive as HardDrive,
+  LuSlidersVertical as Sliders,
+  LuLock as Lock,
+  LuCheck as Check,
+  LuLoaderCircle as Loader2,
+  LuCircleAlert as AlertCircle,
+} from 'react-icons/lu';
 import { QueryService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';
 import { alertError, alertSuccess, confirmDialog } from '../../stores/useAlertStore';
 import { sqliteQuoteIdentifier } from '../../utils/sqliteSql';

@@ -7,7 +7,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '../../../../../core/ui';
-import { AlertTriangle, ShieldAlert, X } from 'lucide-react';
+import { LuTriangleAlert as AlertTriangle, LuShieldAlert as ShieldAlert, LuX as X } from 'react-icons/lu';
 
 export interface DangerousQueryModalProps {
   isOpen: boolean;

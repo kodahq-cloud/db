@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Dialog } from '../../../../../core/ui';
-import { X, Pencil, ArrowRight } from 'lucide-react';
+import { LuX as X, LuPencil as Pencil, LuArrowRight as ArrowRight } from 'react-icons/lu';
 import { QueryService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';
 import { alertSuccess, alertError } from '../../stores/useAlertStore';
 import { quoteRedisArg } from '../../utils/redisQuote';

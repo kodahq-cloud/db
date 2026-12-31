@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Eye, EyeOff, Lock, Mail, X, ArrowLeft, Loader2, LogIn, AlertCircle, CheckCircle2, ShieldCheck, Send, Minus, Square, Copy, Maximize2 } from 'lucide-react';
+import { LuEye as Eye, LuEyeOff as EyeOff, LuLock as Lock, LuMail as Mail, LuX as X, LuArrowLeft as ArrowLeft, LuLoaderCircle as Loader2, LuLogIn as LogIn, LuCircleAlert as AlertCircle, LuCircleCheck as CheckCircle2, LuShieldCheck as ShieldCheck, LuSend as Send, LuMinus as Minus, LuSquare as Square, LuCopy as Copy, LuMaximize2 as Maximize2 } from 'react-icons/lu';
 import { Window, System } from '@wailsio/runtime';
 import { authApi } from '../../services/authApi';
 import { useAuthStore } from '../../stores/useAuthStore';

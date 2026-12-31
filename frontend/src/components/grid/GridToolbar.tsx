@@ -1,24 +1,24 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
-  Plus,
-  Copy,
-  Trash2,
-  Check,
-  Code,
-  Eye,
-  X,
-  Ban,
-  Search,
-  Filter,
-  Key,
-  Hash,
-  Clock,
-  FileText,
-  ArrowDownAZ,
-  ArrowDownZA,
-  Shield,
-  SlidersHorizontal,
-} from 'lucide-react';
+  LuPlus as Plus,
+  LuCopy as Copy,
+  LuTrash2 as Trash2,
+  LuCheck as Check,
+  LuCode as Code,
+  LuEye as Eye,
+  LuX as X,
+  LuBan as Ban,
+  LuSearch as Search,
+  LuFilter as Filter,
+  LuKey as Key,
+  LuHash as Hash,
+  LuClock as Clock,
+  LuFileText as FileText,
+  LuArrowDownAZ as ArrowDownAZ,
+  LuArrowDownZA as ArrowDownZA,
+  LuShield as Shield,
+  LuSlidersHorizontal as SlidersHorizontal,
+} from 'react-icons/lu';
 import { SortConfig, WhereSuggestionItem, isMac, modKey } from './gridTypes';
 
 interface GridToolbarProps {

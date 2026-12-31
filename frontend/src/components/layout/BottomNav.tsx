@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Database, Briefcase, HelpCircle, Settings, Code2, LogOut, Menu } from 'lucide-react';
+import { LuDatabase as Database, LuBriefcase as Briefcase, LuCircleHelp as HelpCircle, LuSettings as Settings, LuCodeXml as Code2, LuLogOut as LogOut, LuMenu as Menu } from 'react-icons/lu';
 import type { LeftSidebarTab } from './LeftSidebar';
 
 interface BottomNavProps {

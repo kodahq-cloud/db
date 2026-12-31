@@ -11,16 +11,16 @@ import { ForeignKeyMeta } from '../../types/domain';
 import { quoteSqlIdentifier } from '../../utils/sqlIdentifier';
 import { parseDisplayTtlToModal } from '../../utils/redisQuote';
 import {
-  RefreshCw,
-  RotateCcw,
-  Key,
-  ChevronUp,
-  ChevronDown,
-  AlertCircle,
-  Lock,
-  ArrowUpCircle,
-  Snowflake,
-} from 'lucide-react';
+  LuRefreshCw as RefreshCw,
+  LuRotateCcw as RotateCcw,
+  LuKey as Key,
+  LuChevronUp as ChevronUp,
+  LuChevronDown as ChevronDown,
+  LuCircleAlert as AlertCircle,
+  LuLock as Lock,
+  LuCircleArrowUp as ArrowUpCircle,
+  LuSnowflake as Snowflake,
+} from 'react-icons/lu';
 import { RedisAddKeyModal } from '../modals/RedisAddKeyModal';
 import { RedisRenameKeyModal } from '../modals/RedisRenameKeyModal';
 import { QdrantPointModal } from '../modals/QdrantPointModal';

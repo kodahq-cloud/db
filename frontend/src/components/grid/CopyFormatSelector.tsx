@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { ChevronDown, Check } from 'lucide-react';
+import { LuChevronDown as ChevronDown, LuCheck as Check } from 'react-icons/lu';
 import { useSettingsStore, CopyFormat } from '../../stores/useSettingsStore';
 
 export interface CopyFormatOption {

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ImageOff, Loader2 } from 'lucide-react';
+import { LuImageOff as ImageOff, LuLoaderCircle as Loader2 } from 'react-icons/lu';
 
 export interface QrCodeImageProps {
   qrString: string;

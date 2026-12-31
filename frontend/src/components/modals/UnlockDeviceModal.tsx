@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Button, Dialog, DialogDescription, DialogTitle, Input } from '../../../../../core/ui';
-import { Lock, KeyRound, Smartphone, LogOut, Loader2 } from 'lucide-react';
+import { LuLock as Lock, LuKeyRound as KeyRound, LuSmartphone as Smartphone, LuLogOut as LogOut, LuLoaderCircle as Loader2 } from 'react-icons/lu';
 import { authApi, DeviceApprovalInfo } from '../../services/authApi';
 
 interface UnlockDeviceModalProps {

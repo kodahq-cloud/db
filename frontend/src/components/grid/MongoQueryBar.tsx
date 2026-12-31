@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Play, Sparkles, SlidersHorizontal, X } from 'lucide-react';
+import { LuPlay as Play, LuSparkles as Sparkles, LuSlidersHorizontal as SlidersHorizontal, LuX as X } from 'react-icons/lu';
 
 interface MongoQueryBarProps {
   collectionName: string;

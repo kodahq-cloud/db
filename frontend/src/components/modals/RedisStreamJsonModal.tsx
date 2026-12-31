@@ -1,27 +1,27 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Dialog } from '../../../../../core/ui';
 import {
-  X,
-  RefreshCw,
-  Braces,
-  Activity,
-  ChevronRight,
-  ChevronDown,
-  Plus,
-  Trash2,
-  Save,
-  Copy,
-  Check,
-  Search,
-  Users,
-  Layers,
-  Info,
-  AlertTriangle,
-  Lock,
-  Sparkles,
-  CheckCircle2,
-  ArrowUpDown,
-} from 'lucide-react';
+  LuX as X,
+  LuRefreshCw as RefreshCw,
+  LuBraces as Braces,
+  LuActivity as Activity,
+  LuChevronRight as ChevronRight,
+  LuChevronDown as ChevronDown,
+  LuPlus as Plus,
+  LuTrash2 as Trash2,
+  LuSave as Save,
+  LuCopy as Copy,
+  LuCheck as Check,
+  LuSearch as Search,
+  LuUsers as Users,
+  LuLayers as Layers,
+  LuInfo as Info,
+  LuTriangleAlert as AlertTriangle,
+  LuLock as Lock,
+  LuSparkles as Sparkles,
+  LuCircleCheck as CheckCircle2,
+  LuArrowUpDown as ArrowUpDown,
+} from 'react-icons/lu';
 import { QueryService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';
 import { alertError, alertSuccess, confirmDialog } from '../../stores/useAlertStore';
 import { quoteRedisArg } from '../../utils/redisQuote';

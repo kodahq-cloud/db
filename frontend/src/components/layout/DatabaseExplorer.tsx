@@ -51,55 +51,55 @@ const ImportModal = lazy(() =>
   import('../modals/ImportModal').then((m) => ({ default: m.ImportModal }))
 );
 import {
-  Database,
-  Folder,
-  FolderOpen,
-  FolderPlus,
-  FolderInput,
-  FolderTree,
-  List,
-  Loader2,
-  Table,
-  Eye,
-  ChevronRight,
-  ChevronDown,
-  Plus,
-  RefreshCw,
-  Pencil,
-  Trash2,
-  Terminal,
-  Copy,
-  X,
-  Check,
-  Download,
-  Upload,
-  PanelLeftClose,
-  FileCode,
-  Filter,
-  User,
-  Search,
-  Zap,
-  Layers,
-  ArrowRightLeft,
-  Key,
-  Activity,
-  Hash,
-  Sparkles,
-  Clock,
-  Eraser,
-  Wrench,
-  ArrowDownUp,
-  Code,
-  AlertTriangle,
-  ShieldAlert,
-  ShieldCheck,
-  Link2,
-  Unlink,
-  Power,
-  PowerOff,
-  BookOpen,
-  Lock,
-} from 'lucide-react';
+  LuDatabase as Database,
+  LuFolder as Folder,
+  LuFolderOpen as FolderOpen,
+  LuFolderPlus as FolderPlus,
+  LuFolderInput as FolderInput,
+  LuFolderTree as FolderTree,
+  LuList as List,
+  LuLoaderCircle as Loader2,
+  LuTable as Table,
+  LuEye as Eye,
+  LuChevronRight as ChevronRight,
+  LuChevronDown as ChevronDown,
+  LuPlus as Plus,
+  LuRefreshCw as RefreshCw,
+  LuPencil as Pencil,
+  LuTrash2 as Trash2,
+  LuTerminal as Terminal,
+  LuCopy as Copy,
+  LuX as X,
+  LuCheck as Check,
+  LuDownload as Download,
+  LuUpload as Upload,
+  LuPanelLeftClose as PanelLeftClose,
+  LuFileCode as FileCode,
+  LuFilter as Filter,
+  LuUser as User,
+  LuSearch as Search,
+  LuZap as Zap,
+  LuLayers as Layers,
+  LuArrowRightLeft as ArrowRightLeft,
+  LuKey as Key,
+  LuActivity as Activity,
+  LuHash as Hash,
+  LuSparkles as Sparkles,
+  LuClock as Clock,
+  LuEraser as Eraser,
+  LuWrench as Wrench,
+  LuArrowDownUp as ArrowDownUp,
+  LuCode as Code,
+  LuTriangleAlert as AlertTriangle,
+  LuShieldAlert as ShieldAlert,
+  LuShieldCheck as ShieldCheck,
+  LuLink2 as Link2,
+  LuUnlink as Unlink,
+  LuPower as Power,
+  LuPowerOff as PowerOff,
+  LuBookOpen as BookOpen,
+  LuLock as Lock,
+} from 'react-icons/lu';
 import {
   ConnectionConfig,
   ConnectionFolder,
@@ -120,60 +120,38 @@ import {
 } from '../modals/ExplorerSchemaModals';
 import { DbDriverIcon } from '../common/DbDriverIcon';
 
-interface ContextMenuState {
-  isOpen: boolean;
-  x: number;
-  y: number;
-  type: 'connection' | 'folder' | 'database' | 'schema' | 'table' | 'table-group' | 'empty';
-  connection?: ConnectionConfig;
-  folder?: ConnectionFolder;
-  database?: string;
-  schema?: string;
-  table?: ObjectSummary;
-  tableGroup?: TableGroup;
-}
-
-const FOLDER_COLORS = [
-  { label: 'Blue', value: '#3b82f6' },
-  { label: 'Emerald', value: '#10b981' },
-  { label: 'Amber', value: '#f59e0b' },
-  { label: 'Purple', value: '#a855f7' },
-  { label: 'Rose', value: '#f43f5e' },
-  { label: 'Cyan', value: '#06b6d4' },
-  { label: 'Zinc', value: '#71717a' },
-];
-
-const isMac = typeof navigator !== 'undefined' && /Mac|iPod|iPhone|iPad/.test(navigator.userAgent || navigator.platform);
-
-function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection timed out'): Promise<T> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  return Promise.race([
-    promise,
-    new Promise<never>((_, reject) => {
-      timer = setTimeout(() => reject(new Error(msg)), ms);
-    }),
-  ]).finally(() => {
-    if (timer) clearTimeout(timer);
-  });
-}
+import {
+  ContextMenuState,
+  FOLDER_COLORS,
+  isMac,
+  withConnTimeout,
+  qMy,
+  qMs,
+  getRoutineKind,
+} from './explorer/explorerUtils';
+import {
+  FolderModal,
+  TableGroupModal,
+  SqliteAttachModal,
+} from './explorer/ExplorerModals';
+import {
+  ExplorerHoverTooltip,
+  type HoveredExplorerItem,
+} from './explorer/ExplorerHoverTooltip';
+import { ConnectionContextMenu } from './explorer/ConnectionContextMenu';
+import { DatabaseContextMenu } from './explorer/DatabaseContextMenu';
+import { TableContextMenu } from './explorer/TableContextMenu';
+import { ExplorerDriverModals } from './explorer/ExplorerDriverModals';
+import {
+  FolderContextMenu,
+  SchemaContextMenu,
+  TableGroupContextMenu,
+  EmptySpaceContextMenu,
+} from './explorer/ExplorerSimpleMenus';
 
 interface DatabaseExplorerProps {
   onCollapse?: () => void;
 }
-
-const qMy = (name: string) => quoteSqlIdentifier('mysql', name);
-const qMs = (name: string) => quoteSqlIdentifier('mssql', name);
-
-// Reads the routine kind from the structured field, falling back to the legacy "[PROCEDURE] text"
-// comment that older drivers send. Returns '' when the kind is unknown.
-const getRoutineKind = (routineType?: string, comment?: string): 'FUNCTION' | 'PROCEDURE' | '' => {
-  const t = (routineType || '').toUpperCase();
-  if (t === 'FUNCTION' || t === 'PROCEDURE') return t;
-  const c = (comment || '').toUpperCase();
-  if (c.startsWith('[FUNCTION]')) return 'FUNCTION';
-  if (c.startsWith('[PROCEDURE]')) return 'PROCEDURE';
-  return '';
-};
 
 export const DatabaseExplorer: React.FC<DatabaseExplorerProps> = ({ onCollapse }) => {
   const {
@@ -197,6 +175,9 @@ export const DatabaseExplorer: React.FC<DatabaseExplorerProps> = ({ onCollapse }
     setTreeObjects,
     serverInfoByConnId,
     setServerInfo,
+    failedConnErrors,
+    setFailedConnError,
+    clearFailedConnError,
     removeTreeObject,
     expandedNodes,
     toggleNode,
@@ -239,6 +220,9 @@ export const DatabaseExplorer: React.FC<DatabaseExplorerProps> = ({ onCollapse }
       setTreeObjects: s.setTreeObjects,
       serverInfoByConnId: s.serverInfoByConnId,
       setServerInfo: s.setServerInfo,
+      failedConnErrors: s.failedConnErrors,
+      setFailedConnError: s.setFailedConnError,
+      clearFailedConnError: s.clearFailedConnError,
       removeTreeObject: s.removeTreeObject,
       expandedNodes: s.expandedNodes,
       toggleNode: s.toggleNode,
@@ -301,7 +285,6 @@ export const DatabaseExplorer: React.FC<DatabaseExplorerProps> = ({ onCollapse }
 
   const [filterText, setFilterText] = useState('');
   const [loadingConnId, setLoadingConnId] = useState<string | null>(null);
-  const [failedConnErrors, setFailedConnErrors] = useState<Record<string, string>>({});
   const [copiedText, setCopiedText] = useState<string | null>(null);
 
   // Schema Filter Modal / Popover state (e.g. "3 of 10")
@@ -835,15 +818,7 @@ export const DatabaseExplorer: React.FC<DatabaseExplorerProps> = ({ onCollapse }
   };
 
   // Hover Tooltip state for long folder, connection, database, table, and view names
-  const [hoveredItem, setHoveredItem] = useState<{
-    kind: 'folder' | 'connection' | 'database' | 'schema' | 'table' | 'view' | 'trigger';
-    title: string;
-    badge: string;
-    subtitle?: string;
-    colorTag?: string;
-    x: number;
-    y: number;
-  } | null>(null);
+  const [hoveredItem, setHoveredItem] = useState<HoveredExplorerItem | null>(null);
   const hoverTimeoutRef = React.useRef<any>(null);
 
   const handleItemMouseEnter = (
@@ -1911,12 +1886,7 @@ export const DatabaseExplorer: React.FC<DatabaseExplorerProps> = ({ onCollapse }
           12000,
           'Connection timed out after 12s'
         );
-        setFailedConnErrors((prev) => {
-          if (!prev[connId]) return prev;
-          const next = { ...prev };
-          delete next[connId];
-          return next;
-        });
+        clearFailedConnError(connId);
         const conn = connections.find((c) => c.id === connId);
         if (conn?.driver === 'mysql' || conn?.driver === 'mariadb') {
           SchemaService.GetServerInfo(connId)
@@ -2007,10 +1977,7 @@ export const DatabaseExplorer: React.FC<DatabaseExplorerProps> = ({ onCollapse }
         }
       } catch (e: any) {
         console.error('Failed to load databases for connection:', e);
-        setFailedConnErrors((prev) => ({
-          ...prev,
-          [connId]: e?.message || String(e),
-        }));
+        setFailedConnError(connId, e?.message || String(e));
         if (!treeDatabases[connId] || treeDatabases[connId].length === 0) {
           setNodeExpanded(connId, false);
         }
@@ -2082,12 +2049,7 @@ export const DatabaseExplorer: React.FC<DatabaseExplorerProps> = ({ onCollapse }
         12000,
         'Connection refresh timed out after 12s'
       );
-      setFailedConnErrors((prev) => {
-        if (!prev[connId]) return prev;
-        const next = { ...prev };
-        delete next[connId];
-        return next;
-      });
+      clearFailedConnError(connId);
       const conn = connections.find((c) => c.id === connId);
       const isRedis = conn?.driver?.toLowerCase() === 'redis';
       const dbs = (await SchemaService.GetDatabases(connId)) ?? [];
@@ -2122,17 +2084,30 @@ export const DatabaseExplorer: React.FC<DatabaseExplorerProps> = ({ onCollapse }
       const isQdrant = conn?.driver?.toLowerCase() === 'qdrant';
       const isElasticsearch =
         conn?.driver?.toLowerCase() === 'elasticsearch' || conn?.driver?.toLowerCase() === 'es';
-      const currentDb = isQdrant || isElasticsearch ? 'default' : activeDatabase || safeDbs[0];
+      const currentDb =
+        isQdrant || isElasticsearch
+          ? 'default'
+          : activeConnectionId === connId && activeDatabase && safeDbs.includes(activeDatabase)
+          ? activeDatabase
+          : conn?.databaseName && safeDbs.includes(conn.databaseName)
+          ? conn.databaseName
+          : safeDbs[0];
       const targetSchema =
         isQdrant || isElasticsearch
           ? 'default'
           : conn?.driver === 'postgres'
-          ? 'public'
+          ? activeConnectionId === connId && activeSchema
+            ? activeSchema
+            : 'public'
           : conn?.driver === 'mssql'
           ? 'dbo'
           : currentDb;
-      const objects = (await SchemaService.GetObjects(connId, currentDb, targetSchema)) ?? [];
-      setTreeObjects(`${connId}:${currentDb}:${targetSchema}`, objects as any);
+      try {
+        const objects = (await SchemaService.GetObjects(connId, currentDb, targetSchema)) ?? [];
+        setTreeObjects(`${connId}:${currentDb}:${targetSchema}`, objects as any);
+      } catch (objErr) {
+        console.warn(`Failed to refresh objects for ${currentDb}.${targetSchema}:`, objErr);
+      }
       if (conn?.driver === 'sqlite') {
         for (const dbName of safeDbs) {
           if (dbName === currentDb) continue;
@@ -2154,10 +2129,7 @@ export const DatabaseExplorer: React.FC<DatabaseExplorerProps> = ({ onCollapse }
       }
     } catch (e: any) {
       console.error('Failed to refresh connection:', e);
-      setFailedConnErrors((prev) => ({
-        ...prev,
-        [connId]: e?.message || String(e),
-      }));
+      setFailedConnError(connId, e?.message || String(e));
     } finally {
       setLoadingConnId(null);
     }
@@ -6787,7 +6759,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
                         type="button"
                         onClick={(e) => handleOpenRenameFolder(folder, e)}
                         className="p-1 rounded text-muted-foreground hover:text-white hover:bg-hover"
-                        title="Rename Folder"
+                        title="Edit Folder"
                       >
                         <Pencil className="size-3" />
                       </button>
@@ -6874,57 +6846,7 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
 
       {/* Floating Hover Tooltip Card for Full Name */}
       {hoveredItem && !contextMenu.isOpen && !draggedItem && (
-        <div
-          className="fixed z-50 pointer-events-none rounded-lg border border-border-strong bg-surface/95 backdrop-blur-md shadow-2xl px-3 py-2 text-xs font-sans min-w-[180px] max-w-[340px] animate-in fade-in zoom-in-95 duration-100"
-          style={{ top: hoveredItem.y, left: hoveredItem.x }}
-        >
-          <div className="flex items-start justify-between gap-2">
-            <div className="flex items-start gap-1.5 min-w-0">
-              {hoveredItem.kind === 'folder' && (
-                <Folder
-                  className="size-3.5 shrink-0 mt-0.5"
-                  style={{ color: hoveredItem.colorTag || '#3b82f6' }}
-                />
-              )}
-              {hoveredItem.kind === 'connection' && (
-                <span
-                  className="size-2.5 rounded-full shrink-0 mt-1"
-                  style={{ backgroundColor: hoveredItem.colorTag || '#71717a' }}
-                />
-              )}
-              {hoveredItem.kind === 'database' && (
-                <Database className="size-3.5 text-primary shrink-0 mt-0.5" />
-              )}
-              {hoveredItem.kind === 'table' && (
-                <Table className="size-3.5 text-success shrink-0 mt-0.5" />
-              )}
-              {hoveredItem.kind === 'view' && (
-                <Eye className="size-3.5 text-accent-purple shrink-0 mt-0.5" />
-              )}
-              <span className="font-mono font-semibold text-foreground break-all leading-snug text-xs">
-                {hoveredItem.title}
-              </span>
-            </div>
-            <span
-              className={`px-1.5 py-0.5 rounded text-3xs font-mono font-semibold shrink-0 border ${
-                hoveredItem.kind === 'table'
-                  ? 'bg-accent-emerald-deep/40 border-accent-emerald-deep/40 text-success'
-                  : hoveredItem.kind === 'view'
-                  ? 'bg-accent-purple-deep/40 border-accent-purple-deep/40 text-accent-purple-soft'
-                  : hoveredItem.kind === 'database' || hoveredItem.kind === 'folder'
-                  ? 'bg-accent-blue-deep/40 border-accent-blue-deep/40 text-primary-hover'
-                  : 'bg-elevated/60 border-border text-foreground'
-              }`}
-            >
-              {hoveredItem.badge}
-            </span>
-          </div>
-          {hoveredItem.subtitle && (
-            <div className="mt-1 pt-1 border-t border-border text-2xs font-mono text-muted-foreground break-all">
-              {hoveredItem.subtitle}
-            </div>
-          )}
-        </div>
+        <ExplorerHoverTooltip item={hoveredItem} />
       )}
 
       {/* Floating JetBrains-style Context Menu */}
@@ -6966,3176 +6888,197 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
 
           {/* Folder Menu Items */}
           {contextMenu.type === 'folder' && contextMenu.folder && (
-            <>
-              <button
-                type="button"
-                onClick={() => {
-                  const f = contextMenu.folder!;
-                  closeContextMenu();
-                  handleNewConnectionInFolder(f.id);
-                }}
-                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group font-medium"
-              >
-                <Plus className="size-3.5 text-primary group-hover:text-white" />
-                <span>New Connection in Folder...</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  closeContextMenu();
-                  handleOpenCreateFolder(null);
-                }}
-                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-              >
-                <FolderPlus className="size-3.5 text-muted-foreground group-hover:text-white" />
-                <span>New Folder / Group...</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  const f = contextMenu.folder!;
-                  closeContextMenu();
-                  handleOpenRenameFolder(f);
-                }}
-                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-              >
-                <Pencil className="size-3.5 text-muted-foreground group-hover:text-white" />
-                <span>Rename Folder...</span>
-              </button>
-
-              <div className="my-1 border-t border-border" />
-
-              <button
-                type="button"
-                onClick={() => {
-                  const f = contextMenu.folder!;
-                  closeContextMenu();
-                  handleDeleteFolder(f);
-                }}
-                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-accent-rose-strong hover:text-white text-destructive transition-colors text-left cursor-pointer group"
-              >
-                <Trash2 className="size-3.5 text-destructive group-hover:text-white" />
-                <span>Delete Folder</span>
-              </button>
-            </>
+            <FolderContextMenu
+              folder={contextMenu.folder}
+              closeContextMenu={closeContextMenu}
+              onNewConnection={(folderId) => handleNewConnectionInFolder(folderId)}
+              onNewFolder={() => handleOpenCreateFolder(null)}
+              onEditFolder={(f) => handleOpenRenameFolder(f)}
+              onDeleteFolder={(f) => handleDeleteFolder(f)}
+            />
           )}
 
           {/* Connection Menu Items */}
           {contextMenu.type === 'connection' && contextMenu.connection && (
-            <>
-              {contextMenu.connection.driver === 'sqlite' ? (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      closeContextMenu();
-                      handleOpenCreateTable(contextMenu.connection!, 'main', 'main');
-                    }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group font-medium"
-                  >
-                    <Plus className="size-3.5 text-primary group-hover:text-white" />
-                    <span>New Table...</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const conn = contextMenu.connection!;
-                      closeContextMenu();
-                      handleOpenAttachSQLite(conn);
-                    }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-                  >
-                    <Link2 className="size-3.5 text-accent-cyan group-hover:text-white" />
-                    <span>Attach Database...</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const conn = contextMenu.connection!;
-                      closeContextMenu();
-                      setSqliteInfoModal({
-                        isOpen: true,
-                        connectionId: conn.id,
-                        connectionName: conn.name,
-                        database: 'main',
-                      });
-                    }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group font-medium"
-                  >
-                    <Activity className="size-3.5 text-accent-cyan group-hover:text-white" />
-                    <span>Database Info &amp; Pragmas...</span>
-                  </button>
-
-                  <div className="my-1 border-t border-border" />
-                  <div className="px-2.5 py-0.5 text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
-                    SQLite Maintenance
-                  </div>
-
-                  {!contextMenu.connection.isReadOnly && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const conn = contextMenu.connection!;
-                          closeContextMenu();
-                          handleSQLiteMaintenance(conn, 'main', 'VACUUM');
-                        }}
-                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-                      >
-                        <Wrench className="size-3.5 text-warning group-hover:text-white" />
-                        <span>VACUUM</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const conn = contextMenu.connection!;
-                          closeContextMenu();
-                          handleSQLiteMaintenance(conn, 'main', 'ANALYZE');
-                        }}
-                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-                      >
-                        <Wrench className="size-3.5 text-warning group-hover:text-white" />
-                        <span>ANALYZE</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const conn = contextMenu.connection!;
-                          closeContextMenu();
-                          handleSQLiteMaintenance(conn, 'main', 'OPTIMIZE');
-                        }}
-                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-                      >
-                        <Sparkles className="size-3.5 text-warning group-hover:text-white" />
-                        <span>PRAGMA optimize</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const conn = contextMenu.connection!;
-                          closeContextMenu();
-                          handleSQLiteMaintenance(conn, 'main', 'WAL_CHECKPOINT');
-                        }}
-                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-                      >
-                        <Wrench className="size-3.5 text-warning group-hover:text-white" />
-                        <span>PRAGMA wal_checkpoint(TRUNCATE)</span>
-                      </button>
-                    </>
-                  )}
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const conn = contextMenu.connection!;
-                      closeContextMenu();
-                      handleSQLiteMaintenance(conn, 'main', 'INTEGRITY_CHECK');
-                    }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-                  >
-                    <ShieldCheck className="size-3.5 text-success group-hover:text-white" />
-                    <span>PRAGMA integrity_check</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const conn = contextMenu.connection!;
-                      closeContextMenu();
-                      handleSQLiteMaintenance(conn, 'main', 'FOREIGN_KEY_CHECK');
-                    }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-                  >
-                    <ShieldCheck className="size-3.5 text-success group-hover:text-white" />
-                    <span>PRAGMA foreign_key_check</span>
-                  </button>
-                  <div className="my-1 border-t border-border" />
-                </>
-              ) : contextMenu.connection.driver === 'qdrant' ? (
-                !contextMenu.connection.isReadOnly && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      closeContextMenu();
-                      handleOpenCreateTable(contextMenu.connection!, 'default', 'default');
-                    }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group font-medium"
-                  >
-                    <Plus className="size-3.5 text-primary group-hover:text-white" />
-                    <span>New Collection...</span>
-                  </button>
-                )
-              ) : contextMenu.connection.driver === 'elasticsearch' ? (
-                !contextMenu.connection.isReadOnly && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      closeContextMenu();
-                      handleOpenCreateTable(contextMenu.connection!, 'default', 'default');
-                    }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group font-medium"
-                  >
-                    <Plus className="size-3.5 text-primary group-hover:text-white" />
-                    <span>New Index...</span>
-                  </button>
-                )
-              ) : contextMenu.connection.driver === 'vault' ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    const conn = contextMenu.connection!;
-                    closeContextMenu();
-                    handleOpenCreateTable(conn, 'main', 'main');
-                  }}
-                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-accent-emerald-strong hover:text-white text-foreground transition-colors text-left cursor-pointer group font-medium"
-                >
-                  <Plus className="size-3.5 text-success group-hover:text-white" />
-                  <span>New Vault Table...</span>
-                </button>
-              ) : contextMenu.connection.driver !== 'oracle' ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    closeContextMenu();
-                    handleOpenCreateDatabase(contextMenu.connection!);
-                  }}
-                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-                >
-                  <Plus className="size-3.5 text-primary group-hover:text-white" />
-                  <span>New Database...</span>
-                </button>
-              ) : null}
-
-              <button
-                type="button"
-                onClick={() => {
-                  closeContextMenu();
-                  handleNewConsole(contextMenu.connection!.id, contextMenu.connection!.databaseName);
-                }}
-                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-              >
-                <Terminal className="size-3.5 text-muted-foreground group-hover:text-white" />
-                <span>New Query Console</span>
-              </button>
-
-              {getDriverCapabilities(contextMenu.connection.driver).supportsErDiagram && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    closeContextMenu();
-                    handleOpenERDiagram(
-                      contextMenu.connection!.id,
-                      contextMenu.database || getDefaultDatabase(contextMenu.connection!.driver),
-                      contextMenu.schema || getDefaultSchema(contextMenu.connection!.driver, contextMenu.database)
-                    );
-                  }}
-                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-                >
-                  <Layers className="size-3.5 text-primary group-hover:text-white" />
-                  <span>Open ER Diagram...</span>
-                </button>
-              )}
-
-              <button
-                type="button"
-                onClick={() => {
-                  closeContextMenu();
-                  handleEditConnection(contextMenu.connection!.id);
-                }}
-                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-              >
-                <Pencil className="size-3.5 text-muted-foreground group-hover:text-white" />
-                <span>Edit Connection...</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  closeContextMenu();
-                  handleRefreshConnection(contextMenu.connection!.id);
-                }}
-                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-              >
-                <RefreshCw className="size-3.5 text-muted-foreground group-hover:text-white" />
-                <span>Refresh Connection</span>
-              </button>
-
-              {contextMenu.connection.driver !== 'sqlite' &&
-                contextMenu.connection.driver !== 'vault' &&
-                contextMenu.connection.driver !== 'qdrant' &&
-                contextMenu.connection.driver !== 'elasticsearch' && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    const conn = contextMenu.connection!;
-                    closeContextMenu();
-                    handleOpenUsersTab(conn);
-                  }}
-                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-warning hover:text-white text-warning transition-colors text-left cursor-pointer group"
-                >
-                  <User className="size-3.5 text-warning group-hover:text-white" />
-                  <span>Manage Users & Permissions...</span>
-                </button>
-              )}
-
-              {contextMenu.connection.driver !== 'sqlite' &&
-                contextMenu.connection.driver !== 'vault' &&
-                contextMenu.connection.driver !== 'qdrant' &&
-                contextMenu.connection.driver !== 'elasticsearch' && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    const conn = contextMenu.connection!;
-                    closeContextMenu();
-                    handleOpenActivityMonitor(conn);
-                  }}
-                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-accent-cyan hover:text-white text-accent-cyan-soft transition-colors text-left cursor-pointer group"
-                >
-                  <Activity className="size-3.5 text-accent-cyan group-hover:text-white" />
-                  <span>Server Activity / Process Monitor...</span>
-                </button>
-              )}
-
-              {contextMenu.connection.driver !== 'sqlite' &&
-                contextMenu.connection.driver !== 'vault' &&
-                contextMenu.connection.driver !== 'qdrant' &&
-                contextMenu.connection.driver !== 'elasticsearch' && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    const conn = contextMenu.connection!;
-                    closeContextMenu();
-                    handleOpenDatabaseFilter(conn);
-                  }}
-                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-                >
-                  <Filter className="size-3.5 text-muted-foreground group-hover:text-white" />
-                  <span>Select Visible Schemas / Databases...</span>
-                </button>
-              )}
-
-              {/* Move to Folder / Group Section */}
-              <div className="my-1 border-t border-border" />
-              <div className="px-2.5 py-1 text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Folder / Group
-              </div>
-              {folders.map((f) => {
-                const isCurrent = connectionFolders[contextMenu.connection!.id] === f.id;
-                return (
-                  <button
-                    key={f.id}
-                    type="button"
-                    onClick={() => {
-                      const connId = contextMenu.connection!.id;
-                      closeContextMenu();
-                      moveConnectionToFolder(connId, isCurrent ? null : f.id);
-                    }}
-                    className="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-                  >
-                    <div className="flex items-center gap-2 min-w-0">
-                      <Folder
-                        className="size-3.5 shrink-0"
-                        style={{ color: f.color || '#3b82f6' }}
-                      />
-                      <span className="truncate">{f.name}</span>
-                    </div>
-                    {isCurrent && <Check className="size-3.5 text-success group-hover:text-white shrink-0" />}
-                  </button>
-                );
-              })}
-
-              {connectionFolders[contextMenu.connection.id] && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    const connId = contextMenu.connection!.id;
-                    closeContextMenu();
-                    moveConnectionToFolder(connId, null);
-                  }}
-                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-muted-foreground transition-colors text-left cursor-pointer group"
-                >
-                  <FolderInput className="size-3.5 text-muted-foreground group-hover:text-white" />
-                  <span>Remove from Folder (Ungroup)</span>
-                </button>
-              )}
-
-              <button
-                type="button"
-                onClick={() => {
-                  const connId = contextMenu.connection!.id;
-                  closeContextMenu();
-                  handleOpenCreateFolder(connId);
-                }}
-                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-primary transition-colors text-left cursor-pointer group"
-              >
-                <FolderPlus className="size-3.5 text-primary group-hover:text-white" />
-                <span>New Folder with this Connection...</span>
-              </button>
-
-              {contextMenu.connection.driver?.toLowerCase() === 'qdrant' && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    const connId = contextMenu.connection!.id;
-                    const connName = contextMenu.connection!.name;
-                    closeContextMenu();
-                    setQdrantInfoModal({
-                      isOpen: true,
-                      connectionId: connId,
-                      connectionName: connName,
-                    });
-                  }}
-                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group font-medium"
-                >
-                  <Activity className="size-3.5 text-destructive group-hover:text-white" />
-                  <span>Server &amp; Cluster Info...</span>
-                </button>
-              )}
-
-              {contextMenu.connection.driver === 'elasticsearch' && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    const connId = contextMenu.connection!.id;
-                    const connName = contextMenu.connection!.name;
-                    closeContextMenu();
-                    setEsInfoModal({
-                      isOpen: true,
-                      connectionId: connId,
-                      connectionName: connName,
-                    });
-                  }}
-                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group font-medium"
-                >
-                  <Activity className="size-3.5 text-warning group-hover:text-white" />
-                  <span>Cluster Health &amp; Info...</span>
-                </button>
-              )}
-
-              {contextMenu.connection.driver === 'mongodb' && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    const connId = contextMenu.connection!.id;
-                    const connName = contextMenu.connection!.name;
-                    closeContextMenu();
-                    setMongoInfoModal({
-                      isOpen: true,
-                      connectionId: connId,
-                      connectionName: connName,
-                    });
-                  }}
-                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-accent-emerald-strong hover:text-white text-success transition-colors text-left cursor-pointer group font-medium"
-                >
-                  <Activity className="size-3.5 text-success group-hover:text-white" />
-                  <span>MongoDB Server &amp; Replica Info...</span>
-                </button>
-              )}
-
-              {contextMenu.connection.driver?.toLowerCase() === 'redis' && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const connId = contextMenu.connection!.id;
-                      const connName = contextMenu.connection!.name;
-                      closeContextMenu();
-                      setRedisInfoModal({
-                        isOpen: true,
-                        connectionId: connId,
-                        connectionName: connName,
-                      });
-                    }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group font-medium"
-                  >
-                    <Activity className="size-3.5 text-destructive group-hover:text-white" />
-                    <span>Server Info & Stats</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const conn = contextMenu.connection!;
-                      closeContextMenu();
-                      setRedisPubSubModal({
-                        isOpen: true,
-                        connectionId: conn.id,
-                        connectionName: conn.name,
-                        isReadOnly: Boolean(conn.isReadOnly),
-                      });
-                    }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-                  >
-                    <Activity className="size-3.5 text-success group-hover:text-white" />
-                    <span>Pub/Sub Monitor...</span>
-                  </button>
-
-                  {!contextMenu.connection.isReadOnly && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const connId = contextMenu.connection!.id;
-                        closeContextMenu();
-                        setRedisFlushModal({
-                          isOpen: true,
-                          connectionId: connId,
-                          database: 'db0',
-                          mode: 'FLUSHALL',
-                        });
-                      }}
-                      className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-accent-rose-strong hover:text-white text-destructive group-hover:text-white transition-colors text-left cursor-pointer group font-medium"
-                    >
-                      <Trash2 className="size-3.5 text-destructive group-hover:text-white" />
-                      <span>Flush All Databases (FLUSHALL)...</span>
-                    </button>
-                  )}
-                </>
-              )}
-
-              <div className="my-1 border-t border-border" />
-
-              <button
-                type="button"
-                onClick={() => {
-                  closeContextMenu();
-                  handleDeleteConnection(contextMenu.connection!.id, contextMenu.connection!.name);
-                }}
-                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-accent-rose-strong hover:text-white text-destructive transition-colors text-left cursor-pointer group"
-              >
-                <Trash2 className="size-3.5 text-destructive group-hover:text-white" />
-                <span>Delete Connection</span>
-              </button>
-            </>
+            <ConnectionContextMenu
+              contextMenu={{ ...contextMenu, connection: contextMenu.connection }}
+              connectionFolders={connectionFolders}
+              folders={folders}
+              closeContextMenu={closeContextMenu}
+              moveConnectionToFolder={moveConnectionToFolder}
+              handleOpenCreateTable={handleOpenCreateTable}
+              handleOpenCreateDatabase={handleOpenCreateDatabase}
+              handleOpenCreateFolder={handleOpenCreateFolder}
+              handleOpenDatabaseFilter={handleOpenDatabaseFilter}
+              handleOpenAttachSQLite={handleOpenAttachSQLite}
+              handleOpenERDiagram={handleOpenERDiagram}
+              handleOpenUsersTab={handleOpenUsersTab}
+              handleOpenActivityMonitor={handleOpenActivityMonitor}
+              handleNewConsole={handleNewConsole}
+              handleEditConnection={handleEditConnection}
+              handleRefreshConnection={handleRefreshConnection}
+              handleDeleteConnection={handleDeleteConnection}
+              handleSQLiteMaintenance={handleSQLiteMaintenance}
+              setSqliteInfoModal={setSqliteInfoModal}
+              setRedisInfoModal={setRedisInfoModal}
+              setRedisPubSubModal={setRedisPubSubModal}
+              setRedisFlushModal={setRedisFlushModal}
+              setQdrantInfoModal={setQdrantInfoModal}
+              setEsInfoModal={setEsInfoModal}
+              setMongoInfoModal={setMongoInfoModal}
+            />
           )}
 
           {/* Database Menu Items */}
           {contextMenu.type === 'database' && contextMenu.connection && contextMenu.database && (
-            <>
-              {contextMenu.connection.driver === 'sqlite' && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const conn = contextMenu.connection!;
-                      closeContextMenu();
-                      handleOpenAttachSQLite(conn);
-                    }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-                  >
-                    <Link2 className="size-3.5 text-accent-cyan group-hover:text-white" />
-                    <span>Attach Database...</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const conn = contextMenu.connection!;
-                      closeContextMenu();
-                      setSqliteInfoModal({
-                        isOpen: true,
-                        connectionId: conn.id,
-                        connectionName: conn.name,
-                        database: 'main',
-                      });
-                    }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group font-medium"
-                  >
-                    <Activity className="size-3.5 text-accent-cyan group-hover:text-white" />
-                    <span>Database Info &amp; Pragmas...</span>
-                  </button>
-
-                  {contextMenu.database !== 'main' && contextMenu.database !== 'temp' && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const conn = contextMenu.connection!;
-                        const dbName = contextMenu.database!;
-                        closeContextMenu();
-                        handleDetachSQLiteDatabase(conn, dbName);
-                      }}
-                      className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-accent-rose-strong hover:text-white text-destructive transition-colors text-left cursor-pointer group"
-                    >
-                      <Unlink className="size-3.5 text-destructive group-hover:text-white" />
-                      <span>Detach Database...</span>
-                    </button>
-                  )}
-
-                  <div className="my-1 border-t border-border" />
-                  <div className="px-2.5 py-0.5 text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
-                    SQLite Maintenance ({contextMenu.database})
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const conn = contextMenu.connection!;
-                      const dbName = contextMenu.database!;
-                      closeContextMenu();
-                      setSqliteInfoModal({
-                        isOpen: true,
-                        connectionId: conn.id,
-                        connectionName: conn.name,
-                        database: dbName,
-                      });
-                    }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group font-medium"
-                  >
-                    <Activity className="size-3.5 text-accent-cyan group-hover:text-white" />
-                    <span>Database Info &amp; Pragmas...</span>
-                  </button>
-
-                  {!contextMenu.connection.isReadOnly && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const conn = contextMenu.connection!;
-                          const dbName = contextMenu.database!;
-                          closeContextMenu();
-                          handleSQLiteMaintenance(conn, dbName, 'VACUUM');
-                        }}
-                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-                      >
-                        <Wrench className="size-3.5 text-warning group-hover:text-white" />
-                        <span>VACUUM</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const conn = contextMenu.connection!;
-                          const dbName = contextMenu.database!;
-                          closeContextMenu();
-                          handleSQLiteMaintenance(conn, dbName, 'ANALYZE');
-                        }}
-                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-                      >
-                        <Wrench className="size-3.5 text-warning group-hover:text-white" />
-                        <span>ANALYZE</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const conn = contextMenu.connection!;
-                          const dbName = contextMenu.database!;
-                          closeContextMenu();
-                          handleSQLiteMaintenance(conn, dbName, 'OPTIMIZE');
-                        }}
-                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-                      >
-                        <Sparkles className="size-3.5 text-warning group-hover:text-white" />
-                        <span>PRAGMA optimize</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const conn = contextMenu.connection!;
-                          const dbName = contextMenu.database!;
-                          closeContextMenu();
-                          handleSQLiteMaintenance(conn, dbName, 'WAL_CHECKPOINT');
-                        }}
-                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-                      >
-                        <Wrench className="size-3.5 text-warning group-hover:text-white" />
-                        <span>PRAGMA wal_checkpoint(TRUNCATE)</span>
-                      </button>
-                    </>
-                  )}
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const conn = contextMenu.connection!;
-                      const dbName = contextMenu.database!;
-                      closeContextMenu();
-                      handleSQLiteMaintenance(conn, dbName, 'INTEGRITY_CHECK');
-                    }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-                  >
-                    <ShieldCheck className="size-3.5 text-success group-hover:text-white" />
-                    <span>PRAGMA integrity_check</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const conn = contextMenu.connection!;
-                      const dbName = contextMenu.database!;
-                      closeContextMenu();
-                      handleSQLiteMaintenance(conn, dbName, 'FOREIGN_KEY_CHECK');
-                    }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-                  >
-                    <ShieldCheck className="size-3.5 text-success group-hover:text-white" />
-                    <span>PRAGMA foreign_key_check</span>
-                  </button>
-                  <div className="my-1 border-t border-border" />
-                </>
-              )}
-              {contextMenu.connection.driver?.toLowerCase() === 'redis' && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      closeContextMenu();
-                      setActiveConnection(contextMenu.connection!.id, contextMenu.database!, contextMenu.database!);
-                      openTab({
-                        id: `table-${contextMenu.connection!.id}-${contextMenu.database}-keys`,
-                        type: 'table_data',
-                        title: `${contextMenu.database} (keys)`,
-                        connectionId: contextMenu.connection!.id,
-                        driver: contextMenu.connection!.driver,
-                        database: contextMenu.database!,
-                        schema: contextMenu.database!,
-                        table: 'keys',
-                      });
-                    }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group font-medium"
-                  >
-                    <Eye className="size-3.5 text-primary group-hover:text-white" />
-                    <span>View Keys</span>
-                  </button>
-
-                  {!contextMenu.connection.isReadOnly && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const connId = contextMenu.connection!.id;
-                        const dbName = contextMenu.database!;
-                        closeContextMenu();
-                        setActiveConnection(connId, dbName, dbName);
-                        setRedisAddKeyModal({
-                          isOpen: true,
-                          connectionId: connId,
-                          database: dbName,
-                        });
-                      }}
-                      className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group font-medium"
-                    >
-                      <Plus className="size-3.5 text-success group-hover:text-white" />
-                      <span>Add New Key...</span>
-                    </button>
-                  )}
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const connId = contextMenu.connection!.id;
-                      const connName = contextMenu.connection!.name;
-                      closeContextMenu();
-                      setRedisInfoModal({
-                        isOpen: true,
-                        connectionId: connId,
-                        connectionName: connName,
-                      });
-                    }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group font-medium"
-                  >
-                    <Activity className="size-3.5 text-destructive group-hover:text-white" />
-                    <span>Server Info & Stats</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const conn = contextMenu.connection!;
-                      closeContextMenu();
-                      setRedisPubSubModal({
-                        isOpen: true,
-                        connectionId: conn.id,
-                        connectionName: conn.name,
-                        isReadOnly: Boolean(conn.isReadOnly),
-                      });
-                    }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-                  >
-                    <Activity className="size-3.5 text-success group-hover:text-white" />
-                    <span>Pub/Sub Monitor...</span>
-                  </button>
-
-                  {!contextMenu.connection.isReadOnly && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const connId = contextMenu.connection!.id;
-                        const dbName = contextMenu.database!;
-                        closeContextMenu();
-                        setRedisFlushModal({
-                          isOpen: true,
-                          connectionId: connId,
-                          database: dbName,
-                          mode: 'FLUSHDB',
-                        });
-                      }}
-                      className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-accent-rose-strong hover:text-white text-destructive group-hover:text-white transition-colors text-left cursor-pointer group font-medium"
-                    >
-                      <Trash2 className="size-3.5 text-destructive group-hover:text-white" />
-                      <span>Flush Database...</span>
-                    </button>
-                  )}
-                  <div className="my-1 border-t border-border" />
-                </>
-              )}
-
-              {contextMenu.connection.driver === 'postgres' && (
-                <button
-                  type="button"
-                  onClick={async () => {
-                    const conn = contextMenu.connection!;
-                    const dbName = contextMenu.database!;
-                    closeContextMenu();
-                    try {
-                      const st: any = await Call.ByName(
-                        'github.com/kodahq-cloud/db/internal/services.SchemaService.GetPgVectorStatus',
-                        conn.id,
-                        dbName
-                      );
-                      if (!st?.installed) {
-                        if (conn.isReadOnly) {
-                          alertWarning('pgvector', `pgvector is not installed in "${dbName}" (read-only connection).`);
-                          return;
-                        }
-                        const ok = await confirmDialog({
-                          title: 'Install pgvector Extension',
-                          message: `Install pgvector extension (default v${st?.defaultVersion || 'latest'}) in database "${dbName}"?`,
-                          confirmLabel: 'Install pgvector',
-                        });
-                        if (!ok) return;
-                        const res: any = await Call.ByName(
-                          'github.com/kodahq-cloud/db/internal/services.SchemaService.InstallOrUpgradePgVector',
-                          conn.id,
-                          dbName,
-                          'install'
-                        );
-                        alertSuccess('pgvector Installed', `pgvector v${res?.installedVersion || ''} is now active in "${dbName}".`);
-                      } else if (st.defaultVersion && st.installedVersion !== st.defaultVersion && !conn.isReadOnly) {
-                        const ok = await confirmDialog({
-                          title: 'Upgrade pgvector Extension',
-                          message: `pgvector v${st.installedVersion} is installed in "${dbName}". Upgrade to v${st.defaultVersion}?`,
-                          confirmLabel: 'Upgrade',
-                        });
-                        if (!ok) return;
-                        const res: any = await Call.ByName(
-                          'github.com/kodahq-cloud/db/internal/services.SchemaService.InstallOrUpgradePgVector',
-                          conn.id,
-                          dbName,
-                          'upgrade'
-                        );
-                        alertSuccess('pgvector Upgraded', `pgvector upgraded to v${res?.installedVersion || st.defaultVersion}.`);
-                      } else {
-                        alertInfo(
-                          'pgvector Status',
-                          `pgvector v${st.installedVersion} is installed in "${dbName}" (HNSW: ${st.supportsHnsw ? 'yes' : 'no'}, halfvec: ${st.supportsHalfvec ? 'yes' : 'no'}, iterative_scan: ${st.supportsIterative ? 'yes' : 'no'}).`
-                        );
-                      }
-                    } catch (err: any) {
-                      alertError('pgvector Check Failed', err?.message || String(err));
-                    }
-                  }}
-                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group font-medium"
-                >
-                  <Layers className="size-3.5 text-success group-hover:text-white" />
-                  <span>pgvector Extension Status / Install...</span>
-                </button>
-              )}
-
-              {contextMenu.connection.driver?.toLowerCase() !== 'redis' && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    closeContextMenu();
-                    handleOpenCreateTable(
-                      contextMenu.connection!,
-                      contextMenu.database!,
-                      contextMenu.schema || contextMenu.database!
-                    );
-                  }}
-                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group font-medium"
-                >
-                  <Plus className="size-3.5 text-primary group-hover:text-white" />
-                  <span>
-                    {contextMenu.connection.driver === 'mongodb' || contextMenu.connection.driver === 'qdrant'
-                      ? 'New Collection...'
-                      : 'New Table...'}
-                  </span>
-                </button>
-              )}
-
-              {contextMenu.connection.driver === 'postgres' && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    closeContextMenu();
-                    handleOpenCreateSchema(contextMenu.connection!, contextMenu.database!);
-                  }}
-                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group font-medium"
-                >
-                  <Layers className="size-3.5 text-accent-cyan group-hover:text-white" />
-                  <span>New Schema...</span>
-                </button>
-              )}
-
-              {(contextMenu.connection.driver === 'mysql' || contextMenu.connection.driver === 'mariadb') && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const connId = contextMenu.connection!.id;
-                      const db = contextMenu.database!;
-                      closeContextMenu();
-                      handleOpenCreateTableGroup(connId, db);
-                    }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group font-medium"
-                  >
-                    <FolderPlus className="size-3.5 text-warning group-hover:text-white" />
-                    <span>New Table Group...</span>
-                  </button>
-
-                  {getDriverCapabilities(contextMenu.connection.driver, serverInfoByConnId[contextMenu.connection.id]).supportsSequences &&
-                    (contextMenu.connection.driver === 'mariadb' ||
-                      serverInfoByConnId[contextMenu.connection.id]?.flavor === 'mariadb') &&
-                    !contextMenu.connection.isReadOnly && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const connId = contextMenu.connection!.id;
-                          const db = contextMenu.database!;
-                          closeContextMenu();
-                          setMariaDbSequenceModal({
-                            isOpen: true,
-                            connectionId: connId,
-                            database: db,
-                            mode: 'create',
-                          });
-                        }}
-                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group font-medium"
-                      >
-                        <Hash className="size-3.5 text-accent-indigo group-hover:text-white" />
-                        <span>New Sequence...</span>
-                      </button>
-                    )}
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const conn = contextMenu.connection!;
-                      const db = contextMenu.database!;
-                      closeContextMenu();
-                      setMysqlEventModal({
-                        isOpen: true,
-                        connectionId: conn.id,
-                        database: db,
-                        driver: conn.driver,
-                        isReadOnly: Boolean(conn.isReadOnly),
-                        initialTab: 'list',
-                      });
-                    }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group font-medium"
-                  >
-                    <Clock className="size-3.5 text-accent-cyan group-hover:text-white" />
-                    <span>Manage Scheduled Events...</span>
-                  </button>
-                </>
-              )}
-
-              <button
-                type="button"
-                onClick={() => {
-                  closeContextMenu();
-                  handleNewConsole(contextMenu.connection!.id, contextMenu.database);
-                }}
-                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-              >
-                <Terminal className="size-3.5 text-muted-foreground group-hover:text-white" />
-                <span>New Query Console</span>
-              </button>
-
-              {getDriverCapabilities(contextMenu.connection.driver).supportsErDiagram && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    closeContextMenu();
-                    handleOpenERDiagram(
-                      contextMenu.connection!.id,
-                      contextMenu.database || getDefaultDatabase(contextMenu.connection!.driver),
-                      contextMenu.schema || getDefaultSchema(contextMenu.connection!.driver, contextMenu.database)
-                    );
-                  }}
-                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-                >
-                  <Layers className="size-3.5 text-primary group-hover:text-white" />
-                  <span>Open ER Diagram...</span>
-                </button>
-              )}
-
-              {getDriverCapabilities(contextMenu.connection.driver).supportsDatabaseAlter && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    closeContextMenu();
-                    handleEditDatabase(contextMenu.connection!, contextMenu.database!);
-                  }}
-                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-                >
-                  <Pencil className="size-3.5 text-muted-foreground group-hover:text-white" />
-                  <span>Edit Database (Alter/Properties)...</span>
-                </button>
-              )}
-
-              <button
-                type="button"
-                onClick={() => {
-                  closeContextMenu();
-                  handleRefreshDatabase(contextMenu.connection!.id, contextMenu.database!);
-                }}
-                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-              >
-                <RefreshCw className="size-3.5 text-muted-foreground group-hover:text-white" />
-                <span>{contextMenu.connection.driver === 'qdrant' ? 'Refresh Collections' : 'Refresh Database'}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleCopyText(contextMenu.database!)}
-                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-              >
-                <Copy className="size-3.5 text-muted-foreground group-hover:text-white" />
-                <span>Copy Database Name</span>
-              </button>
-
-              {contextMenu.connection.driver?.toLowerCase() !== 'redis' && contextMenu.connection.driver !== 'qdrant' && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    const conn = contextMenu.connection!;
-                    const db = contextMenu.database!;
-                    closeContextMenu();
-                    openDdlModal({
-                      scope: 'database',
-                      conn,
-                      database: db,
-                    });
-                  }}
-                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-                >
-                  <Eye className="size-3.5 text-primary group-hover:text-white" />
-                  <span>
-                    {contextMenu.connection.driver === 'mongodb'
-                      ? 'View Database Script (MQL)'
-                      : 'View Database DDL (Schema Only)'}
-                  </span>
-                </button>
-              )}
-
-              {contextMenu.connection.driver !== 'redis' && contextMenu.connection.driver !== 'qdrant' && (
-                <>
-                  <div className="my-1 border-t border-border" />
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const conn = contextMenu.connection!;
-                      const db = contextMenu.database!;
-                      closeContextMenu();
-                      handleOpenBackupModal(conn, db);
-                    }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-success transition-colors text-left cursor-pointer group"
-                  >
-                    <Download className="size-3.5 text-success group-hover:text-white" />
-                    <span>
-                      Backup Database ({getBackupCliTool(contextMenu.connection.driver)})...
-                    </span>
-                  </button>
-
-                  {!contextMenu.connection.isReadOnly && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const conn = contextMenu.connection!;
-                        const db = contextMenu.database!;
-                        closeContextMenu();
-                        handleOpenRestoreModal(conn, db);
-                      }}
-                      className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-warning transition-colors text-left cursor-pointer group"
-                    >
-                      <Upload className="size-3.5 text-warning group-hover:text-white" />
-                      <span>
-                        Restore Database ({getRestoreCliTool(contextMenu.connection.driver)})...
-                      </span>
-                    </button>
-                  )}
-
-                  {contextMenu.connection.driver !== 'oracle' && (
-                    <>
-                      <div className="my-1 border-t border-border" />
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          closeContextMenu();
-                          handleDeleteDatabase(contextMenu.connection!, contextMenu.database!);
-                        }}
-                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-accent-rose-strong hover:text-white text-destructive transition-colors text-left cursor-pointer group"
-                      >
-                        <Trash2 className="size-3.5 text-destructive group-hover:text-white" />
-                        <span>Drop Database...</span>
-                      </button>
-                    </>
-                  )}
-                </>
-              )}
-            </>
+            <DatabaseContextMenu
+              contextMenu={{ ...contextMenu, connection: contextMenu.connection, database: contextMenu.database }}
+              serverInfoByConnId={serverInfoByConnId}
+              getBackupCliTool={getBackupCliTool}
+              getRestoreCliTool={getRestoreCliTool}
+              closeContextMenu={closeContextMenu}
+              openTab={openTab}
+              openDdlModal={openDdlModal}
+              setActiveConnection={setActiveConnection}
+              handleCopyText={handleCopyText}
+              handleOpenAttachSQLite={handleOpenAttachSQLite}
+              handleDetachSQLiteDatabase={handleDetachSQLiteDatabase}
+              handleSQLiteMaintenance={handleSQLiteMaintenance}
+              handleOpenCreateTable={handleOpenCreateTable}
+              handleOpenCreateSchema={handleOpenCreateSchema}
+              handleOpenCreateTableGroup={handleOpenCreateTableGroup}
+              handleOpenERDiagram={handleOpenERDiagram}
+              handleOpenBackupModal={handleOpenBackupModal}
+              handleOpenRestoreModal={handleOpenRestoreModal}
+              handleNewConsole={handleNewConsole}
+              handleRefreshDatabase={handleRefreshDatabase}
+              handleEditDatabase={handleEditDatabase}
+              handleDeleteDatabase={handleDeleteDatabase}
+              setSqliteInfoModal={setSqliteInfoModal}
+              setRedisAddKeyModal={setRedisAddKeyModal}
+              setRedisFlushModal={setRedisFlushModal}
+              setRedisInfoModal={setRedisInfoModal}
+              setRedisPubSubModal={setRedisPubSubModal}
+              setMariaDbSequenceModal={setMariaDbSequenceModal}
+              setMysqlEventModal={setMysqlEventModal}
+            />
           )}
 
           {/* Schema / Collection Menu Items (PostgreSQL) */}
           {contextMenu.type === 'schema' && contextMenu.connection && contextMenu.database && contextMenu.schema && (
-            <>
-              <button
-                type="button"
-                onClick={() => {
-                  closeContextMenu();
-                  handleOpenCreateTable(
-                    contextMenu.connection!,
-                    contextMenu.database!,
-                    contextMenu.schema!
-                  );
-                }}
-                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group font-medium"
-              >
-                <Plus className="size-3.5 text-primary group-hover:text-white" />
-                <span>New Table in "{contextMenu.schema}"...</span>
-              </button>
-
-              {contextMenu.connection.driver !== 'oracle' && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    closeContextMenu();
-                    handleOpenCreateSchema(contextMenu.connection!, contextMenu.database!);
-                  }}
-                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group font-medium"
-                >
-                  <Layers className="size-3.5 text-accent-cyan group-hover:text-white" />
-                  <span>New Schema...</span>
-                </button>
-              )}
-
-              <button
-                type="button"
-                onClick={() => {
-                  closeContextMenu();
-                  handleNewConsole(contextMenu.connection!.id, contextMenu.database, contextMenu.schema);
-                }}
-                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-              >
-                <Terminal className="size-3.5 text-muted-foreground group-hover:text-white" />
-                <span>New Query Console</span>
-              </button>
-
-              {getDriverCapabilities(contextMenu.connection!.driver).supportsErDiagram && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    closeContextMenu();
-                    handleOpenERDiagram(
-                      contextMenu.connection!.id,
-                      contextMenu.database!,
-                      contextMenu.schema!
-                    );
-                  }}
-                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-                >
-                  <Layers className="size-3.5 text-primary group-hover:text-white" />
-                  <span>Open ER Diagram...</span>
-                </button>
-              )}
-
-              <button
-                type="button"
-                onClick={() => {
-                  closeContextMenu();
-                  handleRefreshSchema(
-                    contextMenu.connection!.id,
-                    contextMenu.database!,
-                    contextMenu.schema!
-                  );
-                }}
-                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-              >
-                <RefreshCw className="size-3.5 text-muted-foreground group-hover:text-white" />
-                <span>Refresh Schema</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleCopyText(contextMenu.schema!)}
-                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-              >
-                <Copy className="size-3.5 text-muted-foreground group-hover:text-white" />
-                <span>Copy Schema Name</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  const conn = contextMenu.connection!;
-                  const db = contextMenu.database!;
-                  const sch = contextMenu.schema!;
-                  closeContextMenu();
-                  openDdlModal({
-                    scope: 'schema',
-                    conn,
-                    database: db,
-                    schema: sch,
-                  });
-                }}
-                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-              >
-                <Eye className="size-3.5 text-primary group-hover:text-white" />
-                <span>View Schema DDL (No Data)</span>
-              </button>
-
-              {contextMenu.connection.driver !== 'oracle' &&
-                contextMenu.schema !== 'public' &&
-                !contextMenu.connection!.isReadOnly && (
-                <>
-                  <div className="my-1 border-t border-border" />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      closeContextMenu();
-                      handleDeleteSchema(
-                        contextMenu.connection!,
-                        contextMenu.database!,
-                        contextMenu.schema!
-                      );
-                    }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-accent-rose-strong hover:text-white text-destructive transition-colors text-left cursor-pointer group"
-                  >
-                    <Trash2 className="size-3.5 text-destructive group-hover:text-white" />
-                    <span>Drop Schema...</span>
-                  </button>
-                </>
-              )}
-            </>
+            <SchemaContextMenu
+              connection={contextMenu.connection}
+              database={contextMenu.database}
+              schema={contextMenu.schema}
+              closeContextMenu={closeContextMenu}
+              onNewTable={handleOpenCreateTable}
+              onNewSchema={handleOpenCreateSchema}
+              onNewConsole={handleNewConsole}
+              onOpenErDiagram={handleOpenERDiagram}
+              onRefreshSchema={handleRefreshSchema}
+              onCopyName={handleCopyText}
+              onViewDdl={(conn, db, sch) =>
+                openDdlModal({
+                  scope: 'schema',
+                  conn,
+                  database: db,
+                  schema: sch,
+                })
+              }
+              onDropSchema={handleDeleteSchema}
+            />
           )}
 
           {/* Table / Object Menu Items */}
           {contextMenu.type === 'table' && contextMenu.connection && contextMenu.table && (
-            <>
-              {contextMenu.connection.driver === 'vault' ? (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const conn = contextMenu.connection!;
-                      const tbl = contextMenu.table!.name;
-                      closeContextMenu();
-                      handleTableClick(conn.id, 'main', 'main', tbl);
-                    }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-accent-emerald-strong hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-                  >
-                    <Table className="size-3.5 text-success group-hover:text-white" />
-                    <span>Open Table</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const conn = contextMenu.connection!;
-                      const tbl = contextMenu.table!.name;
-                      closeContextMenu();
-                      handleRefreshTable(conn.id, 'main', 'main', tbl);
-                    }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-                  >
-                    <RefreshCw className="size-3.5 text-muted-foreground group-hover:text-white" />
-                    <span>Refresh Table</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const tbl = contextMenu.table!.name;
-                      closeContextMenu();
-                      handleCopyText(tbl);
-                    }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-                  >
-                    <Copy className="size-3.5 text-muted-foreground group-hover:text-white" />
-                    <span>Copy Table Name</span>
-                  </button>
-                  {!contextMenu.connection.isReadOnly && (
-                    <>
-                      <div className="my-1 border-t border-border" />
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          const conn = contextMenu.connection!;
-                          const tbl = contextMenu.table!.name;
-                          closeContextMenu();
-                          const ok = await confirmDialog({
-                            title: 'Drop Vault Table?',
-                            message: `Are you sure you want to permanently delete "${tbl}" and all encrypted keys inside it?`,
-                            confirmLabel: 'Drop Table',
-                            cancelLabel: 'Cancel',
-                            isDanger: true,
-                          });
-                          if (!ok) return;
-                          try {
-                            const escaped = tbl.replace(/"/g, '""');
-                            const res = await QueryService.ExecuteQuery({
-                              executionId: `vault-drop-${Date.now()}`,
-                              connectionId: conn.id,
-                              database: 'main',
-                              schema: 'main',
-                              sql: `DROP TABLE "${escaped}"`,
-                              limit: 0,
-                              offset: 0,
-                              skipHistory: true,
-                            });
-                            if (res?.error) {
-                              alertError(res.error);
-                              return;
-                            }
-                            alertSuccess(`Vault table "${tbl}" dropped`);
-                            handleRefreshConnection(conn.id);
-                          } catch (err: any) {
-                            alertError(err?.message || String(err));
-                          }
-                        }}
-                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-accent-rose-strong hover:text-white text-destructive transition-colors text-left cursor-pointer group"
-                      >
-                        <Trash2 className="size-3.5 text-destructive group-hover:text-white" />
-                        <span>Drop Table...</span>
-                      </button>
-                    </>
-                  )}
-                </>
-              ) : contextMenu.table.type === 'routine' ? (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      closeContextMenu();
-                      handleRoutineClick(
-                        contextMenu.connection!,
-                        contextMenu.database || 'main',
-                        contextMenu.schema || 'main',
-                        contextMenu.table!.name,
-                        contextMenu.table!.comment,
-                        contextMenu.table!.routineType
-                      );
-                    }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group font-medium"
-                  >
-                    <FileCode className="size-3.5 text-warning group-hover:text-white" />
-                    <span>Open Definition & Execute</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => handleCopyText(contextMenu.table!.name)}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-                  >
-                    <Copy className="size-3.5 text-muted-foreground group-hover:text-white" />
-                    <span>Copy Routine Name</span>
-                  </button>
-
-                  <div className="my-1 border-t border-border" />
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      closeContextMenu();
-                      handleDeleteRoutine(
-                        contextMenu.connection!,
-                        contextMenu.database || 'main',
-                        contextMenu.schema || 'main',
-                        contextMenu.table!.name,
-                        contextMenu.table!.comment
-                      );
-                    }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-accent-rose-strong hover:text-white text-destructive transition-colors text-left cursor-pointer group"
-                  >
-                    <Trash2 className="size-3.5 text-destructive group-hover:text-white" />
-                    <span>Drop Routine...</span>
-                  </button>
-                </>
-              ) : contextMenu.table.type === 'sequence' ? (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      closeContextMenu();
-                      handleSequenceClick(
-                        contextMenu.connection!,
-                        contextMenu.database || getDriverCapabilities(contextMenu.connection!.driver).defaultDatabase,
-                        contextMenu.schema || getDriverCapabilities(contextMenu.connection!.driver).defaultDatabase,
-                        contextMenu.table!.name
-                      );
-                    }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group font-medium"
-                  >
-                    <Hash className="size-3.5 text-accent-indigo group-hover:text-white" />
-                    <span>Open Sequence Definition</span>
-                  </button>
-
-                  {(contextMenu.connection?.driver === 'mariadb' ||
-                    serverInfoByConnId[contextMenu.connection?.id || '']?.flavor === 'mariadb') && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const conn = contextMenu.connection!;
-                          const db = contextMenu.database || '';
-                          const seqName = contextMenu.table!.name;
-                          closeContextMenu();
-                          const qSeq = db ? `${quoteSqlIdentifier('mariadb', db)}.${quoteSqlIdentifier('mariadb', seqName)}` : quoteSqlIdentifier('mariadb', seqName);
-                          openTab({
-                            id: `seq-nextval-${Date.now()}`,
-                            type: 'worksheet',
-                            title: `nextval_${seqName}.sql`,
-                            connectionId: conn.id,
-                            database: db,
-                            schema: db,
-                            content: `-- Advance and read next sequence value\nSELECT NEXT VALUE FOR ${qSeq};\n-- SELECT LASTVAL(${qSeq});\n`,
-                          });
-                        }}
-                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-                      >
-                        <Hash className="size-3.5 text-success group-hover:text-white" />
-                        <span>Next Value</span>
-                      </button>
-                      {!contextMenu.connection?.isReadOnly && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const conn = contextMenu.connection!;
-                            const db = contextMenu.database || '';
-                            const seqName = contextMenu.table!.name;
-                            closeContextMenu();
-                            setMariaDbSequenceModal({
-                              isOpen: true,
-                              connectionId: conn.id,
-                              database: db,
-                              mode: 'alter',
-                              sequenceName: seqName,
-                            });
-                          }}
-                          className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-                        >
-                          <Pencil className="size-3.5 text-warning group-hover:text-white" />
-                          <span>Alter / Reset Sequence...</span>
-                        </button>
-                      )}
-                    </>
-                  )}
-
-                  <button
-                    type="button"
-                    onClick={() => handleCopyText(contextMenu.table!.name)}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-                  >
-                    <Copy className="size-3.5 text-muted-foreground group-hover:text-white" />
-                    <span>Copy Sequence Name</span>
-                  </button>
-
-                  <div className="my-1 border-t border-border" />
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      closeContextMenu();
-                      handleDeleteSequence(
-                        contextMenu.connection!,
-                        contextMenu.database || getDriverCapabilities(contextMenu.connection!.driver).defaultDatabase,
-                        contextMenu.schema || getDriverCapabilities(contextMenu.connection!.driver).defaultDatabase,
-                        contextMenu.table!.name
-                      );
-                    }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-accent-rose-strong hover:text-white text-destructive transition-colors text-left cursor-pointer group"
-                  >
-                    <Trash2 className="size-3.5 text-destructive group-hover:text-white" />
-                    <span>Drop Sequence...</span>
-                  </button>
-                </>
-              ) : contextMenu.table.type === 'trigger' ? (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      closeContextMenu();
-                      handleTriggerClick(
-                        contextMenu.connection!,
-                        contextMenu.database || 'main',
-                        contextMenu.schema || 'main',
-                        contextMenu.table!.name
-                      );
-                    }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group font-medium"
-                  >
-                    <Zap className="size-3.5 text-destructive group-hover:text-white" />
-                    <span>Open Trigger Definition</span>
-                  </button>
-
-                  {contextMenu.connection!.driver === 'postgres' && contextMenu.table!.parentTable && !contextMenu.connection!.isReadOnly && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const conn = contextMenu.connection!;
-                          const db = contextMenu.database || 'postgres';
-                          const sch = contextMenu.schema || 'public';
-                          const trg = contextMenu.table!.name;
-                          const tbl = contextMenu.table!.parentTable!;
-                          closeContextMenu();
-                          QueryService.ExecuteQuery({
-                            executionId: `enable-trg-${Date.now()}`,
-                            connectionId: conn.id,
-                            database: db,
-                            schema: sch,
-                            sql: `ALTER TABLE "${sch}"."${tbl}" ENABLE TRIGGER "${trg}";`,
-                            limit: 10,
-                            offset: 0,
-                          } as any)
-                            .then(() => alertSuccess(`Trigger "${trg}" enabled.`, 'Trigger Enabled'))
-                            .catch((err: any) => alertError(err?.message || String(err), 'Enable Trigger Failed'));
-                        }}
-                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-success transition-colors text-left cursor-pointer group"
-                      >
-                        <Check className="size-3.5 text-success group-hover:text-white" />
-                        <span>Enable Trigger</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const conn = contextMenu.connection!;
-                          const db = contextMenu.database || 'postgres';
-                          const sch = contextMenu.schema || 'public';
-                          const trg = contextMenu.table!.name;
-                          const tbl = contextMenu.table!.parentTable!;
-                          closeContextMenu();
-                          QueryService.ExecuteQuery({
-                            executionId: `disable-trg-${Date.now()}`,
-                            connectionId: conn.id,
-                            database: db,
-                            schema: sch,
-                            sql: `ALTER TABLE "${sch}"."${tbl}" DISABLE TRIGGER "${trg}";`,
-                            limit: 10,
-                            offset: 0,
-                          } as any)
-                            .then(() => alertSuccess(`Trigger "${trg}" disabled.`, 'Trigger Disabled'))
-                            .catch((err: any) => alertError(err?.message || String(err), 'Disable Trigger Failed'));
-                        }}
-                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-warning transition-colors text-left cursor-pointer group"
-                      >
-                        <AlertTriangle className="size-3.5 text-warning group-hover:text-white" />
-                        <span>Disable Trigger</span>
-                      </button>
-                    </>
-                  )}
-
-                  <button
-                    type="button"
-                    onClick={() => handleCopyText(contextMenu.table!.name)}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-                  >
-                    <Copy className="size-3.5 text-muted-foreground group-hover:text-white" />
-                    <span>Copy Trigger Name</span>
-                  </button>
-
-                  <div className="my-1 border-t border-border" />
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      closeContextMenu();
-                      handleDeleteTrigger(
-                        contextMenu.connection!,
-                        contextMenu.database || (contextMenu.connection!.driver === 'postgres' ? 'postgres' : 'main'),
-                        contextMenu.schema || (contextMenu.connection!.driver === 'postgres' ? 'public' : 'main'),
-                        contextMenu.table!.name,
-                        contextMenu.table!.parentTable
-                      );
-                    }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-accent-rose-strong hover:text-white text-destructive transition-colors text-left cursor-pointer group"
-                  >
-                    <Trash2 className="size-3.5 text-destructive group-hover:text-white" />
-                    <span>Drop Trigger...</span>
-                  </button>
-                </>
-              ) : contextMenu.table.type === 'event' ? (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      closeContextMenu();
-                      handleEventClick(
-                        contextMenu.connection!,
-                        contextMenu.database || 'main',
-                        contextMenu.table!.name
-                      );
-                    }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group font-medium"
-                  >
-                    <Clock className="size-3.5 text-accent-cyan group-hover:text-white" />
-                    <span>Open Event Definition</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const conn = contextMenu.connection!;
-                      const db = contextMenu.database || 'main';
-                      const evName = contextMenu.table!.name;
-                      closeContextMenu();
-                      setMysqlEventModal({
-                        isOpen: true,
-                        connectionId: conn.id,
-                        database: db,
-                        driver: conn.driver,
-                        isReadOnly: Boolean(conn.isReadOnly),
-                        initialEventName: evName,
-                        initialTab: 'form',
-                      });
-                    }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-                  >
-                    <Pencil className="size-3.5 text-warning group-hover:text-white" />
-                    <span>Edit / Manage Event...</span>
-                  </button>
-
-                  {!contextMenu.connection?.isReadOnly && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const conn = contextMenu.connection!;
-                          const db = contextMenu.database || 'main';
-                          const evName = contextMenu.table!.name;
-                          const drv = conn.driver === 'mariadb' ? 'mariadb' : 'mysql';
-                          closeContextMenu();
-                          QueryService.ExecuteQuery({
-                            executionId: `enable-ev-${Date.now()}`,
-                            connectionId: conn.id,
-                            database: db,
-                            schema: db,
-                            sql: `ALTER EVENT ${quoteSqlIdentifier(drv, db)}.${quoteSqlIdentifier(drv, evName)} ENABLE;`,
-                            limit: 10,
-                            offset: 0,
-                          } as any)
-                            .then(() => {
-                              alertSuccess(`Event "${evName}" enabled.`, 'Event Enabled');
-                              handleRefreshDatabase(conn.id, db);
-                            })
-                            .catch((err: any) => alertError(err?.message || String(err), 'Enable Event Failed'));
-                        }}
-                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-success transition-colors text-left cursor-pointer group"
-                      >
-                        <Power className="size-3.5 text-success group-hover:text-white" />
-                        <span>Enable Event</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const conn = contextMenu.connection!;
-                          const db = contextMenu.database || 'main';
-                          const evName = contextMenu.table!.name;
-                          const drv = conn.driver === 'mariadb' ? 'mariadb' : 'mysql';
-                          closeContextMenu();
-                          QueryService.ExecuteQuery({
-                            executionId: `disable-ev-${Date.now()}`,
-                            connectionId: conn.id,
-                            database: db,
-                            schema: db,
-                            sql: `ALTER EVENT ${quoteSqlIdentifier(drv, db)}.${quoteSqlIdentifier(drv, evName)} DISABLE;`,
-                            limit: 10,
-                            offset: 0,
-                          } as any)
-                            .then(() => {
-                              alertSuccess(`Event "${evName}" disabled.`, 'Event Disabled');
-                              handleRefreshDatabase(conn.id, db);
-                            })
-                            .catch((err: any) => alertError(err?.message || String(err), 'Disable Event Failed'));
-                        }}
-                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-warning transition-colors text-left cursor-pointer group"
-                      >
-                        <PowerOff className="size-3.5 text-warning group-hover:text-white" />
-                        <span>Disable Event</span>
-                      </button>
-                    </>
-                  )}
-
-                  <button
-                    type="button"
-                    onClick={() => handleCopyText(contextMenu.table!.name)}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-                  >
-                    <Copy className="size-3.5 text-muted-foreground group-hover:text-white" />
-                    <span>Copy Event Name</span>
-                  </button>
-
-                  <div className="my-1 border-t border-border" />
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      closeContextMenu();
-                      handleDeleteEvent(
-                        contextMenu.connection!,
-                        contextMenu.database || 'main',
-                        contextMenu.table!.name
-                      );
-                    }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-accent-rose-strong hover:text-white text-destructive transition-colors text-left cursor-pointer group"
-                  >
-                    <Trash2 className="size-3.5 text-destructive group-hover:text-white" />
-                    <span>Drop Event...</span>
-                  </button>
-                </>
-              ) : contextMenu.connection.driver?.toLowerCase() === 'redis' ? (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      closeContextMenu();
-                      handleTableClick(
-                        contextMenu.connection!.id,
-                        contextMenu.database || 'db0',
-                        contextMenu.schema || contextMenu.database || 'db0',
-                        contextMenu.table!.name
-                      );
-                    }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-                  >
-                    <Key className="size-3.5 text-warning group-hover:text-white" />
-                    <span>View / Edit Key</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      closeContextMenu();
-                      handleNewConsole(
-                        contextMenu.connection!.id,
-                        contextMenu.database || 'db0',
-                        contextMenu.schema || contextMenu.database || 'db0',
-                        contextMenu.table!.name
-                      );
-                    }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-                  >
-                    <Terminal className="size-3.5 text-muted-foreground group-hover:text-white" />
-                    <span>New Query Console</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      closeContextMenu();
-                      handleRefreshTable(
-                        contextMenu.connection!.id,
-                        contextMenu.database || 'db0',
-                        contextMenu.schema || contextMenu.database || 'db0',
-                        contextMenu.table!.name
-                      );
-                    }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-                  >
-                    <RefreshCw className="size-3.5 text-muted-foreground group-hover:text-white" />
-                    <span>Refresh Key</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => handleCopyText(contextMenu.table!.name)}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-                  >
-                    <Copy className="size-3.5 text-muted-foreground group-hover:text-white" />
-                    <span>Copy Key Name</span>
-                  </button>
-
-                  {(() => {
-                    const cmt = (contextMenu.table?.comment || '').toLowerCase();
-                    const kType = cmt.includes('stream')
-                      ? 'stream'
-                      : cmt.includes('json') || cmt.includes('rejson')
-                      ? 'ReJSON-RL'
-                      : '';
-                    if (!kType) return null;
-                    return (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const conn = contextMenu.connection!;
-                          const db = contextMenu.database || 'db0';
-                          const keyName = contextMenu.table!.name;
-                          closeContextMenu();
-                          setRedisStreamJsonModal({
-                            isOpen: true,
-                            connectionId: conn.id,
-                            database: db,
-                            keyName,
-                            keyType: kType,
-                            isReadOnly: Boolean(conn.isReadOnly),
-                          });
-                        }}
-                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-                      >
-                        <Eye className="size-3.5 text-warning group-hover:text-white" />
-                        <span>{kType === 'stream' ? 'Inspect Stream & Groups...' : 'Inspect / Edit RedisJSON...'}</span>
-                      </button>
-                    );
-                  })()}
-
-                  {!contextMenu.connection.isReadOnly && (
-                    <>
-                      <div className="my-1 border-t border-border" />
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          closeContextMenu();
-                          handleDeleteTable(
-                            contextMenu.connection!,
-                            contextMenu.database || 'db0',
-                            contextMenu.schema || contextMenu.database || 'db0',
-                            contextMenu.table!
-                          );
-                        }}
-                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-accent-rose-strong hover:text-white text-destructive transition-colors text-left cursor-pointer group"
-                      >
-                        <Trash2 className="size-3.5 text-destructive group-hover:text-white" />
-                        <span>Delete Key...</span>
-                      </button>
-                    </>
-                  )}
-                </>
-              ) : (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      closeContextMenu();
-                      handleTableClick(
-                        contextMenu.connection!.id,
-                        contextMenu.database || 'main',
-                        contextMenu.schema || 'main',
-                        contextMenu.table!.name
-                      );
-                    }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-                  >
-                    <Table className="size-3.5 text-success group-hover:text-white" />
-                    <span>
-                      {contextMenu.connection!.driver === 'qdrant'
-                        ? 'Browse Points (Open Collection)'
-                        : contextMenu.connection!.driver === 'elasticsearch'
-                        ? 'Browse Documents (Open Index)'
-                        : 'Edit Data (Open Table)'}
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      closeContextMenu();
-                      handleEditTableStructure(
-                        contextMenu.connection!,
-                        contextMenu.database || 'main',
-                        contextMenu.schema || 'main',
-                        contextMenu.table!.name
-                      );
-                    }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-                  >
-                    <Pencil className="size-3.5 text-muted-foreground group-hover:text-white" />
-                    <span>
-                      {contextMenu.connection!.driver === 'qdrant'
-                        ? 'Manage Collection & Indexes...'
-                        : contextMenu.connection!.driver === 'elasticsearch'
-                        ? 'Manage Index (Mappings, Settings & Shards)...'
-                        : 'Edit Table Structure...'}
-                    </span>
-                  </button>
-
-                  {contextMenu.connection!.driver === 'clickhouse' && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const conn = contextMenu.connection!;
-                        const db = contextMenu.database || 'default';
-                        const tbl = contextMenu.table!.name;
-                        closeContextMenu();
-                        setClickhousePartsModal({
-                          isOpen: true,
-                          connectionId: conn.id,
-                          database: db,
-                          table: tbl,
-                          isReadOnly: Boolean(conn.isReadOnly),
-                        });
-                      }}
-                      className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-                    >
-                      <Layers className="size-3.5 text-muted-foreground group-hover:text-white" />
-                      <span>Manage Partitions & Parts...</span>
-                    </button>
-                  )}
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      closeContextMenu();
-                      handleNewConsole(
-                        contextMenu.connection!.id,
-                        contextMenu.database || 'main',
-                        contextMenu.schema || 'main',
-                        contextMenu.table!.name
-                      );
-                    }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-                  >
-                    <Terminal className="size-3.5 text-muted-foreground group-hover:text-white" />
-                    <span>New Query Console</span>
-                  </button>
-
-                  {getDriverCapabilities(contextMenu.connection!.driver).supportsErDiagram && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        closeContextMenu();
-                        handleOpenERDiagram(
-                          contextMenu.connection!.id,
-                          contextMenu.database!,
-                          contextMenu.schema || contextMenu.database!
-                        );
-                      }}
-                      className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-                    >
-                      <Layers className="size-3.5 text-primary group-hover:text-white" />
-                      <span>Open ER Diagram...</span>
-                    </button>
-                  )}
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      closeContextMenu();
-                      handleRefreshTable(
-                        contextMenu.connection!.id,
-                        contextMenu.database || getDefaultDatabase(contextMenu.connection!.driver),
-                        contextMenu.schema || getDefaultSchema(contextMenu.connection!.driver, contextMenu.database),
-                        contextMenu.table!.name
-                      );
-                    }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-                  >
-                    <RefreshCw className="size-3.5 text-muted-foreground group-hover:text-white" />
-                    <span>
-                      {contextMenu.connection!.driver === 'qdrant'
-                        ? 'Refresh Collection'
-                        : contextMenu.connection!.driver === 'elasticsearch'
-                        ? 'Refresh Index'
-                        : 'Refresh Table'}
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => handleCopyText(contextMenu.table!.name)}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-                  >
-                    <Copy className="size-3.5 text-muted-foreground group-hover:text-white" />
-                    <span>
-                      {contextMenu.connection!.driver === 'qdrant' || contextMenu.connection!.driver === 'mongodb'
-                        ? 'Copy Collection Name'
-                        : contextMenu.connection!.driver === 'elasticsearch'
-                        ? 'Copy Index Name'
-                        : 'Copy Table Name'}
-                    </span>
-                  </button>
-
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const conn = contextMenu.connection!;
-                        const db = contextMenu.database || 'main';
-                        const sch = contextMenu.schema || 'main';
-                        const tbl = contextMenu.table!.name;
-                        closeContextMenu();
-                        openDdlModal({
-                          scope: 'table',
-                          conn,
-                          database: db,
-                          schema: sch,
-                          tableName: tbl,
-                        });
-                      }}
-                      className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-                    >
-                      <Eye className="size-3.5 text-primary group-hover:text-white" />
-                      <span>
-                        {contextMenu.connection!.driver === 'qdrant'
-                          ? 'View Collection Config (JSON)'
-                          : contextMenu.connection!.driver === 'elasticsearch'
-                          ? 'View Index Mapping (JSON)'
-                          : contextMenu.connection!.driver === 'mongodb'
-                          ? 'View Collection Script (MQL)'
-                          : `View ${contextMenu.table!.type === 'view' ? 'View' : 'Table'} DDL`}
-                      </span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        handleCopyTableSchema(
-                          contextMenu.connection!,
-                          contextMenu.database || 'main',
-                          contextMenu.schema || 'main',
-                          contextMenu.table!.name
-                        );
-                      }}
-                      className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-                    >
-                      <FileCode className="size-3.5 text-muted-foreground group-hover:text-white" />
-                      <span>
-                        {contextMenu.connection!.driver === 'qdrant'
-                          ? 'Copy Collection Config (JSON)'
-                          : contextMenu.connection!.driver === 'elasticsearch'
-                          ? 'Copy Index Mapping (JSON)'
-                          : contextMenu.connection!.driver === 'mongodb'
-                          ? 'Copy Collection Script (MQL)'
-                          : 'Copy Table Schema (DDL)'}
-                      </span>
-                    </button>
-                  </>
-
-                  {contextMenu.connection!.driver === 'postgres' && contextMenu.table!.type !== 'view' && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const conn = contextMenu.connection!;
-                        const db = contextMenu.database || conn.databaseName || 'postgres';
-                        const sch = contextMenu.schema || 'public';
-                        const tbl = contextMenu.table!.name;
-                        closeContextMenu();
-                        setPgVectorIndexModal({
-                          isOpen: true,
-                          connectionId: conn.id,
-                          database: db,
-                          schema: sch,
-                          tableName: tbl,
-                        });
-                      }}
-                      className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-                    >
-                      <Layers className="size-3.5 text-success group-hover:text-white" />
-                      <span>Manage Vector Indexes (pgvector)...</span>
-                    </button>
-                  )}
-
-                  {(contextMenu.connection!.driver === 'postgres' || contextMenu.connection!.driver === 'mysql' || contextMenu.connection!.driver === 'mariadb') && !contextMenu.connection!.isReadOnly && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        closeContextMenu();
-                        handleOpenMoveTable(
-                          contextMenu.connection!,
-                          contextMenu.database || (contextMenu.connection!.driver === 'postgres' ? 'postgres' : ''),
-                          contextMenu.schema || (contextMenu.connection!.driver === 'postgres' ? 'public' : contextMenu.database || ''),
-                          contextMenu.table!
-                        );
-                      }}
-                      className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-                    >
-                      <ArrowRightLeft className="size-3.5 text-accent-cyan group-hover:text-white" />
-                      <span>Move to Another {contextMenu.connection!.driver === 'postgres' ? 'Schema' : 'Database'}...</span>
-                    </button>
-                  )}
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const conn = contextMenu.connection!;
-                      const db = contextMenu.database || 'main';
-                      const sch = contextMenu.schema || 'main';
-                      const tbl = contextMenu.table!.name;
-                      closeContextMenu();
-                      setExportModal({
-                        isOpen: true,
-                        connId: conn.id,
-                        db,
-                        schema: sch,
-                        table: tbl,
-                      });
-                    }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-                  >
-                    <Download className="size-3.5 text-muted-foreground group-hover:text-white" />
-                    <span>Export Data...</span>
-                  </button>
-
-                  {contextMenu.table!.type !== 'view' && !contextMenu.connection!.isReadOnly && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const conn = contextMenu.connection!;
-                        const db = contextMenu.database || 'main';
-                        const sch = contextMenu.schema || 'main';
-                        const tbl = contextMenu.table!.name;
-                        closeContextMenu();
-                        setImportModal({
-                          isOpen: true,
-                          connId: conn.id,
-                          db,
-                          schema: sch,
-                          table: tbl,
-                        });
-                      }}
-                      className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-                    >
-                      <Upload className="size-3.5 text-muted-foreground group-hover:text-white" />
-                      <span>
-                        {contextMenu.connection!.driver === 'qdrant' ||
-                        contextMenu.connection!.driver === 'elasticsearch' ||
-                        contextMenu.connection!.driver === 'mongodb'
-                          ? 'Import Data (CSV / JSON / JSONL)...'
-                          : 'Import Data (CSV)...'}
-                      </span>
-                    </button>
-                  )}
-
-                  {(contextMenu.connection!.driver === 'mysql' || contextMenu.connection!.driver === 'mariadb') && (contextMenu.table!.type === 'table' || contextMenu.table!.type === 'view' || !contextMenu.table!.type) && (() => {
-                    const conn = contextMenu.connection!;
-                    const db = contextMenu.database || 'main';
-                    const tblName = contextMenu.table!.name;
-                    const dbKey = `${conn.id}:${db}`;
-                    const dbGroups = tableGroups[dbKey] || [];
-                    const currentGroupId = (tableGroupAssignments[dbKey] || {})[tblName];
-                    return (
-                      <>
-                        <div className="my-1 border-t border-border" />
-                        <div className="px-2.5 py-0.5 text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
-                          Table / View Group
-                        </div>
-                        {dbGroups.map((grp) => {
-                          const isAssigned = currentGroupId === grp.id;
-                          return (
-                            <button
-                              key={grp.id}
-                              type="button"
-                              onClick={() => {
-                                closeContextMenu();
-                                assignTableToGroup(conn.id, db, tblName, isAssigned ? null : grp.id);
-                              }}
-                              className="w-full flex items-center justify-between gap-2 px-2.5 py-1 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group text-xs"
-                            >
-                              <div className="flex items-center gap-2 min-w-0">
-                                <Folder
-                                  className="size-3 shrink-0"
-                                  style={{ color: grp.color || '#3b82f6' }}
-                                />
-                                <span className="truncate">{grp.name}</span>
-                              </div>
-                              {isAssigned && <Check className="size-3 text-success group-hover:text-white shrink-0" />}
-                            </button>
-                          );
-                        })}
-                        {currentGroupId && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              closeContextMenu();
-                              assignTableToGroup(conn.id, db, tblName, null);
-                            }}
-                            className="w-full flex items-center gap-2 px-2.5 py-1 rounded-md hover:bg-primary hover:text-white text-muted-foreground transition-colors text-left cursor-pointer group text-xs"
-                          >
-                            <FolderInput className="size-3 text-muted-foreground group-hover:text-white" />
-                            <span>Remove from Group (Ungroup)</span>
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => {
-                            closeContextMenu();
-                            handleOpenCreateTableGroup(conn.id, db, tblName);
-                          }}
-                          className="w-full flex items-center gap-2 px-2.5 py-1 rounded-md hover:bg-primary hover:text-white text-primary transition-colors text-left cursor-pointer group text-xs"
-                        >
-                          <FolderPlus className="size-3 text-primary group-hover:text-white" />
-                          <span>New Group with this {contextMenu.table!.type === 'view' ? 'View' : 'Table'}...</span>
-                        </button>
-                      </>
-                    );
-                  })()}
-
-                  {contextMenu.connection!.driver === 'postgres' && (contextMenu.table!.type === 'table' || contextMenu.table!.type === 'materialized_view' || !contextMenu.table!.type) && !contextMenu.connection!.isReadOnly && (
-                    <>
-                      <div className="my-1 border-t border-border" />
-                      <div className="px-2.5 py-0.5 text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
-                        PostgreSQL Maintenance &amp; Security
-                      </div>
-                      {contextMenu.table!.type === 'materialized_view' ? (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const conn = contextMenu.connection!;
-                              const db = contextMenu.database || 'postgres';
-                              const sch = contextMenu.schema || 'public';
-                              const tbl = contextMenu.table!.name;
-                              closeContextMenu();
-                              handleTableMaintenance(conn, db, tbl, 'REFRESH_MATVIEW', sch);
-                            }}
-                            className="w-full flex items-center gap-2 px-2.5 py-1 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group text-xs"
-                          >
-                            <RefreshCw className="size-3 text-success group-hover:text-white" />
-                            <span>Refresh Materialized View</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const conn = contextMenu.connection!;
-                              const db = contextMenu.database || 'postgres';
-                              const sch = contextMenu.schema || 'public';
-                              const tbl = contextMenu.table!.name;
-                              closeContextMenu();
-                              handleTableMaintenance(conn, db, tbl, 'REFRESH_MATVIEW_CONCURRENTLY', sch);
-                            }}
-                            className="w-full flex items-center gap-2 px-2.5 py-1 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group text-xs"
-                          >
-                            <RefreshCw className="size-3 text-accent-cyan group-hover:text-white" />
-                            <span>Refresh Concurrently</span>
-                          </button>
-                        </>
-                      ) : (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const conn = contextMenu.connection!;
-                              const db = contextMenu.database || 'postgres';
-                              const sch = contextMenu.schema || 'public';
-                              const tbl = contextMenu.table!.name;
-                              closeContextMenu();
-                              handleTableMaintenance(conn, db, tbl, 'VACUUM_ANALYZE', sch);
-                            }}
-                            className="w-full flex items-center gap-2 px-2.5 py-1 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group text-xs"
-                          >
-                            <Wrench className="size-3 text-accent-cyan group-hover:text-white" />
-                            <span>VACUUM ANALYZE</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const conn = contextMenu.connection!;
-                              const db = contextMenu.database || 'postgres';
-                              const sch = contextMenu.schema || 'public';
-                              const tbl = contextMenu.table!.name;
-                              closeContextMenu();
-                              handleTableMaintenance(conn, db, tbl, 'VACUUM_FULL', sch);
-                            }}
-                            className="w-full flex items-center gap-2 px-2.5 py-1 rounded-md hover:bg-primary hover:text-white text-warning transition-colors text-left cursor-pointer group text-xs"
-                          >
-                            <Wrench className="size-3 text-warning group-hover:text-white" />
-                            <span>VACUUM FULL</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const conn = contextMenu.connection!;
-                              const db = contextMenu.database || 'postgres';
-                              const sch = contextMenu.schema || 'public';
-                              const tbl = contextMenu.table!.name;
-                              closeContextMenu();
-                              handleTableMaintenance(conn, db, tbl, 'REINDEX_CONCURRENTLY', sch);
-                            }}
-                            className="w-full flex items-center gap-2 px-2.5 py-1 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group text-xs"
-                          >
-                            <Activity className="size-3 text-accent-indigo group-hover:text-white" />
-                            <span>REINDEX TABLE CONCURRENTLY</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const conn = contextMenu.connection!;
-                              const db = contextMenu.database || 'postgres';
-                              const sch = contextMenu.schema || 'public';
-                              const tbl = contextMenu.table!.name;
-                              closeContextMenu();
-                              openTab({
-                                id: `rls-${conn.id}-${db}-${sch}-${tbl}`,
-                                type: 'worksheet',
-                                title: `rls_${tbl}.sql`,
-                                connectionId: conn.id,
-                                driver: conn.driver,
-                                database: db,
-                                schema: sch,
-                                content: `-- Row-Level Security (RLS) Policies for "${sch}"."${tbl}"\nSELECT policyname, permissive, roles, cmd, qual, with_check\nFROM pg_policies\nWHERE schemaname = '${sch}' AND tablename = '${tbl}';\n\n-- ALTER TABLE "${sch}"."${tbl}" ENABLE ROW LEVEL SECURITY;\n-- CREATE POLICY "policy_name" ON "${sch}"."${tbl}" FOR SELECT TO authenticated USING (true);\n`,
-                              });
-                            }}
-                            className="w-full flex items-center gap-2 px-2.5 py-1 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group text-xs"
-                          >
-                            <ShieldAlert className="size-3 text-destructive group-hover:text-white" />
-                            <span>Manage RLS Policies...</span>
-                          </button>
-                        </>
-                      )}
-                    </>
-                  )}
-
-                  {(contextMenu.connection!.driver === 'mysql' || contextMenu.connection!.driver === 'mariadb') && contextMenu.table!.type !== 'view' && !contextMenu.connection!.isReadOnly && (
-                    <>
-                      <div className="my-1 border-t border-border" />
-                      <div className="px-2.5 py-0.5 text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
-                        Table Maintenance
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const conn = contextMenu.connection!;
-                          const db = contextMenu.database || 'main';
-                          const tbl = contextMenu.table!.name;
-                          closeContextMenu();
-                          handleTableMaintenance(conn, db, tbl, 'OPTIMIZE');
-                        }}
-                        className="w-full flex items-center gap-2 px-2.5 py-1 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group text-xs"
-                      >
-                        <Wrench className="size-3 text-accent-cyan group-hover:text-white" />
-                        <span>Optimize Table</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const conn = contextMenu.connection!;
-                          const db = contextMenu.database || 'main';
-                          const tbl = contextMenu.table!.name;
-                          closeContextMenu();
-                          handleTableMaintenance(conn, db, tbl, 'ANALYZE');
-                        }}
-                        className="w-full flex items-center gap-2 px-2.5 py-1 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group text-xs"
-                      >
-                        <Activity className="size-3 text-accent-indigo group-hover:text-white" />
-                        <span>Analyze Table</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const conn = contextMenu.connection!;
-                          const db = contextMenu.database || 'main';
-                          const tbl = contextMenu.table!.name;
-                          closeContextMenu();
-                          handleTableMaintenance(conn, db, tbl, 'CHECK');
-                        }}
-                        className="w-full flex items-center gap-2 px-2.5 py-1 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group text-xs"
-                      >
-                        <Check className="size-3 text-success group-hover:text-white" />
-                        <span>Check Table</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const conn = contextMenu.connection!;
-                          const db = contextMenu.database || 'main';
-                          const tbl = contextMenu.table!.name;
-                          closeContextMenu();
-                          handleTableMaintenance(conn, db, tbl, 'REPAIR');
-                        }}
-                        className="w-full flex items-center gap-2 px-2.5 py-1 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group text-xs"
-                      >
-                        <RefreshCw className="size-3 text-warning group-hover:text-white" />
-                        <span>Repair Table</span>
-                      </button>
-                    </>
-                  )}
-
-                  {contextMenu.connection!.driver === 'clickhouse' && contextMenu.table!.type === 'dictionary' && (
-                    <>
-                      <div className="my-1 border-t border-border" />
-                      <div className="px-2.5 py-0.5 text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
-                        ClickHouse Dictionary
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const conn = contextMenu.connection!;
-                          const db = contextMenu.database || 'default';
-                          const tbl = contextMenu.table!.name;
-                          const escDb = db.replace(/'/g, "''");
-                          const escTbl = tbl.replace(/'/g, "''");
-                          closeContextMenu();
-                          openTab({
-                            id: `ch-dict-status-${conn.id}-${db}-${tbl}`,
-                            type: 'worksheet',
-                            title: `dict_${tbl}_status.sql`,
-                            connectionId: conn.id,
-                            driver: conn.driver,
-                            database: db,
-                            schema: db,
-                            content: `-- Dictionary status & diagnostics for ${db}.${tbl}\nSELECT\n  status,\n  origin,\n  type,\n  element_count,\n  formatReadableSize(bytes_allocated) AS size,\n  loading_duration,\n  last_exception\nFROM system.dictionaries\nWHERE database = '${escDb}' AND name = '${escTbl}';\n`,
-                          });
-                        }}
-                        className="w-full flex items-center gap-2 px-2.5 py-1 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group text-xs"
-                      >
-                        <Activity className="size-3 text-accent-cyan group-hover:text-white" />
-                        <span>Dictionary Status &amp; Info...</span>
-                      </button>
-                      {!contextMenu.connection!.isReadOnly && (
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            const conn = contextMenu.connection!;
-                            const db = contextMenu.database || 'default';
-                            const tbl = contextMenu.table!.name;
-                            closeContextMenu();
-                            const sql = `SYSTEM RELOAD DICTIONARY ${qMy(db)}.${qMy(tbl)};`;
-                            try {
-                              const res = await QueryService.ExecuteQuery({
-                                executionId: `ch-reload-dict-${Date.now()}`,
-                                connectionId: conn.id,
-                                database: db,
-                                schema: db,
-                                sql,
-                                limit: 100,
-                                offset: 0,
-                              } as any);
-                              if (res?.error) {
-                                alertError(`Failed to reload dictionary "${tbl}": ${res.error}`, 'Reload Dictionary Failed');
-                                return;
-                              }
-                              alertSuccess(`Dictionary "${db}.${tbl}" reloaded successfully.`, 'Dictionary Reloaded');
-                            } catch (err: any) {
-                              alertError(err?.message || String(err), 'Reload Dictionary Failed');
-                            }
-                          }}
-                          className="w-full flex items-center gap-2 px-2.5 py-1 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group text-xs"
-                        >
-                          <RefreshCw className="size-3 text-warning group-hover:text-white" />
-                          <span>Reload Dictionary</span>
-                        </button>
-                      )}
-                    </>
-                  )}
-
-                  <div className="my-1 border-t border-border" />
-
-                  {contextMenu.connection!.driver === 'qdrant' && !contextMenu.connection!.isReadOnly && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const connId = contextMenu.connection!.id;
-                          const tbl = contextMenu.table!.name;
-                          closeContextMenu();
-                          setQdrantBatchOpsModal({ isOpen: true, connectionId: connId, collectionName: tbl });
-                        }}
-                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-                      >
-                        <Layers className="size-3.5 text-warning group-hover:text-white" />
-                        <span>Batch Delete / Update by Filter...</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const connId = contextMenu.connection!.id;
-                          const tbl = contextMenu.table!.name;
-                          closeContextMenu();
-                          setQdrantCloneModal({ isOpen: true, connectionId: connId, collectionName: tbl });
-                        }}
-                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-                      >
-                        <Copy className="size-3.5 text-primary group-hover:text-white" />
-                        <span>Clone / Reindex Collection...</span>
-                      </button>
-
-                      <div className="my-1 border-t border-border" />
-                    </>
-                  )}
-
-                  {contextMenu.connection!.driver === 'mongodb' && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const connId = contextMenu.connection!.id;
-                          const db = contextMenu.database || 'admin';
-                          const tbl = contextMenu.table!.name;
-                          closeContextMenu();
-                          setMongoAggModal({ isOpen: true, connectionId: connId, database: db, collectionName: tbl });
-                        }}
-                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-accent-emerald-strong hover:text-white text-success transition-colors text-left cursor-pointer group"
-                      >
-                        <Layers className="size-3.5 text-success group-hover:text-white" />
-                        <span>Aggregation Pipeline Builder...</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const connId = contextMenu.connection!.id;
-                          const db = contextMenu.database || 'admin';
-                          const tbl = contextMenu.table!.name;
-                          closeContextMenu();
-                          setMongoTailModal({ isOpen: true, connectionId: connId, database: db, collectionName: tbl });
-                        }}
-                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-                      >
-                        <Activity className="size-3.5 text-success group-hover:text-white" />
-                        <span>Live Tail (Watch)...</span>
-                      </button>
-
-                      {contextMenu.table!.name.endsWith('.files') && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const connId = contextMenu.connection!.id;
-                            const db = contextMenu.database || 'admin';
-                            const tbl = contextMenu.table!.name;
-                            const prefix = tbl.slice(0, -'.files'.length);
-                            closeContextMenu();
-                            setMongoGridFSModal({ isOpen: true, connectionId: connId, database: db, bucketPrefix: prefix });
-                          }}
-                          className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-accent-emerald-strong hover:text-white text-success transition-colors text-left cursor-pointer group"
-                        >
-                          <FileCode className="size-3.5 text-success group-hover:text-white" />
-                          <span>Open GridFS Browser...</span>
-                        </button>
-                      )}
-
-                      {!contextMenu.connection!.isReadOnly && (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const connId = contextMenu.connection!.id;
-                              const db = contextMenu.database || 'admin';
-                              const tbl = contextMenu.table!.name;
-                              closeContextMenu();
-                              setMongoBatchOpsModal({ isOpen: true, connectionId: connId, database: db, collectionName: tbl });
-                            }}
-                            className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-                          >
-                            <Layers className="size-3.5 text-warning group-hover:text-white" />
-                            <span>Batch Update / Delete by Filter...</span>
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const connId = contextMenu.connection!.id;
-                              const db = contextMenu.database || 'admin';
-                              const tbl = contextMenu.table!.name;
-                              closeContextMenu();
-                              setMongoCloneModal({ isOpen: true, connectionId: connId, database: db, collectionName: tbl });
-                            }}
-                            className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-                          >
-                            <Copy className="size-3.5 text-primary group-hover:text-white" />
-                            <span>Clone / Rename Collection...</span>
-                          </button>
-                        </>
-                      )}
-
-                      <div className="my-1 border-t border-border" />
-                    </>
-                  )}
-
-                  {contextMenu.connection!.driver === 'elasticsearch' && !contextMenu.connection!.isReadOnly && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const connId = contextMenu.connection!.id;
-                          const tbl = contextMenu.table!.name;
-                          closeContextMenu();
-                          setEsBatchOpsModal({ isOpen: true, connectionId: connId, indexName: tbl });
-                        }}
-                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-                      >
-                        <Layers className="size-3.5 text-warning group-hover:text-white" />
-                        <span>Batch Delete / Update by Query...</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const connId = contextMenu.connection!.id;
-                          const tbl = contextMenu.table!.name;
-                          closeContextMenu();
-                          setEsReindexModal({ isOpen: true, connectionId: connId, indexName: tbl });
-                        }}
-                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-                      >
-                        <Copy className="size-3.5 text-primary group-hover:text-white" />
-                        <span>Reindex / Clone Index...</span>
-                      </button>
-
-                      <div className="my-1 border-t border-border" />
-                    </>
-                  )}
-
-                  {contextMenu.connection!.driver === 'mongodb' && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const connId = contextMenu.connection!.id;
-                          const db = contextMenu.database || 'admin';
-                          const tbl = contextMenu.table!.name;
-                          closeContextMenu();
-                          setMongoAggModal({ isOpen: true, connectionId: connId, database: db, collectionName: tbl });
-                        }}
-                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-accent-emerald-strong hover:text-white text-success transition-colors text-left cursor-pointer group"
-                      >
-                        <Layers className="size-3.5 text-success group-hover:text-white" />
-                        <span>Aggregation Pipeline Builder...</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const connId = contextMenu.connection!.id;
-                          const db = contextMenu.database || 'admin';
-                          const tbl = contextMenu.table!.name;
-                          closeContextMenu();
-                          setMongoTailModal({ isOpen: true, connectionId: connId, database: db, collectionName: tbl });
-                        }}
-                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-                      >
-                        <Activity className="size-3.5 text-success group-hover:text-white" />
-                        <span>Live Tail (Watch)...</span>
-                      </button>
-
-                      {contextMenu.table!.name.endsWith('.files') && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const connId = contextMenu.connection!.id;
-                            const db = contextMenu.database || 'admin';
-                            const tbl = contextMenu.table!.name;
-                            const prefix = tbl.slice(0, -'.files'.length);
-                            closeContextMenu();
-                            setMongoGridFSModal({ isOpen: true, connectionId: connId, database: db, bucketPrefix: prefix });
-                          }}
-                          className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-accent-emerald-strong hover:text-white text-success transition-colors text-left cursor-pointer group"
-                        >
-                          <FileCode className="size-3.5 text-success group-hover:text-white" />
-                          <span>Open GridFS Browser...</span>
-                        </button>
-                      )}
-
-                      {!contextMenu.connection!.isReadOnly && (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const connId = contextMenu.connection!.id;
-                              const db = contextMenu.database || 'admin';
-                              const tbl = contextMenu.table!.name;
-                              closeContextMenu();
-                              setMongoBatchOpsModal({ isOpen: true, connectionId: connId, database: db, collectionName: tbl });
-                            }}
-                            className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-                          >
-                            <Layers className="size-3.5 text-warning group-hover:text-white" />
-                            <span>Batch Update / Delete by Filter...</span>
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const connId = contextMenu.connection!.id;
-                              const db = contextMenu.database || 'admin';
-                              const tbl = contextMenu.table!.name;
-                              closeContextMenu();
-                              setMongoCloneModal({ isOpen: true, connectionId: connId, database: db, collectionName: tbl });
-                            }}
-                            className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-                          >
-                            <Copy className="size-3.5 text-primary group-hover:text-white" />
-                            <span>Clone / Rename Collection...</span>
-                          </button>
-                        </>
-                      )}
-
-                      <div className="my-1 border-t border-border" />
-                    </>
-                  )}
-
-                  {(contextMenu.connection!.driver === 'mysql' || contextMenu.connection!.driver === 'mariadb') && (
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        const conn = contextMenu.connection!;
-                        const db = contextMenu.database || '';
-                        const tbl = contextMenu.table!.name;
-                        closeContextMenu();
-                        const qTbl = db
-                          ? `${quoteSqlIdentifier(conn.driver, db)}.${quoteSqlIdentifier(conn.driver, tbl)}`
-                          : quoteSqlIdentifier(conn.driver, tbl);
-                        try {
-                          const res = await QueryService.ExecuteQuery({
-                            executionId: `count-${Date.now()}`,
-                            connectionId: conn.id,
-                            database: db,
-                            schema: db,
-                            sql: `SELECT COUNT(*) AS exact_rows FROM ${qTbl};`,
-                            limit: 1,
-                            offset: 0,
-                            skipHistory: true,
-                          } as any);
-                          const exact = res?.rows?.[0]?.[0];
-                          alertInfo(
-                            `Exact row count for ${tbl}: ${exact ?? 'unknown'}`,
-                            'Exact Row Count'
-                          );
-                        } catch (err: any) {
-                          alertError(err?.message || String(err), 'Count Failed');
-                        }
-                      }}
-                      className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-                    >
-                      <Hash className="size-3.5 text-accent-cyan group-hover:text-white" />
-                      <span>Count Exact Rows</span>
-                    </button>
-                  )}
-
-                  {contextMenu.connection!.driver === 'mariadb' && contextMenu.table!.type === 'table' && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const conn = contextMenu.connection!;
-                        const db = contextMenu.database || '';
-                        const tbl = contextMenu.table!.name;
-                        closeContextMenu();
-                        const qTbl = db
-                          ? `${quoteSqlIdentifier('mariadb', db)}.${quoteSqlIdentifier('mariadb', tbl)}`
-                          : quoteSqlIdentifier('mariadb', tbl);
-                        openTab({
-                          id: `temporal-${conn.id}-${db}-${tbl}-${Date.now()}`,
-                          type: 'worksheet',
-                          title: `history_${tbl}.sql`,
-                          connectionId: conn.id,
-                          database: db,
-                          schema: db,
-                          content: `-- MariaDB System-Versioned Temporal Query\nSELECT * FROM ${qTbl} FOR SYSTEM_TIME ALL LIMIT 100;\n-- SELECT * FROM ${qTbl} FOR SYSTEM_TIME AS OF TIMESTAMP '2026-01-01 00:00:00';\n`,
-                        });
-                      }}
-                      className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-                    >
-                      <Clock className="size-3.5 text-accent-purple group-hover:text-white" />
-                      <span>Query Temporal History (FOR SYSTEM_TIME)</span>
-                    </button>
-                  )}
-
-                  {contextMenu.table!.type !== 'view' && !contextMenu.connection!.isReadOnly && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const conn = contextMenu.connection!;
-                        const db = contextMenu.database || 'main';
-                        const sch = contextMenu.schema || 'main';
-                        const tbl = contextMenu.table!;
-                        closeContextMenu();
-                        handleTruncateTable(conn, db, sch, tbl);
-                      }}
-                      className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-accent-rose-strong hover:text-white text-destructive transition-colors text-left cursor-pointer group"
-                    >
-                      <Eraser className="size-3.5 text-destructive group-hover:text-white" />
-                      <span>
-                        {contextMenu.connection!.driver === 'qdrant'
-                          ? 'Clear All Points...'
-                          : contextMenu.connection!.driver === 'elasticsearch' ||
-                            contextMenu.connection!.driver === 'mongodb'
-                          ? 'Clear All Documents...'
-                          : 'Truncate Table...'}
-                      </span>
-                    </button>
-                  )}
-
-                  {!contextMenu.connection!.isReadOnly && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        closeContextMenu();
-                        handleDeleteTable(
-                          contextMenu.connection!,
-                          contextMenu.database || 'main',
-                          contextMenu.schema || 'main',
-                          contextMenu.table!
-                        );
-                      }}
-                      className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-accent-rose-strong hover:text-white text-destructive transition-colors text-left cursor-pointer group"
-                    >
-                      <Trash2 className="size-3.5 text-destructive group-hover:text-white" />
-                      <span>
-                        {contextMenu.connection!.driver === 'qdrant' ||
-                        contextMenu.connection!.driver === 'mongodb'
-                          ? 'Drop Collection...'
-                          : contextMenu.connection!.driver === 'elasticsearch'
-                          ? 'Delete Index...'
-                          : `Drop ${contextMenu.table!.type === 'materialized_view' ? 'Materialized View' : contextMenu.table!.type === 'dictionary' ? 'Dictionary' : contextMenu.table!.type === 'view' ? 'View' : 'Table'}...`}
-                      </span>
-                    </button>
-                  )}
-                </>
-              )}
-            </>
+            <TableContextMenu
+              contextMenu={{ ...contextMenu, connection: contextMenu.connection, table: contextMenu.table }}
+              tableGroups={tableGroups}
+              tableGroupAssignments={tableGroupAssignments}
+              serverInfoByConnId={serverInfoByConnId}
+              assignTableToGroup={assignTableToGroup}
+              closeContextMenu={closeContextMenu}
+              closeTabsMatching={closeTabsMatching}
+              openTab={openTab}
+              openDdlModal={openDdlModal}
+              handleCopyTableSchema={handleCopyTableSchema}
+              handleCopyText={handleCopyText}
+              handleDeleteEvent={handleDeleteEvent}
+              handleDeleteRoutine={handleDeleteRoutine}
+              handleDeleteSequence={handleDeleteSequence}
+              handleDeleteTable={handleDeleteTable}
+              handleDeleteTrigger={handleDeleteTrigger}
+              handleEditTableStructure={handleEditTableStructure}
+              handleEventClick={handleEventClick}
+              handleNewConsole={handleNewConsole}
+              handleOpenCreateTableGroup={handleOpenCreateTableGroup}
+              handleOpenERDiagram={handleOpenERDiagram}
+              handleOpenMoveTable={handleOpenMoveTable}
+              handleRefreshDatabase={handleRefreshDatabase}
+              handleRefreshTable={handleRefreshTable}
+              handleRoutineClick={handleRoutineClick}
+              handleSequenceClick={handleSequenceClick}
+              handleTableClick={handleTableClick}
+              handleTableMaintenance={handleTableMaintenance}
+              handleTriggerClick={handleTriggerClick}
+              handleTruncateTable={handleTruncateTable}
+              setClickhousePartsModal={setClickhousePartsModal}
+              setEsBatchOpsModal={setEsBatchOpsModal}
+              setEsReindexModal={setEsReindexModal}
+              setExportModal={setExportModal}
+              setImportModal={setImportModal}
+              setMariaDbSequenceModal={setMariaDbSequenceModal}
+              setMongoAggModal={setMongoAggModal}
+              setMongoBatchOpsModal={setMongoBatchOpsModal}
+              setMongoCloneModal={setMongoCloneModal}
+              setMongoGridFSModal={setMongoGridFSModal}
+              setMongoTailModal={setMongoTailModal}
+              setMysqlEventModal={setMysqlEventModal}
+              setPgVectorIndexModal={setPgVectorIndexModal}
+              setQdrantBatchOpsModal={setQdrantBatchOpsModal}
+              setQdrantCloneModal={setQdrantCloneModal}
+              setRedisStreamJsonModal={setRedisStreamJsonModal}
+            />
           )}
 
           {/* Table Group Menu Items (MySQL / MariaDB) */}
           {contextMenu.type === 'table-group' && contextMenu.connection && contextMenu.database && contextMenu.tableGroup && (
-            <>
-              <button
-                type="button"
-                onClick={() => {
-                  const connId = contextMenu.connection!.id;
-                  const db = contextMenu.database!;
-                  const grp = contextMenu.tableGroup!;
-                  closeContextMenu();
-                  handleOpenRenameTableGroup(connId, db, grp);
-                }}
-                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-              >
-                <Pencil className="size-3.5 text-muted-foreground group-hover:text-white" />
-                <span>Rename Group...</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  const connId = contextMenu.connection!.id;
-                  const db = contextMenu.database!;
-                  closeContextMenu();
-                  handleOpenCreateTableGroup(connId, db);
-                }}
-                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-              >
-                <FolderPlus className="size-3.5 text-warning group-hover:text-white" />
-                <span>New Table Group...</span>
-              </button>
-
-              <div className="my-1 border-t border-border" />
-
-              <button
-                type="button"
-                onClick={() => {
-                  const connId = contextMenu.connection!.id;
-                  const db = contextMenu.database!;
-                  const grp = contextMenu.tableGroup!;
-                  closeContextMenu();
-                  handleDeleteTableGroup(connId, db, grp);
-                }}
-                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-accent-rose-strong hover:text-white text-destructive transition-colors text-left cursor-pointer group"
-              >
-                <Trash2 className="size-3.5 text-destructive group-hover:text-white" />
-                <span>Delete Group (Ungroup Tables)...</span>
-              </button>
-            </>
+            <TableGroupContextMenu
+              connId={contextMenu.connection.id}
+              database={contextMenu.database}
+              tableGroup={contextMenu.tableGroup}
+              closeContextMenu={closeContextMenu}
+              onRename={handleOpenRenameTableGroup}
+              onCreate={handleOpenCreateTableGroup}
+              onDelete={handleDeleteTableGroup}
+            />
           )}
 
           {/* Empty Space Menu Items */}
           {contextMenu.type === 'empty' && (
-            <>
-              <button
-                type="button"
-                onClick={() => {
-                  closeContextMenu();
-                  handleNewConnectionInFolder(null);
-                }}
-                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-              >
-                <Plus className="size-3.5 text-muted-foreground group-hover:text-white" />
-                <span>New Connection...</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  closeContextMenu();
-                  handleOpenCreateFolder(null);
-                }}
-                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-              >
-                <FolderPlus className="size-3.5 text-warning group-hover:text-white" />
-                <span>New Folder / Group...</span>
-              </button>
-
-              <div className="my-1 border-t border-border" />
-
-              <button
-                type="button"
-                onClick={() => {
-                  closeContextMenu();
-                  loadConnections();
-                }}
-                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-              >
-                <RefreshCw className="size-3.5 text-muted-foreground group-hover:text-white" />
-                <span>Refresh All Connections</span>
-              </button>
-
-              <div className="my-1 border-t border-border" />
-
-              <button
-                type="button"
-                onClick={() => {
-                  closeContextMenu();
-                  useSettingsStore.getState().openSettings('backup');
-                }}
-                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-primary hover:text-white text-foreground transition-colors text-left cursor-pointer group"
-              >
-                <ArrowDownUp className="size-3.5 text-primary group-hover:text-white" />
-                <span>Import & Export Config...</span>
-              </button>
-            </>
+            <EmptySpaceContextMenu
+              closeContextMenu={closeContextMenu}
+              onNewConnection={() => handleNewConnectionInFolder(null)}
+              onNewFolder={() => handleOpenCreateFolder(null)}
+              onRefreshAll={loadConnections}
+            />
           )}
         </div>
       )}
 
-      {/* Create / Rename Folder Modal */}
-      {folderModal.isOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-xs p-4 animate-in fade-in duration-150"
-          onClick={() =>
-            setFolderModal((prev) => ({ ...prev, isOpen: false }))
-          }
-        >
-          <div
-            className="w-full max-w-sm rounded-2xl border border-border-strong bg-background p-6 shadow-2xl animate-in zoom-in-95 duration-150 flex flex-col gap-4 text-foreground"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* Header */}
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <div
-                  className="flex size-10 shrink-0 items-center justify-center rounded-xl border"
-                  style={{
-                    backgroundColor: `${folderModal.color}20`,
-                    borderColor: `${folderModal.color}50`,
-                    color: folderModal.color,
-                  }}
-                >
-                  <Folder className="size-5" />
-                </div>
-                <div>
-                  <h3 className="text-base font-semibold text-foreground">
-                    {folderModal.mode === 'create'
-                      ? 'New Folder / Group'
-                      : 'Rename Folder'}
-                  </h3>
-                  <p className="text-label text-muted-foreground">
-                    Organize and group your database connections
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() =>
-                  setFolderModal((prev) => ({ ...prev, isOpen: false }))
-                }
-                className="p-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-hover transition-colors cursor-pointer"
-              >
-                <X className="size-4" />
-              </button>
-            </div>
-
-            <form onSubmit={handleFolderModalSubmit} className="space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-foreground uppercase tracking-wider mb-1.5">
-                  Folder Name <span className="text-destructive">*</span>
-                </label>
-                <input
-                  type="text"
-                  autoFocus
-                  required
-                  placeholder="e.g. Production, Staging, Analytics"
-                  value={folderModal.name}
-                  onChange={(e) =>
-                    setFolderModal((prev) => ({ ...prev, name: e.target.value }))
-                  }
-                  className="w-full rounded-lg bg-surface-alt border border-border-strong px-3 py-2 text-xs text-foreground placeholder-neutral-tint focus:border-primary focus:outline-hidden transition-colors"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-foreground uppercase tracking-wider mb-2">
-                  Folder Color
-                </label>
-                <div className="flex items-center gap-2 flex-wrap">
-                  {FOLDER_COLORS.map((c) => {
-                    const isSelected = folderModal.color === c.value;
-                    return (
-                      <button
-                        key={c.value}
-                        type="button"
-                        onClick={() =>
-                          setFolderModal((prev) => ({ ...prev, color: c.value }))
-                        }
-                        title={c.label}
-                        className={`size-7 rounded-full flex items-center justify-center transition-all cursor-pointer border-2 ${
-                          isSelected
-                            ? 'scale-110 border-white shadow-md'
-                            : 'border-transparent opacity-75 hover:opacity-100'
-                        }`}
-                        style={{ backgroundColor: c.value }}
-                      >
-                        {isSelected && <Check className="size-3.5 text-white" />}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-border">
-                <button
-                  type="button"
-                  onClick={() =>
-                    setFolderModal((prev) => ({ ...prev, isOpen: false }))
-                  }
-                  className="px-3.5 py-1.5 rounded-lg bg-elevated hover:bg-hover border border-border text-foreground text-xs font-medium cursor-pointer transition-colors"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={!folderModal.name.trim()}
-                  className="px-4 py-1.5 rounded-lg bg-primary hover:bg-primary-hover disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-colors shadow-sm"
-                >
-                  {folderModal.mode === 'create' ? 'Create Folder' : 'Save Changes'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      {/* Create / Edit Folder Modal */}
+      <FolderModal
+        state={folderModal}
+        setState={setFolderModal}
+        onSubmit={handleFolderModalSubmit}
+      />
 
       {/* Create / Rename Table Group Modal (MySQL / MariaDB) */}
-      {tableGroupModal.isOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-xs p-4 animate-in fade-in duration-150"
-          onClick={() =>
-            setTableGroupModal((prev) => ({ ...prev, isOpen: false }))
-          }
-        >
-          <div
-            className="w-full max-w-sm rounded-2xl border border-border-strong bg-background p-6 shadow-2xl animate-in zoom-in-95 duration-150 flex flex-col gap-4 text-foreground"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <div
-                  className="flex size-10 shrink-0 items-center justify-center rounded-xl border"
-                  style={{
-                    backgroundColor: `${tableGroupModal.color}20`,
-                    borderColor: `${tableGroupModal.color}50`,
-                    color: tableGroupModal.color,
-                  }}
-                >
-                  <Folder className="size-5" />
-                </div>
-                <div>
-                  <h3 className="text-base font-semibold text-foreground">
-                    {tableGroupModal.mode === 'create'
-                      ? 'New Table Group'
-                      : 'Rename Table Group'}
-                  </h3>
-                  <p className="text-label text-muted-foreground">
-                    Group tables &amp; views in <span className="text-foreground font-mono">{tableGroupModal.database}</span>
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() =>
-                  setTableGroupModal((prev) => ({ ...prev, isOpen: false }))
-                }
-                className="p-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-hover transition-colors cursor-pointer"
-              >
-                <X className="size-4" />
-              </button>
-            </div>
-
-            <form onSubmit={handleTableGroupModalSubmit} className="space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-foreground uppercase tracking-wider mb-1.5">
-                  Group Name <span className="text-destructive">*</span>
-                </label>
-                <input
-                  type="text"
-                  autoFocus
-                  required
-                  placeholder="e.g. Auth, Billing, Master Data, Logs"
-                  value={tableGroupModal.name}
-                  onChange={(e) =>
-                    setTableGroupModal((prev) => ({ ...prev, name: e.target.value }))
-                  }
-                  className="w-full rounded-lg bg-surface-alt border border-border-strong px-3 py-2 text-xs text-foreground placeholder-neutral-tint focus:border-primary focus:outline-hidden transition-colors"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-foreground uppercase tracking-wider mb-2">
-                  Group Color
-                </label>
-                <div className="flex items-center gap-2 flex-wrap">
-                  {FOLDER_COLORS.map((c) => {
-                    const isSelected = tableGroupModal.color === c.value;
-                    return (
-                      <button
-                        key={c.value}
-                        type="button"
-                        onClick={() =>
-                          setTableGroupModal((prev) => ({ ...prev, color: c.value }))
-                        }
-                        title={c.label}
-                        className={`size-7 rounded-full flex items-center justify-center transition-all cursor-pointer border-2 ${
-                          isSelected
-                            ? 'scale-110 border-white shadow-md'
-                            : 'border-transparent opacity-75 hover:opacity-100'
-                        }`}
-                        style={{ backgroundColor: c.value }}
-                      >
-                        {isSelected && <Check className="size-3.5 text-white" />}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-border">
-                <button
-                  type="button"
-                  onClick={() =>
-                    setTableGroupModal((prev) => ({ ...prev, isOpen: false }))
-                  }
-                  className="px-3.5 py-1.5 rounded-lg bg-elevated hover:bg-hover border border-border text-foreground text-xs font-medium cursor-pointer transition-colors"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={!tableGroupModal.name.trim()}
-                  className="px-4 py-1.5 rounded-lg bg-primary hover:bg-primary-hover disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-colors shadow-sm"
-                >
-                  {tableGroupModal.mode === 'create' ? 'Create Group' : 'Save Changes'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      <TableGroupModal
+        state={tableGroupModal}
+        setState={setTableGroupModal}
+        onSubmit={handleTableGroupModalSubmit}
+      />
 
       {/* Create Database Dialog */}
       <CreateDatabaseModal
@@ -10207,355 +7150,72 @@ function withConnTimeout<T>(promise: Promise<T>, ms = 12000, msg = 'Connection t
         </Suspense>
       )}
 
-      {/* Redis Modals */}
-      <RedisAddKeyModal
-        isOpen={redisAddKeyModal.isOpen}
-        onClose={() => setRedisAddKeyModal((prev) => ({ ...prev, isOpen: false }))}
-        connectionId={redisAddKeyModal.connectionId}
-        database={redisAddKeyModal.database}
-        onSuccess={() => {
-          handleRefreshDatabase(redisAddKeyModal.connectionId, redisAddKeyModal.database);
-        }}
+      {/* Driver Modals */}
+      <ExplorerDriverModals
+        connections={connections}
+        openTab={openTab}
+        handleRefreshConnection={handleRefreshConnection}
+        handleRefreshDatabase={handleRefreshDatabase}
+        fetchQdrantAliases={fetchQdrantAliases}
+        fetchESAliases={fetchESAliases}
+        clickhousePartsModal={clickhousePartsModal}
+        esBatchOpsModal={esBatchOpsModal}
+        esInfoModal={esInfoModal}
+        esReindexModal={esReindexModal}
+        mariaDbSequenceModal={mariaDbSequenceModal}
+        mongoAggModal={mongoAggModal}
+        mongoBatchOpsModal={mongoBatchOpsModal}
+        mongoCloneModal={mongoCloneModal}
+        mongoGridFSModal={mongoGridFSModal}
+        mongoInfoModal={mongoInfoModal}
+        mongoTailModal={mongoTailModal}
+        mysqlEventModal={mysqlEventModal}
+        pgVectorIndexModal={pgVectorIndexModal}
+        qdrantBatchOpsModal={qdrantBatchOpsModal}
+        qdrantCloneModal={qdrantCloneModal}
+        qdrantInfoModal={qdrantInfoModal}
+        redisAddKeyModal={redisAddKeyModal}
+        redisFlushModal={redisFlushModal}
+        redisInfoModal={redisInfoModal}
+        redisPubSubModal={redisPubSubModal}
+        redisStreamJsonModal={redisStreamJsonModal}
+        sqliteInfoModal={sqliteInfoModal}
+        setClickhousePartsModal={setClickhousePartsModal}
+        setEsBatchOpsModal={setEsBatchOpsModal}
+        setEsInfoModal={setEsInfoModal}
+        setEsReindexModal={setEsReindexModal}
+        setMariaDbSequenceModal={setMariaDbSequenceModal}
+        setMongoAggModal={setMongoAggModal}
+        setMongoBatchOpsModal={setMongoBatchOpsModal}
+        setMongoCloneModal={setMongoCloneModal}
+        setMongoGridFSModal={setMongoGridFSModal}
+        setMongoInfoModal={setMongoInfoModal}
+        setMongoTailModal={setMongoTailModal}
+        setMysqlEventModal={setMysqlEventModal}
+        setPgVectorIndexModal={setPgVectorIndexModal}
+        setQdrantBatchOpsModal={setQdrantBatchOpsModal}
+        setQdrantCloneModal={setQdrantCloneModal}
+        setQdrantInfoModal={setQdrantInfoModal}
+        setRedisAddKeyModal={setRedisAddKeyModal}
+        setRedisFlushModal={setRedisFlushModal}
+        setRedisInfoModal={setRedisInfoModal}
+        setRedisPubSubModal={setRedisPubSubModal}
+        setRedisStreamJsonModal={setRedisStreamJsonModal}
+        setSqliteInfoModal={setSqliteInfoModal}
       />
 
-      <RedisFlushModal
-        isOpen={redisFlushModal.isOpen}
-        onClose={() => setRedisFlushModal((prev) => ({ ...prev, isOpen: false }))}
-        connectionId={redisFlushModal.connectionId}
-        database={redisFlushModal.database}
-        mode={redisFlushModal.mode}
-        onSuccess={() => {
-          if (redisFlushModal.mode === 'FLUSHALL') {
-            handleRefreshConnection(redisFlushModal.connectionId);
-          } else {
-            handleRefreshDatabase(redisFlushModal.connectionId, redisFlushModal.database);
-          }
-        }}
-      />
-
-      <RedisInfoModal
-        isOpen={redisInfoModal.isOpen}
-        onClose={() => setRedisInfoModal((prev) => ({ ...prev, isOpen: false }))}
-        connectionId={redisInfoModal.connectionId}
-        connectionName={redisInfoModal.connectionName}
-        isReadOnly={Boolean(connections.find((c) => c.id === redisInfoModal.connectionId)?.isReadOnly)}
-      />
-
-      <RedisPubSubModal
-        isOpen={redisPubSubModal.isOpen}
-        onClose={() => setRedisPubSubModal((prev) => ({ ...prev, isOpen: false }))}
-        connectionId={redisPubSubModal.connectionId}
-        connectionName={redisPubSubModal.connectionName}
-        isReadOnly={redisPubSubModal.isReadOnly}
-      />
-
-      <RedisStreamJsonModal
-        isOpen={redisStreamJsonModal.isOpen}
-        onClose={() => setRedisStreamJsonModal((prev) => ({ ...prev, isOpen: false }))}
-        connectionId={redisStreamJsonModal.connectionId}
-        database={redisStreamJsonModal.database}
-        keyName={redisStreamJsonModal.keyName}
-        keyType={redisStreamJsonModal.keyType}
-        isReadOnly={redisStreamJsonModal.isReadOnly}
-        onChanged={() => {
-          if (redisStreamJsonModal.connectionId && redisStreamJsonModal.database) {
-            handleRefreshDatabase(redisStreamJsonModal.connectionId, redisStreamJsonModal.database);
-          }
-        }}
-      />
-
-      <QdrantInfoModal
-        isOpen={qdrantInfoModal.isOpen}
-        onClose={() => setQdrantInfoModal((prev) => ({ ...prev, isOpen: false }))}
-        connectionId={qdrantInfoModal.connectionId}
-        connectionName={qdrantInfoModal.connectionName}
-        isReadOnly={Boolean(connections.find((c) => c.id === qdrantInfoModal.connectionId)?.isReadOnly)}
-        onAliasesChanged={() => fetchQdrantAliases(qdrantInfoModal.connectionId)}
-      />
-
-      <QdrantBatchOpsModal
-        isOpen={qdrantBatchOpsModal.isOpen}
-        onClose={() => setQdrantBatchOpsModal((prev) => ({ ...prev, isOpen: false }))}
-        connectionId={qdrantBatchOpsModal.connectionId}
-        collectionName={qdrantBatchOpsModal.collectionName}
-        onSuccess={() => handleRefreshConnection(qdrantBatchOpsModal.connectionId)}
-      />
-
-      <QdrantCloneModal
-        isOpen={qdrantCloneModal.isOpen}
-        onClose={() => setQdrantCloneModal((prev) => ({ ...prev, isOpen: false }))}
-        connectionId={qdrantCloneModal.connectionId}
-        sourceCollection={qdrantCloneModal.collectionName}
-        onCloned={() => handleRefreshConnection(qdrantCloneModal.connectionId)}
-      />
-
-      <ElasticsearchInfoModal
-        isOpen={esInfoModal.isOpen}
-        onClose={() => setEsInfoModal((prev) => ({ ...prev, isOpen: false }))}
-        connectionId={esInfoModal.connectionId}
-        connectionName={esInfoModal.connectionName}
-        isReadOnly={Boolean(connections.find((c) => c.id === esInfoModal.connectionId)?.isReadOnly)}
-        onAliasesChanged={() => fetchESAliases(esInfoModal.connectionId)}
-      />
-
-      <ElasticsearchBatchOpsModal
-        isOpen={esBatchOpsModal.isOpen}
-        onClose={() => setEsBatchOpsModal((prev) => ({ ...prev, isOpen: false }))}
-        connectionId={esBatchOpsModal.connectionId}
-        indexName={esBatchOpsModal.indexName}
-        onSuccess={() => handleRefreshConnection(esBatchOpsModal.connectionId)}
-      />
-
-      <ElasticsearchReindexModal
-        isOpen={esReindexModal.isOpen}
-        onClose={() => setEsReindexModal((prev) => ({ ...prev, isOpen: false }))}
-        connectionId={esReindexModal.connectionId}
-        sourceIndex={esReindexModal.indexName}
-        onCompleted={() => handleRefreshConnection(esReindexModal.connectionId)}
-      />
-
-      <MongoAggregationModal
-        isOpen={mongoAggModal.isOpen}
-        onClose={() => setMongoAggModal((prev) => ({ ...prev, isOpen: false }))}
-        connectionId={mongoAggModal.connectionId}
-        database={mongoAggModal.database}
-        collectionName={mongoAggModal.collectionName}
-        onOpenInConsole={(mql) => {
-          openTab({
-            id: `mongo-agg-${Date.now()}`,
-            type: 'worksheet',
-            title: `${mongoAggModal.collectionName} (Agg).mongo.js`,
-            connectionId: mongoAggModal.connectionId,
-            database: mongoAggModal.database,
-            schema: mongoAggModal.database,
-            content: mql,
-          });
-        }}
-      />
-
-      <MongoBatchOpsModal
-        isOpen={mongoBatchOpsModal.isOpen}
-        onClose={() => setMongoBatchOpsModal((prev) => ({ ...prev, isOpen: false }))}
-        connectionId={mongoBatchOpsModal.connectionId}
-        database={mongoBatchOpsModal.database}
-        collectionName={mongoBatchOpsModal.collectionName}
-        onSuccess={() => handleRefreshDatabase(mongoBatchOpsModal.connectionId, mongoBatchOpsModal.database)}
-      />
-
-      <MongoCloneCollectionModal
-        isOpen={mongoCloneModal.isOpen}
-        onClose={() => setMongoCloneModal((prev) => ({ ...prev, isOpen: false }))}
-        connectionId={mongoCloneModal.connectionId}
-        database={mongoCloneModal.database}
-        collectionName={mongoCloneModal.collectionName}
-        onSuccess={() => handleRefreshDatabase(mongoCloneModal.connectionId, mongoCloneModal.database)}
-      />
-
-      <MongoInfoModal
-        isOpen={mongoInfoModal.isOpen}
-        onClose={() => setMongoInfoModal((prev) => ({ ...prev, isOpen: false }))}
-        connectionId={mongoInfoModal.connectionId}
-        connectionName={mongoInfoModal.connectionName}
-      />
-
-      <SqliteInfoModal
-        isOpen={sqliteInfoModal.isOpen}
-        onClose={() => setSqliteInfoModal((prev) => ({ ...prev, isOpen: false }))}
-        connectionId={sqliteInfoModal.connectionId}
-        connectionName={sqliteInfoModal.connectionName}
-        database={sqliteInfoModal.database}
-        isReadOnly={Boolean(connections.find((c) => c.id === sqliteInfoModal.connectionId)?.isReadOnly)}
-      />
-
-      <MongoGridFSModal
-        isOpen={mongoGridFSModal.isOpen}
-        onClose={() => setMongoGridFSModal((prev) => ({ ...prev, isOpen: false }))}
-        connectionId={mongoGridFSModal.connectionId}
-        database={mongoGridFSModal.database}
-        bucketPrefix={mongoGridFSModal.bucketPrefix}
-        isReadOnly={Boolean(connections.find((c) => c.id === mongoGridFSModal.connectionId)?.isReadOnly)}
-      />
-
-      <MongoChangeStreamModal
-        isOpen={mongoTailModal.isOpen}
-        onClose={() => setMongoTailModal((prev) => ({ ...prev, isOpen: false }))}
-        connectionId={mongoTailModal.connectionId}
-        database={mongoTailModal.database}
-        collectionName={mongoTailModal.collectionName}
-      />
-
-      <PgVectorIndexModal
-        isOpen={pgVectorIndexModal.isOpen}
-        onClose={() => setPgVectorIndexModal((prev) => ({ ...prev, isOpen: false }))}
-        connectionId={pgVectorIndexModal.connectionId}
-        database={pgVectorIndexModal.database}
-        schema={pgVectorIndexModal.schema}
-        tableName={pgVectorIndexModal.tableName}
-        onOpenInConsole={(sql) => {
-          openTab({
-            id: `console-pgvec-${Date.now()}`,
-            type: 'worksheet',
-            title: `${pgVectorIndexModal.tableName} (pgvector Index)`,
-            connectionId: pgVectorIndexModal.connectionId,
-            driver: 'postgres',
-            database: pgVectorIndexModal.database,
-            schema: pgVectorIndexModal.schema,
-            content: sql,
-          });
-        }}
-      />
+      {/* SQLite Attach Database Modal (SL-20) */}
       <WorkspaceConnectionFilterModal
         isOpen={isWorkspaceFilterOpen}
         onClose={() => setIsWorkspaceFilterOpen(false)}
         workspace={activeWorkspace}
       />
-
-      <ClickHousePartsModal
-        isOpen={clickhousePartsModal.isOpen}
-        onClose={() => setClickhousePartsModal((prev) => ({ ...prev, isOpen: false }))}
-        connectionId={clickhousePartsModal.connectionId}
-        database={clickhousePartsModal.database}
-        table={clickhousePartsModal.table}
-        isReadOnly={clickhousePartsModal.isReadOnly}
+      <SqliteAttachModal
+        state={sqliteAttachModal}
+        setState={setSqliteAttachModal}
+        onBrowse={handleBrowseAttachSQLite}
+        onSubmit={handleConfirmAttachSQLite}
       />
-
-      <MariaDbSequenceModal
-        isOpen={mariaDbSequenceModal.isOpen}
-        onClose={() => setMariaDbSequenceModal((prev) => ({ ...prev, isOpen: false }))}
-        connectionId={mariaDbSequenceModal.connectionId}
-        database={mariaDbSequenceModal.database}
-        mode={mariaDbSequenceModal.mode}
-        sequenceName={mariaDbSequenceModal.sequenceName}
-        onChanged={() => {
-          if (mariaDbSequenceModal.connectionId && mariaDbSequenceModal.database) {
-            handleRefreshDatabase(mariaDbSequenceModal.connectionId, mariaDbSequenceModal.database);
-          }
-        }}
-        onOpenInConsole={(sql) => {
-          openTab({
-            id: `console-seq-${Date.now()}`,
-            type: 'worksheet',
-            title: `${mariaDbSequenceModal.sequenceName || 'sequence'}.sql`,
-            connectionId: mariaDbSequenceModal.connectionId,
-            driver: 'mariadb',
-            database: mariaDbSequenceModal.database,
-            schema: mariaDbSequenceModal.database,
-            content: sql,
-          });
-        }}
-      />
-
-      <MySqlEventModal
-        isOpen={mysqlEventModal.isOpen}
-        onClose={() => setMysqlEventModal((prev) => ({ ...prev, isOpen: false }))}
-        connectionId={mysqlEventModal.connectionId}
-        database={mysqlEventModal.database}
-        driver={mysqlEventModal.driver}
-        isReadOnly={mysqlEventModal.isReadOnly}
-        initialEventName={mysqlEventModal.initialEventName}
-        initialTab={mysqlEventModal.initialTab}
-        onChanged={() => {
-          if (mysqlEventModal.connectionId && mysqlEventModal.database) {
-            handleRefreshDatabase(mysqlEventModal.connectionId, mysqlEventModal.database);
-          }
-        }}
-        onOpenInConsole={(sql, title) => {
-          openTab({
-            id: `console-ev-${Date.now()}`,
-            type: 'worksheet',
-            title: title || 'event.sql',
-            connectionId: mysqlEventModal.connectionId,
-            driver: mysqlEventModal.driver,
-            database: mysqlEventModal.database,
-            schema: mysqlEventModal.database,
-            content: sql,
-          });
-        }}
-      />
-
-      {/* SQLite Attach Database Modal (SL-20) */}
-      {sqliteAttachModal.isOpen && sqliteAttachModal.connection && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs">
-          <div className="w-[460px] rounded-lg bg-surface border border-border shadow-2xl text-xs text-foreground overflow-hidden">
-            <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-elevated">
-              <div className="flex items-center gap-2">
-                <Link2 className="size-4 text-accent-cyan" />
-                <span className="font-semibold text-foreground">
-                  Attach SQLite Database — {sqliteAttachModal.connection.name}
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSqliteAttachModal((prev) => ({ ...prev, isOpen: false }))}
-                className="p-1 rounded hover:bg-hover text-muted-foreground hover:text-white cursor-pointer"
-              >
-                <X className="size-4" />
-              </button>
-            </div>
-            <form onSubmit={handleConfirmAttachSQLite} className="p-4 space-y-3">
-              <div>
-                <label className="block text-label text-muted-foreground mb-1">SQLite Database File Path</label>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="text"
-                    placeholder="/path/to/other.db"
-                    value={sqliteAttachModal.filePath}
-                    onChange={(e) => setSqliteAttachModal((prev) => ({ ...prev, filePath: e.target.value }))}
-                    className="flex-1 rounded bg-surface-alt border border-border px-3 py-1.5 text-foreground font-mono text-label focus:border-primary focus:outline-hidden"
-                    autoFocus
-                  />
-                  <button
-                    type="button"
-                    onClick={handleBrowseAttachSQLite}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-elevated hover:bg-hover border border-border-strong text-foreground hover:text-white transition-colors cursor-pointer shrink-0 font-medium"
-                  >
-                    <FolderOpen className="size-3.5 text-primary" />
-                    <span>Browse...</span>
-                  </button>
-                </div>
-              </div>
-              <div>
-                <label className="block text-label text-muted-foreground mb-1">Database Alias (Schema Name)</label>
-                <input
-                  type="text"
-                  placeholder="aux"
-                  value={sqliteAttachModal.alias}
-                  onChange={(e) => setSqliteAttachModal((prev) => ({ ...prev, alias: e.target.value }))}
-                  className="w-full rounded bg-surface-alt border border-border px-3 py-1.5 text-foreground font-mono text-label focus:border-primary focus:outline-hidden"
-                />
-                <p className="mt-1 text-2xs text-muted-foreground">
-                  Letters, digits, and underscores only (must start with a letter or underscore; cannot be <code className="text-muted-foreground">main</code> or <code className="text-muted-foreground">temp</code>).
-                </p>
-              </div>
-              <label className="flex items-center gap-2 text-label text-foreground cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={sqliteAttachModal.readOnly}
-                  onChange={(e) => setSqliteAttachModal((prev) => ({ ...prev, readOnly: e.target.checked }))}
-                  className="rounded border-border-strong bg-surface-alt text-accent-blue focus:ring-0"
-                />
-                <span>Attach as Read-Only (<code className="text-muted-foreground">?mode=ro</code>)</span>
-              </label>
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
-                <button
-                  type="button"
-                  onClick={() => setSqliteAttachModal((prev) => ({ ...prev, isOpen: false }))}
-                  className="px-3 py-1.5 rounded bg-elevated hover:bg-hover text-foreground cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={sqliteAttachModal.isSubmitting}
-                  className="px-3 py-1.5 rounded bg-primary hover:bg-primary-hover disabled:opacity-50 text-white font-medium cursor-pointer"
-                >
-                  {sqliteAttachModal.isSubmitting ? 'Attaching...' : 'Attach Database'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

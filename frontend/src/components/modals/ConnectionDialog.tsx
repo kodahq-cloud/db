@@ -6,22 +6,22 @@ import { ConnectionService } from '../../../bindings/github.com/kodahq-cloud/db/
 import { Dialogs } from '@wailsio/runtime';
 import { getDriverCapabilities, getDefaultDatabase, getDefaultSchema } from '../../utils/driverCapabilities';
 import {
-  X,
-  CheckCircle,
-  AlertCircle,
-  Database,
-  Trash2,
-  FolderOpen,
-  FilePlus,
-  Shield,
-  Key,
-  Sliders,
-  Terminal,
-  Lock,
-  Globe,
-  FileKey,
-  ChevronDown,
-} from 'lucide-react';
+  LuX as X,
+  LuCircleCheckBig as CheckCircle,
+  LuCircleAlert as AlertCircle,
+  LuDatabase as Database,
+  LuTrash2 as Trash2,
+  LuFolderOpen as FolderOpen,
+  LuFilePlus as FilePlus,
+  LuShield as Shield,
+  LuKey as Key,
+  LuSlidersVertical as Sliders,
+  LuTerminal as Terminal,
+  LuLock as Lock,
+  LuGlobe as Globe,
+  LuFileKey as FileKey,
+  LuChevronDown as ChevronDown,
+} from 'react-icons/lu';
 import { alertError, confirmDialog } from '../../stores/useAlertStore';
 import { ConnectionEnvType, resolveConnectionEnv } from '../../types/domain';
 import { DbDriverIcon } from '../common/DbDriverIcon';
@@ -547,6 +547,9 @@ export const ConnectionDialog: React.FC = () => {
         ConnectionService.TestConnection(payload as any),
         timeoutPromise,
       ]);
+      if (editingConnectionId) {
+        useConnectionStore.getState().clearFailedConnError(editingConnectionId);
+      }
       setTestResult({ success: true, message: res });
     } catch (e: any) {
       setTestResult({ success: false, message: e?.message || String(e) });
@@ -566,6 +569,7 @@ export const ConnectionDialog: React.FC = () => {
     try {
       const payload = buildConnectionPayload();
       const id = await ConnectionService.SaveConnection(payload as any);
+      useConnectionStore.getState().clearFailedConnError(id);
 
       try {
         const updated = await ConnectionService.ListConnections();
@@ -1823,19 +1827,21 @@ export const ConnectionDialog: React.FC = () => {
           {/* Test Status Banner */}
           {testResult && (
             <div
-              className={`flex items-center justify-between gap-2 p-2.5 rounded border text-label ${
+              className={`flex items-start justify-between gap-2 p-2.5 rounded border text-label ${
                 testResult.success
                   ? 'bg-accent-emerald-deep/30 border-success/40 text-success'
                   : 'bg-destructive/15 border-destructive/40 text-destructive'
               }`}
             >
-              <div className="flex items-center gap-2 min-w-0">
+              <div className="flex items-start gap-2 min-w-0 flex-1">
                 {testResult.success ? (
-                  <CheckCircle className="size-4 shrink-0 text-success" />
+                  <CheckCircle className="size-4 shrink-0 text-success mt-0.5" />
                 ) : (
-                  <AlertCircle className="size-4 shrink-0 text-destructive" />
+                  <AlertCircle className="size-4 shrink-0 text-destructive mt-0.5" />
                 )}
-                <span className="truncate">{testResult.message}</span>
+                <span className="whitespace-pre-wrap break-words select-text leading-relaxed min-w-0 flex-1">
+                  {testResult.message}
+                </span>
               </div>
               {!testResult.success && testResult.message.includes('has CHANGED') && sshEnabled && (
                 <button

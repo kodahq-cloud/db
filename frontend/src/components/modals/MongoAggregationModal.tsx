@@ -1,17 +1,17 @@
 import React, { useState, useMemo } from 'react';
 import { Dialog } from '../../../../../core/ui';
 import {
-  X,
-  Plus,
-  Play,
-  Trash2,
-  ArrowUp,
-  ArrowDown,
-  Copy,
-  Layers,
-  Loader2,
-  Terminal,
-} from 'lucide-react';
+  LuX as X,
+  LuPlus as Plus,
+  LuPlay as Play,
+  LuTrash2 as Trash2,
+  LuArrowUp as ArrowUp,
+  LuArrowDown as ArrowDown,
+  LuCopy as Copy,
+  LuLayers as Layers,
+  LuLoaderCircle as Loader2,
+  LuTerminal as Terminal,
+} from 'react-icons/lu';
 import { QueryService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';
 import { alertError } from '../../stores/useAlertStore';
 

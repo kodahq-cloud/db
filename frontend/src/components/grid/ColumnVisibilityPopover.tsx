@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
-import { Eye, GripVertical, Key, RotateCcw, Search } from 'lucide-react';
+import { LuEye as Eye, LuGripVertical as GripVertical, LuKey as Key, LuRotateCcw as RotateCcw, LuSearch as Search } from 'react-icons/lu';
 import { ColumnMeta } from '../../types/domain';
 
 interface ColumnVisibilityPopoverProps {

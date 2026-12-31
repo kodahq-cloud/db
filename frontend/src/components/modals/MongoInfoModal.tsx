@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Dialog } from '../../../../../core/ui';
-import { X, Server, RefreshCw, Database, GitFork, Cpu, Loader2 } from 'lucide-react';
+import { LuX as X, LuServer as Server, LuRefreshCw as RefreshCw, LuDatabase as Database, LuGitFork as GitFork, LuCpu as Cpu, LuLoaderCircle as Loader2 } from 'react-icons/lu';
 import { QueryService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';
 
 interface MongoInfoModalProps {

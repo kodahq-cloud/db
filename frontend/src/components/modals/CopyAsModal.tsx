@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Button, Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../../../../../core/ui';
-import { Copy, X } from 'lucide-react';
+import { LuCopy as Copy, LuX as X } from 'react-icons/lu';
 import { CopyFormat } from '../../stores/useSettingsStore';
 import { filterCopyFormatOptions } from '../grid/CopyFormatSelector';
 

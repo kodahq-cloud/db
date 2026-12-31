@@ -1,17 +1,17 @@
 import React from 'react';
 import {
-  Key,
-  Hash,
-  AlertCircle,
-  ArrowUpDown,
-  ArrowDownAZ,
-  ArrowDownZA,
-  ChevronUp,
-  ChevronDown,
-  X,
-  Snowflake,
-  Clock,
-} from 'lucide-react';
+  LuKey as Key,
+  LuHash as Hash,
+  LuCircleAlert as AlertCircle,
+  LuArrowUpDown as ArrowUpDown,
+  LuArrowDownAZ as ArrowDownAZ,
+  LuArrowDownZA as ArrowDownZA,
+  LuChevronUp as ChevronUp,
+  LuChevronDown as ChevronDown,
+  LuX as X,
+  LuSnowflake as Snowflake,
+  LuClock as Clock,
+} from 'react-icons/lu';
 import { ColumnHoverInfo, SortConfig, TtlModalState } from './gridTypes';
 
 /* 1. Column Hover Metadata Popover Card */

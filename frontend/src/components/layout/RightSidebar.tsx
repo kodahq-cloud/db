@@ -5,11 +5,11 @@ import { SchemaService } from '../../../bindings/github.com/kodahq-cloud/db/inte
 import { ConsoleList } from './ConsoleList';
 import { Popover } from '../common/Popover';
 import {
-  Terminal,
-  PanelRight,
-  Plus,
-  X,
-} from 'lucide-react';
+  LuTerminal as Terminal,
+  LuPanelRight as PanelRight,
+  LuPlus as Plus,
+  LuX as X,
+} from 'react-icons/lu';
 import { alertWarning } from '../../stores/useAlertStore';
 import { getDriverCapabilities, getDefaultDatabase, getDefaultSchema } from '../../utils/driverCapabilities';
 

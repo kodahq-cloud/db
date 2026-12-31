@@ -1,5 +1,5 @@
 import React from 'react';
-import { Sparkles, HelpCircle } from 'lucide-react';
+import { LuSparkles as Sparkles, LuCircleHelp as HelpCircle } from 'react-icons/lu';
 import { APP_VERSION } from '../../version';
 import { HelpTab } from '../../stores/useWorkbenchStore';
 

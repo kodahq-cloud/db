@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Loader2 } from 'lucide-react';
+import { Dialogs } from '@wailsio/runtime';
+import { LuLoaderCircle as Loader2, LuCopy as Copy, LuCheck as Check, LuDownload as Download, LuCircleCheck as CheckCircle2 } from 'react-icons/lu';
 import { authApi, type KodaUser, type OAuthIdentity } from '../../services/authApi';
+import { SchemaService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';
 import { RecoveryCodeModal } from './RecoveryCodeModal';
 
 interface AccountSecurityPanelProps {
@@ -58,6 +60,57 @@ export const AccountSecurityPanel: React.FC<AccountSecurityPanelProps> = ({
   const [verifyPwd, setVerifyPwd] = useState('');
   const [revealedCode, setRevealedCode] = useState<string | null>(null);
   const [rotatedCode, setRotatedCode] = useState<string | null>(null);
+  const [rcCopied, setRcCopied] = useState(false);
+  const [rcDownloading, setRcDownloading] = useState(false);
+  const [rcDownloaded, setRcDownloaded] = useState(false);
+
+  const handleCopyRevealedCode = () => {
+    if (!revealedCode) return;
+    navigator.clipboard.writeText(revealedCode).catch(() => {});
+    setRcCopied(true);
+    setTimeout(() => setRcCopied(false), 2000);
+  };
+
+  const handleDownloadRevealedCode = async () => {
+    if (!revealedCode || rcDownloading) return;
+    setRcError(null);
+    setRcDownloading(true);
+    const content = `Koda DB Recovery Code\nAccount: ${user?.email || ''}\nRecovery Code: ${revealedCode}\n\nKeep this code in a safe place. It is required to unlock your encrypted workspaces on a new device.\n`;
+    try {
+      const chosen = await Dialogs.SaveFile({
+        Title: 'Save Recovery Code',
+        Filename: 'koda_recovery_code.txt',
+        CanCreateDirectories: true,
+        Filters: [
+          { DisplayName: 'Text Files (*.txt)', Pattern: '*.txt' },
+          { DisplayName: 'All Files (*.*)', Pattern: '*.*' },
+        ],
+      });
+      if (chosen && typeof chosen === 'string' && chosen.trim()) {
+        await SchemaService.SaveDDLFile(chosen.trim(), content);
+        setRcDownloaded(true);
+        setTimeout(() => setRcDownloaded(false), 2000);
+      }
+    } catch {
+      try {
+        const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'koda_recovery_code.txt';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        setRcDownloaded(true);
+        setTimeout(() => setRcDownloaded(false), 2000);
+      } catch (err: any) {
+        setRcError(err?.message || 'Failed to save recovery code file');
+      }
+    } finally {
+      setRcDownloading(false);
+    }
+  };
   const [rcBusy, setRcBusy] = useState(false);
   const [rcError, setRcError] = useState<string | null>(null);
 
@@ -342,16 +395,41 @@ export const AccountSecurityPanel: React.FC<AccountSecurityPanelProps> = ({
         )}
 
         {revealedCode && (
-          <div className="p-3 rounded-lg bg-background border border-primary/40 space-y-1.5">
-            <div className="flex items-center justify-between">
+          <div className="p-3 rounded-lg bg-background border border-primary/40 space-y-2">
+            <div className="flex items-center justify-between gap-2">
               <span className="text-label font-semibold text-primary-hover">Your Recovery Code</span>
-              <button
-                type="button"
-                onClick={() => setRevealedCode(null)}
-                className="text-label text-muted-foreground hover:text-foreground cursor-pointer"
-              >
-                Hide
-              </button>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={handleCopyRevealedCode}
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-border-strong bg-elevated hover:bg-surface-subtle text-foreground text-label font-medium transition-colors cursor-pointer"
+                >
+                  {rcCopied ? <Check className="size-3 text-success" /> : <Copy className="size-3" />}
+                  <span>{rcCopied ? 'Copied' : 'Copy'}</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={rcDownloading}
+                  onClick={() => void handleDownloadRevealedCode()}
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-border-strong bg-elevated hover:bg-surface-subtle text-foreground text-label font-medium transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  {rcDownloading ? (
+                    <Loader2 className="size-3 animate-spin" />
+                  ) : rcDownloaded ? (
+                    <CheckCircle2 className="size-3 text-success" />
+                  ) : (
+                    <Download className="size-3" />
+                  )}
+                  <span>{rcDownloaded ? 'Saved' : 'Download'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRevealedCode(null)}
+                  className="px-1.5 py-1 text-label text-muted-foreground hover:text-foreground cursor-pointer"
+                >
+                  Hide
+                </button>
+              </div>
             </div>
             <div className="font-mono text-xs text-foreground select-all break-all">{revealedCode}</div>
           </div>

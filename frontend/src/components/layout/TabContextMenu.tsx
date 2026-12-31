@@ -1,19 +1,19 @@
 import React, { useState, useEffect } from 'react';
 import {
-  FileCode,
-  Users,
-  Table,
-  Pencil,
-  Copy,
-  RefreshCw,
-  Eraser,
-  Trash2,
-  X,
-  Columns,
-  Terminal,
-  ChevronRight,
-  Plus,
-} from 'lucide-react';
+  LuFileCode as FileCode,
+  LuUsers as Users,
+  LuTable as Table,
+  LuPencil as Pencil,
+  LuCopy as Copy,
+  LuRefreshCw as RefreshCw,
+  LuEraser as Eraser,
+  LuTrash2 as Trash2,
+  LuX as X,
+  LuColumns2 as Columns,
+  LuTerminal as Terminal,
+  LuChevronRight as ChevronRight,
+  LuPlus as Plus,
+} from 'react-icons/lu';
 import { ConnectionConfig, WorkbenchTab } from '../../types/domain';
 import { ConsoleRecord } from '../../stores/useWorkbenchStore';
 import { getDriverCapabilities } from '../../utils/driverCapabilities';

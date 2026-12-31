@@ -1,18 +1,18 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Dialog } from '../../../../../core/ui';
 import {
-  Crown,
-  Check,
-  Copy,
-  X,
-  Loader2,
-  Tag,
-  ExternalLink,
-  RefreshCw,
-  QrCode,
-  Landmark,
-  Wallet,
-} from 'lucide-react';
+  LuCrown as Crown,
+  LuCheck as Check,
+  LuCopy as Copy,
+  LuX as X,
+  LuLoaderCircle as Loader2,
+  LuTag as Tag,
+  LuExternalLink as ExternalLink,
+  LuRefreshCw as RefreshCw,
+  LuQrCode as QrCode,
+  LuLandmark as Landmark,
+  LuWallet as Wallet,
+} from 'react-icons/lu';
 import { QrCodeImage } from '../QrCodeImage';
 import {
   authApi,

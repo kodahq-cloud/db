@@ -2,21 +2,21 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Dialog } from '../../../../../core/ui';
 import * as QueryService from '../../../bindings/github.com/kodahq-cloud/db/internal/services/queryservice';
 import {
-  X,
-  HardDrive,
-  RefreshCw,
-  Layers,
-  Database,
-  Columns,
-  Archive,
-  Zap,
-  Unlink,
-  Link2,
-  Trash2,
-  Search,
-  Loader2,
-  ShieldAlert,
-} from 'lucide-react';
+  LuX as X,
+  LuHardDrive as HardDrive,
+  LuRefreshCw as RefreshCw,
+  LuLayers as Layers,
+  LuDatabase as Database,
+  LuColumns2 as Columns,
+  LuArchive as Archive,
+  LuZap as Zap,
+  LuUnlink as Unlink,
+  LuLink2 as Link2,
+  LuTrash2 as Trash2,
+  LuSearch as Search,
+  LuLoaderCircle as Loader2,
+  LuShieldAlert as ShieldAlert,
+} from 'react-icons/lu';
 import { alertError, alertSuccess, confirmDialog } from '../../stores/useAlertStore';
 
 export interface ClickHousePartsModalProps {

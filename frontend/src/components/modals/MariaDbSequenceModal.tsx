@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Dialog } from '../../../../../core/ui';
-import { Hash, X, Play, Terminal, Loader2, RotateCcw } from 'lucide-react';
+import { LuHash as Hash, LuX as X, LuPlay as Play, LuTerminal as Terminal, LuLoaderCircle as Loader2, LuRotateCcw as RotateCcw } from 'react-icons/lu';
 import { QueryService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';
 import { quoteSqlIdentifier } from '../../utils/sqlIdentifier';
 import { alertError, alertSuccess } from '../../stores/useAlertStore';

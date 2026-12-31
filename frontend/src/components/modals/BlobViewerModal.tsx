@@ -1,16 +1,16 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Dialog, DialogBody, DialogFooter, DialogHeader, DialogTitle } from '../../../../../core/ui';
 import {
-  X,
-  Download,
-  Upload,
-  Copy,
-  Check,
-  FileCode2,
-  Image as ImageIcon,
-  Pencil,
-  Ban,
-} from 'lucide-react';
+  LuX as X,
+  LuDownload as Download,
+  LuUpload as Upload,
+  LuCopy as Copy,
+  LuCheck as Check,
+  LuFileCode2 as FileCode2,
+  LuImage as ImageIcon,
+  LuPencil as Pencil,
+  LuBan as Ban,
+} from 'react-icons/lu';
 
 const BLOB_TYPE_RE = /\b(blob|tinyblob|mediumblob|longblob|bytea|binary|varbinary|image|raw|long raw)\b/i;
 

@@ -1,20 +1,20 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  Copy,
-  Eye,
-  EyeOff,
-  GripVertical,
-  Loader2,
-  Lock,
-  Plus,
-  RefreshCw,
-  Search,
-  Trash2,
-  X,
-} from 'lucide-react';
+  LuCheck as Check,
+  LuChevronLeft as ChevronLeft,
+  LuChevronRight as ChevronRight,
+  LuCopy as Copy,
+  LuEye as Eye,
+  LuEyeOff as EyeOff,
+  LuGripVertical as GripVertical,
+  LuLoaderCircle as Loader2,
+  LuLock as Lock,
+  LuPlus as Plus,
+  LuRefreshCw as RefreshCw,
+  LuSearch as Search,
+  LuTrash2 as Trash2,
+  LuX as X,
+} from 'react-icons/lu';
 import type { ConnectionConfig } from '../../types/domain';
 import { QueryService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';
 import { alertError, alertSuccess, confirmDialog } from '../../stores/useAlertStore';

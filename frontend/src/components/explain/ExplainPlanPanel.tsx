@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Copy, Check, Activity, GitBranch, FileText, ChevronRight, ChevronDown, AlertTriangle } from 'lucide-react';
+import { LuCopy as Copy, LuCheck as Check, LuActivity as Activity, LuGitBranch as GitBranch, LuFileText as FileText, LuChevronRight as ChevronRight, LuChevronDown as ChevronDown, LuTriangleAlert as AlertTriangle } from 'react-icons/lu';
 
 export interface ExplainPlanPanelProps {
   planText?: string;

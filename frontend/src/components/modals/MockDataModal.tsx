@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Dialog } from '../../../../../core/ui';
-import { X, Wand2, Play, Square } from 'lucide-react';
+import { LuX as X, LuWandSparkles as Wand2, LuPlay as Play, LuSquare as Square } from 'react-icons/lu';
 import { SchemaService, QueryService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';
 import { ColumnMeta, resolveConnectionEnv } from '../../types/domain';
 import { useConnectionStore } from '../../stores/useConnectionStore';

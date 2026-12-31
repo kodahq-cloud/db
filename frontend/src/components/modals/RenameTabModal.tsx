@@ -1,6 +1,6 @@
 import React from 'react';
 import { Button, Dialog, DialogFooter, DialogHeader, DialogTitle, Input, Label } from '../../../../../core/ui';
-import { Pencil, X } from 'lucide-react';
+import { LuPencil as Pencil, LuX as X } from 'react-icons/lu';
 import { ConnectionConfig, resolveConnectionEnv } from '../../types/domain';
 
 interface RenameTabModalProps {

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Button, Dialog, DialogFooter, DialogHeader, DialogTitle } from '../../../../../core/ui';
-import { X, Copy, Check } from 'lucide-react';
+import { LuX as X, LuCopy as Copy, LuCheck as Check } from 'react-icons/lu';
 import { ConnectionConfig, resolveConnectionEnv } from '../../types/domain';
 import { getDriverCapabilities, isClickHouseDriver } from '../../utils/driverCapabilities';
 

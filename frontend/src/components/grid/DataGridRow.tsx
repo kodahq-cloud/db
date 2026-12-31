@@ -1,5 +1,5 @@
 import React from 'react';
-import { ExternalLink } from 'lucide-react';
+import { LuExternalLink as ExternalLink } from 'react-icons/lu';
 import { ColumnMeta, ForeignKeyMeta } from '../../types/domain';
 import { StagedRowChange } from '../../stores/useGridEditStore';
 import { GridCellEditor } from './GridCellEditor';

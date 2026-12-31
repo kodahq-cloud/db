@@ -1,23 +1,23 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Dialog } from '../../../../../core/ui';
 import {
-  X,
-  Activity,
-  RefreshCw,
-  Server,
-  Tag,
-  Camera,
-  FileCode,
-  Clock,
-  AlertTriangle,
-  ArrowLeftRight,
-  Ban,
-  RotateCw,
-  Plus,
-  Trash2,
-  RotateCcw,
-  Eye,
-} from 'lucide-react';
+  LuX as X,
+  LuActivity as Activity,
+  LuRefreshCw as RefreshCw,
+  LuServer as Server,
+  LuTag as Tag,
+  LuCamera as Camera,
+  LuFileCode as FileCode,
+  LuClock as Clock,
+  LuTriangleAlert as AlertTriangle,
+  LuArrowLeftRight as ArrowLeftRight,
+  LuBan as Ban,
+  LuRotateCw as RotateCw,
+  LuPlus as Plus,
+  LuTrash2 as Trash2,
+  LuRotateCcw as RotateCcw,
+  LuEye as Eye,
+} from 'react-icons/lu';
 import { QueryService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';
 import { alertError, alertSuccess, confirmDialog } from '../../stores/useAlertStore';
 import { parseLifecyclePolicies, parseComponentTemplates, LifecyclePolicyEntry, ComponentTemplateEntry } from '../../utils/esLifecycle';

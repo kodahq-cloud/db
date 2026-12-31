@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Dialog } from '../../../../../core/ui';
-import { X, Trash2, AlertTriangle } from 'lucide-react';
+import { LuX as X, LuTrash2 as Trash2, LuTriangleAlert as AlertTriangle } from 'react-icons/lu';
 import { QueryService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';
 import { alertSuccess, alertError } from '../../stores/useAlertStore';
 

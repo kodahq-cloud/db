@@ -115,24 +115,7 @@ import { usePanelResizers } from './hooks/usePanelResizers';
 import { useGlobalShortcuts } from './hooks/useGlobalShortcuts';
 import { WorkspaceSelector } from './components/layout/WorkspaceSelector';
 
-/** Preserves the exact total count or monotonic lower-bound (`minTotalCount`) across page navigation. */
-function resolvePaginationTotals(
-  observedCount: number,
-  hasMore: boolean,
-  prevTotal?: number,
-  prevMinTotal?: number
-): { totalCount: number | undefined; minTotalCount: number } {
-  const totalCount = !hasMore
-    ? Math.max(prevTotal || 0, observedCount)
-    : prevTotal !== undefined
-    ? Math.max(prevTotal, observedCount)
-    : undefined;
-  const minTotalCount =
-    totalCount !== undefined
-      ? totalCount
-      : Math.max(prevMinTotal || 0, hasMore ? observedCount + 1 : observedCount);
-  return { totalCount, minTotalCount };
-}
+import { resolvePaginationTotals } from './utils/paginationTotals';
 import { WorkbenchHeader } from './components/layout/WorkbenchHeader';
 import { EmptyWorkbenchState } from './components/layout/EmptyWorkbenchState';
 import { TabContextMenu } from './components/layout/TabContextMenu';
@@ -140,47 +123,47 @@ import { ColumnVisibilityPopover, resolveOrderedColumns } from './components/gri
 import { KodaDBLogo } from './components/common/KodaDBLogo';
 import { APP_VERSION } from './version';
 import {
-  Database,
-  Briefcase,
-  Terminal,
-  Search,
-  Settings as SettingsIcon,
-  Sparkles,
-  X,
-  FileCode,
-  Table,
-  Play,
-  RotateCcw,
-  CheckCircle,
-  Clock,
-  Layers,
-  ChevronDown,
-  ChevronsRight,
-  RefreshCw,
-  Pencil,
-  Copy,
-  Eye,
-  LocateFixed,
-  Check,
-  Download,
-  Upload,
-  PanelLeftClose,
-  PanelLeftOpen,
-  PanelRight,
-  PanelRightOpen,
-  Users,
-  GitCompare,
-  Bookmark,
-  Wand2,
-  HelpCircle,
-  BookOpen,
-  Plus,
-  Eraser,
-  Trash2,
-  BarChart3,
-  Columns,
-  ArrowLeftRight,
-} from 'lucide-react';
+  LuDatabase as Database,
+  LuBriefcase as Briefcase,
+  LuTerminal as Terminal,
+  LuSearch as Search,
+  LuSettings as SettingsIcon,
+  LuSparkles as Sparkles,
+  LuX as X,
+  LuFileCode as FileCode,
+  LuTable as Table,
+  LuPlay as Play,
+  LuRotateCcw as RotateCcw,
+  LuCircleCheckBig as CheckCircle,
+  LuClock as Clock,
+  LuLayers as Layers,
+  LuChevronDown as ChevronDown,
+  LuChevronsRight as ChevronsRight,
+  LuRefreshCw as RefreshCw,
+  LuPencil as Pencil,
+  LuCopy as Copy,
+  LuEye as Eye,
+  LuLocateFixed as LocateFixed,
+  LuCheck as Check,
+  LuDownload as Download,
+  LuUpload as Upload,
+  LuPanelLeftClose as PanelLeftClose,
+  LuPanelLeftOpen as PanelLeftOpen,
+  LuPanelRight as PanelRight,
+  LuPanelRightOpen as PanelRightOpen,
+  LuUsers as Users,
+  LuGitCompare as GitCompare,
+  LuBookmark as Bookmark,
+  LuWandSparkles as Wand2,
+  LuCircleHelp as HelpCircle,
+  LuBookOpen as BookOpen,
+  LuPlus as Plus,
+  LuEraser as Eraser,
+  LuTrash2 as Trash2,
+  LuChartColumn as BarChart3,
+  LuColumns2 as Columns,
+  LuArrowLeftRight as ArrowLeftRight,
+} from 'react-icons/lu';
 import { QueryResult, ColumnMeta, WorkbenchTab, ConnectionConfig, resolveConnectionEnv, buildAlertConnectionContext } from './types/domain';
 import { parseSingleTableSelect } from './utils/querySource';
 import { pickRowKey } from './utils/rowKey';
@@ -5141,6 +5124,43 @@ export function App() {
         database={tableStructureModal.database}
         schema={tableStructureModal.schema}
         onClose={closeTableStructureModal}
+        onTableCreated={(createdName) => {
+          const conn = tableStructureModal.conn;
+          if (!conn) return;
+          const driverLower = (conn.driver || '').toLowerCase();
+          const dbName =
+            driverLower === 'vault'
+              ? 'main'
+              : tableStructureModal.database || conn.databaseName || 'main';
+          const schemaName =
+            driverLower === 'vault'
+              ? 'main'
+              : tableStructureModal.schema || dbName;
+          const schemaKey = `${conn.id}:${dbName}:${schemaName}`;
+          const connStore = useConnectionStore.getState();
+          const existing = connStore.treeObjects[schemaKey] || [];
+          if (createdName && !existing.some((o) => o.name === createdName)) {
+            const nextType =
+              driverLower === 'qdrant' || driverLower === 'mongodb'
+                ? 'collection'
+                : driverLower === 'elasticsearch' || driverLower === 'es'
+                ? 'index'
+                : 'table';
+            const nextObjs = [
+              ...existing,
+              { name: createdName, type: nextType, schema: schemaName, database: dbName },
+            ].sort((a, b) => a.name.localeCompare(b.name));
+            connStore.setTreeObjects(schemaKey, nextObjs as any);
+          }
+          connStore.setNodeExpanded(conn.id, true);
+          SchemaService.GetObjects(conn.id, dbName, schemaName)
+            .then((objs) => {
+              if (objs) {
+                useConnectionStore.getState().setTreeObjects(schemaKey, objs as any);
+              }
+            })
+            .catch(() => {});
+        }}
       />
       <RenameTableModal
         isOpen={renameTableModal.isOpen}

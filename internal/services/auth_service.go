@@ -617,9 +617,9 @@ func (s *AuthService) runOAuthBrowserFlow(ctx context.Context, cfg *platform.OAu
 			return
 		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		actionHTML := `<div class="hint">You can close this tab and return to the Koda DB app.</div>`
+		actionHTML := `<button type="button" class="btn" onclick="closeAndOpen()">Close &amp; Open Koda DB</button><div id="fallback" class="fallback">You can close this tab manually and return to the Koda DB app.</div>`
 		if runtime.GOOS == "android" {
-			actionHTML = `<a class="btn" href="intent://callback#Intent;package=cloud.kodahq.db;end">Return to Koda DB</a>`
+			actionHTML = `<a class="btn" href="intent://callback#Intent;package=cloud.kodahq.db;end" onclick="setTimeout(function(){window.close();},300)">Close &amp; Open Koda DB</a>`
 		}
 		fmt.Fprintf(w, `<!DOCTYPE html>
 <html lang="en">
@@ -634,7 +634,9 @@ func (s *AuthService) runOAuthBrowserFlow(ctx context.Context, cfg *platform.OAu
   h1 { margin: 0 0 10px; font-size: 20px; font-weight: 700; color: #f8fafc; }
   p { margin: 0; font-size: 14px; line-height: 1.6; color: #94a3b8; }
   .hint { margin-top: 14px; padding: 10px 14px; border-radius: 10px; background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.25); color: #6ee7b7; font-size: 13px; font-weight: 500; }
-  .btn { display: inline-block; margin-top: 16px; padding: 12px 20px; border-radius: 10px; background: #10B981; color: #0b1120; text-decoration: none; font-size: 13px; font-weight: 700; }
+  .btn { display: inline-block; margin-top: 18px; padding: 11px 22px; border: 0; border-radius: 10px; background: #10B981; color: #0b1120; text-decoration: none; font-size: 13px; font-weight: 700; cursor: pointer; transition: background 0.15s ease; }
+  .btn:hover { background: #059669; }
+  .fallback { display: none; margin-top: 12px; font-size: 12px; color: #94a3b8; }
 </style>
 </head>
 <body>
@@ -644,6 +646,16 @@ func (s *AuthService) runOAuthBrowserFlow(ctx context.Context, cfg *platform.OAu
     <p>Your account has been authenticated. You can close this tab and return to Koda DB.</p>
     %s
   </div>
+  <script>
+    function closeAndOpen() {
+      window.open('', '_self');
+      window.close();
+      setTimeout(function () {
+        var el = document.getElementById('fallback');
+        if (el) el.style.display = 'block';
+      }, 250);
+    }
+  </script>
 </body>
 </html>`, actionHTML)
 		resCh <- cbResult{code: code}

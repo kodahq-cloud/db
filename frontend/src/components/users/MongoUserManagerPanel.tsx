@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Users, UserPlus, Trash2, RefreshCw, Shield, Key, Loader2, X, Plus, Eye, EyeOff, Pencil } from 'lucide-react';
+import { LuUsers as Users, LuUserPlus as UserPlus, LuTrash2 as Trash2, LuRefreshCw as RefreshCw, LuShield as Shield, LuKey as Key, LuLoaderCircle as Loader2, LuX as X, LuPlus as Plus, LuEye as Eye, LuEyeOff as EyeOff, LuPencil as Pencil } from 'react-icons/lu';
 import { ConnectionConfig } from '../../types/domain';
 import { QueryService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';
 import { alertError, alertSuccess, confirmDialog } from '../../stores/useAlertStore';

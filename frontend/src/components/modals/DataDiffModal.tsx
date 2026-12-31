@@ -1,17 +1,17 @@
 import React, { useState, useEffect } from 'react';
 import { Dialog } from '../../../../../core/ui';
 import {
-  X,
-  ArrowLeftRight,
-  Play,
-  Copy,
-  Check,
-  AlertCircle,
-  Plus,
-  Minus,
-  RefreshCw,
-  UploadCloud,
-} from 'lucide-react';
+  LuX as X,
+  LuArrowLeftRight as ArrowLeftRight,
+  LuPlay as Play,
+  LuCopy as Copy,
+  LuCheck as Check,
+  LuCircleAlert as AlertCircle,
+  LuPlus as Plus,
+  LuMinus as Minus,
+  LuRefreshCw as RefreshCw,
+  LuCloudUpload as UploadCloud,
+} from 'react-icons/lu';
 import { useConnectionStore } from '../../stores/useConnectionStore';
 import { SchemaService, QueryService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';
 import { alertError, alertSuccess, confirmDialog } from '../../stores/useAlertStore';

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Dialog } from '../../../../../core/ui';
-import { X, Plus, Sparkles, Loader2, FileCode, Copy } from 'lucide-react';
+import { LuX as X, LuPlus as Plus, LuSparkles as Sparkles, LuLoaderCircle as Loader2, LuFileCode as FileCode, LuCopy as Copy } from 'react-icons/lu';
 import { ColumnMeta } from '../../types/domain';
 import { QueryService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';
 import { alertError, alertSuccess } from '../../stores/useAlertStore';

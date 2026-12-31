@@ -1,5 +1,5 @@
 import React from 'react';
-import { Database } from 'lucide-react';
+import { LuDatabase as Database } from 'react-icons/lu';
 
 interface DbDriverIconProps {
   driver?: string;

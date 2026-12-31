@@ -1,7 +1,9 @@
 import React, { useEffect, useState, useRef } from 'react';
+import { MaterialIcon } from '../common/MaterialIcon';
 import { APP_DEFAULTS } from '../../config/defaults';
 import { applyKodaTheme, getStoredKodaTheme, type KodaThemeId } from '../../../../../core/ui/theme';
 import { ThemePicker } from '../../../../../core/ui/ThemePicker';
+import { Button, Dialog, DialogBody, DialogFooter, DialogHeader, DialogTitle } from '../../../../../core/ui';
 import { useSettingsStore, type AiProvider } from '../../stores/useSettingsStore';
 import { useConnectionStore } from '../../stores/useConnectionStore';
 import { useUpdateStore } from '../../stores/useUpdateStore';
@@ -141,6 +143,10 @@ export const SettingsModal: React.FC = () => {
   const [sessionsError, setSessionsError] = useState<string | null>(null);
   const [revokingSessionId, setRevokingSessionId] = useState<string | null>(null);
   const [isRevokingAll, setIsRevokingAll] = useState(false);
+  const [pendingSessionConfirm, setPendingSessionConfirm] = useState<{
+    type: 'single' | 'all';
+    sessionId?: string;
+  } | null>(null);
 
   const isSignedInAccount = Boolean(authUser && !authUser.is_guest);
 
@@ -205,31 +211,39 @@ export const SettingsModal: React.FC = () => {
     }
   };
 
-  const handleRevokeSession = async (sessionId: string) => {
-    if (!window.confirm(t('settings.confirmSignOutSession', 'Are you sure you want to sign out this session?'))) {
-      return;
-    }
-    setRevokingSessionId(sessionId);
-    try {
-      await authApi.revokeSession(sessionId);
-      await fetchSessions();
-      alertSuccess('Session signed out.');
-    } catch (err: any) {
-      alertError(err?.message || 'Failed to sign out session.');
-    } finally {
-      setRevokingSessionId(null);
-    }
+  const handleRevokeSession = (sessionId: string) => {
+    setPendingSessionConfirm({ type: 'single', sessionId });
   };
 
-  const handleRevokeAllOther = async () => {
-    if (!window.confirm(t('settings.confirmSignOutAllOther', 'Are you sure you want to sign out all other devices?'))) {
+  const handleRevokeAllOther = () => {
+    setPendingSessionConfirm({ type: 'all' });
+  };
+
+  const handleConfirmSessionSignOut = async () => {
+    const action = pendingSessionConfirm;
+    if (!action) return;
+
+    if (action.type === 'single' && action.sessionId) {
+      setRevokingSessionId(action.sessionId);
+      try {
+        await authApi.revokeSession(action.sessionId);
+        await fetchSessions();
+        alertSuccess('Session signed out.');
+        setPendingSessionConfirm(null);
+      } catch (err: any) {
+        alertError(err?.message || 'Failed to sign out session.');
+      } finally {
+        setRevokingSessionId(null);
+      }
       return;
     }
+
     setIsRevokingAll(true);
     try {
       await authApi.revokeAllOtherSessions();
       await fetchSessions();
       alertSuccess('Signed out all other devices.');
+      setPendingSessionConfirm(null);
     } catch (err: any) {
       alertError(err?.message || 'Failed to sign out other devices.');
     } finally {
@@ -599,7 +613,7 @@ export const SettingsModal: React.FC = () => {
         >
           <div className="flex items-center gap-2.5">
             <div className="p-1.5 rounded-lg bg-primary/15 border border-primary/30 text-primary flex items-center justify-center">
-              <span className="material-symbols-outlined text-base">settings</span>
+              <MaterialIcon name="settings" className="text-base" />
             </div>
             <div>
               <h2 className="text-sm font-semibold text-foreground flex items-center gap-2">
@@ -618,7 +632,7 @@ export const SettingsModal: React.FC = () => {
               onClick={closeSettings}
               className="p-1.5 rounded-lg text-muted-foreground hover:text-white hover:bg-hover transition-colors cursor-pointer flex items-center justify-center"
             >
-              <span className="material-symbols-outlined text-base">close</span>
+              <MaterialIcon name="close" className="text-base" />
             </button>
           </div>
         </div>
@@ -635,7 +649,7 @@ export const SettingsModal: React.FC = () => {
                   : 'text-muted-foreground hover:text-foreground hover:bg-elevated'
               }`}
             >
-              <span className="material-symbols-outlined text-base">palette</span>
+              <MaterialIcon name="palette" className="text-base" />
               <span>{t('settings.appearance', 'Appearance')}</span>
             </button>
 
@@ -647,7 +661,7 @@ export const SettingsModal: React.FC = () => {
                   : 'text-muted-foreground hover:text-foreground hover:bg-elevated'
               }`}
             >
-              <span className="material-symbols-outlined text-base">table_chart</span>
+              <MaterialIcon name="table_chart" className="text-base" />
               <span>{t('settings.datagrid', 'Data Grid & Query')}</span>
             </button>
 
@@ -659,7 +673,7 @@ export const SettingsModal: React.FC = () => {
                   : 'text-muted-foreground hover:text-foreground hover:bg-elevated'
               }`}
             >
-              <span className="material-symbols-outlined text-base">code</span>
+              <MaterialIcon name="code" className="text-base" />
               <span>{t('settings.editor', 'SQL Worksheet')}</span>
             </button>
 
@@ -672,7 +686,7 @@ export const SettingsModal: React.FC = () => {
               }`}
             >
               <span className="flex items-center gap-2.5">
-                <span className="material-symbols-outlined text-base shrink-0">desktop_windows</span>
+                <MaterialIcon name="desktop_windows" className="text-base shrink-0" />
                 <span>{t('settings.sessions', 'Sessions')}</span>
               </span>
               {sessions.length > 0 && (
@@ -696,7 +710,7 @@ export const SettingsModal: React.FC = () => {
                   : 'text-muted-foreground hover:text-foreground hover:bg-elevated'
               }`}
             >
-              <span className="material-symbols-outlined text-base">person</span>
+              <MaterialIcon name="person" className="text-base" />
               <span>{t('settings.users', 'Users')}</span>
             </button>
 
@@ -708,7 +722,7 @@ export const SettingsModal: React.FC = () => {
                   : 'text-muted-foreground hover:text-foreground hover:bg-elevated'
               }`}
             >
-              <span className="material-symbols-outlined text-base">group</span>
+              <MaterialIcon name="group" className="text-base" />
               <span>{t('settings.workspace', 'Workspace')}</span>
             </button>
 
@@ -720,7 +734,7 @@ export const SettingsModal: React.FC = () => {
                   : 'text-muted-foreground hover:text-foreground hover:bg-elevated'
               }`}
             >
-              <span className="material-symbols-outlined text-base">swap_vert</span>
+              <MaterialIcon name="swap_vert" className="text-base" />
               <span>{t('settings.backup', 'Import & Export')}</span>
             </button>
 
@@ -738,7 +752,7 @@ export const SettingsModal: React.FC = () => {
               }
             >
               <span className="flex items-center gap-2.5">
-                <span className="material-symbols-outlined text-base shrink-0">info</span>
+                <MaterialIcon name="info" className="text-base shrink-0" />
                 <span>{t('settings.version', 'Version')}</span>
               </span>
               {updateInfo?.hasUpdate && (
@@ -766,7 +780,7 @@ export const SettingsModal: React.FC = () => {
               <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-accent-emerald-deep/30 border border-accent-emerald-strong/40 px-3.5 py-2.5">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <div className="p-1.5 rounded-lg bg-success/15 border border-success/30 text-success shrink-0">
-                    <span className="material-symbols-outlined text-sm">auto_awesome</span>
+                    <MaterialIcon name="auto_awesome" className="text-sm" />
                   </div>
                   <div className="min-w-0">
                     <p className="text-xs font-semibold text-accent-emerald-soft truncate">
@@ -827,7 +841,7 @@ export const SettingsModal: React.FC = () => {
                       </label>
                       {savingLanguage && (
                         <span className="text-2xs text-primary flex items-center gap-1">
-                          <span className="material-symbols-outlined text-xs animate-spin">progress_activity</span>
+                          <MaterialIcon name="progress_activity" className="text-xs animate-spin" />
                           {t('common.saving', 'Saving...')}
                         </span>
                       )}
@@ -851,19 +865,15 @@ export const SettingsModal: React.FC = () => {
                           className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-background hover:bg-hover border border-border-strong focus:border-primary text-xs text-foreground transition-colors cursor-pointer"
                         >
                           <div className="flex items-center gap-2 min-w-0">
-                            <span className="material-symbols-outlined text-base text-muted-foreground shrink-0">language</span>
+                            <MaterialIcon name="language" className="text-base text-muted-foreground shrink-0" />
                             <span className="font-semibold truncate">{activeLang.nativeName}</span>
                             <span className="text-label text-muted-foreground font-mono shrink-0">
                               {activeLang.name} ({activeLang.code.toUpperCase()})
                             </span>
                           </div>
-                          <span
-                            className={`material-symbols-outlined text-base text-muted-foreground shrink-0 transition-transform ${
+                          <MaterialIcon name="expand_more" className={`text-base text-muted-foreground shrink-0 transition-transform ${
                               showLangDropdown ? 'rotate-180' : ''
-                            }`}
-                          >
-                            expand_more
-                          </span>
+                            }`} />
                         </button>
                       );
                     })()}
@@ -894,7 +904,7 @@ export const SettingsModal: React.FC = () => {
                                   {lang.name} ({lang.code.toUpperCase()})
                                 </span>
                               </div>
-                              {isSelected && <span className="material-symbols-outlined text-sm text-primary shrink-0">check</span>}
+                              {isSelected && <MaterialIcon name="check" className="text-sm text-primary shrink-0" />}
                             </button>
                           );
                         })}
@@ -904,7 +914,7 @@ export const SettingsModal: React.FC = () => {
                 </div>
 
                 <div className="rounded-lg bg-accent-blue-deep/20 border border-accent-blue-deep/30 p-3 text-label text-primary-hover/90 leading-relaxed flex items-start gap-2">
-                  <span className="material-symbols-outlined text-base text-primary shrink-0 mt-0.5">auto_awesome</span>
+                  <MaterialIcon name="auto_awesome" className="text-base text-primary shrink-0 mt-0.5" />
                   <span>
                     Your theme preference is saved automatically and persists across sessions.
                   </span>
@@ -935,7 +945,7 @@ export const SettingsModal: React.FC = () => {
                       disabled={isLoadingSessions}
                       className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-border-strong bg-surface hover:bg-hover text-foreground text-label font-medium transition-colors cursor-pointer disabled:opacity-50"
                     >
-                      <span className={`material-symbols-outlined text-sm ${isLoadingSessions ? 'animate-spin' : ''}`}>refresh</span>
+                      <MaterialIcon name="refresh" className={`text-sm ${isLoadingSessions ? 'animate-spin' : ''}`} />
                       <span>{t('common.refresh', 'Refresh')}</span>
                     </button>
 
@@ -946,7 +956,7 @@ export const SettingsModal: React.FC = () => {
                         disabled={isRevokingAll}
                         className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-destructive/30 bg-destructive/10 hover:bg-destructive/20 text-destructive text-label font-semibold transition-colors cursor-pointer disabled:opacity-50"
                       >
-                        <span className="material-symbols-outlined text-sm">logout</span>
+                        <MaterialIcon name="logout" className="text-sm" />
                         <span>
                           {isRevokingAll
                             ? t('settings.signingOut', 'Signing out...')
@@ -1001,7 +1011,7 @@ export const SettingsModal: React.FC = () => {
                                     : 'bg-elevated text-muted-foreground/75'
                                 }`}
                               >
-                                <span className="material-symbols-outlined text-sm">desktop_windows</span>
+                                <MaterialIcon name="desktop_windows" className="text-sm" />
                               </div>
                               <div className="min-w-0">
                                 <p className="text-label font-semibold text-foreground truncate">
@@ -1028,7 +1038,7 @@ export const SettingsModal: React.FC = () => {
 
                     {sessionsError && (
                       <div className="p-3 rounded-xl text-xs bg-destructive/10 text-destructive border border-accent-rose/25 flex items-center gap-2">
-                        <span className="material-symbols-outlined text-base shrink-0">error</span>
+                        <MaterialIcon name="error" className="text-base shrink-0" />
                         <span>{sessionsError}</span>
                       </div>
                     )}
@@ -1048,7 +1058,7 @@ export const SettingsModal: React.FC = () => {
                         </div>
                       ) : sessions.length === 0 ? (
                         <div className="p-8 rounded-xl bg-surface border border-border-strong text-center space-y-2">
-                          <span className="material-symbols-outlined text-base size-7 mx-auto text-muted-foreground">desktop_windows</span>
+                          <MaterialIcon name="desktop_windows" className="text-base size-7 mx-auto text-muted-foreground" />
                           <p className="text-xs text-muted-foreground">
                             {t('settings.noSessions', 'No active sessions found')}
                           </p>
@@ -1085,7 +1095,7 @@ export const SettingsModal: React.FC = () => {
                                       : 'bg-background text-muted-foreground border border-border-strong'
                                   }`}
                                 >
-                                  <span className="material-symbols-outlined text-lg">{deviceIconName}</span>
+                                  <MaterialIcon name={deviceIconName} className="text-lg" />
                                 </div>
 
                                 <div className="min-w-0 space-y-1">
@@ -1095,17 +1105,20 @@ export const SettingsModal: React.FC = () => {
                                     </span>
                                     {sess.is_current && (
                                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-2xs font-semibold bg-success/15 text-success border border-accent-emerald/25">
-                                        <span className="material-symbols-outlined text-xs">check_circle</span>
+                                        <MaterialIcon name="check_circle" className="text-xs" />
                                         {t('settings.currentDevice', 'Current Device')}
                                       </span>
                                     )}
                                   </div>
 
                                   <div className="flex items-center gap-3 text-label text-muted-foreground font-mono flex-wrap">
-                                    {sess.ip_address && <span>IP: {sess.ip_address}</span>}
+                                    <span className="flex items-center gap-1">
+                                      <MaterialIcon name="location_on" className="text-xs" />
+                                      IP: {sess.ip_address || '-'}
+                                    </span>
                                     {sess.last_active_at && (
                                       <span className="flex items-center gap-1">
-                                        <span className="material-symbols-outlined text-xs">schedule</span>
+                                        <MaterialIcon name="schedule" className="text-xs" />
                                         {t('settings.lastActive', 'Last Active')}:{' '}
                                         {new Date(sess.last_active_at).toLocaleString()}
                                       </span>
@@ -1121,7 +1134,7 @@ export const SettingsModal: React.FC = () => {
                                   disabled={isRevoking}
                                   className="px-3 py-1.5 rounded-lg border border-destructive/30 bg-destructive/10 hover:bg-destructive/20 text-destructive text-label font-semibold flex items-center gap-1.5 transition-colors cursor-pointer self-end sm:self-center shrink-0 disabled:opacity-50"
                                 >
-                                  <span className="material-symbols-outlined text-sm">logout</span>
+                                  <MaterialIcon name="logout" className="text-sm" />
                                   <span>
                                     {isRevoking
                                       ? t('settings.signingOut', 'Signing out...')
@@ -1182,7 +1195,7 @@ export const SettingsModal: React.FC = () => {
                   <div className="flex items-center gap-2 mt-2">
                     <span className="text-label text-muted-foreground">Custom size:</span>
                     <div className="relative flex items-center">
-                      <span className="material-symbols-outlined text-xs text-muted-foreground absolute left-2 pointer-events-none">tag</span>
+                      <MaterialIcon name="tag" className="text-xs text-muted-foreground absolute left-2 pointer-events-none" />
                       <input
                         type="number"
                         min="10"
@@ -1244,7 +1257,7 @@ export const SettingsModal: React.FC = () => {
                 </div>
 
                 <div className="rounded-lg bg-accent-blue-deep/20 border border-accent-blue-deep/30 p-3 text-label text-primary-hover/90 leading-relaxed flex items-start gap-2">
-                  <span className="material-symbols-outlined text-base text-primary shrink-0 mt-0.5">auto_awesome</span>
+                  <MaterialIcon name="auto_awesome" className="text-base text-primary shrink-0 mt-0.5" />
                   <span>
                     These settings apply automatically to new tabs and subsequent queries.
                   </span>
@@ -1353,7 +1366,7 @@ export const SettingsModal: React.FC = () => {
                     }}
                     className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary/15 hover:bg-primary/25 text-primary-hover border border-primary/35 text-xs font-medium transition-colors cursor-pointer"
                   >
-                    <span className="material-symbols-outlined text-sm">menu_book</span>
+                    <MaterialIcon name="menu_book" className="text-sm" />
                     <span>Open Help &amp; User Guide (Ctrl+H / ⌘H)</span>
                   </button>
                 </div>
@@ -1367,7 +1380,7 @@ export const SettingsModal: React.FC = () => {
                     </label>
                     {lastCheckedAt && (
                       <span className="flex items-center gap-1 text-2xs text-muted-foreground font-mono">
-                        <span className="material-symbols-outlined text-xs text-muted-foreground">schedule</span>
+                        <MaterialIcon name="schedule" className="text-xs text-muted-foreground" />
                         <span>Last checked: {lastCheckedAt}</span>
                       </span>
                     )}
@@ -1388,7 +1401,7 @@ export const SettingsModal: React.FC = () => {
                             : 'bg-primary/15 border-primary/30 text-primary'
                         }`}
                       >
-                        <span className="material-symbols-outlined text-base">auto_awesome</span>
+                        <MaterialIcon name="auto_awesome" className="text-base" />
                       </div>
                       <div>
                         <div className="flex items-center gap-2">
@@ -1420,7 +1433,7 @@ export const SettingsModal: React.FC = () => {
                       onClick={() => checkUpdate(false)}
                       className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-elevated hover:bg-hover text-foreground border border-border-strong text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
                     >
-                      <span className={`material-symbols-outlined text-sm ${isCheckingUpdate ? 'animate-spin text-primary' : ''}`}>refresh</span>
+                      <MaterialIcon name="refresh" className={`text-sm ${isCheckingUpdate ? 'animate-spin text-primary' : ''}`} />
                       <span>{isCheckingUpdate ? 'Checking...' : 'Check for Updates'}</span>
                     </button>
                   </div>
@@ -1454,11 +1467,7 @@ export const SettingsModal: React.FC = () => {
                             : `v${APP_VERSION.replace(/^v/i, '')}`}
                         </span>
                         {updateInfo && (
-                          <span
-                            className={`material-symbols-outlined text-base ${updateInfo.hasUpdate ? 'text-success' : 'text-muted-foreground'}`}
-                          >
-                            check_circle
-                          </span>
+                          <MaterialIcon name="check_circle" className={`text-base ${updateInfo.hasUpdate ? 'text-success' : 'text-muted-foreground'}`} />
                         )}
                       </p>
                     </div>
@@ -1471,7 +1480,7 @@ export const SettingsModal: React.FC = () => {
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
                         <h4 className="text-xs font-semibold text-accent-emerald-soft flex items-center gap-1.5">
-                          <span className="material-symbols-outlined text-base text-success">verified_user</span>
+                          <MaterialIcon name="verified_user" className="text-base text-success" />
                           <span>{updateInfo.releaseTitle || `Koda DB ${updateInfo.latestVersion}`}</span>
                         </h4>
                         <div className="flex flex-wrap items-center gap-2 text-2xs text-muted-foreground mt-1 font-mono">
@@ -1501,17 +1510,17 @@ export const SettingsModal: React.FC = () => {
                           <span className="font-semibold text-accent-blue-soft flex items-center gap-1.5">
                             {isInstalling ? (
                               <>
-                                <span className="material-symbols-outlined text-sm animate-spin text-primary">progress_activity</span>
+                                <MaterialIcon name="progress_activity" className="text-sm animate-spin text-primary" />
                                 <span>Launching installer &amp; restarting...</span>
                               </>
                             ) : isReadyToInstall ? (
                               <>
-                                <span className="material-symbols-outlined text-sm text-success">check_circle</span>
+                                <MaterialIcon name="check_circle" className="text-sm text-success" />
                                 <span>Download complete! Ready to install.</span>
                               </>
                             ) : (
                               <>
-                                <span className="material-symbols-outlined text-sm animate-spin text-primary">progress_activity</span>
+                                <MaterialIcon name="progress_activity" className="text-sm animate-spin text-primary" />
                                 <span>Downloading update in app...</span>
                               </>
                             )}
@@ -1539,7 +1548,7 @@ export const SettingsModal: React.FC = () => {
                     {updateInfo.releaseNotes && (
                       <div className="space-y-1.5">
                         <span className="flex items-center gap-1.5 text-label text-foreground font-medium">
-                          <span className="material-symbols-outlined text-sm text-muted-foreground">description</span>
+                          <MaterialIcon name="description" className="text-sm text-muted-foreground" />
                           <span>What&apos;s New in {updateInfo.latestVersion}</span>
                         </span>
                         <div className="max-h-40 overflow-y-auto rounded-lg bg-surface-alt border border-border p-3 text-label text-foreground whitespace-pre-wrap font-sans leading-relaxed select-text">
@@ -1551,7 +1560,7 @@ export const SettingsModal: React.FC = () => {
                     {/* Error Notice */}
                     {updateError && (
                       <div className="flex items-start gap-2 p-2.5 rounded-lg bg-accent-rose-deep/25 border border-accent-rose-deep/40 text-destructive text-label">
-                        <span className="material-symbols-outlined text-base text-destructive shrink-0 mt-0.5">error</span>
+                        <MaterialIcon name="error" className="text-base text-destructive shrink-0 mt-0.5" />
                         <div className="space-y-1">
                           <p>{updateError}</p>
                           <button
@@ -1559,7 +1568,7 @@ export const SettingsModal: React.FC = () => {
                             onClick={downloadUpdate}
                             className="text-primary hover:text-primary-hover text-2xs underline underline-offset-2 cursor-pointer flex items-center gap-1"
                           >
-                            <span className="material-symbols-outlined text-xs">open_in_new</span>
+                            <MaterialIcon name="open_in_new" className="text-xs" />
                             <span>Try downloading in browser instead</span>
                           </button>
                         </div>
@@ -1578,12 +1587,12 @@ export const SettingsModal: React.FC = () => {
                           >
                             {isInstalling ? (
                               <>
-                                <span className="material-symbols-outlined text-sm animate-spin">progress_activity</span>
+                                <MaterialIcon name="progress_activity" className="text-sm animate-spin" />
                                 <span>Applying...</span>
                               </>
                             ) : (
                               <>
-                                <span className="material-symbols-outlined text-sm">refresh</span>
+                                <MaterialIcon name="refresh" className="text-sm" />
                                 <span>Install &amp; Restart</span>
                               </>
                             )}
@@ -1594,7 +1603,7 @@ export const SettingsModal: React.FC = () => {
                             disabled
                             className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-primary/60 text-white/80 text-xs font-semibold cursor-not-allowed"
                           >
-                            <span className="material-symbols-outlined text-sm animate-spin">progress_activity</span>
+                            <MaterialIcon name="progress_activity" className="text-sm animate-spin" />
                             <span>Downloading... ({Math.round(downloadProgress.percent)}%)</span>
                           </button>
                         ) : (
@@ -1603,7 +1612,7 @@ export const SettingsModal: React.FC = () => {
                             onClick={startInAppUpdate}
                             className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-primary hover:bg-primary-hover text-white text-xs font-semibold shadow-sm transition-colors cursor-pointer"
                           >
-                            <span className="material-symbols-outlined text-sm">download</span>
+                            <MaterialIcon name="download" className="text-sm" />
                             <span>{t('settings.about.downloadUpdate', 'Download Update')}</span>
                           </button>
                         )}
@@ -1615,7 +1624,7 @@ export const SettingsModal: React.FC = () => {
                 {updateInfo && !updateInfo.hasUpdate && (
                   <div className="p-3 rounded-xl bg-surface border border-border text-foreground text-label flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <span className="material-symbols-outlined text-base text-success shrink-0">check_circle</span>
+                      <MaterialIcon name="check_circle" className="text-base text-success shrink-0" />
                       <span>You are running the latest version of Koda DB ({updateInfo.latestVersion || `v${APP_VERSION}`}).</span>
                     </div>
                   </div>
@@ -1623,7 +1632,7 @@ export const SettingsModal: React.FC = () => {
 
                 {!updateInfo?.hasUpdate && updateError && (
                   <div className="p-3 rounded-xl bg-accent-rose-deep/20 border border-accent-rose-deep/30 text-destructive text-label flex items-start gap-2">
-                    <span className="material-symbols-outlined text-base text-destructive shrink-0 mt-0.5">error</span>
+                    <MaterialIcon name="error" className="text-base text-destructive shrink-0 mt-0.5" />
                     <span>{updateError}</span>
                   </div>
                 )}
@@ -1747,7 +1756,7 @@ export const SettingsModal: React.FC = () => {
                             : 'bg-primary hover:bg-primary-hover text-white'
                         }`}
                       >
-                        <span className="material-symbols-outlined text-sm">workspace_premium</span>
+                        <MaterialIcon name="workspace_premium" className="text-sm" />
                         <span>
                           {isProActive ? 'Extend Pro' : isProExpired ? 'Renew Pro' : 'Upgrade to Pro'}
                         </span>
@@ -1808,12 +1817,12 @@ export const SettingsModal: React.FC = () => {
                         </div>
                         {authUser?.email_verified ? (
                           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-2xs font-medium bg-success/15 text-success border border-accent-emerald/25">
-                            <span className="material-symbols-outlined text-xs">check_circle</span>
+                            <MaterialIcon name="check_circle" className="text-xs" />
                             Verified
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-2xs font-medium bg-warning/15 text-warning border border-accent-amber/25">
-                            <span className="material-symbols-outlined text-xs">warning</span>
+                            <MaterialIcon name="warning" className="text-xs" />
                             Unverified
                           </span>
                         )}
@@ -1972,7 +1981,7 @@ export const SettingsModal: React.FC = () => {
                               onClick={() => setShowOldPass(!showOldPass)}
                               className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
                             >
-                              {showOldPass ? <span className="material-symbols-outlined text-sm">visibility_off</span> : <span className="material-symbols-outlined text-sm">visibility</span>}
+                              {showOldPass ? <MaterialIcon name="visibility_off" className="text-sm" /> : <MaterialIcon name="visibility" className="text-sm" />}
                             </button>
                           </div>
                         </div>
@@ -1996,7 +2005,7 @@ export const SettingsModal: React.FC = () => {
                                 onClick={() => setShowNewPass(!showNewPass)}
                                 className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
                               >
-                                {showNewPass ? <span className="material-symbols-outlined text-sm">visibility_off</span> : <span className="material-symbols-outlined text-sm">visibility</span>}
+                                {showNewPass ? <MaterialIcon name="visibility_off" className="text-sm" /> : <MaterialIcon name="visibility" className="text-sm" />}
                               </button>
                             </div>
                           </div>
@@ -2019,7 +2028,7 @@ export const SettingsModal: React.FC = () => {
                                 onClick={() => setShowConfirmPass(!showConfirmPass)}
                                 className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
                               >
-                                {showConfirmPass ? <span className="material-symbols-outlined text-sm">visibility_off</span> : <span className="material-symbols-outlined text-sm">visibility</span>}
+                                {showConfirmPass ? <MaterialIcon name="visibility_off" className="text-sm" /> : <MaterialIcon name="visibility" className="text-sm" />}
                               </button>
                             </div>
                           </div>
@@ -2063,7 +2072,7 @@ export const SettingsModal: React.FC = () => {
                   <div className="flex items-start justify-between">
                     <div className="flex items-center gap-2.5">
                       <div className="p-2 rounded-lg bg-primary/15 border border-primary/30 text-primary">
-                        <span className="material-symbols-outlined text-base">download</span>
+                        <MaterialIcon name="download" className="text-base" />
                       </div>
                       <div>
                         <h3 className="text-xs font-semibold text-foreground">Export Configuration</h3>
@@ -2113,7 +2122,7 @@ export const SettingsModal: React.FC = () => {
                           />
                           <div className="space-y-1">
                             <span className="text-xs text-warning font-medium flex items-center gap-1.5">
-                              <span className="material-symbols-outlined text-xs">key</span>
+                              <MaterialIcon name="key" className="text-xs" />
                               Include passwords & SSH credentials
                             </span>
                             <p className="text-2xs text-accent-amber/80 leading-relaxed">
@@ -2134,12 +2143,12 @@ export const SettingsModal: React.FC = () => {
                     >
                       {isExporting ? (
                         <>
-                          <span className="material-symbols-outlined text-sm animate-spin">progress_activity</span>
+                          <MaterialIcon name="progress_activity" className="text-sm animate-spin" />
                           <span>Exporting...</span>
                         </>
                       ) : (
                         <>
-                          <span className="material-symbols-outlined text-sm">download</span>
+                          <MaterialIcon name="download" className="text-sm" />
                           <span>Export to JSON File</span>
                         </>
                       )}
@@ -2152,7 +2161,7 @@ export const SettingsModal: React.FC = () => {
                   <div className="flex items-start justify-between">
                     <div className="flex items-center gap-2.5">
                       <div className="p-2 rounded-lg bg-accent-emerald-strong/15 border border-success/30 text-success">
-                        <span className="material-symbols-outlined text-base">upload</span>
+                        <MaterialIcon name="upload" className="text-base" />
                       </div>
                       <div>
                         <h3 className="text-xs font-semibold text-foreground">Import Configuration</h3>
@@ -2197,9 +2206,9 @@ export const SettingsModal: React.FC = () => {
                     >
                       <div className="p-2.5 rounded-full bg-elevated text-muted-foreground">
                         {isValidating ? (
-                          <span className="material-symbols-outlined text-xl animate-spin text-primary">progress_activity</span>
+                          <MaterialIcon name="progress_activity" className="text-xl animate-spin text-primary" />
                         ) : (
-                          <span className="material-symbols-outlined text-xl">data_object</span>
+                          <MaterialIcon name="data_object" className="text-xl" />
                         )}
                       </div>
                       <div>
@@ -2212,7 +2221,7 @@ export const SettingsModal: React.FC = () => {
                       </div>
                       {validationError && (
                         <p className="text-label text-destructive flex items-center gap-1 mt-1">
-                          <span className="material-symbols-outlined text-xs">warning</span>
+                          <MaterialIcon name="warning" className="text-xs" />
                           {validationError}
                         </p>
                       )}
@@ -2222,13 +2231,13 @@ export const SettingsModal: React.FC = () => {
                     <div className="space-y-3.5">
                       <div className="flex items-center justify-between p-3 rounded-lg bg-elevated border border-border">
                         <div className="flex items-center gap-2.5 overflow-hidden">
-                          <span className="material-symbols-outlined text-base text-success shrink-0">data_object</span>
+                          <MaterialIcon name="data_object" className="text-base text-success shrink-0" />
                           <div className="min-w-0">
                             <p className="text-xs font-semibold text-foreground truncate">
                               {selectedFile.name}
                             </p>
                             <p className="text-2xs text-success flex items-center gap-1">
-                              <span className="material-symbols-outlined text-xs">check_circle</span>
+                              <MaterialIcon name="check_circle" className="text-xs" />
                               Valid configuration file
                             </p>
                           </div>
@@ -2346,7 +2355,7 @@ export const SettingsModal: React.FC = () => {
                             >
                               <div className="flex items-center justify-between mb-1">
                                 <span className="font-semibold text-label">Overwrite</span>
-                                {conflictStrategy === 'overwrite' && <span className="material-symbols-outlined text-xs text-primary">check</span>}
+                                {conflictStrategy === 'overwrite' && <MaterialIcon name="check" className="text-xs text-primary" />}
                               </div>
                               <span className="text-2xs text-muted-foreground leading-tight">
                                 Replace existing connection config
@@ -2363,7 +2372,7 @@ export const SettingsModal: React.FC = () => {
                             >
                               <div className="flex items-center justify-between mb-1">
                                 <span className="font-semibold text-label">Skip</span>
-                                {conflictStrategy === 'skip' && <span className="material-symbols-outlined text-xs text-primary">check</span>}
+                                {conflictStrategy === 'skip' && <MaterialIcon name="check" className="text-xs text-primary" />}
                               </div>
                               <span className="text-2xs text-muted-foreground leading-tight">
                                 Keep existing, only add new ones
@@ -2380,7 +2389,7 @@ export const SettingsModal: React.FC = () => {
                             >
                               <div className="flex items-center justify-between mb-1">
                                 <span className="font-semibold text-label">Duplicate</span>
-                                {conflictStrategy === 'duplicate' && <span className="material-symbols-outlined text-xs text-primary">check</span>}
+                                {conflictStrategy === 'duplicate' && <MaterialIcon name="check" className="text-xs text-primary" />}
                               </div>
                               <span className="text-2xs text-muted-foreground leading-tight">
                                 Create new copy with (imported) suffix
@@ -2412,12 +2421,12 @@ export const SettingsModal: React.FC = () => {
                         >
                           {isImporting ? (
                             <>
-                              <span className="material-symbols-outlined text-sm animate-spin">progress_activity</span>
+                              <MaterialIcon name="progress_activity" className="text-sm animate-spin" />
                               <span>Importing...</span>
                             </>
                           ) : (
                             <>
-                              <span className="material-symbols-outlined text-sm">upload</span>
+                              <MaterialIcon name="upload" className="text-sm" />
                               <span>Apply & Import Config</span>
                             </>
                           )}
@@ -2428,7 +2437,7 @@ export const SettingsModal: React.FC = () => {
                       {importResult && (
                         <div className="p-3 rounded-lg bg-success/10 border border-success/30 text-success text-xs space-y-1">
                           <div className="flex items-center gap-1.5 font-semibold">
-                            <span className="material-symbols-outlined text-base text-success">check_circle</span>
+                            <MaterialIcon name="check_circle" className="text-base text-success" />
                             <span>Import completed successfully!</span>
                           </div>
                           <p className="text-label text-foreground">
@@ -2458,7 +2467,7 @@ export const SettingsModal: React.FC = () => {
               className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground text-xs transition-colors cursor-pointer"
               title="Reset settings to factory defaults"
             >
-              <span className="material-symbols-outlined text-xs">restart_alt</span>
+              <MaterialIcon name="restart_alt" className="text-xs" />
               <span>{t('settings.resetDefaults', 'Reset Defaults')}</span>
             </button>
 
@@ -2469,7 +2478,7 @@ export const SettingsModal: React.FC = () => {
                 className="flex items-center gap-1.5 text-muted-foreground hover:text-primary text-xs transition-colors cursor-pointer"
                 title="Open Import & Export tab"
               >
-                <span className="material-symbols-outlined text-xs">swap_vert</span>
+                <MaterialIcon name="swap_vert" className="text-xs" />
                 <span>{t('settings.backup', 'Import / Export')}</span>
               </button>
             )}
@@ -2484,6 +2493,66 @@ export const SettingsModal: React.FC = () => {
           </button>
         </div>
       </div>
+      <Dialog
+        open={Boolean(pendingSessionConfirm)}
+        onClose={() => {
+          if (!revokingSessionId && !isRevokingAll) setPendingSessionConfirm(null);
+        }}
+        closeOnBackdrop={!revokingSessionId && !isRevokingAll}
+        closeOnEscape={!revokingSessionId && !isRevokingAll}
+        overlayClassName="z-[120] bg-black/70 backdrop-blur-xs"
+        className="w-full max-w-sm bg-surface border-border-strong rounded-xl shadow-2xl"
+      >
+        <DialogHeader className="px-5 py-3.5 bg-background border-border">
+          <div className="flex items-center gap-2.5">
+            <div className="size-8 rounded-lg bg-destructive/15 border border-destructive/30 text-destructive flex items-center justify-center shrink-0">
+              <MaterialIcon name="logout" className="text-lg" />
+            </div>
+            <DialogTitle className="text-sm font-semibold text-foreground">
+              {pendingSessionConfirm?.type === 'all'
+                ? t('settings.signOutAllOther', 'Sign Out All Other Devices')
+                : t('settings.signOutSession', 'Sign Out Session')}
+            </DialogTitle>
+          </div>
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => setPendingSessionConfirm(null)}
+            disabled={Boolean(revokingSessionId) || isRevokingAll}
+            className="size-7 text-muted-foreground hover:text-foreground"
+            aria-label="Close"
+          >
+            <MaterialIcon name="close" className="text-lg" />
+          </Button>
+        </DialogHeader>
+        <DialogBody className="p-5">
+          <p className="text-xs text-muted-foreground leading-relaxed m-0">
+            {pendingSessionConfirm?.type === 'all'
+              ? t('settings.confirmSignOutAllOther', 'Are you sure you want to sign out all other devices?')
+              : t('settings.confirmSignOutSession', 'Are you sure you want to sign out this session?')}
+          </p>
+        </DialogBody>
+        <DialogFooter className="px-5 py-3 bg-background border-border gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setPendingSessionConfirm(null)}
+            disabled={Boolean(revokingSessionId) || isRevokingAll}
+          >
+            {t('common.cancel', 'Cancel')}
+          </Button>
+          <Button
+            variant="destructive"
+            size="sm"
+            onClick={() => void handleConfirmSessionSignOut()}
+            disabled={Boolean(revokingSessionId) || isRevokingAll}
+          >
+            {revokingSessionId || isRevokingAll
+              ? t('common.loading', 'Signing out...')
+              : t('settings.signOut', 'Sign Out')}
+          </Button>
+        </DialogFooter>
+      </Dialog>
     </div>
   );
 };

@@ -4,7 +4,7 @@ import { useWorkbenchStore } from '../../stores/useWorkbenchStore';
 import { useConnectionStore } from '../../stores/useConnectionStore';
 import { WorkspaceItem, parseWorkspaceConnectionIds } from '../../types/domain';
 import { WorkspaceConnectionFilterModal } from '../modals/WorkspaceConnectionFilterModal';
-import { Briefcase, ChevronDown, Check, Plus, Layers, Filter } from 'lucide-react';
+import { LuBriefcase as Briefcase, LuChevronDown as ChevronDown, LuCheck as Check, LuPlus as Plus, LuLayers as Layers, LuFilter as Filter } from 'react-icons/lu';
 
 export const WorkspaceSelector: React.FC = () => {
   const {

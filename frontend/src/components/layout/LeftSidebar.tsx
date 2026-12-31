@@ -1,7 +1,7 @@
 import React from 'react';
 import { DatabaseExplorer } from './DatabaseExplorer';
 import { WorkspaceList } from './WorkspaceList';
-import { Database, Briefcase, Plus, X } from 'lucide-react';
+import { LuDatabase as Database, LuBriefcase as Briefcase, LuPlus as Plus, LuX as X } from 'react-icons/lu';
 import { Popover } from '../common/Popover';
 
 export type LeftSidebarTab = 'explorer' | 'workspaces';

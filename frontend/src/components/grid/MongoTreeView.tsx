@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ChevronDown, ChevronRight, Copy, Edit3, Check } from 'lucide-react';
+import { LuChevronDown as ChevronDown, LuChevronRight as ChevronRight, LuCopy as Copy, LuPenLine as Edit3, LuCheck as Check } from 'react-icons/lu';
 import { ColumnMeta } from '../../types/domain';
 
 interface MongoTreeViewProps {

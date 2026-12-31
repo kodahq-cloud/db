@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Dialog } from '../../../../../core/ui';
-import { X, Copy, Loader2, Play, Square, ArrowRightLeft } from 'lucide-react';
+import { LuX as X, LuCopy as Copy, LuLoaderCircle as Loader2, LuPlay as Play, LuSquare as Square, LuArrowRightLeft as ArrowRightLeft } from 'react-icons/lu';
 import { QueryService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';
 import { alertError, alertSuccess, confirmDialog } from '../../stores/useAlertStore';
 

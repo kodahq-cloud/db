@@ -1,16 +1,16 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Dialog } from '../../../../../core/ui';
 import {
-  X,
-  Radio,
-  Pause,
-  Play,
-  Trash2,
-  Send,
-  Search,
-  Lock,
-  Square,
-} from 'lucide-react';
+  LuX as X,
+  LuRadio as Radio,
+  LuPause as Pause,
+  LuPlay as Play,
+  LuTrash2 as Trash2,
+  LuSend as Send,
+  LuSearch as Search,
+  LuLock as Lock,
+  LuSquare as Square,
+} from 'react-icons/lu';
 import { Call, Events } from '@wailsio/runtime';
 
 interface RedisPubSubModalProps {

@@ -2,19 +2,19 @@ import React, { useEffect, useState } from 'react';
 import { Button, Dialog, DialogFooter, DialogTitle } from '../../../../../core/ui';
 import { useAlertStore } from '../../stores/useAlertStore';
 import {
-  CheckCircle2,
-  XCircle,
-  AlertTriangle,
-  Info,
-  HelpCircle,
-  X,
-  Copy,
-  Check,
-  Server,
-  Database,
-  Table2,
-  MapPin,
-} from 'lucide-react';
+  LuCircleCheck as CheckCircle2,
+  LuCircleX as XCircle,
+  LuTriangleAlert as AlertTriangle,
+  LuInfo as Info,
+  LuCircleHelp as HelpCircle,
+  LuX as X,
+  LuCopy as Copy,
+  LuCheck as Check,
+  LuServer as Server,
+  LuDatabase as Database,
+  LuTable2 as Table2,
+  LuMapPin as MapPin,
+} from 'react-icons/lu';
 
 export const AlertModal: React.FC = () => {
   const {

@@ -1,20 +1,20 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Dialog } from '../../../../../core/ui';
 import {
-  Clock,
-  X,
-  Plus,
-  RefreshCw,
-  Power,
-  PowerOff,
-  Pencil,
-  Trash2,
-  Terminal,
-  Loader2,
-  AlertTriangle,
-  CheckCircle2,
-  Play,
-} from 'lucide-react';
+  LuClock as Clock,
+  LuX as X,
+  LuPlus as Plus,
+  LuRefreshCw as RefreshCw,
+  LuPower as Power,
+  LuPowerOff as PowerOff,
+  LuPencil as Pencil,
+  LuTrash2 as Trash2,
+  LuTerminal as Terminal,
+  LuLoaderCircle as Loader2,
+  LuTriangleAlert as AlertTriangle,
+  LuCircleCheck as CheckCircle2,
+  LuPlay as Play,
+} from 'react-icons/lu';
 import { QueryService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';
 import { quoteMySqlString, quoteSqlIdentifier } from '../../utils/sqlIdentifier';
 import { alertError, alertSuccess, confirmDialog } from '../../stores/useAlertStore';

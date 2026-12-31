@@ -10,7 +10,7 @@ import {
   Input,
   Label,
 } from '../../../../../core/ui';
-import { HelpCircle, Play, X } from 'lucide-react';
+import { LuCircleHelp as HelpCircle, LuPlay as Play, LuX as X } from 'react-icons/lu';
 
 export interface ParameterPromptModalProps {
   isOpen: boolean;

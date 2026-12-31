@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Dialog } from '../../../../../core/ui';
-import { CheckCircle2, AlertTriangle, Download, Upload, RefreshCw, Search, Table, X, Terminal, Copy, Trash2, ChevronDown, ChevronRight } from 'lucide-react';
+import { LuCircleCheck as CheckCircle2, LuTriangleAlert as AlertTriangle, LuDownload as Download, LuUpload as Upload, LuRefreshCw as RefreshCw, LuSearch as Search, LuTable as Table, LuX as X, LuTerminal as Terminal, LuCopy as Copy, LuTrash2 as Trash2, LuChevronDown as ChevronDown, LuChevronRight as ChevronRight } from 'react-icons/lu';
 import { Events } from '@wailsio/runtime';
 import { ConnectionConfig, resolveConnectionEnv } from '../../types/domain';
 import { useSettingsStore } from '../../stores/useSettingsStore';

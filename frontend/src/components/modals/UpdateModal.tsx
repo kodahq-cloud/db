@@ -1,4 +1,5 @@
 import React from 'react';
+import { MaterialIcon } from '../common/MaterialIcon';
 import {
   Button,
   Dialog,
@@ -63,7 +64,7 @@ export const UpdateModal: React.FC = () => {
       <DialogHeader className="border-border px-6 py-4 bg-background">
         <div className="flex items-center gap-3">
           <div className="p-2 rounded-xl bg-primary/15 border border-primary/30 text-primary flex items-center justify-center">
-            <span className="material-symbols-outlined text-xl">auto_awesome</span>
+            <MaterialIcon name="auto_awesome" className="text-xl" />
           </div>
           <div>
             <div className="flex items-center gap-2">
@@ -84,7 +85,7 @@ export const UpdateModal: React.FC = () => {
             onClick={closeUpdateModal}
             className="text-muted-foreground hover:text-white hover:bg-hover"
           >
-            <span className="material-symbols-outlined text-lg">close</span>
+            <MaterialIcon name="close" className="text-lg" />
           </Button>
         )}
       </DialogHeader>
@@ -107,7 +108,7 @@ export const UpdateModal: React.FC = () => {
               </span>
               <p className="text-sm font-bold text-success font-mono mt-0.5 flex items-center gap-1.5">
                 {updateInfo.latestVersion}
-                <span className="material-symbols-outlined text-base">check_circle</span>
+                <MaterialIcon name="check_circle" className="text-base" />
               </p>
             </div>
           </div>
@@ -119,22 +120,22 @@ export const UpdateModal: React.FC = () => {
                 <span className="font-semibold text-accent-blue-soft flex items-center gap-1.5">
                   {isInstalling ? (
                     <>
-                      <span className="material-symbols-outlined text-icon-sm animate-spin text-primary">progress_activity</span>
+                      <MaterialIcon name="progress_activity" className="text-icon-sm animate-spin text-primary" />
                       Launching installer & restarting...
                     </>
                   ) : isReadyToInstall ? (
                     <>
-                      <span className="material-symbols-outlined text-icon-sm text-success">check_circle</span>
+                      <MaterialIcon name="check_circle" className="text-icon-sm text-success" />
                       Download Complete! Ready to apply.
                     </>
                   ) : downloadProgress.status === 'verifying' ? (
                     <>
-                      <span className="material-symbols-outlined text-icon-sm animate-spin text-primary">progress_activity</span>
+                      <MaterialIcon name="progress_activity" className="text-icon-sm animate-spin text-primary" />
                       Verifying package checksum...
                     </>
                   ) : (
                     <>
-                      <span className="material-symbols-outlined text-icon-sm animate-spin text-primary">progress_activity</span>
+                      <MaterialIcon name="progress_activity" className="text-icon-sm animate-spin text-primary" />
                       Downloading update directly in app...
                     </>
                   )}
@@ -168,7 +169,7 @@ export const UpdateModal: React.FC = () => {
           {/* Error Message if any */}
           {error && (
             <div className="flex items-start gap-2.5 p-3 rounded-xl bg-accent-rose-deep/20 border border-accent-rose-deep/40 text-destructive text-label">
-              <span className="material-symbols-outlined text-base text-destructive shrink-0 mt-0.5">error</span>
+              <MaterialIcon name="error" className="text-base text-destructive shrink-0 mt-0.5" />
               <div className="space-y-1">
                 <span className="font-semibold text-destructive">Update Error</span>
                 <p className="text-muted-foreground text-2xs">{error}</p>
@@ -177,7 +178,7 @@ export const UpdateModal: React.FC = () => {
                   onClick={downloadUpdate}
                   className="mt-1 text-primary hover:text-primary-hover text-2xs underline underline-offset-2 cursor-pointer flex items-center gap-1"
                 >
-                  <span className="material-symbols-outlined text-xs">open_in_new</span>
+                  <MaterialIcon name="open_in_new" className="text-xs" />
                   Try downloading in browser instead
                 </button>
               </div>
@@ -187,7 +188,7 @@ export const UpdateModal: React.FC = () => {
           {/* Platform note */}
           {!isDownloading && !isReadyToInstall && (
             <div className="flex items-start gap-2.5 p-3 rounded-xl bg-background border border-border text-foreground">
-              <span className="material-symbols-outlined text-base text-primary shrink-0 mt-0.5">verified_user</span>
+              <MaterialIcon name="verified_user" className="text-base text-primary shrink-0 mt-0.5" />
               <div className="text-label leading-relaxed">
                 <span className="font-semibold text-foreground">
                   {getPlatformLabel(updateInfo.platformOS)}
@@ -204,7 +205,7 @@ export const UpdateModal: React.FC = () => {
             <div className="space-y-1.5">
               <div className="flex items-center justify-between text-label text-muted-foreground font-medium">
                 <span className="flex items-center gap-1.5">
-                  <span className="material-symbols-outlined text-sm text-muted-foreground">description</span>
+                  <MaterialIcon name="description" className="text-sm text-muted-foreground" />
                   What's New in {updateInfo.latestVersion}
                 </span>
                 {updateInfo.assetSize > 0 && (
@@ -250,12 +251,12 @@ export const UpdateModal: React.FC = () => {
           >
             {isInstalling ? (
               <>
-                <span className="material-symbols-outlined text-icon-sm animate-spin">progress_activity</span>
+                <MaterialIcon name="progress_activity" className="text-icon-sm animate-spin" />
                 <span>Applying...</span>
               </>
             ) : (
               <>
-                <span className="material-symbols-outlined text-icon-sm">refresh</span>
+                <MaterialIcon name="refresh" className="text-icon-sm" />
                 <span>Install & Restart</span>
               </>
             )}
@@ -265,7 +266,7 @@ export const UpdateModal: React.FC = () => {
             disabled
             className="bg-primary/60 text-white/80 font-semibold"
           >
-            <span className="material-symbols-outlined text-icon-sm animate-spin">progress_activity</span>
+            <MaterialIcon name="progress_activity" className="text-icon-sm animate-spin" />
             <span>Downloading... ({Math.round(downloadProgress.percent)}%)</span>
           </Button>
         ) : (
@@ -273,7 +274,7 @@ export const UpdateModal: React.FC = () => {
             onClick={startInAppUpdate}
             className="bg-primary hover:bg-primary-hover text-white font-semibold shadow-md shadow-primary/20"
           >
-            <span className="material-symbols-outlined text-icon-sm">download</span>
+            <MaterialIcon name="download" className="text-icon-sm" />
             <span>Update Now (In-App)</span>
           </Button>
         )}

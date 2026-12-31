@@ -1,15 +1,15 @@
 import React, { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import {
-  Activity,
-  RefreshCw,
-  Search,
-  Square,
-  AlertCircle,
-  Play,
-  Pause,
-  Copy,
-  Check,
-} from 'lucide-react';
+  LuActivity as Activity,
+  LuRefreshCw as RefreshCw,
+  LuSearch as Search,
+  LuSquare as Square,
+  LuCircleAlert as AlertCircle,
+  LuPlay as Play,
+  LuPause as Pause,
+  LuCopy as Copy,
+  LuCheck as Check,
+} from 'react-icons/lu';
 import { ConnectionConfig, WorkbenchTab, resolveConnectionEnv } from '../../types/domain';
 import { QueryService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';
 import { alertSuccess, alertError, confirmDialog } from '../../stores/useAlertStore';

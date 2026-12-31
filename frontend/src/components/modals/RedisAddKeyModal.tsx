@@ -1,17 +1,17 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { Dialog } from '../../../../../core/ui';
 import {
-  X,
-  Plus,
-  Trash2,
-  Clock,
-  Sparkles,
-  Key,
-  Layers,
-  List,
-  CheckCircle2,
-  Code,
-} from 'lucide-react';
+  LuX as X,
+  LuPlus as Plus,
+  LuTrash2 as Trash2,
+  LuClock as Clock,
+  LuSparkles as Sparkles,
+  LuKey as Key,
+  LuLayers as Layers,
+  LuList as List,
+  LuCircleCheck as CheckCircle2,
+  LuCode as Code,
+} from 'react-icons/lu';
 import { QueryService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';
 import { alertSuccess, alertError } from '../../stores/useAlertStore';
 import { quoteRedisArg } from '../../utils/redisQuote';

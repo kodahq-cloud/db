@@ -1,22 +1,22 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Dialog } from '../../../../../core/ui';
 import {
-  X,
-  Layers,
-  Plus,
-  Trash2,
-  RefreshCw,
-  Database,
-  Camera,
-  Tag,
-  AlertCircle,
-  Loader2,
-  Sliders,
-  RotateCcw,
-  Download,
-  Upload,
-  Server,
-} from 'lucide-react';
+  LuX as X,
+  LuLayers as Layers,
+  LuPlus as Plus,
+  LuTrash2 as Trash2,
+  LuRefreshCw as RefreshCw,
+  LuDatabase as Database,
+  LuCamera as Camera,
+  LuTag as Tag,
+  LuCircleAlert as AlertCircle,
+  LuLoaderCircle as Loader2,
+  LuSlidersVertical as Sliders,
+  LuRotateCcw as RotateCcw,
+  LuDownload as Download,
+  LuUpload as Upload,
+  LuServer as Server,
+} from 'react-icons/lu';
 import { Dialogs } from '@wailsio/runtime';
 import { ConnectionConfig } from '../../types/domain';
 import { QueryService, SchemaService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';

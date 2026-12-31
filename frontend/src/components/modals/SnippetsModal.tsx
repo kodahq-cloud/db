@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Dialog } from '../../../../../core/ui';
-import { X, Bookmark, Plus, Trash2, Play, Search, Copy, Check } from 'lucide-react';
+import { LuX as X, LuBookmark as Bookmark, LuPlus as Plus, LuTrash2 as Trash2, LuPlay as Play, LuSearch as Search, LuCopy as Copy, LuCheck as Check } from 'react-icons/lu';
 import { WorkspaceService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';
 import { alertError, alertSuccess, confirmDialog } from '../../stores/useAlertStore';
 

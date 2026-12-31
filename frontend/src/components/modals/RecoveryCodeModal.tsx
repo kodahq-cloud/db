@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
+import { Dialogs } from '@wailsio/runtime';
 import { Button, Dialog, DialogDescription, DialogTitle } from '../../../../../core/ui';
-import { ShieldCheck, Copy, Check } from 'lucide-react';
+import { LuShieldCheck as ShieldCheck, LuCopy as Copy, LuCheck as Check, LuDownload as Download, LuCircleCheck as CheckCircle2, LuLoaderCircle as Loader2 } from 'react-icons/lu';
+import { SchemaService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';
 
 interface RecoveryCodeModalProps {
   isOpen: boolean;
@@ -16,6 +18,10 @@ export const RecoveryCodeModal: React.FC<RecoveryCodeModalProps> = ({
   onContinue,
 }) => {
   const [copied, setCopied] = useState(false);
+  const [downloaded, setDownloaded] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [savePath, setSavePath] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [confirmed, setConfirmed] = useState(false);
 
   if (!isOpen) return null;
@@ -24,6 +30,47 @@ export const RecoveryCodeModal: React.FC<RecoveryCodeModalProps> = ({
     navigator.clipboard.writeText(recoveryCode).catch(() => {});
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
+  };
+
+  const handleDownload = async () => {
+    setSaveError(null);
+    setSaving(true);
+    const content = `Koda DB Recovery Code\nAccount: ${email}\nRecovery Code: ${recoveryCode}\n\nKeep this code in a safe place. It is required to unlock your encrypted workspaces on a new device.\n`;
+    try {
+      const chosen = await Dialogs.SaveFile({
+        Title: 'Save Recovery Code',
+        Filename: 'koda_recovery_code.txt',
+        CanCreateDirectories: true,
+        Filters: [
+          { DisplayName: 'Text Files (*.txt)', Pattern: '*.txt' },
+          { DisplayName: 'All Files (*.*)', Pattern: '*.*' },
+        ],
+      });
+      if (chosen && typeof chosen === 'string' && chosen.trim()) {
+        await SchemaService.SaveDDLFile(chosen.trim(), content);
+        setSavePath(chosen.trim());
+        setDownloaded(true);
+        setConfirmed(true);
+      }
+    } catch {
+      try {
+        const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'koda_recovery_code.txt';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        setDownloaded(true);
+        setConfirmed(true);
+      } catch (err: any) {
+        setSaveError(err?.message || 'Failed to save recovery code file');
+      }
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -63,6 +110,43 @@ export const RecoveryCodeModal: React.FC<RecoveryCodeModalProps> = ({
           {copied ? <Check className="size-3.5 text-success" /> : <Copy className="size-3.5" />}
           {copied ? 'Copied' : 'Copy'}
         </Button>
+      </div>
+
+      <div className="flex flex-col gap-2 mb-4">
+        <Button
+          variant="outline"
+          onClick={() => void handleDownload()}
+          disabled={saving}
+          className={`w-full h-9 ${
+            downloaded
+              ? 'border-success/35 bg-success/10 text-success hover:bg-success/15'
+              : 'border-border bg-elevated text-foreground hover:bg-surface-subtle'
+          }`}
+        >
+          {saving ? (
+            <Loader2 className="size-3.5 animate-spin" />
+          ) : downloaded ? (
+            <CheckCircle2 className="size-3.5" />
+          ) : (
+            <Download className="size-3.5" />
+          )}
+          <span>
+            {saving
+              ? 'Saving koda_recovery_code.txt...'
+              : downloaded
+              ? 'koda_recovery_code.txt Saved'
+              : 'Download koda_recovery_code.txt'}
+          </span>
+        </Button>
+
+        {savePath && (
+          <p className="text-label text-success/90 font-mono truncate px-1" title={savePath}>
+            Saved to: {savePath}
+          </p>
+        )}
+        {saveError && (
+          <p className="text-label text-destructive px-1">{saveError}</p>
+        )}
       </div>
 
       <label className="flex items-center gap-2 text-xs text-foreground mb-4 cursor-pointer select-none">

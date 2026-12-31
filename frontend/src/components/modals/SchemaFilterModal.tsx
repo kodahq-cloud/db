@@ -1,13 +1,13 @@
 import React, { useEffect, useState, useRef } from 'react';
 import {
-  Database,
-  RefreshCw,
-  X,
-  Search,
-  Check,
-  Minus,
-  Zap,
-} from 'lucide-react';
+  LuDatabase as Database,
+  LuRefreshCw as RefreshCw,
+  LuX as X,
+  LuSearch as Search,
+  LuCheck as Check,
+  LuMinus as Minus,
+  LuZap as Zap,
+} from 'react-icons/lu';
 import { ConnectionConfig } from '../../types/domain';
 import { useConnectionStore } from '../../stores/useConnectionStore';
 import { ConnectionService, SchemaService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';

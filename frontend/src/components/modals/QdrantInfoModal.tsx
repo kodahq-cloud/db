@@ -1,17 +1,17 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Dialog } from '../../../../../core/ui';
 import {
-  X,
-  Activity,
-  RefreshCw,
-  Server,
-  Tag,
-  Camera,
-  AlertTriangle,
-  Plus,
-  Loader2,
-  Download,
-} from 'lucide-react';
+  LuX as X,
+  LuActivity as Activity,
+  LuRefreshCw as RefreshCw,
+  LuServer as Server,
+  LuTag as Tag,
+  LuCamera as Camera,
+  LuTriangleAlert as AlertTriangle,
+  LuPlus as Plus,
+  LuLoaderCircle as Loader2,
+  LuDownload as Download,
+} from 'react-icons/lu';
 import { Dialogs } from '@wailsio/runtime';
 import { QueryService, SchemaService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';
 import { alertError, alertSuccess, confirmDialog } from '../../stores/useAlertStore';

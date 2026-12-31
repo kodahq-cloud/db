@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Dialog } from '../../../../../core/ui';
-import { X, GitCompare, Play, Copy, Check, AlertCircle, Plus, Minus, RefreshCw } from 'lucide-react';
+import { LuX as X, LuGitCompare as GitCompare, LuPlay as Play, LuCopy as Copy, LuCheck as Check, LuCircleAlert as AlertCircle, LuPlus as Plus, LuMinus as Minus, LuRefreshCw as RefreshCw } from 'react-icons/lu';
 import { useConnectionStore } from '../../stores/useConnectionStore';
 import { SchemaService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';
 import { alertError, alertSuccess } from '../../stores/useAlertStore';

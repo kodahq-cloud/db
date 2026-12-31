@@ -1,23 +1,23 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { Dialog } from '../../../../../core/ui';
 import {
-  X,
-  RefreshCw,
-  Activity,
-  HardDrive,
-  Users,
-  Zap,
-  Database,
-  Search,
-  Clock,
-  BarChart3,
-  Trash2,
-  Play,
-  Square,
-  AlertTriangle,
-  Code,
-  Upload,
-} from 'lucide-react';
+  LuX as X,
+  LuRefreshCw as RefreshCw,
+  LuActivity as Activity,
+  LuHardDrive as HardDrive,
+  LuUsers as Users,
+  LuZap as Zap,
+  LuDatabase as Database,
+  LuSearch as Search,
+  LuClock as Clock,
+  LuChartColumn as BarChart3,
+  LuTrash2 as Trash2,
+  LuPlay as Play,
+  LuSquare as Square,
+  LuTriangleAlert as AlertTriangle,
+  LuCode as Code,
+  LuUpload as Upload,
+} from 'react-icons/lu';
 import { QueryService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';
 import { alertError, alertSuccess, confirmDialog } from '../../stores/useAlertStore';
 import { quoteRedisArg } from '../../utils/redisQuote';

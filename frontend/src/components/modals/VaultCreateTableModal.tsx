@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Dialog } from '../../../../../core/ui';
-import { X, Lock, Loader2 } from 'lucide-react';
+import { LuX as X, LuLock as Lock, LuLoaderCircle as Loader2 } from 'react-icons/lu';
 import type { ConnectionConfig } from '../../types/domain';
 import { QueryService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';
 import { alertError, alertSuccess } from '../../stores/useAlertStore';
+import { useConnectionStore } from '../../stores/useConnectionStore';
 
 interface VaultCreateTableModalProps {
   isOpen: boolean;
@@ -61,6 +62,24 @@ export const VaultCreateTableModal: React.FC<VaultCreateTableModalProps> = ({
         alertError(res.error);
         return;
       }
+      const connStore = useConnectionStore.getState();
+      const dbName = 'main';
+      const schemaKey = `${connection.id}:${dbName}:${dbName}`;
+      const existing = connStore.treeObjects[schemaKey] || [];
+      if (!existing.some((o) => o.name === trimmed)) {
+        const nextObjs = [
+          ...existing,
+          { name: trimmed, type: 'table', schema: dbName, database: dbName },
+        ].sort((a, b) => a.name.localeCompare(b.name));
+        connStore.setTreeObjects(schemaKey, nextObjs as any);
+        if (connection.databaseName && connection.databaseName !== dbName) {
+          const altKey = `${connection.id}:${connection.databaseName}:${connection.databaseName}`;
+          if (connStore.treeObjects[altKey]) {
+            connStore.setTreeObjects(altKey, nextObjs as any);
+          }
+        }
+      }
+      connStore.setNodeExpanded(connection.id, true);
       alertSuccess(`Vault table "${trimmed}" created`);
       onTableCreated?.(trimmed);
       onClose();

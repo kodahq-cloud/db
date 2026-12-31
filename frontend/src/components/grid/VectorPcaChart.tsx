@@ -1,5 +1,5 @@
 import React, { useEffect, useId, useMemo, useState } from 'react';
-import { Download, AlertCircle, Sparkles } from 'lucide-react';
+import { LuDownload as Download, LuCircleAlert as AlertCircle, LuSparkles as Sparkles } from 'react-icons/lu';
 import { ColumnMeta } from '../../types/domain';
 import { isVectorColumn } from './gridFormatters';
 import { parsePgBitVec, parsePgSparseVec } from '../../utils/pgvector';

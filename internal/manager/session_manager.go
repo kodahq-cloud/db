@@ -124,7 +124,7 @@ func (m *SessionManager) TestConnection(ctx context.Context, cfg store.Connectio
 	}
 	defer drv.Close()
 
-	return drv.Ping(ctx)
+	return wrapTunnelError(cfg, tun, drv.Ping(ctx))
 }
 
 // TestConnectionInfo tests the connection and returns an optional server version string.
@@ -139,12 +139,12 @@ func (m *SessionManager) TestConnectionInfo(ctx context.Context, cfg store.Conne
 
 	drv, err := m.createDriver(cfg, targetHost, targetPort)
 	if err != nil {
-		return "", err
+		return "", wrapTunnelError(cfg, tun, err)
 	}
 	defer drv.Close()
 
 	if err := drv.Ping(ctx); err != nil {
-		return "", err
+		return "", wrapTunnelError(cfg, tun, err)
 	}
 	if vp, ok := drv.(interface {
 		ServerVersion(context.Context) (string, error)
@@ -241,7 +241,7 @@ func (m *SessionManager) connect(ctx context.Context, cfg store.ConnectionConfig
 		if tun != nil {
 			_ = tun.Close()
 		}
-		return nil, err
+		return nil, wrapTunnelError(cfg, tun, err)
 	}
 
 	if err := drv.Ping(ctx); err != nil {
@@ -249,7 +249,7 @@ func (m *SessionManager) connect(ctx context.Context, cfg store.ConnectionConfig
 		if tun != nil {
 			_ = tun.Close()
 		}
-		return nil, fmt.Errorf("ping failed: %w", err)
+		return nil, fmt.Errorf("ping failed: %w", wrapTunnelError(cfg, tun, err))
 	}
 
 	sess := &Session{
@@ -556,6 +556,14 @@ func isVaultDriver(driverName string) bool {
 
 func shouldUseSSHTunnel(cfg store.ConnectionConfig) bool {
 	return cfg.SSHEnabled && !isSQLiteDriver(cfg.Driver) && !isVaultDriver(cfg.Driver)
+}
+
+func wrapTunnelError(cfg store.ConnectionConfig, tun *tunnel.Tunnel, err error) error {
+	if err == nil || tun == nil {
+		return err
+	}
+	remoteHost, remotePort := resolveSSHRemoteTarget(cfg)
+	return fmt.Errorf("%w (via SSH tunnel to %s:%d)", err, remoteHost, remotePort)
 }
 
 func openSSHTunnelIfEnabled(cfg store.ConnectionConfig) (*tunnel.Tunnel, string, int, error) {

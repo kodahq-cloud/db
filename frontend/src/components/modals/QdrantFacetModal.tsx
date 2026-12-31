@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Dialog } from '../../../../../core/ui';
-import { X, BarChart3, Loader2, Filter } from 'lucide-react';
+import { LuX as X, LuChartColumn as BarChart3, LuLoaderCircle as Loader2, LuFilter as Filter } from 'react-icons/lu';
 import { QueryService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';
 
 interface QdrantFacetModalProps {

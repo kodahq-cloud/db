@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { Dialog } from '../../../../../core/ui';
-import { X, Plus, Loader2, Database, Eye } from 'lucide-react';
+import { LuX as X, LuPlus as Plus, LuLoaderCircle as Loader2, LuDatabase as Database, LuEye as Eye } from 'react-icons/lu';
 import { QueryService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';
 import { alertError, alertSuccess } from '../../stores/useAlertStore';
 

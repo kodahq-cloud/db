@@ -1,14 +1,14 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Dialog } from '../../../../../core/ui';
 import {
-  X,
-  Search,
-  Filter,
-  Folder,
-  Check,
-  Minus,
-  Layers,
-} from 'lucide-react';
+  LuX as X,
+  LuSearch as Search,
+  LuFilter as Filter,
+  LuFolder as Folder,
+  LuCheck as Check,
+  LuMinus as Minus,
+  LuLayers as Layers,
+} from 'react-icons/lu';
 import {
   WorkspaceItem,
   ConnectionConfig,

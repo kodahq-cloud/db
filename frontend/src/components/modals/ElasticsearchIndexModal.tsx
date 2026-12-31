@@ -1,23 +1,23 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Dialog } from '../../../../../core/ui';
 import {
-  X,
-  Layers,
-  Plus,
-  Trash2,
-  RefreshCw,
-  Tag,
-  Sliders,
-  Server,
-  Wrench,
-  Loader2,
-  AlertCircle,
-  Lock,
-  Unlock,
-  Sparkles,
-  Clock,
-  RotateCw,
-} from 'lucide-react';
+  LuX as X,
+  LuLayers as Layers,
+  LuPlus as Plus,
+  LuTrash2 as Trash2,
+  LuRefreshCw as RefreshCw,
+  LuTag as Tag,
+  LuSlidersVertical as Sliders,
+  LuServer as Server,
+  LuWrench as Wrench,
+  LuLoaderCircle as Loader2,
+  LuCircleAlert as AlertCircle,
+  LuLock as Lock,
+  LuLockOpen as Unlock,
+  LuSparkles as Sparkles,
+  LuClock as Clock,
+  LuRotateCw as RotateCw,
+} from 'react-icons/lu';
 import { ConnectionConfig } from '../../types/domain';
 import { LifecycleExplainInfo, LifecyclePolicyEntry, parseLifecycleExplain, parseLifecyclePolicies } from '../../utils/esLifecycle';
 import { QueryService, SchemaService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';

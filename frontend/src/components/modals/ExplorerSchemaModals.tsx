@@ -1,5 +1,5 @@
 import React from 'react';
-import { Database, Layers, ArrowRightLeft, X } from 'lucide-react';
+import { LuDatabase as Database, LuLayers as Layers, LuArrowRightLeft as ArrowRightLeft, LuX as X } from 'react-icons/lu';
 import { ConnectionConfig, resolveConnectionEnv } from '../../types/domain';
 
 export interface CreateDbModalState {

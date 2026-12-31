@@ -5,18 +5,18 @@ import { useConnectionStore } from '../../stores/useConnectionStore';
 import { useSettingsStore } from '../../stores/useSettingsStore';
 import { SchemaService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';
 import {
-  Search,
-  Table,
-  Database,
-  Terminal,
-  FileCode,
-  Settings as SettingsIcon,
-  Filter,
-  Check,
-  ChevronUp,
-  ArrowDownUp,
-  BookOpen,
-} from 'lucide-react';
+  LuSearch as Search,
+  LuTable as Table,
+  LuDatabase as Database,
+  LuTerminal as Terminal,
+  LuFileCode as FileCode,
+  LuSettings as SettingsIcon,
+  LuFilter as Filter,
+  LuCheck as Check,
+  LuChevronUp as ChevronUp,
+  LuArrowDownUp as ArrowDownUp,
+  LuBookOpen as BookOpen,
+} from 'react-icons/lu';
 import { DbDriverIcon } from '../common/DbDriverIcon';
 import { getDriverCapabilities, getDefaultDatabase, getDefaultSchema } from '../../utils/driverCapabilities';
 

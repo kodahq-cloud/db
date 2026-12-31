@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Dialog } from '../../../../../core/ui';
-import { X, Radio, Pause, Play, Trash2 } from 'lucide-react';
+import { LuX as X, LuRadio as Radio, LuPause as Pause, LuPlay as Play, LuTrash2 as Trash2 } from 'react-icons/lu';
 import { Call, Events } from '@wailsio/runtime';
 import { QueryService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';
 

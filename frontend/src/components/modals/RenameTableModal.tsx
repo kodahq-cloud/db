@@ -9,7 +9,7 @@ import {
   Input,
   Label,
 } from '../../../../../core/ui';
-import { ArrowRight, Loader2, Pencil, X } from 'lucide-react';
+import { LuArrowRight as ArrowRight, LuLoaderCircle as Loader2, LuPencil as Pencil, LuX as X } from 'react-icons/lu';
 import { QueryService, SchemaService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';
 import { alertError, alertSuccess } from '../../stores/useAlertStore';
 import { useConnectionStore } from '../../stores/useConnectionStore';

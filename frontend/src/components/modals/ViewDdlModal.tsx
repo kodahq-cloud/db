@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { Button, Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../../../../../core/ui';
 import { Dialogs } from '@wailsio/runtime';
-import { X, Eye, Copy, Check, Download, RefreshCw, AlertCircle, FileCode } from 'lucide-react';
+import { LuX as X, LuEye as Eye, LuCopy as Copy, LuCheck as Check, LuDownload as Download, LuRefreshCw as RefreshCw, LuCircleAlert as AlertCircle, LuFileCode as FileCode } from 'react-icons/lu';
 import { SchemaService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';
 import { ConnectionConfig, resolveConnectionEnv } from '../../types/domain';
 import { alertError, alertSuccess } from '../../stores/useAlertStore';

@@ -1,17 +1,17 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
-  Table as TableIcon,
-  Key,
-  Link,
-  ZoomIn,
-  ZoomOut,
-  RotateCcw,
-  Download,
-  Search,
-  RefreshCw,
-  ExternalLink,
-  Layers,
-} from 'lucide-react';
+  LuTable as TableIcon,
+  LuKey as Key,
+  LuLink as Link,
+  LuZoomIn as ZoomIn,
+  LuZoomOut as ZoomOut,
+  LuRotateCcw as RotateCcw,
+  LuDownload as Download,
+  LuSearch as Search,
+  LuRefreshCw as RefreshCw,
+  LuExternalLink as ExternalLink,
+  LuLayers as Layers,
+} from 'react-icons/lu';
 import * as SchemaService from '../../../bindings/github.com/kodahq-cloud/db/internal/services/schemaservice';
 import { TableStructure, ColumnMeta, ForeignKeyMeta } from '../../../bindings/github.com/kodahq-cloud/db/internal/driver/models';
 

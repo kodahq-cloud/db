@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Dialog } from '../../../../../core/ui';
-import { X, Plus, Trash2, ChevronDown, ChevronRight, Layers, Loader2 } from 'lucide-react';
+import { LuX as X, LuPlus as Plus, LuTrash2 as Trash2, LuChevronDown as ChevronDown, LuChevronRight as ChevronRight, LuLayers as Layers, LuLoaderCircle as Loader2 } from 'react-icons/lu';
 import { ConnectionConfig } from '../../types/domain';
 import { QueryService, SchemaService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';
 import { alertError, alertSuccess, alertWarning } from '../../stores/useAlertStore';

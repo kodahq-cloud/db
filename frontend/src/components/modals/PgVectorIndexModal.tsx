@@ -3,18 +3,18 @@ import { Dialog } from '../../../../../core/ui';
 import { Call } from '@wailsio/runtime';
 import * as QueryService from '../../../bindings/github.com/kodahq-cloud/db/internal/services/queryservice';
 import {
-  X,
-  Sparkles,
-  RefreshCw,
-  Trash2,
-  RotateCw,
-  Terminal,
-  Play,
-  AlertTriangle,
-  CheckCircle2,
-  Layers,
-  Loader2,
-} from 'lucide-react';
+  LuX as X,
+  LuSparkles as Sparkles,
+  LuRefreshCw as RefreshCw,
+  LuTrash2 as Trash2,
+  LuRotateCw as RotateCw,
+  LuTerminal as Terminal,
+  LuPlay as Play,
+  LuTriangleAlert as AlertTriangle,
+  LuCircleCheck as CheckCircle2,
+  LuLayers as Layers,
+  LuLoaderCircle as Loader2,
+} from 'react-icons/lu';
 import { getMaxIndexDimsForKind, getOpclassFor, PgVectorKind } from '../../utils/pgvector';
 import { alertError, alertSuccess, confirmDialog } from '../../stores/useAlertStore';
 

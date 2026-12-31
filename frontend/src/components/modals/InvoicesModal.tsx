@@ -1,21 +1,21 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Dialog } from '../../../../../core/ui';
 import {
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  ChevronsLeft,
-  ChevronsRight,
-  Copy,
-  ExternalLink,
-  Loader2,
-  Receipt,
-  RefreshCw,
-  Search,
-  SlidersHorizontal,
-  X,
-  XCircle,
-} from 'lucide-react';
+  LuCheck as Check,
+  LuChevronLeft as ChevronLeft,
+  LuChevronRight as ChevronRight,
+  LuChevronsLeft as ChevronsLeft,
+  LuChevronsRight as ChevronsRight,
+  LuCopy as Copy,
+  LuExternalLink as ExternalLink,
+  LuLoaderCircle as Loader2,
+  LuReceipt as Receipt,
+  LuRefreshCw as RefreshCw,
+  LuSearch as Search,
+  LuSlidersHorizontal as SlidersHorizontal,
+  LuX as X,
+  LuCircleX as XCircle,
+} from 'react-icons/lu';
 import {
   authApi,
   Invoice,

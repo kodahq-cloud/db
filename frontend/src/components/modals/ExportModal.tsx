@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Dialog } from '../../../../../core/ui';
 import { Dialogs } from '@wailsio/runtime';
-import { Download, FileText, CheckCircle2, AlertCircle, Loader2, X } from 'lucide-react';
+import { LuDownload as Download, LuFileText as FileText, LuCircleCheck as CheckCircle2, LuCircleAlert as AlertCircle, LuLoaderCircle as Loader2, LuX as X } from 'react-icons/lu';
 import * as ExportService from '../../../bindings/github.com/kodahq-cloud/db/internal/services/exportservice';
 import { ExportRequest } from '../../../bindings/github.com/kodahq-cloud/db/internal/services/models';
 import { useConnectionStore } from '../../stores/useConnectionStore';

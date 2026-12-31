@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Button, Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../../../../../core/ui';
-import { X, FileCode, Copy, Check, Play } from 'lucide-react';
+import { LuX as X, LuFileCode as FileCode, LuCopy as Copy, LuCheck as Check, LuPlay as Play } from 'react-icons/lu';
 import { ConnectionConfig, resolveConnectionEnv } from '../../types/domain';
 import { alertSuccess } from '../../stores/useAlertStore';
 

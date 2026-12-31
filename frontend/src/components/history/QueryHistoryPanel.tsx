@@ -5,20 +5,20 @@ import { useConnectionStore } from '../../stores/useConnectionStore';
 import { useWorkbenchStore } from '../../stores/useWorkbenchStore';
 import { alertSuccess, alertInfo, alertError } from '../../stores/useAlertStore';
 import {
-  Clock,
-  Play,
-  Copy,
-  Check,
-  Search,
-  Filter,
-  RefreshCw,
-  Database,
-  ArrowDownCircle,
-  FileCode,
-  AlertCircle,
-  CheckCircle2,
-  XCircle,
-} from 'lucide-react';
+  LuClock as Clock,
+  LuPlay as Play,
+  LuCopy as Copy,
+  LuCheck as Check,
+  LuSearch as Search,
+  LuFilter as Filter,
+  LuRefreshCw as RefreshCw,
+  LuDatabase as Database,
+  LuCircleArrowDown as ArrowDownCircle,
+  LuFileCode as FileCode,
+  LuCircleAlert as AlertCircle,
+  LuCircleCheck as CheckCircle2,
+  LuCircleX as XCircle,
+} from 'react-icons/lu';
 import { DbDriverIcon } from '../common/DbDriverIcon';
 
 interface QueryHistoryPanelProps {

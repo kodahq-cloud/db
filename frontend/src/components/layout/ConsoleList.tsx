@@ -6,21 +6,21 @@ import { getActiveWorkspaceAllowedConnectionIds } from '../../types/domain';
 import { SchemaService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';
 import { getDriverCapabilities, getDefaultDatabase, getDefaultSchema } from '../../utils/driverCapabilities';
 import {
-  Terminal,
-  FileCode,
-  Plus,
-  Pencil,
-  Trash2,
-  Copy,
-  PanelRightClose,
-  Search,
-  X,
-  ChevronDown,
-  ChevronRight,
-  Database,
-  RefreshCw,
-  ChevronsUpDown,
-} from 'lucide-react';
+  LuTerminal as Terminal,
+  LuFileCode as FileCode,
+  LuPlus as Plus,
+  LuPencil as Pencil,
+  LuTrash2 as Trash2,
+  LuCopy as Copy,
+  LuPanelRightClose as PanelRightClose,
+  LuSearch as Search,
+  LuX as X,
+  LuChevronDown as ChevronDown,
+  LuChevronRight as ChevronRight,
+  LuDatabase as Database,
+  LuRefreshCw as RefreshCw,
+  LuChevronsUpDown as ChevronsUpDown,
+} from 'react-icons/lu';
 import { ConnectionConfig, resolveConnectionEnv } from '../../types/domain';
 import { alertWarning, confirmDialog } from '../../stores/useAlertStore';
 import { Popover } from '../common/Popover';

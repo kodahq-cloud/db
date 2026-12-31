@@ -5,19 +5,19 @@ import { useConnectionStore } from '../../stores/useConnectionStore';
 import { WorkspaceItem, parseWorkspaceConnectionIds } from '../../types/domain';
 import { WorkspaceConnectionFilterModal } from '../modals/WorkspaceConnectionFilterModal';
 import {
-  Briefcase,
-  Plus,
-  Pencil,
-  Trash2,
-  Check,
-  X,
-  Layers,
-  Search,
-  Sparkles,
-  FileCode,
-  Table,
-  Filter,
-} from 'lucide-react';
+  LuBriefcase as Briefcase,
+  LuPlus as Plus,
+  LuPencil as Pencil,
+  LuTrash2 as Trash2,
+  LuCheck as Check,
+  LuX as X,
+  LuLayers as Layers,
+  LuSearch as Search,
+  LuSparkles as Sparkles,
+  LuFileCode as FileCode,
+  LuTable as Table,
+  LuFilter as Filter,
+} from 'react-icons/lu';
 import { confirmDialog } from '../../stores/useAlertStore';
 
 export const WorkspaceList: React.FC = () => {

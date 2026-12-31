@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Dialog } from '../../../../../core/ui';
-import { X, FileText, Trash2, RefreshCw, Loader2, Download, Upload, Copy } from 'lucide-react';
+import { LuX as X, LuFileText as FileText, LuTrash2 as Trash2, LuRefreshCw as RefreshCw, LuLoaderCircle as Loader2, LuDownload as Download, LuUpload as Upload, LuCopy as Copy } from 'react-icons/lu';
 import { Call, Dialogs } from '@wailsio/runtime';
 import { QueryService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';
 import { alertError, alertSuccess, confirmDialog } from '../../stores/useAlertStore';

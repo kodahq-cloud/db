@@ -1,14 +1,14 @@
 import React, { useState } from 'react';
 import {
-  ChevronDown,
-  ChevronRight,
-  Copy,
-  Edit3,
-  CopyPlus,
-  Trash2,
-  Check,
-  Braces,
-} from 'lucide-react';
+  LuChevronDown as ChevronDown,
+  LuChevronRight as ChevronRight,
+  LuCopy as Copy,
+  LuPenLine as Edit3,
+  LuCopyPlus as CopyPlus,
+  LuTrash2 as Trash2,
+  LuCheck as Check,
+  LuBraces as Braces,
+} from 'react-icons/lu';
 import { ColumnMeta } from '../../types/domain';
 
 interface MongoDocumentListViewProps {

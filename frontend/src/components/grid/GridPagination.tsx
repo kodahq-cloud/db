@@ -1,13 +1,13 @@
 import React from 'react';
 import {
-  ChevronLeft,
-  ChevronRight,
-  ChevronsLeft,
-  ChevronsRight,
-  ChevronDown,
-  RefreshCw,
-  Check,
-} from 'lucide-react';
+  LuChevronLeft as ChevronLeft,
+  LuChevronRight as ChevronRight,
+  LuChevronsLeft as ChevronsLeft,
+  LuChevronsRight as ChevronsRight,
+  LuChevronDown as ChevronDown,
+  LuRefreshCw as RefreshCw,
+  LuCheck as Check,
+} from 'react-icons/lu';
 import { APP_DEFAULTS } from '../../config/defaults';
 
 interface GridPaginationProps {

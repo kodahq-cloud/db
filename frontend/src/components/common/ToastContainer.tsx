@@ -1,12 +1,12 @@
 import React, { useEffect } from 'react';
 import { useAlertStore, ToastNotification } from '../../stores/useAlertStore';
 import {
-  CheckCircle2,
-  Info,
-  AlertTriangle,
-  XCircle,
-  X,
-} from 'lucide-react';
+  LuCircleCheck as CheckCircle2,
+  LuInfo as Info,
+  LuTriangleAlert as AlertTriangle,
+  LuCircleX as XCircle,
+  LuX as X,
+} from 'react-icons/lu';
 
 const ToastItem: React.FC<{
   toast: ToastNotification;

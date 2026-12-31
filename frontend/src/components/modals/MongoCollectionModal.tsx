@@ -1,23 +1,23 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Dialog } from '../../../../../core/ui';
 import {
-  X,
-  Database,
-  KeyRound,
-  BarChart2,
-  ShieldCheck,
-  Eye,
-  Plus,
-  Trash2,
-  EyeOff,
-  Loader2,
-  RefreshCw,
-  Search,
-  ChevronDown,
-  ChevronRight,
-  Clock,
-  Sparkles,
-} from 'lucide-react';
+  LuX as X,
+  LuDatabase as Database,
+  LuKeyRound as KeyRound,
+  LuChartNoAxesColumn as BarChart2,
+  LuShieldCheck as ShieldCheck,
+  LuEye as Eye,
+  LuPlus as Plus,
+  LuTrash2 as Trash2,
+  LuEyeOff as EyeOff,
+  LuLoaderCircle as Loader2,
+  LuRefreshCw as RefreshCw,
+  LuSearch as Search,
+  LuChevronDown as ChevronDown,
+  LuChevronRight as ChevronRight,
+  LuClock as Clock,
+  LuSparkles as Sparkles,
+} from 'react-icons/lu';
 import { QueryService, SchemaService } from '../../../bindings/github.com/kodahq-cloud/db/internal/services';
 import { alertError, alertSuccess, confirmDialog } from '../../stores/useAlertStore';
 

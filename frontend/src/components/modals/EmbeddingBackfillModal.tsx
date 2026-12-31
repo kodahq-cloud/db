@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { Dialog } from '../../../../../core/ui';
 import * as QueryService from '../../../bindings/github.com/kodahq-cloud/db/internal/services/queryservice';
-import { X, Sparkles, Play, Square, CheckCircle2, AlertTriangle } from 'lucide-react';
+import { LuX as X, LuSparkles as Sparkles, LuPlay as Play, LuSquare as Square, LuCircleCheck as CheckCircle2, LuTriangleAlert as AlertTriangle } from 'react-icons/lu';
 import { ColumnMeta } from '../../types/domain';
 import { detectPgVectorColumnKind } from '../../utils/pgvector';
 import { alertError, alertSuccess } from '../../stores/useAlertStore';

@@ -140,6 +140,7 @@ interface ConnectionState {
   databaseTotals: Record<string, number>; // key: connId -> total db count on server
   treeObjects: Record<string, ObjectSummary[]>; // key: connId:db:schema
   serverInfoByConnId: Record<string, ServerInfo | null>;
+  failedConnErrors: Record<string, string>; // key: connId -> last connection error message
   expandedNodes: Record<string, boolean>;
   isLoading: boolean;
   selectedTable: string | null;
@@ -161,6 +162,8 @@ interface ConnectionState {
   removeTreeDatabase: (connId: string, database: string) => void;
   setTreeObjects: (key: string, objects: ObjectSummary[]) => void;
   setServerInfo: (connId: string, info: ServerInfo | null) => void;
+  setFailedConnError: (connId: string, message: string) => void;
+  clearFailedConnError: (connId: string) => void;
   removeTreeObject: (key: string, objectName: string) => void;
   toggleNode: (nodeKey: string) => void;
   setNodeExpanded: (nodeKey: string, expanded: boolean) => void;
@@ -224,6 +227,7 @@ export const useConnectionStore = create<ConnectionState>((set, get) => ({
   databaseTotals: initialVisibleDbData.databaseTotals,
   treeObjects: {},
   serverInfoByConnId: {},
+  failedConnErrors: {},
   expandedNodes: {},
   isLoading: false,
   selectedTable: null,
@@ -396,6 +400,17 @@ export const useConnectionStore = create<ConnectionState>((set, get) => ({
     set((state) => ({
       treeObjects: { ...state.treeObjects, [key]: objects },
     })),
+  setFailedConnError: (connId, message) =>
+    set((state) => ({
+      failedConnErrors: { ...state.failedConnErrors, [connId]: message },
+    })),
+  clearFailedConnError: (connId) =>
+    set((state) => {
+      if (!state.failedConnErrors[connId]) return state;
+      const next = { ...state.failedConnErrors };
+      delete next[connId];
+      return { failedConnErrors: next };
+    }),
   removeTreeObject: (key, objectName) =>
     set((state) => ({
       treeObjects: {
