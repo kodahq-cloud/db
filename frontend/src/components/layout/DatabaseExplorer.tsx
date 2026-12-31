@@ -1185,12 +1185,14 @@ export const DatabaseExplorer: React.FC<DatabaseExplorerProps> = ({ onCollapse }
     dbName: string;
     charset: string;
     collation: string;
+    isSubmitting?: boolean;
   }>({
     isOpen: false,
     connection: null,
     dbName: '',
     charset: 'utf8mb4',
     collation: 'utf8mb4_unicode_ci',
+    isSubmitting: false,
   });
 
   // Backup / Restore Database Modal state
@@ -2179,12 +2181,13 @@ export const DatabaseExplorer: React.FC<DatabaseExplorerProps> = ({ onCollapse }
       dbName: '',
       charset: (conn.driver === 'mysql' || conn.driver === 'mariadb') ? 'utf8mb4' : 'UTF8',
       collation: (conn.driver === 'mysql' || conn.driver === 'mariadb') ? 'utf8mb4_unicode_ci' : '',
+      isSubmitting: false,
     });
   };
 
   const handleConfirmCreateDatabase = async (e?: React.FormEvent) => {
     e?.preventDefault();
-    if (!createDbModal.connection || !createDbModal.dbName.trim()) return;
+    if (!createDbModal.connection || !createDbModal.dbName.trim() || createDbModal.isSubmitting) return;
 
     const conn = createDbModal.connection;
     const dbName = createDbModal.dbName.trim();
@@ -2211,13 +2214,14 @@ export const DatabaseExplorer: React.FC<DatabaseExplorerProps> = ({ onCollapse }
       sql = `CREATE DATABASE "${dbName}" ENCODING '${createDbModal.charset || 'UTF8'}';`;
     }
 
+    setCreateDbModal((prev) => ({ ...prev, isSubmitting: true }));
     try {
       const execId = 'create-db-' + Date.now();
       await QueryService.ExecuteQuery({
         executionId: execId,
         connectionId: conn.id,
-        database: (conn.driver === 'mysql' || conn.driver === 'mariadb') ? (conn.databaseName || '') : (conn.driver === 'mssql' ? 'master' : conn.driver === 'mongodb' ? dbName : conn.driver === 'clickhouse' ? (conn.databaseName || 'default') : 'postgres'),
-        schema: conn.driver === 'postgres' ? 'public' : '',
+        database: (conn.driver === 'mysql' || conn.driver === 'mariadb') ? (conn.databaseName || '') : (conn.driver === 'mssql' ? 'master' : conn.driver === 'mongodb' ? dbName : conn.driver === 'clickhouse' ? (conn.databaseName || 'default') : (conn.databaseName || 'postgres')),
+        schema: '',
         sql,
         limit: 10,
         offset: 0,
@@ -2251,9 +2255,11 @@ export const DatabaseExplorer: React.FC<DatabaseExplorerProps> = ({ onCollapse }
         dbName: '',
         charset: 'utf8mb4',
         collation: 'utf8mb4_unicode_ci',
+        isSubmitting: false,
       });
       alertSuccess(`Database "${dbName}" has been created successfully.`, 'Database Created');
     } catch (err: any) {
+      setCreateDbModal((prev) => ({ ...prev, isSubmitting: false }));
       alertError(err?.message || String(err), 'Failed to Create Database');
     }
   };

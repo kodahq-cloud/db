@@ -1,5 +1,5 @@
 import React from 'react';
-import { LuDatabase as Database, LuLayers as Layers, LuArrowRightLeft as ArrowRightLeft, LuX as X } from 'react-icons/lu';
+import { LuDatabase as Database, LuLayers as Layers, LuArrowRightLeft as ArrowRightLeft, LuX as X, LuLoaderCircle as Loader2 } from 'react-icons/lu';
 import { ConnectionConfig, resolveConnectionEnv } from '../../types/domain';
 
 export interface CreateDbModalState {
@@ -8,6 +8,7 @@ export interface CreateDbModalState {
   dbName: string;
   charset: string;
   collation: string;
+  isSubmitting?: boolean;
 }
 
 export interface CreateSchemaModalState {
@@ -37,10 +38,17 @@ export const CreateDatabaseModal: React.FC<{
   if (!createDbModal.isOpen) return null;
   const dbModalEnv = resolveConnectionEnv(createDbModal.connection);
 
+  const isSubmitting = Boolean(createDbModal.isSubmitting);
+
+  const handleClose = () => {
+    if (isSubmitting) return;
+    setCreateDbModal((prev) => ({ ...prev, isOpen: false }));
+  };
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-xs p-4 animate-in fade-in duration-150"
-      onClick={() => setCreateDbModal((prev) => ({ ...prev, isOpen: false }))}
+      onClick={handleClose}
     >
       <div
         className={`w-full max-w-md rounded-2xl border bg-background shadow-2xl animate-in zoom-in-95 duration-150 flex flex-col overflow-hidden text-foreground ${
@@ -95,8 +103,9 @@ export const CreateDatabaseModal: React.FC<{
           </div>
           <button
             type="button"
-            onClick={() => setCreateDbModal((prev) => ({ ...prev, isOpen: false }))}
-            className="p-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-white/10 transition-colors cursor-pointer"
+            disabled={isSubmitting}
+            onClick={handleClose}
+            className="p-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-white/10 disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer"
           >
             <X className="size-4" />
           </button>
@@ -111,10 +120,11 @@ export const CreateDatabaseModal: React.FC<{
               type="text"
               autoFocus
               required
+              disabled={isSubmitting}
               placeholder="e.g. sales_db"
               value={createDbModal.dbName}
               onChange={(e) => setCreateDbModal((prev) => ({ ...prev, dbName: e.target.value }))}
-              className="w-full rounded-lg bg-surface-alt border border-border-strong px-3 py-2 text-xs font-mono text-foreground placeholder-neutral-tint focus:border-primary focus:outline-hidden transition-colors"
+              className="w-full rounded-lg bg-surface-alt border border-border-strong px-3 py-2 text-xs font-mono text-foreground placeholder-neutral-tint focus:border-primary focus:outline-hidden disabled:opacity-60 transition-colors"
             />
           </div>
 
@@ -124,18 +134,20 @@ export const CreateDatabaseModal: React.FC<{
                 <label className="block text-label font-medium text-muted-foreground mb-1">Character Set</label>
                 <input
                   type="text"
+                  disabled={isSubmitting}
                   value={createDbModal.charset}
                   onChange={(e) => setCreateDbModal((prev) => ({ ...prev, charset: e.target.value }))}
-                  className="w-full rounded bg-surface-alt border border-border-strong px-2.5 py-1.5 text-xs font-mono text-foreground focus:border-primary focus:outline-hidden"
+                  className="w-full rounded bg-surface-alt border border-border-strong px-2.5 py-1.5 text-xs font-mono text-foreground focus:border-primary focus:outline-hidden disabled:opacity-60"
                 />
               </div>
               <div>
                 <label className="block text-label font-medium text-muted-foreground mb-1">Collation</label>
                 <input
                   type="text"
+                  disabled={isSubmitting}
                   value={createDbModal.collation}
                   onChange={(e) => setCreateDbModal((prev) => ({ ...prev, collation: e.target.value }))}
-                  className="w-full rounded bg-surface-alt border border-border-strong px-2.5 py-1.5 text-xs font-mono text-foreground focus:border-primary focus:outline-hidden"
+                  className="w-full rounded bg-surface-alt border border-border-strong px-2.5 py-1.5 text-xs font-mono text-foreground focus:border-primary focus:outline-hidden disabled:opacity-60"
                 />
               </div>
             </div>
@@ -146,9 +158,10 @@ export const CreateDatabaseModal: React.FC<{
               <label className="block text-label font-medium text-muted-foreground mb-1">Encoding</label>
               <input
                 type="text"
+                disabled={isSubmitting}
                 value={createDbModal.charset}
                 onChange={(e) => setCreateDbModal((prev) => ({ ...prev, charset: e.target.value }))}
-                className="w-full rounded bg-surface-alt border border-border-strong px-2.5 py-1.5 text-xs font-mono text-foreground focus:border-primary focus:outline-hidden"
+                className="w-full rounded bg-surface-alt border border-border-strong px-2.5 py-1.5 text-xs font-mono text-foreground focus:border-primary focus:outline-hidden disabled:opacity-60"
               />
             </div>
           )}
@@ -156,17 +169,19 @@ export const CreateDatabaseModal: React.FC<{
           <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-border">
             <button
               type="button"
-              onClick={() => setCreateDbModal((prev) => ({ ...prev, isOpen: false }))}
-              className="px-3.5 py-1.5 rounded-lg bg-elevated hover:bg-hover border border-border text-foreground text-xs font-medium cursor-pointer transition-colors"
+              disabled={isSubmitting}
+              onClick={handleClose}
+              className="px-3.5 py-1.5 rounded-lg bg-elevated hover:bg-hover disabled:opacity-50 disabled:cursor-not-allowed border border-border text-foreground text-xs font-medium cursor-pointer transition-colors"
             >
               Cancel
             </button>
             <button
               type="submit"
-              disabled={!createDbModal.dbName.trim()}
-              className="px-4 py-1.5 rounded-lg bg-primary hover:bg-primary-hover disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-colors shadow-sm"
+              disabled={!createDbModal.dbName.trim() || isSubmitting}
+              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-primary hover:bg-primary-hover disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-semibold cursor-pointer transition-colors shadow-sm"
             >
-              Create Database
+              {isSubmitting && <Loader2 className="size-3.5 animate-spin" />}
+              {isSubmitting ? 'Creating...' : 'Create Database'}
             </button>
           </div>
         </form>
