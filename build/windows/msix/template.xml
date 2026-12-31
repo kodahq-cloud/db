@@ -17,7 +17,7 @@
         PackageDisplayName="Koda DB"
         PublisherName="CN=Koda"
         PublisherDisplayName="Koda"
-        Version="0.1.10.0"
+        Version="0.1.11.0"
         PackageDescription="Unified Database Studio for Cloud &amp; Local Clusters">
         <Capabilities>
             <Capability Name="runFullTrust" />
